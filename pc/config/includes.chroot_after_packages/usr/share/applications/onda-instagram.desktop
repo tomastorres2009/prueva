@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Instagram
+Exec=google-chrome-stable --app=https://www.instagram.com
+Icon=instagram
+Categories=Network;

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Google Fotos
+Exec=google-chrome-stable --app=https://photos.google.com
+Icon=google-photos
+Categories=Graphics;

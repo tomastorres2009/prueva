@@ -1,0 +1,24 @@
+---
+componentName: onda
+welcomeStyleCalamares: false
+strings:
+    productName: "Onda"
+    shortProductName: "Onda"
+    version: "0.1"
+    shortVersion: "0.1"
+    versionedName: "Onda 0.1"
+    shortVersionedName: "Onda 0.1"
+    bootloaderEntryName: "Onda"
+    productUrl: "https://frecuencia.org"
+    supportUrl: "https://frecuencia.org"
+images:
+    productLogo: "logo.png"
+    productIcon: "logo.png"
+    productWelcome: "fondo.jpg"
+slideshow: "muestra.qml"
+slideshowAPI: 2
+style:
+    SidebarBackground: "#1c0d17"
+    SidebarText: "#ffe9dc"
+    SidebarTextCurrent: "#ffffff"
+    SidebarBackgroundCurrent: "#d9432f"

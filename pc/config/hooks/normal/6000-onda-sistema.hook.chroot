@@ -1,0 +1,38 @@
+#!/bin/sh
+# Identidad, arranque y valores del sistema.
+set -e
+sed -i 's/^# *\(es_CO.UTF-8\|en_US.UTF-8\)/\1/' /etc/locale.gen; locale-gen
+printf 'LANG=es_CO.UTF-8\nLANGUAGE=es_CO:es\n' > /etc/default/locale
+dpkg-divert --quiet --local --no-rename --divert /usr/lib/os-release.debian --add /usr/lib/os-release
+[ -f /usr/lib/os-release.debian ] || cp /usr/lib/os-release /usr/lib/os-release.debian
+ln -sf ../usr/lib/os-release /etc/os-release
+cat > /usr/lib/os-release <<'O'
+PRETTY_NAME="Onda 0.1 (basado en Debian 13)"
+NAME="Onda"
+VERSION_ID="13"
+VERSION="0.1 (trixie)"
+VERSION_CODENAME=trixie
+DEBIAN_VERSION_FULL=13
+ID=debian
+ID_LIKE=debian
+LOGO=onda
+HOME_URL="https://frecuencia.org"
+O
+plymouth-set-default-theme onda
+echo 'options nvidia-drm modeset=1 fbdev=1' > /etc/modprobe.d/onda-nvidia.conf
+systemctl enable bluetooth docker NetworkManager sddm fstrim.timer || true
+ufw --force enable >/dev/null 2>&1 || sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+sed -i 's|^SHELL=.*|SHELL=/usr/bin/zsh|; s|^#*DSHELL=.*|DSHELL=/usr/bin/zsh|' /etc/default/useradd /etc/adduser.conf || true
+# El módulo de NVIDIA tiene que haberse compilado para el núcleo que lleva la ISO
+for k in /lib/modules/*; do v=$(basename $k); find $k -name 'nvidia.ko*' | grep -q . || { echo "FALTA el driver de NVIDIA para $v"; dkms status; exit 1; }; done
+# Instalador: no elige ningún disco por su cuenta, para no pisar Windows por accidente
+C=/etc/calamares
+sed -i 's/^branding:.*/branding: onda/' $C/settings.conf
+sed -i 's/^    - bluetooth$/    - bluetooth\n    - docker\n    - kvm\n    - dialout/' $C/modules/users.conf
+printf '\nuser:\n    shell: /usr/bin/zsh\n' >> $C/modules/users.conf
+sed -i 's/^Name=.*/Name=Instalar Onda/; /^Name\[/d; s/^Icon=.*/Icon=onda/' /usr/share/applications/calamares-install-debian.desktop 2>/dev/null || true
+printf "[General]\ntype=image\nbackground=/usr/share/wallpapers/Onda-Aurora/contents/images/2560x1440.jpg\n" > /usr/share/sddm/themes/breeze/theme.conf.user
+gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
+update-initramfs -u -k all
+apt-get purge -y needrestart >/dev/null 2>&1 || true
+apt-get clean

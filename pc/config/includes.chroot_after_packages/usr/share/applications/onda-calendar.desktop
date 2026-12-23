@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Google Calendar
+Exec=google-chrome-stable --app=https://calendar.google.com
+Icon=google-calendar
+Categories=Office;

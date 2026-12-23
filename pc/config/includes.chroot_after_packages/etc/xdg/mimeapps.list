@@ -1,0 +1,9 @@
+[Default Applications]
+x-scheme-handler/http=google-chrome.desktop
+x-scheme-handler/https=google-chrome.desktop
+text/html=google-chrome.desktop
+application/pdf=org.kde.okular.desktop
+video/mp4=org.kde.haruna.desktop
+inode/directory=org.kde.dolphin.desktop
+image/png=org.kde.gwenview.desktop
+image/jpeg=org.kde.gwenview.desktop

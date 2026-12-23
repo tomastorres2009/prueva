@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Gemini
+Exec=google-chrome-stable --app=https://gemini.google.com
+Icon=google-gemini
+Categories=Network;

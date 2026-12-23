@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Google Maps
+Exec=google-chrome-stable --app=https://maps.google.com
+Icon=google-maps
+Categories=Network;

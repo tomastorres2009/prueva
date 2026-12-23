@@ -1,0 +1,20 @@
+# Arranque, instalador e idioma
+live-boot live-config live-config-systemd calamares calamares-settings-debian
+locales console-setup keyboard-configuration task-spanish sudo plymouth plymouth-themes plymouth-label
+grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed efibootmgr os-prober mokutil dkms
+# Drivers y firmware
+firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-amd-graphics firmware-realtek firmware-mediatek firmware-iwlwifi firmware-atheros firmware-sof-signed amd64-microcode intel-microcode
+mesa-vulkan-drivers libvulkan1 vulkan-tools mesa-va-drivers va-driver-all
+network-manager wpasupplicant bluez pipewire-audio libspa-0.2-bluetooth
+power-profiles-daemon fwupd steam-devices ntfs-3g exfatprogs dosfstools btrfs-progs cryptsetup cups printer-driver-all system-config-printer
+# Escritorio
+kde-plasma-desktop kwin-wayland sddm sddm-theme-breeze plasma-nm plasma-pa bluedevil powerdevil kscreen kde-config-gtk-style kde-config-sddm kde-config-plymouth breeze-gtk-theme xdg-desktop-portal-kde kwalletmanager
+dolphin dolphin-plugins kio-extras konsole ark kde-spectacle kate gwenview okular kcalc plasma-systemmonitor filelight partitionmanager kfind haruna elisa kdeconnect print-manager
+plasma-discover plasma-discover-backend-flatpak flatpak papirus-icon-theme fonts-noto fonts-noto-color-emoji fonts-jetbrains-mono
+# Uso diario
+firefox-esr firefox-esr-l10n-es-ar libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-plasma libreoffice-l10n-es hunspell-es
+ffmpeg webp unzip zip 7zip htop btop fastfetch timeshift ufw rclone
+# Programar
+git gh curl wget ca-certificates gnupg build-essential cmake pkg-config python3 python3-pip python3-venv pipx sqlite3 postgresql-client docker.io docker-cli docker-compose esptool openjdk-21-jdk-headless adb zsh zsh-autosuggestions zsh-syntax-highlighting
+# Juegos
+gamemode mangohud

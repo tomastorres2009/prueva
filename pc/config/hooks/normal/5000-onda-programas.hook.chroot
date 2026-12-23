@@ -1,0 +1,36 @@
+#!/bin/sh
+# Programas que no están en Debian, cada uno desde el repositorio oficial de su dueño, y las piezas de 32 bits para juegos.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+K=/usr/share/keyrings; S=/etc/apt/sources.list.d; mkdir -p $K $S
+bajar() { curl -fsSL --retry 4 -o "$2" "$1"; }
+bajar https://dl.google.com/linux/linux_signing_key.pub $K/google.asc
+bajar https://packages.microsoft.com/keys/microsoft.asc $K/microsoft.asc
+bajar https://downloads.claude.ai/claude-desktop/key.asc $K/claude-desktop-archive-keyring.asc
+bajar https://deb.nodesource.com/gpgkey/nodesource.gpg.key $K/nodesource.asc
+N=https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+bajar $N/8793F200.pub $K/nvidia.asc
+gpg --show-keys --with-colons $K/claude-desktop-archive-keyring.asc | grep -q 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+gpg --show-keys --with-colons $K/nvidia.asc | grep -q 02182E60104FCDC26EAE1B8597A5D4CB8793F200
+chmod 644 $K/*.asc
+echo "deb [arch=amd64 signed-by=$K/google.asc] https://dl.google.com/linux/chrome/deb/ stable main" > $S/google-chrome.list
+echo "deb [arch=amd64 signed-by=$K/microsoft.asc] https://packages.microsoft.com/repos/code stable main" > $S/vscode.list
+echo "deb [arch=amd64,arm64 signed-by=$K/claude-desktop-archive-keyring.asc] https://downloads.claude.ai/claude-desktop/apt/stable stable main" > $S/claude-desktop.list
+echo "deb [arch=amd64 signed-by=$K/nodesource.asc] https://deb.nodesource.com/node_24.x nodistro main" > $S/nodesource.list
+echo "deb [arch=amd64,i386 signed-by=$K/nvidia.asc] $N/ /" > $S/nvidia.list
+printf 'Package: nodejs\nPin: origin deb.nodesource.com\nPin-Priority: 700\n' > /etc/apt/preferences.d/nodejs
+dpkg --add-architecture i386
+apt-get update
+# NVIDIA: rama 595, módulos abiertos. Cubre las RTX 20, 30, 40 y 50.
+apt-get install -y nvidia-driver-pinning-595
+apt-get install -y nvidia-open nvidia-driver-libs:i386
+apt-get install -y google-chrome-stable code claude-desktop nodejs
+apt-get install -y wine wine32:i386 wine64 winetricks steam-installer lutris mesa-vulkan-drivers:i386 libgl1:i386 || exit 1
+# El instalador de Chrome y el de Code agregan su propia fuente; se deja una sola de cada una
+rm -f $S/code.list $S/google-chrome.sources $S/vscode.sources
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+npm config set update-notifier false --global || true
+# scrcpy: ver y manejar el celular desde la PC (Debian 13 no lo trae)
+bajar https://github.com/Genymobile/scrcpy/releases/download/v3.3.4/scrcpy-linux-x86_64-v3.3.4.tar.gz /tmp/s.tgz
+echo "0305d98c06178c67e12427bbf340c436d0d58c9e2a39bf9ffbbf8f54d7ef95a5  /tmp/s.tgz" | sha256sum -c -
+mkdir -p /opt/scrcpy && tar xzf /tmp/s.tgz -C /opt/scrcpy --strip-components=1 && rm /tmp/s.tgz && ln -sf /opt/scrcpy/scrcpy /usr/local/bin/scrcpy

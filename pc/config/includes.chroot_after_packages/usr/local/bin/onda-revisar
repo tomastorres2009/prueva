@@ -1,0 +1,20 @@
+#!/bin/sh
+# Revisa las partes de la notebook y dice qué funciona. No cambia nada.
+v() { if eval "$2" >/dev/null 2>&1; then printf '  \033[32m✔\033[0m %s\n' "$1"; else printf '  \033[31m✘\033[0m %s\n' "$1"; fi; }
+printf '\n  Onda: revisión de %s\n\n' "$(cat /sys/class/dmi/id/product_name 2>/dev/null)"
+v "Gráfica NVIDIA" "nvidia-smi"
+v "Vulkan para juegos" "vulkaninfo --summary | grep -qi nvidia"
+v "Wifi" "ls -d /sys/class/net/*/wireless"
+v "Internet" "curl -sfm 6 https://www.google.com/generate_204"
+v "Bluetooth" "ls -d /sys/class/bluetooth/hci*"
+v "Sonido" "pactl list short sinks | grep -v auto_null | grep -q ."
+v "Micrófono" "pactl list short sources | grep -v monitor | grep -q ."
+v "Cámara" "ls /dev/video*"
+v "Panel táctil" "grep -qi touchpad /proc/bus/input/devices"
+v "Funciones de ASUS" "ls -d /sys/devices/platform/asus-nb-wmi"
+v "Modos de energía" "powerprofilesctl list"
+v "Límite de carga" "ls /sys/class/power_supply/BAT*/charge_control_end_threshold"
+v "Luces del teclado" "ls -d /sys/class/leds/*kbd_backlight*"
+printf '\n  Gráficas: \n%s\n' "$(lspci | grep -Ei 'vga|3d|display' | sed 's/^/    /')"
+printf '  Arranque seguro: %s\n  Núcleo: %s\n\n' "$(mokutil --sb-state 2>/dev/null | head -1)" "$(uname -r)"
+printf '  Sacale una foto a esta pantalla. Enter para cerrar.'; read -r _

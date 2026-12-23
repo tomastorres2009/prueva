@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Gmail
+Exec=google-chrome-stable --app=https://mail.google.com
+Icon=gmail
+Categories=Network;Email;

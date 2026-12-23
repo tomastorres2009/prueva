@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Netflix
+Exec=google-chrome-stable --app=https://www.netflix.com
+Icon=netflix
+Categories=AudioVideo;

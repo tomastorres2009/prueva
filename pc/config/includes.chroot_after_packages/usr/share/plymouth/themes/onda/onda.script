@@ -1,0 +1,12 @@
+Window.SetBackgroundTopColor(0.11, 0.05, 0.09); Window.SetBackgroundBottomColor(0.11, 0.05, 0.09);
+w = Window.GetWidth(); h = Window.GetHeight();
+logo.i = Image("logo.png"); logo.s = Sprite(logo.i); logo.s.SetX(w / 2 - logo.i.GetWidth() / 2); logo.s.SetY(h / 2 - logo.i.GetHeight());
+riel.i = Image("riel.png"); riel.s = Sprite(riel.i); bx = w / 2 - riel.i.GetWidth() / 2; by = h / 2 + 60; riel.s.SetPosition(bx, by, 1);
+barra.o = Image("barra.png"); barra.s = Sprite(); barra.s.SetPosition(bx, by, 2);
+fun avance(t, p) { a = barra.o.GetWidth() * p; if (a < 8) a = 8; barra.s.SetImage(barra.o.Crop(0, 0, Math.Int(a), barra.o.GetHeight())); }
+Plymouth.SetBootProgressFunction(avance);
+clave.s = Sprite();
+fun pedir(texto, puntos) { m = texto + "  "; for (i = 0; i < puntos; i++) m += "*"; im = Image.Text(m, 1, 0.93, 0.9); clave.s.SetImage(im); clave.s.SetPosition(w / 2 - im.GetWidth() / 2, by + 50, 3); }
+Plymouth.SetDisplayPasswordFunction(pedir);
+fun normal() { clave.s.SetImage(Image.Text("", 1, 1, 1)); }
+Plymouth.SetDisplayNormalFunction(normal);

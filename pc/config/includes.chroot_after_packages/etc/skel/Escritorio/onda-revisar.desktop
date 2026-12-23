@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Revisar mi equipo
+Comment=Comprueba gráfica, wifi, sonido y lo demás
+Exec=konsole --hold -e onda-revisar
+Icon=hwinfo
+Categories=System;

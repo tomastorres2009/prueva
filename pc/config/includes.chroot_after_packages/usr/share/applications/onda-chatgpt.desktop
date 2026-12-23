@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=ChatGPT
+Exec=google-chrome-stable --app=https://chatgpt.com
+Icon=chatgpt
+Categories=Network;

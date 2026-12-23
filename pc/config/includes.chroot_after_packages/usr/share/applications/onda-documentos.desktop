@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Google Documentos
+Exec=google-chrome-stable --app=https://docs.google.com
+Icon=google-docs
+Categories=Office;

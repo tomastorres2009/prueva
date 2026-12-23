@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Mi celular
+Comment=Ver y usar el celular en la PC por cable
+Exec=scrcpy --stay-awake --turn-screen-off --window-title "Mi celular"
+Icon=smartphone
+Categories=Utility;

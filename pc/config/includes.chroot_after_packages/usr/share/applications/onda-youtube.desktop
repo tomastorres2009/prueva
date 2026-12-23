@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=YouTube
+Exec=google-chrome-stable --app=https://www.youtube.com
+Icon=youtube
+Categories=AudioVideo;

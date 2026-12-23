@@ -1,0 +1,15 @@
+[kdeglobals][General]
+ColorScheme=Onda
+[kdeglobals][KDE]
+widgetStyle=Breeze
+[kdeglobals][Icons]
+Theme=Papirus-Dark
+[plasmarc][Theme]
+name=breeze-dark
+[Wallpaper]
+Image=Onda-Atardecer
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Facebook
+Exec=google-chrome-stable --app=https://www.facebook.com
+Icon=facebook
+Categories=Network;

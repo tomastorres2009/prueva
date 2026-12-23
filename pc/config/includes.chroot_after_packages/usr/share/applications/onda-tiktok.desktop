@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=TikTok
+Exec=google-chrome-stable --app=https://www.tiktok.com
+Icon=tiktok
+Categories=Network;

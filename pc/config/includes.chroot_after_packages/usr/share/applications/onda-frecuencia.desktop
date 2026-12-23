@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Frecuencia
+Exec=google-chrome-stable --app=https://frecuencia.org
+Icon=onda
+Categories=Network;InstantMessaging;
