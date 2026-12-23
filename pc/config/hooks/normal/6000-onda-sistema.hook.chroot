@@ -36,7 +36,9 @@ C=/etc/calamares
 sed -i 's/^branding:.*/branding: onda/' $C/settings.conf
 sed -i 's/^    - bluetooth$/    - bluetooth\n    - docker\n    - kvm\n    - dialout/' $C/modules/users.conf
 printf '\nuser:\n    shell: /usr/bin/zsh\n' >> $C/modules/users.conf
-sed -i 's/^Name=.*/Name=Instalar Onda/; /^Name\[/d; s/^Icon=.*/Icon=onda/' /usr/share/applications/calamares-install-debian.desktop 2>/dev/null || true
+sed -i 's/^Name=.*/Name=Instalar Onda/; /^Name\[/d; s/^Icon=.*/Icon=onda/; s/^Exec=.*/Exec=onda-instalar/' /usr/share/applications/calamares-install-debian.desktop 2>/dev/null || true
+# El icono del instalador lo pone onda-vivo.sh, sin carreras con la creación de carpetas
+rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop
 printf "[General]\ntype=image\nbackground=/usr/share/wallpapers/Onda-Aurora/contents/images/2560x1440.jpg\n" > /usr/share/sddm/themes/breeze/theme.conf.user
 gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
 update-initramfs -u -k all

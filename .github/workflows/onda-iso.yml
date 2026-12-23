@@ -1,0 +1,36 @@
+# Arma la ISO de Onda en los servidores de GitHub. Solo corre cuando alguien del repositorio toca «Run workflow».
+name: Armar la ISO de Onda
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - name: Hacer espacio
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo docker image prune -af >/dev/null
+          df -h /
+      - uses: actions/checkout@v4
+        with:
+          ref: onda
+      - name: Armar
+        run: |
+          sudo docker run --rm --privileged -v "$PWD/pc:/receta:ro" -v /mnt:/mnt -v "$PWD/salida:/salida" debian:trixie sh -ec '
+            apt-get update -qq
+            apt-get install -y -qq --no-install-recommends live-build debootstrap ca-certificates curl gpg xz-utils squashfs-tools xorriso mtools dosfstools isolinux grub-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed cpio >/dev/null
+            mkdir -p /armado && cp -a /receta/auto /receta/config /armado/ && cd /armado
+            lb config && lb build
+            mv onda-amd64.hybrid.iso /salida/onda-0.2.iso
+            cd /salida && sha256sum onda-0.2.iso > onda-0.2.iso.sha256'
+          ls -la salida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onda-0.2-iso
+          path: salida/
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error

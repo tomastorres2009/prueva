@@ -3,4 +3,6 @@ if [ -d /run/live/medium ]; then
     c="${XDG_CONFIG_HOME:-$HOME/.config}"; mkdir -p "$c"
     [ -e "$c/kscreenlockerrc" ] || printf '[Daemon]\nAutolock=false\nLockOnResume=false\nTimeout=0\n' > "$c/kscreenlockerrc"
     [ -e "$c/powerdevilrc" ] || printf '[AC][Display]\nTurnOffDisplayWhenIdle=false\nDimDisplayWhenIdle=false\n\n[AC][SuspendAndShutdown]\nAutoSuspendAction=0\n\n[Battery][SuspendAndShutdown]\nAutoSuspendAction=0\n' > "$c/powerdevilrc"
+    d="$(xdg-user-dir DESKTOP 2>/dev/null)"; [ -n "$d" ] && [ "$d" != "$HOME" ] || d="$HOME/Escritorio"
+    mkdir -p "$d"; install -m 755 /usr/share/applications/calamares-install-debian.desktop "$d/onda-instalar.desktop" 2>/dev/null
 fi

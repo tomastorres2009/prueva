@@ -212,6 +212,13 @@ public:
         setMask(zona);
         KWindowEffects::enableBlurBehind(this, true, zona);
     }
+    // Al ocultarse se pierden la zona de vidrio y la del raton: hay que volver a pedirlas.
+    void repite()
+    {
+        const QRegion z = ultima;
+        setMask(z);
+        KWindowEffects::enableBlurBehind(this, true, z);
+    }
     static constexpr int ANCHO = 560, ALTO = 330;
 private:
     QRegion ultima;
@@ -233,7 +240,20 @@ int main(int argc, char **argv)
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));
     if (v.status() == QQuickView::Error) return 1;
-    v.show();
+    // La barra y la isla comparten capa y manda la que llega ultima: se espera a la barra,
+    // y si el escritorio se reinicia la isla vuelve a ponerse adelante.
+    const QString plasma = u"org.kde.plasmashell"_s;
+    QTimer adelante;
+    adelante.setSingleShot(true);
+    adelante.setInterval(2500);
+    QObject::connect(&adelante, &QTimer::timeout, &v, [&v] { v.hide(); v.show(); v.repite(); });
+    QDBusServiceWatcher mira(plasma, QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration);
+    QObject::connect(&mira, &QDBusServiceWatcher::serviceRegistered, &adelante, [&adelante, &v] {
+        adelante.start();
+        QTimer::singleShot(20000, &v, [&adelante] { adelante.start(); }); // equipos lentos: la barra aparece tarde
+    });
+    if (QDBusConnection::sessionBus().interface()->isServiceRegistered(plasma)) adelante.start();
+    else QTimer::singleShot(30000, &v, [&v] { if (!v.isVisible()) v.show(); });
     return app.exec();
 }
 #include "main.moc"
