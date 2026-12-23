@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.onda.Esparki
+Exec=/usr/bin/python3 -I /usr/lib/onda/esparki/servicio.py

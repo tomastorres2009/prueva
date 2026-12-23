@@ -1,0 +1,422 @@
+"""Lo que Esparki sabe hacer. Cada accion es una funcion fija: ni la voz ni un modelo de IA pueden correr ordenes sueltas.
+
+Todas reciben datos ya revisados y devuelven la frase que se dice. Se llaman desde un hilo, nunca desde el ciclo principal.
+"""
+import ast, configparser, datetime, difflib, glob, json, operator, os, re, shutil, subprocess, urllib.parse, urllib.request
+import dbus
+from entiende import plano
+
+CASA = os.path.expanduser("~")
+DELICADAS = {"instalar", "desinstalar", "papelera", "energia"}
+# Apps que no vienen en Onda, por el nombre con que la gente las pide.
+TIENDA = {"spotify": "com.spotify.Client", "discord": "com.discordapp.Discord", "telegram": "org.telegram.desktop", "obs": "com.obsproject.Studio", "blender": "org.blender.Blender", "gimp": "org.gimp.GIMP", "zoom": "us.zoom.Zoom", "vlc": "org.videolan.VLC", "inkscape": "org.inkscape.Inkscape", "krita": "org.kde.krita", "audacity": "org.audacityteam.Audacity", "minecraft": "com.mojang.Minecraft", "heroic": "com.heroicgameslauncher.hgl", "kdenlive": "org.kde.kdenlive", "obsidian": "md.obsidian.Obsidian", "postman": "com.getpostman.Postman", "slack": "com.slack.Slack", "signal": "org.signal.Signal", "firefox": "org.mozilla.firefox", "brave": "com.brave.Browser", "edge": "com.microsoft.Edge", "opera": "com.opera.Opera", "bottles": "com.usebottles.bottles", "handbrake": "fr.handbrake.ghb", "retroarch": "org.libretro.RetroArch", "android studio": "com.google.AndroidStudio", "godot": "org.godotengine.Godot"}
+BUSCAR = {"google": "https://www.google.com/search?q=", "imagenes": "https://www.google.com/search?tbm=isch&q=", "youtube": "https://www.youtube.com/results?search_query=", "maps": "https://www.google.com/maps/search/", "wikipedia": "https://es.wikipedia.org/w/index.php?search=", "drive": "https://drive.google.com/drive/search?q=", "github": "https://github.com/search?q=", "tiktok": "https://www.tiktok.com/search?q=", "mercadolibre": "https://listado.mercadolibre.com.co/", "steam": "https://store.steampowered.com/search/?term=", "spotify": "https://open.spotify.com/search/"}
+FONDOS = {"atardecer": "file:///usr/share/wallpapers/Onda-Videos/atardecer.mp4", "aurora": "file:///usr/share/wallpapers/Onda-Videos/aurora.mp4", "lago": "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg"}
+
+
+class NoPude(Exception):
+    """Fallo explicado para la persona."""
+
+
+def corre(*o, espera=20, entrada=None):
+    try:
+        return subprocess.run(o, input=entrada, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=espera)
+    except FileNotFoundError:
+        raise NoPude("Falta una pieza del sistema para hacer eso") from None
+    except subprocess.TimeoutExpired:
+        raise NoPude("Tardó demasiado y lo dejé") from None
+
+
+def suelta(*o):
+    subprocess.Popen(o, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+
+
+def llama(serv, ruta, inter, met, *args, sistema=False):
+    bus = dbus.SystemBus(private=True) if sistema else dbus.SessionBus(private=True)
+    try:
+        return bus.get_object(serv, ruta, introspect=False).get_dbus_method(met, inter)(*args, timeout=8)
+    except dbus.DBusException as e:
+        print("llama", serv, met, e.get_dbus_name(), flush=True)
+        raise NoPude("Esa parte del sistema no respondió") from None
+    finally:
+        bus.close()
+
+
+def abre_web(u): suelta("xdg-open", u); return u
+
+
+# --- apps instaladas ---
+def apps():
+    """Las apps del cajon: id, nombre y palabras. Las de mas prioridad (usuario) tapan a las otras."""
+    vistas = {}
+    for base in [f"{CASA}/.local/share", f"{CASA}/.local/share/flatpak/exports/share", "/usr/local/share", "/var/lib/flatpak/exports/share", "/usr/share"]:
+        for f in glob.glob(f"{base}/applications/**/*.desktop", recursive=True):
+            idd = os.path.relpath(f, f"{base}/applications").replace("/", "-")[:-8]
+            if idd in vistas:
+                continue
+            c = configparser.RawConfigParser(strict=False, interpolation=None, delimiters=("=",)); c.optionxform = str
+            try:
+                c.read(f, encoding="utf-8"); d = c["Desktop Entry"]
+            except (configparser.Error, KeyError, UnicodeDecodeError, OSError):
+                continue
+            vistas[idd] = None if d.get("NoDisplay", "").lower() == "true" or d.get("Hidden", "").lower() == "true" or d.get("Type", "Application") != "Application" else \
+                {"id": idd, "nombre": d.get("Name[es]", d.get("Name", idd)), "otros": [d.get("Name", ""), d.get("GenericName[es]", ""), *d.get("Keywords", "").split(";"), *d.get("Keywords[es]", "").split(";")], "clase": d.get("StartupWMClass", ""), "ruta": f}
+    return [a for a in vistas.values() if a]
+
+
+APODOS = {"navegador": "chrome", "internet": "chrome", "google": "chrome", "code": "vs code", "visual studio code": "vs code", "visual studio": "vs code", "calculadora": "calculadora", "consola": "terminal", "explorador": "archivos", "explorador de archivos": "archivos", "administrador de archivos": "archivos", "administrador de tareas": "rendimiento", "word": "writer", "excel": "calc", "powerpoint": "impress", "antivirus": "defensa", "wasap": "whatsapp", "guasap": "whatsapp", "insta": "instagram", "face": "facebook", "claude": "claude", "bloc de notas": "notas", "fotos": "fotos", "camara": "camara"}
+
+
+def busca_app(dicho, minimo=0.78):
+    d = re.sub(r"^(?:el|la|los|las|mi|de) ", "", plano(dicho)); d = APODOS.get(d, d); mejor, nota = None, 0
+    for a in apps():
+        n = plano(a["nombre"])
+        s = 1 if n == d else 0.95 if n.startswith(d + " ") or n.replace(" ", "") == d.replace(" ", "") else 0.9 if len(d) > 2 and re.search(rf"\b{re.escape(d)}\b", n) else difflib.SequenceMatcher(None, n, d).ratio()
+        if s < 0.88 and any(plano(o) == d for o in a["otros"] if o):
+            s = 0.88
+        if s > nota:
+            mejor, nota = a, s
+    return mejor if nota >= minimo else None
+
+
+def abrir(app):
+    a = busca_app(app)
+    if a:
+        suelta("gtk-launch", a["id"]) if shutil.which("gtk-launch") else suelta("kioclient", "exec", a["ruta"])
+        return f"Abriendo {a['nombre']}"
+    if plano(app) in ("youtube", "gmail", "netflix", "drive", "maps"):
+        abre_web({"gmail": "https://mail.google.com", "drive": "https://drive.google.com", "maps": "https://maps.google.com"}.get(plano(app), f"https://www.{plano(app)}.com")); return f"Abriendo {app}"
+    raise NoPude(f"No encontré {app} en tu PC. Di «instala {app}» y la busco")
+
+
+# --- tienda ---
+def en_tienda(dicho):
+    """(id, nombre) en Flathub, o None. Primero la lista conocida y luego la busqueda, solo con un parecido claro."""
+    p = plano(dicho)
+    if p in TIENDA:
+        return TIENDA[p], dicho
+    r = corre("flatpak", "search", "--columns=application,name,remotes", dicho.lstrip("-"), espera=60)
+    for l in r.stdout.splitlines():
+        c = l.split("\t")
+        if len(c) >= 2 and re.fullmatch(r"[A-Za-z0-9_.-]+", c[0]) and "." in c[0] and difflib.SequenceMatcher(None, plano(c[1]), p).ratio() >= 0.8:
+            return c[0], c[1]
+
+
+def pregunta(que, d):
+    """Texto de confirmacion para lo delicado, y los datos ya resueltos. None: no hace falta preguntar."""
+    if que == "instalar":
+        a = busca_app(d["app"], 0.9)
+        if a:
+            raise NoPude(f"{a['nombre']} ya está instalada. Di «abre {a['nombre']}»")
+        t = en_tienda(d["app"])
+        if not t:
+            suelta("plasma-discover", "--search", d["app"])
+            raise NoPude(f"No estoy seguro de cuál es {d['app']}. Te abrí la tienda para que la elijas")
+        d["id"], d["nombre"] = t
+        return f"¿Instalo {t[1]}?"
+    if que == "desinstalar":
+        a = busca_app(d["app"], 0.9)
+        if not a:
+            raise NoPude(f"No encontré {d['app']} instalada")
+        if "flatpak" not in a["ruta"]:
+            raise NoPude(f"{a['nombre']} viene con el sistema. Se quita desde la tienda")
+        d["id"], d["nombre"] = a["id"], a["nombre"]
+        return f"¿Quito {a['nombre']} de tu PC?"
+    if que == "papelera":
+        return "¿Vacío la papelera? Lo que hay ahí se borra para siempre"
+    if que == "energia" and d["que"] in ("apagar", "reiniciar", "salir"):
+        return {"apagar": "¿Apago la PC?", "reiniciar": "¿Reinicio la PC?", "salir": "¿Cierro tu sesión?"}[d["que"]]
+
+
+def instalar(app, id=None, nombre=None):
+    if not id:
+        raise NoPude("Primero tengo que preguntarte")
+    r = corre("flatpak", "install", "--noninteractive", "-y", "flathub", id, espera=1800)
+    if r.returncode:
+        print("flatpak:", r.stderr[-400:], flush=True)
+        raise NoPude(f"No pude instalar {nombre}. Revisa que haya internet")
+    return f"{nombre} quedó instalada"
+
+
+def desinstalar(app, id=None, nombre=None):
+    if not id or corre("flatpak", "uninstall", "--noninteractive", "-y", id, espera=300).returncode:
+        raise NoPude(f"No pude quitar {nombre or app}")
+    return f"Quité {nombre}"
+
+
+# --- sonido, pantalla, conexiones ---
+def volumen(a=None, mas=None, mudo=None):
+    s = "@DEFAULT_AUDIO_SINK@"
+    if mudo is not None:
+        r = corre("wpctl", "set-mute", s, "1" if mudo else "0"); dice = "Sin sonido" if mudo else "Sonido de vuelta"
+    else:
+        corre("wpctl", "set-mute", s, "0")
+        r = corre("wpctl", "set-volume", "-l", "1.0", s, f"{a}%" if a is not None else f"{abs(mas)}%{'+' if mas > 0 else '-'}")
+        v = re.search(r"[\d.]+", corre("wpctl", "get-volume", s).stdout); dice = f"Volumen al {round(float(v[0]) * 100)} por ciento" if v else "Listo"
+    if r.returncode:
+        raise NoPude("No encontré una salida de sonido")
+    return dice
+
+
+def brillo(a=None, mas=None):
+    s = ("org.kde.Solid.PowerManagement", "/org/kde/Solid/PowerManagement/Actions/BrightnessControl", "org.kde.Solid.PowerManagement.Actions.BrightnessControl")
+    tope = int(llama(*s, "brightnessMax"))
+    if tope <= 0:
+        raise NoPude("Esta pantalla no deja cambiar el brillo")
+    v = a if a is not None else round(int(llama(*s, "brightness")) * 100 / tope) + mas
+    v = max(5, min(100, v)); llama(*s, "setBrightness", dbus.Int32(tope * v // 100))
+    return f"Brillo al {v} por ciento"
+
+
+def interruptor(que, si):
+    dice = f"{ {'wifi': 'Wifi', 'bluetooth': 'Bluetooth', 'avion': 'Modo avión', 'luz nocturna': 'Luz nocturna', 'no molestar': 'No molestar', 'vidrio': 'Vidrio', 'luces del teclado': 'Luces del teclado'}[que] } " + ("activado" if si else "apagado")
+    e = "on" if si else "off"
+    if que == "wifi":
+        if corre("nmcli", "radio", "wifi", e).returncode: raise NoPude("No pude cambiar el wifi")
+    elif que == "bluetooth":
+        if corre("bluetoothctl", "power", e).returncode: raise NoPude("No encontré bluetooth en esta PC")
+    elif que == "avion":
+        n = "off" if si else "on"; corre("nmcli", "radio", "all", n); corre("bluetoothctl", "power", n)
+    elif que == "luz nocturna":
+        corre("kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "Active", "--type", "bool", str(si).lower())
+        if si: corre("kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "Mode", "Constant")
+        llama("org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
+    elif que == "no molestar":
+        t = datetime.datetime.now() + datetime.timedelta(days=365 if si else -1)
+        corre("kwriteconfig6", "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", t.strftime("%Y,%-m,%-d,%-H,%-M,%-S"))
+    elif que == "vidrio":
+        corre("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", "forceblurEnabled", "--type", "bool", str(si).lower())
+        llama("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "loadEffect" if si else "unloadEffect", "forceblur")
+        corre("kwriteconfig6", "--notify", "--file", "plasmarc", "--group", "Theme", "--key", "name", "onda" if si else "onda-solido")
+    elif que == "luces del teclado":
+        s = ("org.freedesktop.UPower", "/org/freedesktop/UPower/KbdBacklight", "org.freedesktop.UPower.KbdBacklight")
+        try:
+            llama(*s, "SetBrightness", dbus.Int32(int(llama(*s, "GetMaxBrightness", sistema=True)) if si else 0), sistema=True)
+        except NoPude:
+            raise NoPude("No encontré las luces del teclado") from None
+    return dice
+
+
+def modo(cual):
+    if corre("powerprofilesctl", "set", cual).returncode:
+        raise NoPude("Esta PC no tiene ese modo")
+    return {"power-saver": "Modo silencio", "balanced": "Modo equilibrado", "performance": "Modo turbo"}[cual]
+
+
+def medios(que):
+    bus = dbus.SessionBus(private=True)
+    try:
+        quien = [str(n) for n in bus.list_names() if n.startswith("org.mpris.MediaPlayer2.") and not n.endswith("playerctld")]
+        if not quien:
+            raise NoPude("No hay nada sonando")
+        def lee(n, c): return bus.get_object(n, "/org/mpris/MediaPlayer2", introspect=False).Get("org.mpris.MediaPlayer2.Player", c, dbus_interface="org.freedesktop.DBus.Properties", timeout=3)
+        def estado(n):
+            try: return str(lee(n, "PlaybackStatus"))
+            except dbus.DBusException: return ""
+        n = next((x for x in quien if estado(x) == "Playing"), quien[0])
+        if que == "cual":
+            m = lee(n, "Metadata"); a = ", ".join(map(str, m.get("xesam:artist", [])))
+            return f"Suena {m.get('xesam:title', 'algo sin nombre')}" + (f", de {a}" if a else "")
+        bus.get_object(n, "/org/mpris/MediaPlayer2", introspect=False).get_dbus_method(que, "org.mpris.MediaPlayer2.Player")(timeout=5)
+        return {"Pause": "En pausa", "Play": "Dale", "Next": "Siguiente", "Previous": "Anterior"}[que]
+    except dbus.DBusException:
+        raise NoPude("El reproductor no respondió") from None
+    finally:
+        bus.close()
+
+
+# --- datos ---
+DIAS, MESES = "lunes martes miércoles jueves viernes sábado domingo".split(), "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+
+
+def calor():
+    m = 0
+    for h in glob.glob("/sys/class/hwmon/hwmon*"):
+        try:
+            if open(f"{h}/name").read().strip() in ("k10temp", "coretemp", "zenpower"):
+                m = max(m, int(open(f"{h}/temp1_input").read()) // 1000)
+        except (OSError, ValueError):
+            pass
+    return m
+
+
+def dato(que):
+    n = datetime.datetime.now()
+    if que == "hora":
+        h = n.hour % 12 or 12; return f"{'Es la' if h == 1 else 'Son las'} {h}:{n:%M} {'de la madrugada' if n.hour < 5 else 'de la mañana' if n.hour < 12 else 'de la tarde' if n.hour < 19 else 'de la noche'}"
+    if que == "fecha":
+        return f"Hoy es {DIAS[n.weekday()]} {n.day} de {MESES[n.month - 1]}"
+    if que == "bateria":
+        for b in glob.glob("/sys/class/power_supply/BAT*"):
+            return f"Tienes {open(b + '/capacity').read().strip()} por ciento de batería" + (", y está cargando" if open(b + "/status").read().strip() == "Charging" else "")
+        return "Esta PC no tiene batería"
+    if que == "espacio":
+        d = shutil.disk_usage(CASA); return f"Te quedan {d.free // 10**9} gigas libres de {d.total // 10**9}"
+    if que == "temperatura":
+        c = calor(); return f"El procesador está a {c} grados" + (", es bastante" if c >= 90 else ", va bien") if c else "Esta PC no me deja leer la temperatura"
+    m = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}; usa = 100 - m["MemAvailable"] * 100 // m["MemTotal"]
+    carga = min(100, round(os.getloadavg()[0] * 100 / (os.cpu_count() or 1)))
+    return f"Memoria al {usa} por ciento y procesador al {carga}" + (f", a {calor()} grados" if calor() else "")
+
+
+OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.USub: operator.neg}
+
+
+def cuenta(que):
+    t = re.sub(r"(?<=\d)[.,](?=\d)", "PUNTO", que); t = plano(t).replace("punto", ".")
+    for de, a in ((r"(\d+(?:\.\d+)?) ?(?:%|por ciento) de", r"\1/100*"), (r"dividido (?:por|entre|en)\b|\bentre\b|÷", "/"), (r"multiplicado por\b|\bpor\b|\bx\b|×", "*"), (r"\bmas\b", "+"), (r"\bmenos\b", "-")):
+        t = re.sub(de, a, t)
+    def v(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)): return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in OPS: return OPS[type(n.op)](v(n.left), v(n.right))
+        if isinstance(n, ast.UnaryOp) and type(n.op) in OPS: return OPS[type(n.op)](v(n.operand))
+        raise ValueError
+    try:
+        r = v(ast.parse(t[:80].strip(), mode="eval").body)
+    except ZeroDivisionError:
+        raise NoPude("Eso no se puede dividir entre cero") from None
+    except (ValueError, SyntaxError):
+        raise NoPude("No entendí la cuenta") from None
+    n = f"{r:,.4f}".rstrip("0").rstrip(".") if abs(r) < 1e15 else f"{r:.3e}"
+    return "Da " + n.translate(str.maketrans(",.", ".,"))
+
+
+# --- buscar, abrir y anotar ---
+def buscar(que, sitio="google"):
+    if sitio == "archivos":
+        suelta("dolphin", "--new-window", f"baloosearch:/?query={urllib.parse.quote(que)}"); return f"Buscando {que} en tus archivos"
+    if sitio == "tienda":
+        suelta("plasma-discover", "--search", que); return f"Buscando {que} en la tienda"
+    abre_web(BUSCAR.get(sitio, BUSCAR["google"]) + urllib.parse.quote(que)); return f"Buscando {que}" + ("" if sitio == "google" else f" en {sitio.capitalize()}")
+
+
+def poner(que, sitio="youtube"):
+    if sitio == "spotify":
+        return buscar(que, "spotify")
+    try:  # el primer video del resultado, para que suene de una
+        p = urllib.request.Request(BUSCAR["youtube"] + urllib.parse.quote(que), headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "es"})
+        with urllib.request.urlopen(p, timeout=8) as r:
+            m = re.search(r'"videoId":"([\w-]{11})"', r.read(3_000_000).decode(errors="replace"))
+    except OSError:
+        m = None
+    abre_web(f"https://www.youtube.com/watch?v={m[1]}" if m else BUSCAR["youtube"] + urllib.parse.quote(que)); return f"Poniendo {que}"
+
+
+def web(url):
+    if not re.fullmatch(r"(?:https?://)?[\w-]+(?:\.[\w-]+)+(?:/[^\s]*)?", url):
+        raise NoPude("Esa dirección no se ve bien")
+    abre_web(url if url.startswith("http") else "https://" + url); return f"Abriendo {url}"
+
+
+def lugar(n):
+    return corre("xdg-user-dir", n).stdout.strip() or CASA
+
+
+def carpeta(cual):
+    n = {"descargas": "DOWNLOAD", "documentos": "DOCUMENTS", "imagenes": "PICTURES", "fotos": "PICTURES", "videos": "VIDEOS", "musica": "MUSIC", "escritorio": "DESKTOP"}.get(cual)
+    suelta("xdg-open", lugar(n) if n else "trash:/"); return f"Abriendo {cual}"
+
+
+def nota(texto):
+    f = os.path.join(lugar("DOCUMENTS"), "Notas de Esparki.txt")
+    with open(f, "a", encoding="utf-8") as a:
+        a.write(f"{datetime.datetime.now():%d/%m/%Y %H:%M}  {texto}\n")
+    return "Anotado"
+
+
+def ajustes(pagina=""):
+    suelta("onda-ajustes", *([pagina] if pagina else [])); return "Abriendo Ajustes"
+
+
+# --- sistema ---
+def captura():
+    f = os.path.join(lugar("PICTURES"), "Capturas"); os.makedirs(f, exist_ok=True)
+    f = os.path.join(f, f"Captura {datetime.datetime.now():%Y-%m-%d %H.%M.%S}.png")
+    suelta("spectacle", "-b", "-n", "-f", "-d", "700", "-o", f); return "Captura guardada en Imágenes"
+
+
+def energia(que):
+    if que == "bloquear": corre("loginctl", "lock-session"); return "Bloqueada"
+    if que == "suspender": suelta("systemctl", "suspend"); return "A dormir"
+    llama("org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", {"apagar": "logoutAndShutdown", "reiniciar": "logoutAndReboot", "salir": "logout"}[que]); return "Listo"
+
+
+def virus(donde="rapido"):
+    suelta("onda-defensa", "analiza-" + donde); return "Analizando tu PC" if donde == "rapido" else "Analizando tus descargas"
+
+
+def actualiza(): suelta("plasma-discover", "--mode", "update"); return "Buscando actualizaciones"
+def papelera(): corre("ktrash6", "--empty", espera=300); return "Papelera vacía"
+
+
+def fondo(cual):
+    u = FONDOS[cual]; v = u.endswith(".mp4"); plug = "luisbocanegra.smart.video.wallpaper.reborn" if v else "org.kde.image"
+    val = json.dumps([{"filename": u, "enabled": True, "duration": 0, "customDuration": 0, "playbackRate": 0, "alternativePlaybackRate": 0, "loop": True}]) if v else u
+    llama("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", f"desktops().forEach(function(d) {{ d.wallpaperPlugin = {json.dumps(plug)}; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; d.writeConfig({json.dumps('VideoUrls' if v else 'Image')}, {json.dumps(val)}); d.reloadConfig() }})")
+    return f"Fondo {cual} puesto"
+
+
+ATAJOS = {"cerrar": "Window Close", "minimizar": "Window Minimize", "maximizar": "Window Maximize", "escritorio": "Show Desktop", "todas": "Overview", "izquierda": "Window Quick Tile Left", "derecha": "Window Quick Tile Right"}
+
+
+def ventana(que):
+    llama("org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component", "invokeShortcut", ATAJOS[que]); return "Listo"
+
+
+def cerrar(app):
+    """Cierra las ventanas de una app como si se tocara la X: si hay algo sin guardar, la app pregunta."""
+    a = busca_app(app)
+    if not a:
+        raise NoPude(f"No encontré {app}")
+    claves = [x.lower() for x in (a["id"], a["clase"], a["id"].split(".")[-1]) if x]
+    f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "esparki-cierra.js")
+    with open(f, "w") as x:
+        x.write(f"const k = {json.dumps(claves)}; workspace.windowList().filter(w => w.normalWindow && k.some(c => c === String(w.desktopFileName).toLowerCase() || c === String(w.resourceClass).toLowerCase())).forEach(w => w.closeWindow())")
+    s = ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"); llama(*s, "unloadScript", "esparki-cierra"); llama(*s, "loadScript", f, "esparki-cierra"); llama(*s, "start")
+    return f"Cerrando {a['nombre']}"
+
+
+def ayuda():
+    return "Puedo abrir, cerrar e instalar apps, buscar, poner música, cambiar el volumen y el brillo, prender el wifi, tomar capturas, poner temporizadores, anotar cosas y buscar virus"
+
+
+# --- revision de lo que llega: nombre -> {dato: comprobacion} ---
+def texto(t): return isinstance(t, str) and 0 < len(t.strip()) <= 300 and t.isprintable()
+def entero(a, b): return lambda n: isinstance(n, (int, float)) and not isinstance(n, bool) and a <= n <= b
+def uno(*l): return lambda x: x in l
+def si_no(x): return isinstance(x, bool)
+FORMA = {
+    "abrir": {"app": texto}, "cerrar": {"app": texto}, "instalar": {"app": texto}, "desinstalar": {"app": texto},
+    "volumen": {"a?": entero(0, 100), "mas?": entero(-100, 100), "mudo?": si_no}, "brillo": {"a?": entero(0, 100), "mas?": entero(-100, 100)},
+    "interruptor": {"que": uno("wifi", "bluetooth", "avion", "luz nocturna", "no molestar", "vidrio", "luces del teclado"), "si": si_no},
+    "modo": {"cual": uno("power-saver", "balanced", "performance")}, "medios": {"que": uno("Play", "Pause", "Next", "Previous", "cual")},
+    "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
+    "buscar": {"que": texto, "sitio?": uno(*BUSCAR, "archivos", "tienda")}, "poner": {"que": texto, "sitio?": uno("youtube", "spotify")}, "web": {"url": texto},
+    "carpeta": {"cual": uno("descargas", "documentos", "imagenes", "fotos", "videos", "musica", "escritorio", "papelera")}, "nota": {"texto": texto},
+    "ajustes": {"pagina?": uno("", "red", "apariencia", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca")},
+    "captura": {}, "energia": {"que": uno("bloquear", "suspender", "apagar", "reiniciar", "salir")}, "virus": {"donde?": uno("rapido", "descargas")}, "actualiza": {}, "papelera": {},
+    "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
+    "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},
+}
+
+
+def revisa(que, datos):
+    """Deja pasar solo acciones conocidas con datos conocidos. Lo que sobre o no cuadre se rechaza."""
+    f = FORMA.get(que)
+    if f is None or not isinstance(datos, dict):
+        return None
+    r = {}
+    for k, ok in f.items():
+        n = k.rstrip("?")
+        if n in datos and datos[n] is not None:
+            if not ok(datos[n]): return None
+            r[n] = datos[n]
+        elif not k.endswith("?"):
+            return None
+    if que in ("volumen", "brillo") and len(r) != 1:
+        return None
+    return r
+
+
+def haz(que, d):
+    return globals()[que](**d)

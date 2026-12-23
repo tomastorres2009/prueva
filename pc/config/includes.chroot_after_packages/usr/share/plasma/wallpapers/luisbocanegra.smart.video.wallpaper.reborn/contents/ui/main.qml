@@ -389,12 +389,13 @@ WallpaperItem {
         }
     }
 
-    PlasmaExtras.PlaceholderMessage {
+    // Onda: mientras carga el video (o si faltara) se ve su foto, nunca un mensaje tecnico.
+    Image {
         visible: !main.hasVideos
-        anchors.centerIn: parent
-        width: parent.width - Kirigami.Units.gridUnit * 2
-        iconName: "video-symbolic"
-        text: i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "No video source \n" + main.videoUrls)
+        anchors.fill: parent
+        source: "file:///usr/share/wallpapers/Onda-Atardecer/contents/images/2560x1440.jpg"
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
     }
 
     Component {

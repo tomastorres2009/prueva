@@ -1,4 +1,5 @@
-// Ajustes de Onda. La interfaz esta en QML; aca solo se lee y se escribe en el sistema.
+// Base de las apps de Onda (Ajustes, Defensa...). La interfaz esta en QML; aca solo se lee y se escribe en el sistema.
+// APP_ID y APP_RAIZ los pone CMake: un programa por app, con el mismo motor.
 #include <KConfig>
 #include <KConfigGroup>
 #include <KWindowSystem>
@@ -86,6 +87,30 @@ public:
             w->deleteLater();
         });
     }
+    // Servicios propios de Onda en el bus del sistema (Defensa, Centro). Pueden tardar: polkit pide la clave.
+    Q_INVOKABLE void pide(const QString &serv, const QString &ruta, const QString &met, const QVariantList &args = {}, const QJSValue &listo = {}) { manda(QDBusConnection::systemBus(), serv, ruta, met, args, listo); }
+    // Lo mismo para los servicios de la sesion (Esparki).
+    Q_INVOKABLE void dile(const QString &serv, const QString &ruta, const QString &met, const QVariantList &args = {}, const QJSValue &listo = {}) { manda(QDBusConnection::sessionBus(), serv, ruta, met, args, listo); }
+    Q_INVOKABLE void escucha(const QString &serv, const QString &ruta, const QString &nombre)
+    {
+        QDBusConnection::systemBus().connect(serv, ruta, serv, nombre, this, SLOT(llego(QString)));
+    }
+    Q_INVOKABLE void atiende(const QString &serv, const QString &ruta, const QString &nombre)
+    {
+        QDBusConnection::sessionBus().connect(serv, ruta, serv, nombre, this, SLOT(llegoSesion(QString,QDBusMessage)));
+    }
+    // Programa largo que va contando lo que hace, linea por linea (un analisis, por ejemplo).
+    Q_INVOKABLE void sigue(const QString &id, const QStringList &que)
+    {
+        para(id);
+        auto *p = new QProcess(this);
+        p->setProcessChannelMode(QProcess::MergedChannels);
+        largos.insert(id, p);
+        connect(p, &QProcess::readyReadStandardOutput, this, [this, p, id] { while (p->canReadLine()) Q_EMIT linea(id, QString::fromUtf8(p->readLine()).trimmed()); });
+        connect(p, &QProcess::finished, this, [this, p, id](int c, QProcess::ExitStatus) { if (largos.value(id) == p) largos.remove(id); Q_EMIT termino(id, c); p->deleteLater(); });
+        p->start(que.first(), que.mid(1));
+    }
+    Q_INVOKABLE void para(const QString &id) { if (auto *p = largos.take(id)) { p->terminate(); } }
     Q_INVOKABLE void senal(const QString &ruta, const QString &inter, const QString &nombre, const QVariantList &args = {}) const
     {
         auto m = QDBusMessage::createSignal(ruta, inter, nombre);
@@ -125,7 +150,27 @@ public:
         c.sync();
         senal(u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"cambio"_s);
     }
+Q_SIGNALS:
+    void aviso(const QString &datos);
+    void suceso(const QString &nombre, const QString &datos);
+    void linea(const QString &id, const QString &texto);
+    void termino(const QString &id, int codigo);
+private Q_SLOTS:
+    void llego(const QString &d) { Q_EMIT aviso(d); }
+    void llegoSesion(const QString &d, const QDBusMessage &m) { Q_EMIT suceso(m.member(), d); }
 private:
+    void manda(const QDBusConnection &bus, const QString &serv, const QString &ruta, const QString &met, const QVariantList &args, const QJSValue &listo)
+    {
+        auto m = QDBusMessage::createMethodCall(serv, ruta, serv, met);
+        m.setArguments(args);
+        m.setInteractiveAuthorizationAllowed(true);
+        auto *w = new QDBusPendingCallWatcher(bus.asyncCall(m, 180000), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [listo](QDBusPendingCallWatcher *w) mutable {
+            if (listo.isCallable()) listo.call({w->isError() ? QString() : w->reply().arguments().value(0).toString(), w->isError() ? w->error().message() : QString()});
+            w->deleteLater();
+        });
+    }
+    QHash<QString, QProcess *> largos;
     static KConfigGroup camino(KConfig &c, const QString &g)
     {
         const QStringList p = g.split(u'>');
@@ -152,15 +197,16 @@ Q_SIGNALS:
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
-    app.setApplicationName(u"onda-ajustes"_s);
-    app.setApplicationDisplayName(u"Ajustes"_s);
-    app.setDesktopFileName(u"onda-ajustes"_s);
-    app.setWindowIcon(QIcon::fromTheme(u"preferences-system"_s));
+    app.setApplicationName(QStringLiteral(APP_ID));
+    app.setApplicationDisplayName(QStringLiteral(APP_NOMBRE));
+    app.setDesktopFileName(QStringLiteral(APP_ID));
+    app.setWindowIcon(QIcon::fromTheme(QStringLiteral(APP_ICONO)));
     const QString pagina = app.arguments().value(1);
     auto bus = QDBusConnection::sessionBus();
     Puerta puerta;
-    if (!bus.registerService(u"org.onda.Ajustes"_s)) {
-        auto m = QDBusMessage::createMethodCall(u"org.onda.Ajustes"_s, u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"Abre"_s);
+    const QString servicio = QStringLiteral(APP_SERVICIO);
+    if (!bus.registerService(servicio)) {
+        auto m = QDBusMessage::createMethodCall(servicio, u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"Abre"_s);
         m << pagina << qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
         return bus.call(m).type() == QDBusMessage::ErrorMessage;
     }
@@ -170,7 +216,7 @@ int main(int argc, char **argv)
     e.rootContext()->setContextProperty(u"sis"_s, new Sistema(&app));
     e.rootContext()->setContextProperty(u"puerta"_s, &puerta);
     e.rootContext()->setContextProperty(u"paginaInicial"_s, pagina);
-    e.load(QUrl(u"qrc:/Ajustes.qml"_s));
+    e.load(QUrl(QStringLiteral("qrc:/" APP_RAIZ)));
     return e.rootObjects().isEmpty() ? 1 : app.exec();
 }
 #include "main.moc"

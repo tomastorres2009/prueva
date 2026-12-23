@@ -1,0 +1,20 @@
+import QtQuick
+Ventana {
+    nombre: "Ajustes"
+    secciones: [
+        { id: "red", dice: "Red y Bluetooth", glifo: "wifi", tono: "#2f73c4", sub: "Wifi, dispositivos, datos", busca: "internet wifi clave vpn avion compartir celular bluetooth auriculares proxy" },
+        { id: "apariencia", dice: "Apariencia", glifo: "gota", tono: "#a8407f", sub: "Vidrio, colores, fondos", busca: "tema fondo video wallpaper color vidrio desenfoque esquinas barra tamaño ocultar transparencia" },
+        { id: "isla", dice: "Isla flotante", glifo: "isla", tono: "#33303f", sub: "Qué muestra y cuándo", busca: "isla musica bateria temporizador tamaño" },
+        { id: "bloqueo", dice: "Bloqueo y seguridad", glifo: "candado", tono: "#1f8a66", sub: "Clave, permisos, protección", busca: "clave contraseña bloquear cortafuegos firewall permisos camara microfono disco cifrado" },
+        { id: "avisos", dice: "Avisos", glifo: "campana", tono: "#d9432f", sub: "No molestar, lugar, apps", busca: "notificaciones no molestar sonido lugar duracion" },
+        { id: "pantalla", dice: "Pantalla y sonido", glifo: "pantalla", tono: "#6b45a8", sub: "Brillo, frecuencia, parlantes", busca: "brillo hz frecuencia resolucion escala luz nocturna monitor volumen microfono parlantes auriculares" },
+        { id: "rendimiento", dice: "Rendimiento y juegos", glifo: "rayo", tono: "#c9661a", sub: "Modos, gráfica, teclado", busca: "turbo silencioso equilibrado fps nvidia grafica temperatura ram juegos steam luces teclado" },
+        { id: "bateria", dice: "Batería", glifo: "pila", tono: "#4b8f2f", sub: "Ahorro, límite de carga", busca: "energia carga limite suspender tapa ahorro" },
+        { id: "apps", dice: "Apps", glifo: "apps", tono: "#1787a8", sub: "Predeterminadas, al encender", busca: "aplicaciones navegador predeterminado inicio espacio instalar" },
+        { id: "teclado", dice: "Teclado y panel", glifo: "teclado", tono: "#6c6a7c", sub: "Atajos, gestos, idioma", busca: "atajos distribucion español touchpad tocar mouse raton idioma" },
+        { id: "cuenta", dice: "Tu cuenta", glifo: "persona", tono: "#b0394f", sub: "Usuario, copias", busca: "usuario foto contraseña persona copia respaldo backup" },
+        { id: "acceso", dice: "Accesibilidad", glifo: "acceso", tono: "#2370a0", sub: "Letra, movimiento, puntero", busca: "letra tamaño zoom contraste movimiento daltonismo puntero animaciones teclas" },
+        { id: "actualizar", dice: "Actualizaciones", glifo: "vuelta", tono: "#d9432f", sub: "Versiones y seguridad", busca: "actualizar version nueva seguridad errores" },
+        { id: "acerca", dice: "Acerca de", glifo: "info", tono: "#50505e", sub: "Equipo, ayuda, errores", busca: "equipo modelo procesador memoria disco nucleo ayuda" }
+    ]
+}

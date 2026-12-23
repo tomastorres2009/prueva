@@ -37,7 +37,10 @@ G = {
  'teclado':'<path d="M2 7h20v11H2zM6 11h.01M10 11h.01M14 11h.01M18 11h.01M7 15h10"/>','info':'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8h.01"/>',
  'acceso':'<circle cx="12" cy="4.500" r="1.500"/><path d="M4 8.500l5 1.500h6l5-1.500M9 10v5l-2 6M15 10v5l2 6M9 15h6"/>',
  'pila':'<path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/>','avion':'<path d="M12 3c1 0 1.500 1.200 1.500 2.500V10l7.500 4.500v2l-7.500-2.300V18l2.500 2v1.500L12 20.500l-4 1V20l2.500-2v-3.800L3 16.500v-2L10.500 10V5.500C10.500 4.200 11 3 12 3z"/>',
- 'luna':'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>','hoja':'<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 14M5 21c1-5 4-8 9-10"/>',
+ 'luna':'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>','escudo':'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>','alerta':'<path d="M12 4l9.500 16h-19zM12 10v4M12 17h.01"/>','virus':'<circle cx="12" cy="12" r="5"/><path d="M12 7V3M12 21v-4M7 12H3M21 12h-4M8.500 8.500L6 6M18 18l-2.500-2.500M15.500 8.500L18 6M6 18l2.500-2.500"/>',
+ 'usb':'<path d="M12 21V4M9 7l3-4 3 4M12 17l-5-3v-3M12 14l5-3V8"/>','globo':'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17c-5-5-5-12 0-17"/>','estrella':'<path d="M12 3l2.700 6 6.300.700-4.700 4.300 1.300 6.500L12 17.200 6.400 20.500l1.300-6.500L3 9.700 9.300 9z"/>','fuego':'<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 0 3 1 3 3 1-2 1-5 1-8z"/>',
+ 'vent':'<circle cx="12" cy="12" r="2"/><path d="M12 10c-3-6 3-8 4-5s-2 4-4 5zM14 12c6-3 8 3 5 4s-4-2-5-4zM12 14c3 6-3 8-4 5s2-4 4-5zM10 12c-6 3-8-3-5-4s4 2 5 4z"/>','bocina':'<path d="M7 3h10v18H7z"/><circle cx="12" cy="14" r="3"/><path d="M12 7h.01"/>','casa':'<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>','reloj':'<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>','enviar':'<path d="M4 12l16-8-6 16-3-6z"/>',
+ 'hoja':'<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 14M5 21c1-5 4-8 9-10"/>',
 }
 def mezcla(c, k):  # acerca el color al blanco
     v = [int(c[i:i+2], 16) for i in (1, 3, 5)]
@@ -56,13 +59,19 @@ T = {  # nombres con que cada programa pide su icono
  'musica #c23a58':'elisa org.kde.elisa', 'monitor #2b8570':'utilities-system-monitor org.kde.plasma-systemmonitor ksysguardd',
  'calc #4a5fa8':'accessories-calculator org.kde.kcalc kcalc', 'foto #3f77a6':'gwenview org.kde.gwenview',
  'caja #8f5a2a':'ark org.kde.ark', 'camara #50505e':'spectacle org.kde.spectacle kamoso', 'pincel #ad3f78':'kolourpaint org.kde.kolourpaint',
- 'equipo #2370a0':'onda-revisar', 'papelera #5b5068':'user-trash user-trash-full',
+ 'equipo #2370a0':'onda-revisar', 'escudo #1f8a66':'onda-defensa', 'estrella #7a4bb0':'onda-bienvenida', 'papelera #5b5068':'user-trash user-trash-full',
 }
+ESFERA = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="a" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#ffc9b4"/><stop offset=".28" stop-color="#ff7a5c"/><stop offset=".66" stop-color="#c8372a"/><stop offset="1" stop-color="#5a1f52"/></radialGradient>'
+  '<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6fa8" stop-opacity="0"/><stop offset="1" stop-color="#8f6fa8" stop-opacity=".85"/></linearGradient></defs>'
+  '<circle cx="32" cy="32" r="28" fill="url(#a)"/><path d="M4.300 36C13 19 22 20 32 32s19 13 27.700-4A28 28 0 0 1 4.300 36z" fill="url(#b)"/>'
+  '<path d="M4.600 33C14 18 22 20 31 30s20 12 28.300-5" fill="none" stroke="#ffd9cc" stroke-opacity=".7" stroke-width="1.6"/><path d="M4.600 36C13 19 22 20 32 32s19 13 27.500-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
+  '<ellipse cx="24" cy="15" rx="12" ry="6" fill="#fff" fill-opacity=".28" transform="rotate(-24 24 15)"/><circle cx="32" cy="32" r="27.4" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/></svg>')
 D = f'{R}/usr/share/icons/Onda'; A = f'{D}/scalable/apps'; os.makedirs(A, exist_ok=True)
 for k, ns in T.items():
     g, c = k.split()
     for n in ns.split():
         open(f'{A}/{n}.svg', 'w').write(loseta(g, c))
+open(f'{A}/onda-esparki.svg', 'w').write(ESFERA)
 open(f'{D}/index.theme', 'w').write('[Icon Theme]\nName=Onda\nComment=Losetas de vidrio de Onda\nInherits=Papirus-Dark,breeze-dark,hicolor\nExample=onda\nDirectories=scalable/apps\n\n[scalable/apps]\nSize=64\nMinSize=16\nMaxSize=512\nContext=Applications\nType=Scalable\n')
 # el icono suelto tambien queda en hicolor (instalador, arranque)
 qml = ('// Generado por iconos.py: dibujos de linea de Onda.\nimport QtQuick\nImage {\n    property string nombre\n    property real tam: 20\n    property color tinta: "#ffffff"\n    property real grosor: 1.9\n'
@@ -71,4 +80,4 @@ qml = ('// Generado por iconos.py: dibujos de linea de Onda.\nimport QtQuick\nIm
 for p in ('estado', 'hora', 'cajon', 'equipo'):
     u = f'{R}/usr/share/plasma/plasmoids/org.onda.{p}/contents/ui'; os.makedirs(u, exist_ok=True)
     open(f'{u}/Glifo.qml', 'w').write(qml)
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../ajustes/Glifo.qml'), 'w').write(qml)
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../apps/Glifo.qml'), 'w').write(qml)

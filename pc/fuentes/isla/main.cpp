@@ -2,14 +2,21 @@
 #include <KWindowEffects>
 #include <LayerShellQt/Window>
 #include <QtDBus>
+#include <QDir>
+#include <QFile>
 #include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QPainterPath>
+#include <QProcess>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QScreen>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStorageInfo>
+#include <QTimer>
 
 using namespace Qt::StringLiterals;
 static const auto PROPS = u"org.freedesktop.DBus.Properties"_s;
@@ -141,6 +148,7 @@ public:
 Q_SIGNALS:
     void cambio();
     void conectada(bool si);
+    void poca(bool critica);
 private Q_SLOTS:
     void lee()
     {
@@ -155,6 +163,9 @@ private Q_SLOTS:
             enchufada = e == 1 || e == 4 || e == 5;
             Q_EMIT cambio();
             if (leida && hay && antes != enchufada) Q_EMIT conectada(enchufada);
+            const int escalon = !hay || enchufada ? 0 : carga <= 7 ? 2 : carga <= 20 ? 1 : 0;
+            if (escalon > bajo) Q_EMIT poca(escalon == 2);
+            bajo = escalon;
             leida = true;
         });
         auto b = QDBusMessage::createMethodCall(PP, PPR, PROPS, u"GetAll"_s);
@@ -172,7 +183,7 @@ private:
     const QString PP = u"net.hadess.PowerProfiles"_s, PPR = u"/net/hadess/PowerProfiles"_s;
     QDBusConnection bus;
     bool hay = false, enchufada = false, leida = false;
-    int carga = 0;
+    int carga = 0, bajo = 0;
     QString modo;
     QStringList modos;
 };
@@ -209,6 +220,130 @@ private:
     bool visible = true, musica = true, bateria = true;
     QString reposo;
     double escala = 1;
+};
+
+// Todo lo que la isla cuenta sin que se lo pidan. Cualquier app de la sesion puede mandar una alerta por D-Bus:
+//   org.onda.Isla /org/onda/Isla Alerta '{"tipo":"bien|info|cuidado|peligro|reloj","titulo":"...","texto":"..."}'
+class Alertas : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.onda.Isla")
+public:
+    explicit Alertas(QObject *p) : QObject(p)
+    {
+        QDBusConnection::sessionBus().registerObject(u"/org/onda/Isla"_s, this, QDBusConnection::ExportScriptableSlots);
+        QDBusConnection::systemBus().connect(u"org.onda.Defensa"_s, u"/org/onda/Defensa"_s, u"org.onda.Defensa"_s, u"Aviso"_s, this, SLOT(defensa(QString)));
+        for (const QString &d : QDir(u"/sys/class/hwmon"_s).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+            if (const QByteArray n = lee(u"/sys/class/hwmon/"_s + d + u"/name"_s); n == "k10temp" || n == "coretemp" || n == "zenpower") calor = u"/sys/class/hwmon/"_s + d + u"/temp1_input"_s;
+        auto *t = new QTimer(this);
+        connect(t, &QTimer::timeout, this, &Alertas::vigila);
+        t->start(10000);
+    }
+    Q_INVOKABLE void abre(const QString &que) const
+    {
+        static const QStringList validas{u"onda-defensa"_s, u"onda-esparki"_s, u"onda-ajustes"_s, u"spectacle"_s, u"filelight"_s};
+        const QStringList p = que.split(u' ');
+        if (validas.contains(p.first())) QProcess::startDetached(p.first(), p.mid(1));
+    }
+public Q_SLOTS:
+    Q_SCRIPTABLE void Alerta(const QString &json)
+    {
+        const QJsonObject o = QJsonDocument::fromJson(json.left(4000).toUtf8()).object();
+        if (const QString t = o.value(u"titulo"_s).toString().left(80); !t.isEmpty())
+            Q_EMIT llega(o.value(u"tipo"_s).toString(), t, o.value(u"texto"_s).toString().left(120), QString(), QString());
+    }
+    Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }
+    // Lo avisa el guion de KWin. Se apaga lo que gasta grafica y al salir vuelve justo lo que habia.
+    Q_SCRIPTABLE void Juego(bool si)
+    {
+        const QSettings a(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/ondarc"_s, QSettings::IniFormat);
+        if (si == jugando || (si && !a.value(u"Juegos/auto"_s, true).toBool())) return;
+        jugando = si;
+        const auto efecto = [](const QString &met) {
+            auto m = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s, met);
+            m << u"forceblur"_s;
+            return m;
+        };
+        auto bus = QDBusConnection::sessionBus();
+        if (si) {
+            pedir(bus, efecto(u"isEffectLoaded"_s), this, [this, bus, efecto](const QDBusMessage &r) {
+                habiaVidrio = r.arguments().value(0).toBool();
+                if (habiaVidrio && jugando) bus.asyncCall(efecto(u"unloadEffect"_s));
+            });
+        } else if (habiaVidrio) {
+            bus.asyncCall(efecto(u"loadEffect"_s));
+        }
+        Q_EMIT juego(si);
+    }
+Q_SIGNALS:
+    void juego(bool si);
+    // boton y orden solo los pone la propia isla: lo que llega por D-Bus nunca trae que abrir.
+    void llega(const QString &tipo, const QString &titulo, const QString &texto, const QString &boton, const QString &orden);
+    void tiempo(double minutos);
+private Q_SLOTS:
+    void defensa(const QString &json)
+    {
+        const QJsonObject o = QJsonDocument::fromJson(json.toUtf8()).object();
+        const QString t = o.value(u"tipo"_s).toString();
+        Q_EMIT llega(t, o.value(u"titulo"_s).toString().left(80), o.value(u"texto"_s).toString().left(120), t == "peligro"_L1 ? u"Ver"_s : QString(), u"onda-defensa cuarentena"_s);
+    }
+private:
+    static QByteArray lee(const QString &r) { QFile f(r); return f.open(QIODevice::ReadOnly) ? f.read(64).trimmed() : QByteArray(); }
+    void vigila()
+    {
+        // Calor sostenido: tres lecturas seguidas, y no se repite hasta que baje de verdad.
+        const int g = calor.isEmpty() ? 0 : lee(calor).toInt() / 1000;
+        caliente = g >= 95 ? caliente + 1 : g < 85 ? 0 : caliente;
+        if (caliente == 3) Q_EMIT llega(u"cuidado"_s, u"La PC está muy caliente"_s, u"%1 grados. Libera las rejillas o baja el modo"_s.arg(g), QString(), QString());
+        if (vueltas++ % 60 == 0) {
+            const QStorageInfo d(QDir::homePath());
+            const bool poco = d.isValid() && d.bytesAvailable() < 5'000'000'000LL && !d.isReadOnly() && d.fileSystemType() != "overlay";
+            if (poco && !lleno) Q_EMIT llega(u"cuidado"_s, u"Queda poco espacio"_s, u"%1 GB libres"_s.arg(d.bytesAvailable() / 1'000'000'000), u"Ver"_s, u"filelight"_s);
+            lleno = poco;
+        }
+    }
+    QString calor;
+    int caliente = 0;
+    uint vueltas = 0;
+    bool lleno = false, jugando = false, habiaVidrio = false;
+};
+
+// El asistente: la isla muestra lo que oye, piensa y contesta.
+class Asistente : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QString fase MEMBER fase NOTIFY cambio)
+    Q_PROPERTY(QString texto MEMBER texto NOTIFY cambio)
+public:
+    explicit Asistente(QObject *p) : QObject(p)
+    {
+        auto b = QDBusConnection::sessionBus();
+        b.connect(S, R, S, u"Cambio"_s, this, SLOT(llego(QString)));
+        b.connect(S, R, S, u"Nivel"_s, this, SIGNAL(nivel(double)));
+        auto *w = new QDBusServiceWatcher(S, b, QDBusServiceWatcher::WatchForUnregistration, this);
+        connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] { llego(u"{}"_s); }); // si se cae, la isla no queda pegada
+    }
+    Q_INVOKABLE void escucha() { QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(S, R, S, u"Escucha"_s)); }
+    Q_INVOKABLE void confirma(bool si)
+    {
+        auto m = QDBusMessage::createMethodCall(S, R, S, u"Confirma"_s);
+        m << si;
+        QDBusConnection::sessionBus().asyncCall(m);
+    }
+Q_SIGNALS:
+    void cambio();
+    void nivel(double n);
+private Q_SLOTS:
+    void llego(const QString &json)
+    {
+        const QJsonObject o = QJsonDocument::fromJson(json.toUtf8()).object();
+        fase = o.value(u"fase"_s).toString(u"nada"_s);
+        if (fase != "nada"_L1) texto = o.value(u"texto"_s).toString();
+        Q_EMIT cambio();
+    }
+private:
+    const QString S = u"org.onda.Esparki"_s, R = u"/org/onda/Esparki"_s;
+    QString fase = u"nada"_s, texto;
 };
 
 class Ventana : public QQuickView
@@ -268,6 +403,8 @@ int main(int argc, char **argv)
     v.rootContext()->setContextProperty(u"medios"_s, new Medios(&app));
     v.rootContext()->setContextProperty(u"energia"_s, new Energia(&app));
     v.rootContext()->setContextProperty(u"gustos"_s, new Gustos(&app));
+    v.rootContext()->setContextProperty(u"alertas"_s, new Alertas(&app));
+    v.rootContext()->setContextProperty(u"esparki"_s, new Asistente(&app));
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));
     if (v.status() == QQuickView::Error) return 1;

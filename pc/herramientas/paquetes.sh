@@ -2,12 +2,12 @@
 # Compila los efectos y la isla y arma sus .deb: paquetes.sh RAIZ_DEBIAN
 # RAIZ_DEBIAN es un Debian 13 con build-essential, cmake, extra-cmake-modules, kwin-dev, liblayershellqtinterface-dev...
 set -e
-R=$1; D=$(cd "$(dirname "$0")/.." && pwd); S=$D/config/packages.chroot; mkdir -p "$S"; V=0.5
+R=$1; D=$(cd "$(dirname "$0")/.." && pwd); S=$D/config/packages.chroot; mkdir -p "$S"; V=0.6
 traer() { [ -d "$R/fx-$1" ] || git clone -q --branch "$3" --depth 1 "https://github.com/$2" "$R/fx-$1"; }
 traer vidrio taj-ny/kwin-effects-forceblur v1.3.6
 [ -e "$R/fx-vidrio/.onda" ] || { (cd "$R/fx-vidrio" && git apply "$D/fuentes/vidrio/onda-lente.patch"); touch "$R/fx-vidrio/.onda"; }
 traer esquinas matinlotfali/KDE-Rounded-Corners v0.7.2
-for p in isla ajustes; do mkdir -p "$R/fx-$p"; cp "$D"/fuentes/$p/* "$R/fx-$p/"; done
+for p in isla apps; do mkdir -p "$R/fx-$p"; cp "$D"/fuentes/$p/* "$R/fx-$p/"; done
 armar() { # nombre depende descripcion carpetas...
   n=$1; dep=$2; des=$3; shift 3; rm -rf "$R/deb-$n"; mkdir -p "$R/deb-$n/DEBIAN"
   for c in "$@"; do chroot "$R" sh -ec "cd /fx-$c; cmake -B b -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/dev/null; make -C b -j$(nproc) 2>&1 | grep -E ' error |\*\*\*' && exit 1; make -C b install/strip DESTDIR=/deb-$n >/dev/null"; done
@@ -15,4 +15,4 @@ armar() { # nombre depende descripcion carpetas...
   dpkg-deb --root-owner-group -Zxz -b "$R/deb-$n" "$S/${n}_${V}_amd64.deb"; }
 armar onda-vidrio "kwin-common (>= 4:6.3), kwin-common (<< 4:6.4)" "Vidrio y esquinas redondas de Onda para KWin" vidrio esquinas
 armar onda-isla "libqt6quick6, libkf6windowsystem6, liblayershellqtinterface6, qml6-module-qtquick, qml6-module-qtquick-shapes, qml6-module-qtquick-effects" "Isla flotante de Onda" isla
-armar onda-ajustes "libqt6quick6, libkf6configcore6, libkf6windowsystem6, qml6-module-qtquick, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-effects, qml6-module-qtquick-dialogs, plasma-nm, plasma-pa, powerdevil, bluedevil, plasma-workspace, xdg-utils" "Ajustes de Onda" ajustes
+armar onda-ajustes "libqt6quick6, libkf6configcore6, libkf6windowsystem6, qml6-module-qtquick, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-effects, qml6-module-qtquick-dialogs, plasma-nm, plasma-pa, powerdevil, bluedevil, plasma-workspace, xdg-utils" "Ajustes, Defensa, Esparki y Bienvenida de Onda" apps

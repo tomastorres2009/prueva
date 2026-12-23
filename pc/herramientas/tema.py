@@ -44,6 +44,14 @@ def marco(r, opac, margen, filo=.16, tinte=TINTE):
     p.append('<rect id="hint-stretch-borders" x="200" y="80" width="10" height="10" fill="#0ff"/>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="600" viewBox="0 0 420 600">' + "".join(p) + "</svg>").encode()
 
+def tareas(solido):
+    """Resalte de las apps en la barra: blanco suave, y coral cuando una llama la atencion."""
+    cuerpo = []
+    for i, (n, o, fi, t) in enumerate((("normal", .10, .10, "#ffffff"), ("focus", .26, .30, "#ffffff"), ("hover", .18, .20, "#ffffff"), ("minimized", .0, .0, "#ffffff"), ("attention", .55, .35, "#e2503a"), ("progress", .30, .15, "#e2503a"))):
+        s = marco(12, o, 4, fi, t).decode(); s = s[s.index(">") + 1:-6].replace('id="', f'id="{n}-')
+        cuerpo.append(f'<g transform="translate(0 {i * 620})">{s}</g>')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="3720" viewBox="0 0 420 3720">' + "".join(cuerpo) + "</svg>").encode()
+
 def main(d, solido=False):
     nombre = "onda-solido" if solido else "onda"
     piezas = {
@@ -58,6 +66,8 @@ def main(d, solido=False):
             f = os.path.join(d, sub + n + ".svgz"); os.makedirs(os.path.dirname(f), exist_ok=True)
             with gzip.GzipFile(f, "wb", mtime=0) as z:
                 z.write(marco(r, 1 if solido else round(min(.94, o + extra), 2), m, *(fi or [.08])))
+    with gzip.GzipFile(os.path.join(d, "widgets/tasks.svgz"), "wb", mtime=0) as z:
+        z.write(tareas(solido))
     open(os.path.join(d, "metadata.json"), "w").write('{"KPlugin":{"Id":"' + nombre + '","Name":"' + ("Onda sin vidrio" if solido else "Onda") + '","Description":"Marcos de Onda","License":"LGPL-2.1+","Version":"0.2","Authors":[{"Name":"Tomás Torres"}]},"X-Plasma-API":"5.0"}\n')
     open(os.path.join(d, "plasmarc"), "w").write("[ContrastEffect]\nenabled=false\n[BlurBehindEffect]\nenabled=true\n[AdaptiveTransparency]\nenabled=false\n")
 

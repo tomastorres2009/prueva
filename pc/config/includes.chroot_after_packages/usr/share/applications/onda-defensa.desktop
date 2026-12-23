@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Defensa
+Comment=Antivirus, cortafuegos y seguridad de tu PC
+Exec=onda-defensa
+Icon=onda-defensa
+Categories=System;Security;
+Keywords=antivirus;virus;seguridad;defender;firewall;cortafuegos;cuarentena;malware;
+SingleMainWindow=true

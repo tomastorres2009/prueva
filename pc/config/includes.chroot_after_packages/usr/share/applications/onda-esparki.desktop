@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Esparki
+GenericName=Asistente
+Comment=Pídele cosas a tu PC hablando o escribiendo
+Exec=onda-esparki
+Icon=onda-esparki
+Categories=Utility;
+Keywords=asistente;voz;ia;siri;hablar;
+Actions=Habla;
+
+[Desktop Action Habla]
+Name=Hablar ahora
+Exec=dbus-send --session --type=method_call --dest=org.onda.Esparki /org/onda/Esparki org.onda.Esparki.Escucha

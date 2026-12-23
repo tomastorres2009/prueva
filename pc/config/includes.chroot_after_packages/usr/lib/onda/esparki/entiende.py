@@ -1,0 +1,237 @@
+"""Entiende ordenes en español sin internet. Devuelve una lista de (accion, datos); vacia si no sabe."""
+import difflib, re, unicodedata
+
+NUM = {n: i for i, n in enumerate("cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte".split())}
+NUM.update({"un": 1, "una": 1, "veinticinco": 25, "treinta": 30, "cuarenta": 40, "cuarenta y cinco": 45, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90, "cien": 100, "media": 50, "mitad": 50, "maximo": 100, "tope": 100, "minimo": 5})
+SITIOS = {"youtube": "youtube", "google": "google", "imagenes": "imagenes", "maps": "maps", "mapa": "maps", "wikipedia": "wikipedia", "mis archivos": "archivos", "archivos": "archivos", "la pc": "archivos", "mi pc": "archivos", "drive": "drive", "github": "github", "tiktok": "tiktok", "mercado libre": "mercadolibre", "steam": "steam", "tienda": "tienda"}
+
+
+def plano(t):
+    t = unicodedata.normalize("NFD", t.lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn" or c == "\u0303")
+    t = unicodedata.normalize("NFC", t).replace("ñ", "ñ")
+    return re.sub(r"\s+", " ", re.sub(r"[¿?¡!.,;:\"«»]+", " ", t)).strip()
+
+
+def numero(t):
+    m = re.search(r"\d+", t)
+    if m:
+        return int(m[0])
+    for n in sorted(NUM, key=len, reverse=True):
+        if re.search(rf"\b{n}\b", t):
+            return NUM[n]
+
+
+LLAMADA = r"^(?:(?:oye|che|hey|ey|ok|okey|hola|oiga)\s+)?(?:esparki|esparqui|esparky|sparky|sparki|esparquin|es parki|es parqui)\b\s*"
+CORTESIA = r"^(?:por favor|porfa|me puedes|puedes|podrias|me podrias|quiero que|necesito que|quisiera que)\s+|\s+(?:por favor|porfa|gracias|parce|ya|ahora mismo|ahorita)$"
+
+
+def sin_llamada(t):
+    p = plano(t)
+    for _ in range(3):
+        p = re.sub(CORTESIA, "", re.sub(LLAMADA, "", p)).strip()
+    return p
+
+
+def llama(t):
+    return bool(re.match(LLAMADA, plano(t)))
+
+
+def original(frase, trozo):
+    if trozo in ("spotify", "youtube", "chrome"): return trozo.capitalize().replace("tube", "Tube")
+    """Recupera el trozo con sus mayusculas y tildes, para buscar o anotar tal como se dijo."""
+    pal = trozo.split()
+    todo = re.findall(r"\S+", frase)
+    ll = [plano(x) for x in todo]
+    for i in range(len(todo) - len(pal) + 1):
+        if ll[i:i + len(pal)] == pal:
+            return " ".join(todo[i:i + len(pal)]).strip(" ¿?¡!.,;:")
+    return trozo
+
+
+ABRIR = r"(?:abre|abreme|abrir|abra|inicia|iniciame|lanza|ejecuta|entra a|entra en|muestrame|ve a|pon(?:me)? la app(?: de)?)"
+REGLAS = []
+
+
+def regla(patron):
+    def d(f):
+        REGLAS.append((re.compile(patron), f)); return f
+    return d
+
+
+# --- pantalla, sonido y conexiones ---
+@regla(r"\b(?:volumen|sonido|musica)\b.*\b(?:a|al|en)\b\s+(?:el\s+)?(.+)$")
+def _(m, f):
+    n = numero(m[1])
+    if n is not None: return [("volumen", {"a": min(100, n)})]
+@regla(r"^(?:sube|subele|subir|aumenta|mas)\b.*\b(?:volumen|sonido|musica|audio)?$|^mas (?:fuerte|duro)$")
+def _(m, f):
+    if "brillo" in m[0]: return [("brillo", {"mas": numero(m[0]) or 15})]
+    if re.search(r"volumen|sonido|musica|audio|subele|fuerte|duro", m[0]): return [("volumen", {"mas": numero(m[0]) or 10})]
+@regla(r"^(?:baja|bajale|bajar|disminuye|menos)\b.*\b(?:volumen|sonido|musica|audio)?$|^mas (?:bajo|suave|pasito)$")
+def _(m, f):
+    if "brillo" in m[0]: return [("brillo", {"mas": -(numero(m[0]) or 15)})]
+    if re.search(r"volumen|sonido|musica|audio|bajale|bajo|suave|pasito", m[0]): return [("volumen", {"mas": -(numero(m[0]) or 10)})]
+@regla(r"^(?:silencia|silencio|mutea|mudo|quita el (?:sonido|volumen)|callate)$|^silencia (?:la pc|todo|el sonido)")
+def _(m, f): return [("calla", {})] if m[0] == "callate" else [("volumen", {"mudo": True})]
+@regla(r"^(?:activa|pon|devuelve|vuelve a poner|prende) el (?:sonido|audio|volumen)$")
+def _(m, f): return [("volumen", {"mudo": False})]
+@regla(r"\bbrillo\b.*\b(?:a|al|en)\b\s+(?:el\s+)?(.+)$")
+def _(m, f):
+    n = numero(m[1])
+    if n is not None: return [("brillo", {"a": min(100, n)})]
+@regla(r"^(prende|enciende|activa|conecta|pon|apaga|desactiva|quita|desconecta)\s+(?:el |la |los |las )?(?:modo )?(wifi|wi-fi|internet|bluetooth|avion|luz nocturna|luz calida|no molestar|vidrio|luces del teclado|luces)\b")
+def _(m, f):
+    q = {"wi-fi": "wifi", "internet": "wifi", "luz calida": "luz nocturna", "luces": "luces del teclado"}.get(m[2], m[2])
+    return [("interruptor", {"que": q, "si": m[1] in ("prende", "enciende", "activa", "conecta", "pon")})]
+@regla(r"\bmodo (silencioso|ahorro|ahorro de energia|equilibrado|normal|turbo|rendimiento|juego)\b")
+def _(m, f): return [("modo", {"cual": {"silencioso": "power-saver", "ahorro": "power-saver", "ahorro de energia": "power-saver", "equilibrado": "balanced", "normal": "balanced"}.get(m[1], "performance")})]
+
+# --- musica ---
+@regla(r"^(?:pausa|pausar|para|deten|frena)(?: la| el)?(?: musica| cancion| video)?$")
+def _(m, f): return [("medios", {"que": "Pause"})]
+@regla(r"^(?:reproduce|continua|sigue|dale play|play|pon|ponle play)(?: la| a la)?(?: musica| cancion)?$")
+def _(m, f): return [("medios", {"que": "Play"})]
+@regla(r"^(?:siguiente|pasa|pasala|salta|proxima)(?: la| de)?(?: cancion| tema)?$|^cambia (?:la|de) cancion$")
+def _(m, f): return [("medios", {"que": "Next"})]
+@regla(r"^(?:anterior|devuelve|devuelvete|atras)(?: la| de| a la)?(?: cancion| tema)?(?: anterior)?$|^cancion anterior$")
+def _(m, f): return [("medios", {"que": "Previous"})]
+@regla(r"^(?:que cancion (?:es|suena|esta sonando)(?: esta)?|que suena|que esta sonando)$")
+def _(m, f): return [("medios", {"que": "cual"})]
+
+# --- tiempo ---
+@regla(r"\b(?:temporizador|cronometro|alarma|avisame|cuenta)\b.*?\b(?:en|de|dentro de|por)?\s*(.+?) (segundos?|minutos?|horas?)\b")
+def _(m, f):
+    n = numero(m[1])
+    if "media hora" in m[0]: return [("temporizador", {"min": 30})]
+    if n: return [("temporizador", {"min": n * 60 if m[2].startswith("hora") else n / 60 if m[2].startswith("seg") else n})]
+@regla(r"^(?:recuerdame|avisame|acuerdame)\b(?: que)?(.*?)\b(?:en|dentro de) (.+?) (minutos?|horas?)$")
+def _(m, f):
+    n = numero(m[2])
+    if n: return [("recuerda", {"que": original(f, m[1].strip()) or "Tu recordatorio", "min": n * 60 if m[3].startswith("hora") else n})]
+@regla(r"^(?:recuerdame|avisame|acuerdame)\b (?:en|dentro de) (.+?) (minutos?|horas?)(?: que| de)? (.+)$")
+def _(m, f):
+    n = numero(m[1])
+    if n: return [("recuerda", {"que": original(f, m[3]), "min": n * 60 if m[2].startswith("hora") else n})]
+@regla(r"^(?:que hora es|la hora|dime la hora|que horas son)$")
+def _(m, f): return [("dato", {"que": "hora"})]
+@regla(r"^(?:que (?:dia|fecha) es(?: hoy)?|la fecha)$")
+def _(m, f): return [("dato", {"que": "fecha"})]
+@regla(r"\b(?:cuanta|como (?:va|esta)|nivel de)\b.*\bbateria\b")
+def _(m, f): return [("dato", {"que": "bateria"})]
+@regla(r"\b(?:cuanto|cuanta) espacio\b|\bespacio (?:libre|queda|disponible)\b")
+def _(m, f): return [("dato", {"que": "espacio"})]
+@regla(r"\b(?:que tan caliente|temperatura|esta caliente|como estan los ventiladores)\b(?!.*(?:ciudad|afuera|mañana|hoy|en ))")
+def _(m, f): return [("dato", {"que": "temperatura"})]
+@regla(r"\b(?:cuanta (?:ram|memoria)|uso de (?:ram|memoria)|como va la pc|como esta la pc|esta lenta|va lenta)\b")
+def _(m, f): return [("dato", {"que": "estado"})]
+@regla(r"^cuanto es (.+)$")
+def _(m, f): return [("cuenta", {"que": m[1]})]
+
+# --- sistema ---
+@regla(r"^(?:toma|haz|saca)(?: una| un)? (?:captura|pantallazo|foto de la pantalla|screenshot)|^captura(?: la)? pantalla$")
+def _(m, f): return [("captura", {})]
+@regla(r"^bloquea(?:r)?(?: la| el| mi)?(?: pc| pantalla| computador| compu| equipo)?$")
+def _(m, f): return [("energia", {"que": "bloquear"})]
+@regla(r"^(apaga|apagar|reinicia|reiniciar|suspende|suspender|duerme|cierra sesion)(?: la| el| mi)?(?: pc| computador| compu| equipo| notebook| portatil)?$")
+def _(m, f): return [("energia", {"que": "apagar" if m[1].startswith("apag") else "reiniciar" if m[1].startswith("reini") else "salir" if "sesion" in m[1] else "suspender"})]
+@regla(r"\b(?:analiza|escanea|revisa|busca)\b.*\b(?:virus|amenazas|descargas|antivirus)\b")
+def _(m, f): return [("virus", {"donde": "descargas" if "descarga" in m[0] else "rapido"})]
+@regla(r"^(?:actualiza|busca actualizaciones|actualizar)(?: la pc| el sistema| todo| onda)?$")
+def _(m, f): return [("actualiza", {})]
+@regla(r"^(?:vacia|limpia) la papelera$")
+def _(m, f): return [("papelera", {})]
+@regla(r"\b(?:cambia|pon)\b.*\bfondo\b(?:.*\b(atardecer|aurora|lago)\b)?")
+def _(m, f): return [("fondo", {"cual": m[1]})] if m[1] else [("ajustes", {"pagina": "apariencia"})]
+
+# --- ventanas ---
+@regla(r"^(?:cierra|cerrar) (?:esto|esta ventana|la ventana|esta app|esta)$")
+def _(m, f): return [("ventana", {"que": "cerrar"})]
+@regla(r"^(?:minimiza|esconde|oculta) (?:esto|esta ventana|la ventana|esta)$")
+def _(m, f): return [("ventana", {"que": "minimizar"})]
+@regla(r"^(?:maximiza|agranda) (?:esto|esta ventana|la ventana|esta)$")
+def _(m, f): return [("ventana", {"que": "maximizar"})]
+@regla(r"^(?:muestra(?:me)?|ve al?|ver) (?:el )?escritorio$|^minimiza todo$")
+def _(m, f): return [("ventana", {"que": "escritorio"})]
+@regla(r"^(?:muestra(?:me)?|ver) (?:todas )?(?:las|mis) ventanas$")
+def _(m, f): return [("ventana", {"que": "todas"})]
+@regla(r"^(?:pon|manda|mueve) (?:esto|esta ventana|la ventana) a la (izquierda|derecha)$")
+def _(m, f): return [("ventana", {"que": m[1]})]
+@regla(r"^(?:cierra|cierrame|cerrar|quita) (?:la app |el programa )?(?:de )?(.+)$")
+def _(m, f): return [("cerrar", {"app": m[1]})]
+
+# --- apps ---
+@regla(r"^(?:instala|instalame|instalar|descarga|descargame|bajame|baja) (?:la app |el programa |el juego |la aplicacion )?(?:de )?(.+)$")
+def _(m, f): return [("instalar", {"app": original(f, m[1])})]
+@regla(r"^(?:desinstala|desinstalar|borra la app|elimina la app|quita la app) (?:de )?(.+)$")
+def _(m, f): return [("desinstalar", {"app": original(f, m[1])})]
+@regla(r"^" + ABRIR + r" (?:los |mis )?(?:ajustes|configuracion)(?: (?:de|del|de la) (.+))?$")
+def _(m, f):
+    p = m[1] or ""
+    for clave, pag in (("wifi", "red"), ("red", "red"), ("bluetooth", "red"), ("fondo", "apariencia"), ("apariencia", "apariencia"), ("isla", "isla"), ("bloqueo", "bloqueo"), ("aviso", "avisos"), ("notifica", "avisos"), ("pantalla", "pantalla"), ("sonido", "pantalla"), ("bateria", "bateria"), ("juego", "rendimiento"), ("rendimiento", "rendimiento"), ("teclado", "teclado"), ("cuenta", "cuenta"), ("actualiza", "actualizar")):
+        if clave in p: return [("ajustes", {"pagina": pag})]
+    return [("ajustes", {"pagina": ""})]
+@regla(r"^" + ABRIR + r" (?:la carpeta (?:de )?|mis |las |los )?(descargas|documentos|imagenes|fotos|videos|musica|escritorio|papelera)$")
+def _(m, f): return [("carpeta", {"cual": m[1]})]
+@regla(r"^" + ABRIR + r" (?:la pagina (?:de )?|el sitio (?:de )?)?((?:[\w-]+(?: punto |\.))+[a-z]{2,})$")
+def _(m, f): return [("web", {"url": m[1].replace(" punto ", ".")})]
+
+# --- buscar ---
+@regla(r"^(?:busca|buscame|buscar|encuentra|encuentrame|googlea)\b (.+)$")
+def _(m, f):
+    t = m[1]
+    x = re.match(r"^en (.+?) (.+)$", t)
+    for s in sorted(SITIOS, key=len, reverse=True):
+        a = re.match(rf"^en {s} (?:a |el |la )?(.+)$", t); b = re.match(rf"^(.+) en {s}$", t)
+        if a or b:
+            return [("buscar", {"que": original(f, (a or b)[1]), "sitio": SITIOS[s]})]
+    if re.match(r"^(?:el |la |los |las |mi |mis )?(?:archivo|carpeta|documento|foto)s?\b", t):
+        return [("buscar", {"que": original(f, re.sub(r"^(?:el |la |los |las |mi |mis )?(?:archivo|carpeta|documento|foto)s?(?: de| que se llama| llamado)?\s*", "", t) or t), "sitio": "archivos"})]
+    return [("buscar", {"que": original(f, t), "sitio": "google"})]
+@regla(r"^(?:pon|ponme|reproduce|reproduceme|quiero (?:oir|escuchar|ver)|toca) (?:la cancion |el video |musica |algo |una cancion )?(?:de )?(.+?)(?: en (youtube|spotify))?$")
+def _(m, f): return [("poner", {"que": original(f, m[1]), "sitio": m[2] or "youtube"})]
+@regla(r"^(?:anota|apunta|escribe una nota|toma nota)(?: que| de que)? (.+)$")
+def _(m, f): return [("nota", {"texto": original(f, m[1])})]
+@regla(r"^" + ABRIR + r" (?:la app (?:de )?|el programa |el juego |la aplicacion (?:de )?|la |el |los |las |mi )?(.+)$")
+def _(m, f): return [("abrir", {"app": m[1]})]
+@regla(r"^(?:ayuda|que puedes hacer|que sabes hacer|para que sirves)$")
+def _(m, f): return [("ayuda", {})]
+
+
+# El oido a veces cambia el final del verbo («cierrad», «recuerdan»): se busca el mas parecido.
+VERBOS = ["abre", "abreme", "cierra", "cierrame", "sube", "subele", "baja", "bajale", "pon", "ponme", "busca", "buscame", "instala", "instalame", "desinstala", "prende", "apaga", "enciende", "activa", "desactiva", "bloquea", "toma", "recuerdame", "avisame", "reproduce", "pausa", "analiza", "escanea", "anota", "apunta", "quita", "muestrame", "maximiza", "minimiza", "silencia", "reinicia", "suspende", "actualiza", "vacia", "cambia", "siguiente", "anterior", "modo", "brillo", "volumen"]
+OIDO = [(r"^pone(me)?\b", r"pon\1"), (r"^abri\b", "abre"), (r"^subi\b", "sube"), (r"^prende(me)\b", "prende"), (r"^que (?:lora|l ora|ora|oras?|hora) es$", "que hora es"), (r"\bwi fi\b", "wifi"), (r"\bblu ?tooth?\b|\bblutu\b", "bluetooth"), (r"\bpo[dt]ify\b|\bspoti ?fay\b|\bespotifai\b", "spotify"), (r"\byu ?tub\w*\b|\byou tube\b", "youtube"), (r"\bcrom[eo]?\b|\bgoogle chrome\b", "chrome")]
+
+
+def una(p, frase):
+    for de, a in OIDO:
+        p = re.sub(de, a, p)
+    r = _una(p, frase)
+    if not r:
+        w, _, resto = p.partition(" ")
+        c = difflib.get_close_matches(w, VERBOS, 1, 0.75)
+        if c and c[0] != w: r = _una(f"{c[0]} {resto}".strip(), frase)
+    return r
+
+
+def _una(p, frase):
+    for r, f in REGLAS:
+        m = r.search(p)
+        if m:
+            x = f(m, frase)
+            if x: return x
+    return []
+
+
+VERBO = r"abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
+def entiende(frase):
+    p = sin_llamada(frase)
+    if not p: return []
+    # «abre chrome y sube el volumen» son dos ordenes; «busca pan y queso» es una.
+    partes = re.split(rf"\s+(?:y luego|y despues|luego|despues|y)\s+(?=(?:{VERBO})\w*\b)", p)
+    r = []
+    for x in partes:
+        a = una(x.strip(), frase)
+        if not a: return []
+        r += a
+    return r

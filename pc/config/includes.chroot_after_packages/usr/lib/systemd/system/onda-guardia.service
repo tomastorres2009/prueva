@@ -1,0 +1,22 @@
+[Unit]
+Description=Guardia de Onda (antivirus y avisos de seguridad)
+After=dbus.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=dbus
+BusName=org.onda.Defensa
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/guardia.py
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=onda-defensa
+StateDirectory=onda-defensa
+Nice=5
+IOSchedulingClass=idle
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictRealtime=yes
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

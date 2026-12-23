@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida
+Exec=sh -c 'f="$HOME/.config/onda-bienvenida-vista"; [ -e "$f" ] || { sleep 6; touch "$f"; exec onda-bienvenida; }'
+NoDisplay=true
+OnlyShowIn=KDE;

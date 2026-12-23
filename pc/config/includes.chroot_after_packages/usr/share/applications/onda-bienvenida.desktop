@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida
+Comment=Deja tu PC lista: juegos, drivers, apps y privacidad
+Exec=onda-bienvenida
+Icon=onda-bienvenida
+Categories=System;Settings;
+Keywords=inicio;drivers;juegos;nucleo;kernel;novedades;privacidad;

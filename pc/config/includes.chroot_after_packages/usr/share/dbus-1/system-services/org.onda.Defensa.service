@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=org.onda.Defensa
+Exec=/bin/false
+User=root
+SystemdService=onda-guardia.service

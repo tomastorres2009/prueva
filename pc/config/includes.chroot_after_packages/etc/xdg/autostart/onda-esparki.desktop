@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Esparki
+Exec=/usr/bin/python3 -I /usr/lib/onda/esparki/servicio.py
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
