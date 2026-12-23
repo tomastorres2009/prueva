@@ -18,8 +18,23 @@ Hoja {
             FilaSi { dice: "Música y batería"; puesto: String(sis.lee("ondarc", "Bloqueo", "tarjetas", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Bloqueo", "tarjetas", v) } }
             Fila { dice: "Probarla ahora"; Boton { dice: "Bloquear"; onToque: sis.abre(["loginctl", "lock-session"]) } } }
     ]
+    // Widgets de las apps: quien los pidio y a quien se le dijo que si.
+    property var widgets: []; property string notaW: ""
+    function leeWidgets() { sis.sigue("widgets", ["/usr/bin/python3", "-I", "/usr/lib/onda/tarjetas.py", "lista"]) }
+    function widget(que, app) { notaW = ""; sis.sigue("widget", ["/usr/bin/python3", "-I", "/usr/lib/onda/tarjetas.py", que].concat(app ? [app] : [])) }
+    Connections { target: sis
+        function onLinea(id, t) { if (id !== "widgets" && id !== "widget") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (id === "widgets") h.widgets = r; else if (r.error) h.notaW = r.error }
+        function onTermino(id, c) { if (id === "widget") h.leeWidgets() } }
+    Timer { interval: 4000; running: h.visible; repeat: true; triggeredOnStart: true; onTriggered: h.leeWidgets() }
     function avisaBloqueo() { sis.llama("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.kde.screensaver", "configure") }
     derecha: [
+        Tarjeta { titulo: "Widgets de tus apps"
+            FilaSi { dice: "Mostrarlos al bloquear"; puesto: String(sis.lee("ondarc", "Bloqueo", "apps", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Bloqueo", "apps", v) } }
+            Repeater { model: h.widgets
+                FilaSi { required property var modelData; dice: modelData.nombre; abajo: modelData.permiso === null ? "Pide permiso" : modelData.widgets.map(w => w.titulo).join(", ") || "Sin widgets ahora"; puesto: modelData.permiso === true; onCambia: v => { puesto = v; h.widget(v ? "permite" : "niega", modelData.app) } } }
+            Letra { visible: !h.widgets.length; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Cuando una app ofrezca un widget, te pregunta primero y queda aquí. Los ve cualquiera que mire tu PC bloqueada." }
+            Fila { id: ej; readonly property bool esta: h.widgets.some(w => w.app === "onda-ajustes"); dice: "Widget de ejemplo"; Boton { dice: ej.esta ? "Quitar" : "Poner"; onToque: h.widget(ej.esta ? "olvida" : "ejemplo", ej.esta ? "onda-ajustes" : "") } }
+            Letra { visible: h.notaW !== ""; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; text: h.notaW; font.pixelSize: 14 } },
         Tarjeta { titulo: "Permisos de las apps"
             Fila { dice: "Cámara, micrófono y archivos"; abajo: "De las apps instaladas desde la Tienda"; valor: "Ver"; flecha: true; onToque: sis.abre(["systemsettings", "kcm_app-permissions"]) } },
         Tarjeta { titulo: "Protección"

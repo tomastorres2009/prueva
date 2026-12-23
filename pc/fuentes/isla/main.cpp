@@ -235,6 +235,8 @@ public:
         QDBusConnection::systemBus().connect(u"org.onda.Defensa"_s, u"/org/onda/Defensa"_s, u"org.onda.Defensa"_s, u"Aviso"_s, this, SLOT(defensa(QString)));
         for (const QString &d : QDir(u"/sys/class/hwmon"_s).entryList(QDir::Dirs | QDir::NoDotAndDotDot))
             if (const QByteArray n = lee(u"/sys/class/hwmon/"_s + d + u"/name"_s); n == "k10temp" || n == "coretemp" || n == "zenpower") calor = u"/sys/class/hwmon/"_s + d + u"/temp1_input"_s;
+        vuelve.setSingleShot(true);
+        connect(&vuelve, &QTimer::timeout, this, [this] { cambiado = false; modos({u"vuelve"_s}); });
         auto *t = new QTimer(this);
         connect(t, &QTimer::timeout, this, &Alertas::vigila);
         t->start(10000);
@@ -278,6 +280,14 @@ public Q_SLOTS:
             bus.asyncCall(efecto(u"loadEffect"_s));
         }
         Q_EMIT juego(si);
+        // Pasar a Gaming solo si se pidio. Volver espera: salir un momento a otra ventana no es cerrar el juego.
+        if (!a.value(u"Juegos/modo"_s, false).toBool()) return;
+        if (si) {
+            vuelve.stop();
+            if (!cambiado) { cambiado = true; modos({u"pon"_s, u"gaming"_s}); }
+        } else {
+            vuelve.start(45000);
+        }
     }
 Q_SIGNALS:
     void juego(bool si);
@@ -308,7 +318,10 @@ private:
             lleno = poco;
         }
     }
+    static void modos(QStringList a) { a.prepend(u"/usr/lib/onda/modos.py"_s); a.prepend(u"-I"_s); QProcess::startDetached(u"/usr/bin/python3"_s, a); }
     QPoint origen;
+    QTimer vuelve;
+    bool cambiado = false;
     QString calor;
     int caliente = 0;
     uint vueltas = 0;

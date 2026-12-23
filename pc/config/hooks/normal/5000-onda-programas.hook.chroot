@@ -29,6 +29,8 @@ apt-get install -y wine wine32:i386 wine64 winetricks steam-installer lutris mes
 # El instalador de Chrome y el de Code agregan su propia fuente; se deja una sola de cada una
 rm -f $S/code.list $S/google-chrome.sources $S/vscode.sources
 flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+# Las apps de la tienda viven aisladas: esto solo les deja ofrecer un widget para la pantalla de bloqueo (la persona decide si sale)
+flatpak override --system --talk-name=org.onda.Tarjetas
 npm config set update-notifier false --global || true
 # scrcpy: ver y manejar el celular desde la PC (Debian 13 no lo trae)
 bajar https://github.com/Genymobile/scrcpy/releases/download/v3.3.4/scrcpy-linux-x86_64-v3.3.4.tar.gz /tmp/s.tgz

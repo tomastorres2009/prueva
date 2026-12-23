@@ -211,6 +211,12 @@ def _(m, f): return [("carpeta", {"cual": m[1]})]
 @regla(r"^" + ABRIR + r" (?:la pagina (?:de )?|el sitio (?:de )?)?((?:[\w-]+(?: punto |\.))+[a-z]{2,})$")
 def _(m, f): return [("web", {"url": m[1].replace(" punto ", ".")})]
 
+# --- modos ---
+@regla(r"^(?:(?:pon|activa|pasa|cambia|entra|prende|usa|quiero|ponme)(?:te|me)? (?:a |al |en |el )*)?(?:modo |modo de |estilo )(gaming|gamer|juegos?|jugar|programar|programacion|programador|infraestructura|servidores|seguridad|maxima seguridad|seguro|normal|dia a dia|diario|trabajo)$|^(?:sal|salir|quita|apaga|desactiva)(?: del?| el)? modo (?:gaming|gamer|juegos?|programar|infraestructura|seguridad)$|^(?:vamos a|quiero) jugar$")
+def _(m, f):
+    if "jugar" in m[0] and not m[1]: return [("estilo", {"cual": "gaming"})]
+    g = m[1] or "normal"; return [("estilo", {"cual": "gaming" if g[:2] in ("ga", "ju") else "programar" if g.startswith("prog") else "infraestructura" if g[:3] in ("inf", "ser") else "seguridad" if g.startswith(("seg", "max")) else "dia"})]
+
 # --- manos ---
 @regla(r"^(?:toca|tocale|haz clic|haz click|dale clic|clic|click|dale|presiona|oprime|pulsa|selecciona|elige|marca)(?: a| en| al)? (?:el boton |la opcion |la pestaña |el enlace |la casilla )?(?:de |que dice )?(?:el |la |los |las )?(.+)$")
 def _(m, f): return [("tocar", {"que": original(f, m[1])})]

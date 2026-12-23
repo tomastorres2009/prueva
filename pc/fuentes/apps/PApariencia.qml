@@ -8,6 +8,7 @@ Hoja {
     readonly property var fondos: [
         { id: "file:///usr/share/wallpapers/Onda-Videos/atardecer.mp4", dice: "Atardecer en movimiento", foto: "file:///usr/share/wallpapers/Onda-Atardecer/contents/images/2560x1440.jpg" },
         { id: "file:///usr/share/wallpapers/Onda-Videos/aurora.mp4", dice: "Aurora en movimiento", foto: "file:///usr/share/wallpapers/Onda-Aurora/contents/images/2560x1440.jpg" },
+        { id: "file:///usr/share/wallpapers/Onda-Videos/neon.mp4", dice: "Neón en movimiento", foto: "file:///usr/share/wallpapers/Onda-Neon/contents/images/1920x1080.jpg" },
         { id: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg", dice: "Lago, foto fija", foto: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg" }]
     property string inicio: ""; property string bloqueo: ""; property bool pausaJuego: true; property bool pausaBateria: true
     property var barra: ({ lugar: "bottom", oculta: "none", alto: 64 })

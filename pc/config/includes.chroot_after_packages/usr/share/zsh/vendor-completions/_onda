@@ -1,0 +1,8 @@
+#compdef onda
+local -a c; if (( CURRENT == 2 )); then
+  c=(${(f)"$(onda ayuda --json 2>/dev/null | python3 -c 'import json,sys; [print(k+":"+v) for k,v in json.load(sys.stdin).items()]')"}); _describe orden c
+else case $words[2] in
+  modo) c=(guarda borra fabrica ${(f)"$(onda modo --json 2>/dev/null | python3 -c 'import json,sys; [print(m["id"]) for m in json.load(sys.stdin)["modos"]]')"}); _describe modo c;;
+  ajuste) (( CURRENT == 3 )) && { c=(volumen brillo wifi bluetooth vidrio luz-nocturna no-molestar luces-teclado potencia fondo color); _describe ajuste c } || { [[ $words[3] == fondo ]] && _files || compadd si no };;
+  red) compadd mide qr zona arregla;; juego) compadd foto graba para turbo;; widgets) compadd permite niega quita ejemplo;; servicios) (( CURRENT == 4 )) && compadd prende apaga reinicia registros;;
+  comparte|analiza) _files;; esac; fi

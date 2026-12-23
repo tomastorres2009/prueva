@@ -15,7 +15,7 @@ Item {
     property bool activa: false          // se esta escribiendo la clave
     property bool libre: false           // ya se puede entrar sin escribir nada
     property date ahora: new Date()
-    Settings { id: gustos; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Bloqueo"; property bool tarjetas: true }
+    Settings { id: gustos; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Bloqueo"; property bool tarjetas: true; property bool apps: true }
     function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     function avisa(m) { if (m) { root.notification = m; quita.restart() } }
     function despierta() { if (libre) { Qt.quit(); return } activa = true; reposo.restart(); clave.forceActiveFocus(); authenticator.startAuthenticating() }
@@ -46,6 +46,7 @@ Item {
     Mpris.Mpris2Model { id: medios }
     readonly property var pista: medios.currentPlayer
 
+    readonly property var signos: ({ corazon: "M12 20S4 15 4 9.500a4.200 4.200 0 0 1 8-1.900 4.200 4.200 0 0 1 8 1.900C20 15 12 20 12 20z", mensaje: "M4 5h16v11H11l-5 4v-4H4z", llamada: "M6 3h3l2 5-2.500 1.500a11 11 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z", si: "M5 12.500l4.500 4.500L19 7.500", no: "M6 6l12 12M18 6L6 18", play: "M8 5l11 7-11 7z", pausa: "M8 5v14M16 5v14", mas: "M12 5v14M5 12h14", camara: "M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 .1 0", sonrisa: "M12 3a9 9 0 1 0 .1 0M8 14c2 3 6 3 8 0M9 9.500v.5M15 9.500v.5" })
     component Letra: Text { color: "#ffffff"; font.family: "Onest"; font.pixelSize: 15; font.weight: Font.Medium; elide: Text.ElideRight; textFormat: Text.PlainText }
     // El fondo desenfocado se calcula una sola vez, a un cuarto de tamaño, y cada vidrio muestra su pedazo.
     ShaderEffectSource { id: copia; sourceItem: wallpaper; live: true; visible: false; width: ui.width / 4; height: ui.height / 4; textureSize: Qt.size(ui.width / 4, ui.height / 4) }
@@ -94,6 +95,48 @@ Item {
                     Trazo { lleno: true; dibujo: "M19 6l-9 6 9 6zM6 6v12"; MouseArea { anchors.fill: parent; anchors.margins: -9; onClicked: ui.pista.Previous() } }
                     Trazo { lleno: true; dibujo: ui.pista && ui.pista.playbackStatus === Mpris.PlaybackStatus.Playing ? "M8 5h1v14H8zM15 5h1v14h-1z" : "M8 5l11 7-11 7z"; MouseArea { anchors.fill: parent; anchors.margins: -9; onClicked: ui.pista.PlayPause() } }
                     Trazo { lleno: true; dibujo: "M5 6l9 6-9 6zM18 6v12"; MouseArea { anchors.fill: parent; anchors.margins: -9; onClicked: ui.pista.Next() } } } } }
+
+        // Widgets de las apps: a la derecha, y solo los que caben. Se dibujan aca con los datos que mando la app.
+        Loader { id: enlace; active: gustos.apps && ui.width >= 1000; source: "EnlaceTarjetas.qml" }
+        Flow {
+            id: apps; readonly property real alto: ui.height - y - 130; width: 397; x: ui.width - 64 - width; y: ui.height * 0.105; spacing: 17
+            readonly property var caben: { let h = 0, mitad = false; return (enlace.item ? enlace.item.widgets : []).filter(w => {
+                if (w.tam === "chica" && mitad) { mitad = false; return true }
+                const a = (w.tam === "grande" ? 397 : 190) + (h ? 17 : 0); if (h + a > alto) return false; h += a; mitad = w.tam === "chica"; return true }) }
+            Repeater { model: apps.caben
+                Vidrio { id: t; required property var modelData; readonly property var w: modelData; readonly property bool chica: w.tam === "chica"; readonly property bool conFoto: !!w.foto
+                    width: chica ? 190 : 397; height: w.tam === "grande" ? 397 : 190; radio: 30; tinte: w.color ? Qt.alpha(w.color, 0.42) : "#38140c22"
+                    function va(a, listo) { if (enlace.item) enlace.item.toca(w.app, w.id, a ? a.id : "", llego => { if (llego) listo(); else ui.despierta() }) }
+                    Accessible.role: Accessible.Button; Accessible.name: [w.de, w.titulo, w.texto].filter(x => x).join(". ")
+                    opacity: 0; Component.onCompleted: opacity = 1; Behavior on opacity { NumberAnimation { duration: 260 } }
+                    Item { anchors.fill: parent; anchors.margins: 1; visible: t.conFoto; layer.enabled: visible; layer.effect: MultiEffect { maskEnabled: true; maskSource: mt; maskThresholdMin: 0.5; maskSpreadAtMin: 1 }
+                        Image { anchors.fill: parent; source: t.conFoto ? "file://" + t.w.foto : ""; asynchronous: true; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(800, 800) }
+                        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: Math.min(parent.height, 190); gradient: Gradient { GradientStop { position: 0; color: "#00000000" } GradientStop { position: 0.55; color: "#70000000" } GradientStop { position: 1; color: "#c4000000" } } } }
+                    Rectangle { id: mt; anchors.fill: parent; anchors.margins: 1; radius: 29; visible: false; layer.enabled: true }
+                    MouseArea { anchors.fill: parent; onClicked: t.va(null) }
+                    Row { visible: t.w.personas.length > 0; x: 20; y: 20; spacing: -12
+                        Repeater { model: t.chica ? t.w.personas.slice(0, 2) : t.w.personas
+                            Rectangle { id: pe; required property var modelData; required property int index; width: 52; height: 52; radius: 26; color: ["#c23a58", "#5b4bb5", "#1787a8", "#b8772a"][index]; border.width: 2; border.color: "#e0ffffff"
+                                Letra { anchors.centerIn: parent; text: pe.modelData.nombre.charAt(0).toUpperCase(); font.pixelSize: 20; font.weight: Font.DemiBold }
+                                Image { anchors.fill: parent; anchors.margins: 2; visible: !!pe.modelData.foto; source: pe.modelData.foto ? "file://" + pe.modelData.foto : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(120, 120); layer.enabled: true; layer.effect: MultiEffect { maskEnabled: true; maskSource: mp; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }
+                                Rectangle { id: mp; anchors.fill: parent; anchors.margins: 2; radius: 24; visible: false; layer.enabled: true } } } }
+                    Column { anchors { left: parent.left; right: bot.visible ? bot.left : parent.right; bottom: parent.bottom; leftMargin: 20; rightMargin: bot.visible ? 10 : 20; bottomMargin: 18 } spacing: 3
+                        Letra { visible: !!t.w.cuenta; width: parent.width; font.pixelSize: 38; font.weight: Font.DemiBold; text: { if (!t.w.cuenta) return ""; const p = t.w.cuenta.dia.split("-").map(Number), h = ui.ahora; return Math.abs(Math.round((Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) - Date.UTC(p[0], p[1] - 1, p[2])) / 864e5)).toLocaleString(Qt.locale(), "f", 0) } }
+                        Letra { visible: text !== ""; width: parent.width; text: t.w.cuenta ? t.w.cuenta.dice : "" }
+                        Letra { visible: text !== ""; width: parent.width; text: t.w.titulo; font.pixelSize: 18; font.weight: Font.DemiBold }
+                        Letra { visible: text !== ""; width: parent.width; text: t.w.texto; font.pixelSize: 14; wrapMode: Text.Wrap; maximumLineCount: t.w.tam === "grande" ? 3 : 2 }
+                        Rectangle { visible: t.w.progreso !== undefined; width: parent.width; height: 5; radius: 2.5; color: "#50ffffff"; Rectangle { height: 5; radius: 2.5; width: parent.width * (t.w.progreso || 0) / 100 } }
+                        Letra { width: parent.width; text: [t.w.de, t.w.pie].filter(x => x).join(" · "); font.pixelSize: 12; opacity: 0.85 } }
+                    Row { id: bot; visible: !t.chica && t.w.acciones.length > 0; anchors { right: parent.right; bottom: parent.bottom; margins: 18 } spacing: 9
+                        Repeater { model: t.w.acciones
+                            Rectangle { id: ac; required property var modelData; property bool hecho: false; width: 46; height: 46; radius: 23; color: hecho ? "#e2503a" : am.pressed ? "#80ffffff" : "#40ffffff"; border.width: 1; border.color: "#80ffffff"; scale: am.pressed ? 0.9 : 1
+                                Behavior on color { ColorAnimation { duration: 180 } } Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } }
+                                Accessible.role: Accessible.Button; Accessible.name: modelData.dice
+                                Trazo { anchors.centerIn: parent; tam: 21; dibujo: ui.signos[ac.modelData.glifo] || ui.signos.mas }
+                                Timer { id: baja; interval: 1400; onTriggered: ac.hecho = false }
+                                MouseArea { id: am; anchors.fill: parent; onClicked: t.va(ac.modelData, () => { ac.hecho = true; baja.restart() }) } } } }
+                } }
+        }
 
         Letra { anchors { horizontalCenter: parent.horizontalCenter; bottom: capsula.top; bottomMargin: 16 } font.pixelSize: 15; text: [mayusculas.locked ? "Bloq Mayús está puesto" : "", root.notification].filter(t => t).join(" · ") }
         Vidrio {

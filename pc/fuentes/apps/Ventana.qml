@@ -4,7 +4,9 @@ import QtQuick.Layouts
 
 Window {
     id: ventana
-    property color acento: { const p = String(sis.lee("kdeglobals", "Colors:Window", "DecorationFocus", "226,80,58")).split(","); return Qt.rgba(p[0] / 255, p[1] / 255, p[2] / 255, 1) }
+    function colorPuesto() { const p = String(sis.lee("kdeglobals", "Colors:Window", "DecorationFocus", "226,80,58")).split(","); return Qt.rgba(p[0] / 255, p[1] / 255, p[2] / 255, 1) }
+    function leeColor() { acento = colorPuesto() }
+    property color acento: colorPuesto()
     // Sin el efecto de KWin no hay desenfoque: el fondo pasa a ser solido para que se lea.
     property bool vidrio: String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"
     function ponVidrio(si) { vidrio = si; sis.efecto("forceblur", si); sis.pon("plasmarc", "Theme", "name", si ? "onda" : "onda-solido") }

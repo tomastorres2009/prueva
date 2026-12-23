@@ -11,7 +11,7 @@ DELICADAS = {"tocar", "instalar", "desinstalar", "papelera", "energia"}
 # Apps que no vienen en Onda, por el nombre con que la gente las pide.
 TIENDA = {"spotify": "com.spotify.Client", "discord": "com.discordapp.Discord", "telegram": "org.telegram.desktop", "obs": "com.obsproject.Studio", "blender": "org.blender.Blender", "gimp": "org.gimp.GIMP", "zoom": "us.zoom.Zoom", "vlc": "org.videolan.VLC", "inkscape": "org.inkscape.Inkscape", "krita": "org.kde.krita", "audacity": "org.audacityteam.Audacity", "minecraft": "com.mojang.Minecraft", "heroic": "com.heroicgameslauncher.hgl", "kdenlive": "org.kde.kdenlive", "obsidian": "md.obsidian.Obsidian", "postman": "com.getpostman.Postman", "slack": "com.slack.Slack", "signal": "org.signal.Signal", "firefox": "org.mozilla.firefox", "brave": "com.brave.Browser", "edge": "com.microsoft.Edge", "opera": "com.opera.Opera", "bottles": "com.usebottles.bottles", "handbrake": "fr.handbrake.ghb", "retroarch": "org.libretro.RetroArch", "android studio": "com.google.AndroidStudio", "godot": "org.godotengine.Godot"}
 BUSCAR = {"google": "https://www.google.com/search?q=", "imagenes": "https://www.google.com/search?tbm=isch&q=", "youtube": "https://www.youtube.com/results?search_query=", "maps": "https://www.google.com/maps/search/", "wikipedia": "https://es.wikipedia.org/w/index.php?search=", "drive": "https://drive.google.com/drive/search?q=", "github": "https://github.com/search?q=", "tiktok": "https://www.tiktok.com/search?q=", "mercadolibre": "https://listado.mercadolibre.com.co/", "steam": "https://store.steampowered.com/search/?term=", "spotify": "https://open.spotify.com/search/"}
-FONDOS = {"atardecer": "file:///usr/share/wallpapers/Onda-Videos/atardecer.mp4", "aurora": "file:///usr/share/wallpapers/Onda-Videos/aurora.mp4", "lago": "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg"}
+FONDOS = {"atardecer": "file:///usr/share/wallpapers/Onda-Videos/atardecer.mp4", "aurora": "file:///usr/share/wallpapers/Onda-Videos/aurora.mp4", "neon": "file:///usr/share/wallpapers/Onda-Videos/neon.mp4", "lago": "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg"}
 
 
 class NoPude(Exception):
@@ -204,6 +204,14 @@ def interruptor(que, si):
         except NoPude:
             raise NoPude("No encontré las luces del teclado") from None
     return dice
+
+
+def estilo(cual):
+    r = corre("python3", "-I", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "modos.py"), "pon", cual, espera=90)
+    try: d = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError): raise NoPude("No pude cambiar de modo") from None
+    if d.get("error"): raise NoPude(d["error"])
+    return "Modo " + d["nombre"]
 
 
 def modo(cual):
@@ -416,7 +424,7 @@ def entero(a, b): return lambda n: isinstance(n, (int, float)) and not isinstanc
 def uno(*l): return lambda x: x in l
 def si_no(x): return isinstance(x, bool)
 FORMA = {
-    "tocar": {"que": texto}, "escribir": {"texto": texto, "donde?": texto},
+    "estilo": {"cual": uno("dia", "gaming", "programar", "infraestructura", "seguridad")}, "tocar": {"que": texto}, "escribir": {"texto": texto, "donde?": texto},
     "anclar": {"app": texto, "donde?": uno("inicio", "barra")}, "desanclar": {"app": texto, "donde?": uno("inicio", "barra")},
     "abrir": {"app": texto}, "cerrar": {"app": texto}, "instalar": {"app": texto}, "desinstalar": {"app": texto},
     "volumen": {"a?": entero(0, 100), "mas?": entero(-100, 100), "mudo?": si_no}, "brillo": {"a?": entero(0, 100), "mas?": entero(-100, 100)},
