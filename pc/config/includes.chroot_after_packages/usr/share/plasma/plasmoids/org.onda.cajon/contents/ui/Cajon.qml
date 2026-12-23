@@ -9,6 +9,9 @@ FocusScope {
     readonly property bool buscando: campo.text.trim() !== ""
     readonly property var modelo: buscando ? (runner.count > 0 ? runner.modelForRow(0) : null) : (categorias[cual] ? categorias[cual].modelo : null)
     signal cierra()
+    property string llevando: ""
+    function suelta() { if (llevando) orden.connectSource("python3 -I /usr/lib/onda/anclar.py poner inicio '" + llevando.replace(/[^\w.+-]/g, "") + "'") }
+    signal aparta(bool si)       // mientras se arrastra, el cajon deja ver el escritorio
     P5.DataSource { id: orden; engine: "executable"; onNewData: s => disconnectSource(s) }
 
     function entra() { campo.text = ""; cual = 0; reja.currentIndex = 0; reja.positionViewAtBeginning(); campo.forceActiveFocus(); llega.restart() }
@@ -65,18 +68,33 @@ FocusScope {
             Kirigami.Icon { id: ico; width: 70; height: 70; anchors.horizontalCenter: parent.horizontalCenter; y: 9; source: app.model.decoration; animated: false; scale: am.pressed ? 0.88 : am.containsMouse ? 1.05 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } } }
             Letra { anchors { left: parent.left; right: parent.right; margins: 6; top: ico.bottom; topMargin: 7 } text: app.model.display || ""; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 13 }
             readonly property string fid: model.favoriteId || ""
-            // Clic derecho: sumar o sacar de Diario.
-            Rectangle { id: globo; property bool ya: false; visible: false; z: 5; anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 24 } width: gt.implicitWidth + 26; height: 34; radius: 12; color: "#f22a1836"; border.width: 1; border.color: "#70ffffff"
-                Letra { id: gt; anchors.centerIn: parent; text: globo.ya ? "Quitar de Diario" : "Poner en Diario" }
-                HoverHandler { onHoveredChanged: if (!hovered) globo.visible = false } }
+            readonly property string idApp: /\.desktop$/.test(fid) ? fid.replace(/^applications:/, "") : ""
+            // Arrastrar a la pantalla de inicio o a la barra. Solo se ofrece enlazar, asi KDE no pregunta que hacer.
+            Drag.active: am.drag.active && idApp !== ""; Drag.dragType: Drag.Automatic; Drag.supportedActions: Qt.LinkAction; Drag.proposedAction: Qt.LinkAction
+            Drag.mimeData: ({ "text/uri-list": [app.model.url] }); Drag.hotSpot: Qt.point(35, 35)
+            Drag.onActiveChanged: if (Drag.active) { caja.llevando = app.idApp; caja.aparta(true) }
+            Drag.onDragFinished: { caja.llevando = ""; caja.aparta(false); caja.cierra() }
             MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onClicked: e => {
-                    if (e.button === Qt.RightButton) { if (app.fid !== "") { globo.ya = caja.diario.isFavorite(app.fid); globo.visible = !globo.visible } return }
-                    if (globo.visible) { globo.visible = false; if (globo.ya) caja.diario.removeFavorite(app.fid); else caja.diario.addFavorite(app.fid); return }
-                    caja.abre(app.index)
-                } }
+                drag.target: app.idApp !== "" ? fantasma : null; drag.threshold: 12; preventStealing: true
+                onPressed: e => { if (e.button === Qt.LeftButton) ico.grabToImage(r => app.Drag.imageSource = r.url) }
+                onClicked: e => { if (e.button === Qt.RightButton) { if (app.fid !== "") menu.sale(app, mapToItem(caja, e.x, e.y)) } else caja.abre(app.index) } }
+            Item { id: fantasma }
         }
         Letra { anchors.centerIn: parent; visible: caja.buscando && reja.count === 0; text: "No encontré nada con «" + campo.text + "»"; font.pixelSize: 15; color: "#e6d8e6" }
     }
     Rectangle { visible: reja.contentHeight > reja.height + 4; width: 4; radius: 2; color: "#70ffffff"; anchors.right: parent.right; anchors.rightMargin: 9; y: reja.y + reja.visibleArea.yPosition * reja.height; height: Math.max(30, reja.visibleArea.heightRatio * reja.height) }
+    DropArea { anchors.fill: parent; enabled: caja.llevando !== ""; z: 7; onDropped: e => { caja.suelta(); e.accept(Qt.LinkAction) } }
+    // Clic derecho sobre una app.
+    MouseArea { visible: menu.visible; anchors.fill: parent; z: 8; acceptedButtons: Qt.AllButtons; onPressed: menu.visible = false }
+    Rectangle { id: menu; property var app: null; property bool diaria: false; visible: false; z: 9; width: 246; height: mc.implicitHeight + 14; radius: 18; color: "transparent"
+        Esmerilado { width: menu.width; height: menu.height; radio: 18; detras: reja }
+        function sale(a, p) { app = a; diaria = caja.diario.isFavorite(a.fid); x = Math.min(p.x, caja.width - width - 12); y = Math.min(p.y, caja.height - height - 12); visible = true; entraM.restart() }
+        function ancla(que, donde) { orden.connectSource("python3 -I /usr/lib/onda/anclar.py " + que + " " + donde + " '" + app.idApp.replace(/[^\w.+-]/g, "") + "'"); visible = false; caja.cierra() }
+        NumberAnimation { id: entraM; target: menu; property: "opacity"; from: 0; to: 1; duration: 130 }
+        Column { id: mc; x: 7; y: 7; width: parent.width - 14
+            Repeater { model: menu.app === null ? [] : [{ d: "Abrir", f: () => { menu.visible = false; caja.abre(menu.app.index) } }, { d: menu.diaria ? "Quitar de Diario" : "Poner en Diario", f: () => { if (menu.diaria) caja.diario.removeFavorite(menu.app.fid); else caja.diario.addFavorite(menu.app.fid); menu.visible = false } }]
+                    .concat(menu.app.idApp !== "" ? [{ d: "Añadir a la pantalla de inicio", f: () => menu.ancla("poner", "inicio") }, { d: "Fijar en la barra", f: () => menu.ancla("poner", "barra") }, { d: "Quitar de la barra", f: () => menu.ancla("quitar", "barra") }] : [])
+                Rectangle { id: op; required property var modelData; width: mc.width; height: 38; radius: 12; color: oz.containsMouse ? "#38ffffff" : "transparent"; Accessible.role: Accessible.MenuItem; Accessible.name: modelData.d; Accessible.onPressAction: modelData.f()
+                    Letra { x: 13; anchors.verticalCenter: parent.verticalCenter; text: op.modelData.d; font.pixelSize: 14 }
+                    MouseArea { id: oz; anchors.fill: parent; hoverEnabled: true; onClicked: op.modelData.f() } } } } }
 }

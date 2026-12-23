@@ -7,18 +7,22 @@ revisar cada accion contra la lista -> confirmar lo delicado -> hacerla -> conte
 import json, os, queue, re, sys, threading, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dbus, dbus.service
-from dbus.mainloop.glib import DBusGMainLoop
+from dbus.mainloop.glib import DBusGMainLoop, threads_init
 from gi.repository import GLib
 import hace, modelos, voz
-from entiende import entiende, llama, plano, sin_llamada
+from entiende import debajo, entiende, llama, plano, sin_llamada
 from hace import NoPude
 
 NOMBRE, RUTA = "org.onda.Esparki", "/org/onda/Esparki"
 CONF = os.path.expanduser("~/.config/esparki.json")
 GUARDA = os.path.expanduser("~/.local/share/esparki")
-SI = r"\b(?:si|sip|dale|claro|ok|okey|hazlo|hagale|bueno|listo|confirmo|de una|por supuesto|sisas)\b"
+SI = r"\b(?:si|sip|dale|claro|ok|okey|hazlo|hagale|bueno|listo|confirmo|confirmado|de una|por supuesto|sisas|continua|continue|sigue|siga|prosigue|prosiga|procede|adelante|autorizo|autorizado|permitido|acepto|tienes permiso|esta bien)\b"
+# Permiso amplio: vale para el encargo en curso y se vence solo.
+TODO = r"^(?!.*\bno (?:te )?(?:autorizo|doy|permito)\b).*(?:\b(?:autorizo|permito|doy permiso|tienes permiso)\b.*\b(?:todo|lo que sea|siempre)\b|\bsin preguntar\w*\b|\bno (?:me )?preguntes (?:mas|nada)\b)"
+SI_TODO = r"\b(?:si|dale|haz|hazlo)\b.*\btodo\b"   # solo como respuesta a una pregunta
+RATO = 600
 NO = r"\b(?:no|nop|cancela|cancelar|dejalo|mejor no|para|nada|olvidalo)\b"
-DEFECTO = {"lugar": "", "modelo": "", "habla": True, "llamado": False, "ritmo": 1.0}
+DEFECTO = {"lugar": "", "modelo": "", "habla": True, "llamado": True, "ritmo": 1.0, "debajo": False}
 
 
 def lee(ruta, defecto):
@@ -40,6 +44,7 @@ class Esparki(dbus.service.Object):
         self.charla = []                       # lo que se le manda al modelo
         self.vista = lee(f"{GUARDA}/charla.json", [])[-60:]
         self.pendientes = lee(f"{GUARDA}/recordatorios.json", [])
+        self.oculto = False; self.permiso = 0   # por debajo; hasta cuando vale «te autorizo a todo»
         self.espera = None                     # accion delicada sin confirmar: [(que, datos)]
         self.oido, self.boca = voz.Oido(), voz.Boca()
         self.corta = threading.Event(); self.oyendo = False
@@ -59,6 +64,7 @@ class Esparki(dbus.service.Object):
 
     def pon(self, fase, texto=""):
         self.fase = fase; self.t_fase = time.monotonic()
+        if self.oculto and fase not in ("pregunta", "oye", "nada"): return   # por debajo solo aparece si necesita permiso
         GLib.idle_add(self.Cambio, json.dumps({"fase": fase, "texto": texto}, ensure_ascii=False))
 
     def nivel(self, n):
@@ -88,14 +94,14 @@ class Esparki(dbus.service.Object):
                 print("trabaja:", repr(e), flush=True); self.contesta("Algo me falló haciendo eso", False)
             if self.cola.empty() and self.fase != "pregunta":
                 time.sleep(1.6 if self.fase == "habla" else 0)
-                if self.cola.empty() and self.fase != "pregunta": self.pon("nada")
+                if self.cola.empty() and self.fase != "pregunta": self.pon("nada"); self.oculto = False
 
     def oye(self, saludo=""):
         """Escucha una frase y la atiende. Se rinde a los ocho segundos de silencio."""
         if not voz.hay(): raise NoPude("Falta la voz en esta instalación. Puedes escribirme en mi app")
         self.boca.calla(); self.corta.clear(); self.oyendo = True; self.pon("oye", saludo)
         threading.Thread(target=self.oido.calienta, daemon=True).start()   # el modelo se carga mientras se habla
-        tope = time.monotonic() + 8; m = None
+        tope = time.monotonic() + (30 if self.espera else 8); m = None   # una confirmacion se espera con calma
         try:
             for m in self.oido.frases(lambda: self.corta.is_set() or time.monotonic() > tope, self.nivel): break
         except OSError: raise NoPude("No encontré el micrófono") from None
@@ -110,9 +116,21 @@ class Esparki(dbus.service.Object):
 
     def procesa(self, t, con_voz=False):
         t = t.strip()[:2000]; self.anota("tu", t); self.pon("piensa", t); p = sin_llamada(t)
+        if re.search(TODO, p) or self.espera is not None and re.search(SI_TODO, p) and not entiende(t):
+            self.permiso = time.monotonic() + RATO
+            if self.espera is not None: return self.confirma(True, con_voz)
+            if len(p.split()) <= 7: return self.contesta("Listo, por diez minutos no te pregunto. Di «vuelve a preguntar» cuando quieras")
+        if re.search(r"\bvuelve a preguntar\w*\b|\bya no te autorizo\b|\bquita el permiso\b", p):
+            self.permiso = 0; return self.contesta("Vuelvo a preguntarte antes de cada cosa delicada")
+        if re.search(r"\b(?:vuelve a mostrar\w*|muestrame (?:todo|lo que haces)|ya no por debajo)\b", p):
+            self.op["debajo"] = False; guarda(CONF, self.op); return self.contesta("Te muestro lo que voy haciendo")
+        t, tapado, siempre = debajo(t); p = sin_llamada(t)
+        if siempre:
+            self.op["debajo"] = True; guarda(CONF, self.op); return self.contesta("Desde ahora trabajo por debajo y solo aparezco si necesito permiso")
+        self.oculto = tapado or self.op["debajo"] or self.espera is not None and self.oculto   # el «si» sigue el mismo encargo
         if self.espera is not None:
             if re.search(NO, p) and not entiende(t): return self.confirma(False, con_voz)
-            if re.search(SI, p) and len(p.split()) <= 5: return self.confirma(True, con_voz)
+            if re.search(SI, p) and len(p.split()) <= 7: return self.confirma(True, con_voz)
             self.espera = None
         acciones, dice = entiende(t), ""
         if not acciones and p:
@@ -138,9 +156,12 @@ class Esparki(dbus.service.Object):
                 self.boca.calla(); return self.pon("nada")
             if que in hace.DELICADAS and not (confirmado and i == 0):
                 q = hace.pregunta(que, d)
-                if q:
+                if q and (que == "papelera" or time.monotonic() >= self.permiso):   # borrar para siempre se pregunta siempre
                     self.espera = [(que, d), *acciones[i + 1:]]
                     return self.pregunta(" ".join([*hechas, q]), con_voz)
+            if self.oculto and que in ("abrir", "buscar", "poner", "web", "carpeta", "ajustes", "virus", "actualiza"):
+                try: hace.esconde_lo_que_abra()
+                except NoPude: pass
             if que in ("instalar", "desinstalar"): self.pon("piensa", ("Instalando " if que == "instalar" else "Quitando ") + d.get("nombre", d["app"]))
             hechas.append(self.temporizador(**d) if que == "temporizador" else self.recuerda(**d) if que == "recuerda" else hace.haz(que, d))
             if que in ("instalar", "desinstalar"): self.alerta("bien", hechas[-1])
@@ -150,7 +171,7 @@ class Esparki(dbus.service.Object):
 
     def pregunta(self, q, con_voz):
         self.anota("esparki", q); self.pon("pregunta", q)
-        if con_voz:
+        if con_voz or self.oculto:   # por debajo no hay ventana que mirar: se pregunta y se responde hablando
             self.habla(q); self.cola.put(("oye", q))
 
     def confirma(self, si, con_voz=False):
@@ -160,7 +181,10 @@ class Esparki(dbus.service.Object):
         self.ejecuta(e, "", con_voz, True)
 
     def contesta(self, t, repite=False):
-        self.anota("esparki", t); self.pon("habla", t); self.habla(t)
+        self.anota("esparki", t)
+        if self.oculto:
+            self.alerta("bien", "Esparki terminó" if len(t) > 70 else t, t if len(t) > 70 else ""); return
+        self.pon("habla", t); self.habla(t)
         if repite: self.cola.put(("oye", ""))
 
     def habla(self, t):
@@ -168,7 +192,7 @@ class Esparki(dbus.service.Object):
         try: self.boca.dice(t, self.op["ritmo"])
         except OSError as e: print("boca:", e, flush=True)
 
-    # --- «Oye Esparki», solo si la persona lo prende ---
+    # --- «Oye Esparki»: espera apagada en la isla, atiende y vuelve a esperar. Se apaga en su app, Voz ---
     def atento(self):
         while True:
             if not self.op["llamado"] or not voz.hay() or self.fase != "nada":
@@ -258,6 +282,7 @@ class Esparki(dbus.service.Object):
 
 
 def main():
+    threads_init()   # se usa D-Bus desde varios hilos: sin esto se puede quedar trabado
     DBusGMainLoop(set_as_default=True)
     try: Esparki(dbus.SessionBus())
     except dbus.exceptions.NameExistsException: return 0

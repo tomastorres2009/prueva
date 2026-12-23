@@ -52,6 +52,13 @@ def tareas(solido):
         cuerpo.append(f'<g transform="translate(0 {i * 620})">{s}</g>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="3720" viewBox="0 0 420 3720">' + "".join(cuerpo) + "</svg>").encode()
 
+def iconos():
+    """Resalte de los iconos del escritorio: vidrio claro en vez del rojo plano de KDE."""
+    c = []
+    for i, (n, o, fi) in enumerate((("normal", 0, 0), ("hover", .14, .2), ("selected", .26, .34), ("selected+hover", .34, .42))):
+        x = marco(12, o, 5, fi, "#ffffff").decode(); c.append(f'<g transform="translate(0 {i * 620})">' + x[x.index(">") + 1:-6].replace('id="', f'id="{n}-') + "</g>")
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="2480" viewBox="0 0 420 2480">' + "".join(c) + "</svg>").encode()
+
 def main(d, solido=False):
     nombre = "onda-solido" if solido else "onda"
     piezas = {
@@ -68,6 +75,8 @@ def main(d, solido=False):
                 z.write(marco(r, 1 if solido else round(min(.94, o + extra), 2), m, *(fi or [.08])))
     with gzip.GzipFile(os.path.join(d, "widgets/tasks.svgz"), "wb", mtime=0) as z:
         z.write(tareas(solido))
+    with gzip.GzipFile(os.path.join(d, "widgets/viewitem.svgz"), "wb", mtime=0) as z:
+        z.write(iconos())
     open(os.path.join(d, "metadata.json"), "w").write('{"KPlugin":{"Id":"' + nombre + '","Name":"' + ("Onda sin vidrio" if solido else "Onda") + '","Description":"Marcos de Onda","License":"LGPL-2.1+","Version":"0.2","Authors":[{"Name":"Tomás Torres"}]},"X-Plasma-API":"5.0"}\n')
     open(os.path.join(d, "plasmarc"), "w").write("[ContrastEffect]\nenabled=false\n[BlurBehindEffect]\nenabled=true\n[AdaptiveTransparency]\nenabled=false\n")
 

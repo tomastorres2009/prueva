@@ -22,19 +22,30 @@ def numero(t):
             return NUM[n]
 
 
-LLAMADA = r"^(?:(?:oye|che|hey|ey|ok|okey|hola|oiga)\s+)?(?:esparki|esparqui|esparky|sparky|sparki|esparquin|es parki|es parqui)\b\s*"
+LLAMADA = r"^(?:(?:oye|olle|oie|o ye|che|hey|ey|ok|okey|hola|oiga)\s+)?(?:esparki|esparqui|esparky|sparky|sparki|esparquin|esparqui|es parque|sparqui|es parki|es parqui)\b\s*"
 CORTESIA = r"^(?:por favor|porfa|me puedes|puedes|podrias|me podrias|quiero que|necesito que|quisiera que)\s+|\s+(?:por favor|porfa|gracias|parce|ya|ahora mismo|ahorita)$"
 
 
+def nombre(p):
+    """El oido escribe «Esparki» de mil formas. Tras un «oye» basta con que la palabra siguiente suene parecido."""
+    m = re.match(r"^(?:oye|olle|oie|che|hey|ey|ok|okey|hola)\s+(\S+)(?:\s+(\S+))?", p)
+    if not m or re.match(LLAMADA, p): return p
+    k = lambda w: re.sub(r"^e(?=s)", "", w).replace("qu", "k").replace("c", "k").replace("y", "i")
+    for w in filter(None, (m[1], m[1] + (m[2] or ""))):
+        if k(w).startswith(("sp", "st")) and difflib.SequenceMatcher(None, k(w), "sparki").ratio() >= 0.7:
+            return "oye esparki " + p[m.end(1) if w == m[1] else m.end(2):].strip()
+    return p
+
+
 def sin_llamada(t):
-    p = plano(t)
+    p = nombre(plano(t))
     for _ in range(3):
-        p = re.sub(CORTESIA, "", re.sub(LLAMADA, "", p)).strip()
+        p = re.sub(r"^y ", "", re.sub(CORTESIA, "", re.sub(LLAMADA, "", p)).strip())
     return p
 
 
 def llama(t):
-    return bool(re.match(LLAMADA, plano(t)))
+    return bool(re.match(LLAMADA, nombre(plano(t))))
 
 
 def original(frase, trozo):
@@ -49,6 +60,18 @@ def original(frase, trozo):
     return trozo
 
 
+# «hazlo por debajo», «no me lo muestres en pantalla»: se hace sin tapar lo que la persona esta mirando.
+DEBAJO = r"[,.]?\s*\b(?:pero |y |y que |que )?(?:(?:hazlo|h[aá]galo|haz eso|ponlo|[aá]brelo|trabaja)\s+)?(?:por debajo|por detr[aá]s|en segundo plano|en silencio|calladit[ao]|sin (?:que se vea|que yo lo vea|mostr[aá]rmelo|mostrarme(?: nada)?|molestarme|estorbarme|estorbar|abrir(?:me)? (?:nada|ventanas))|no me (?:lo )?(?:muestres?|estorbes?|molestes?)(?: nada)?|que no se vea)(?: en (?:la )?pantalla)?(?: (?:para|as[ií]) (?:que )?no (?:me )?(?:estorb\w*|molest\w*))?\b[,.]?"
+SIEMPRE = r"\b(?:siempre|desde ahora|de ahora en adelante|a partir de ahora|todo)\b"
+
+
+def debajo(t):
+    """(texto limpio, si va por debajo, si es para siempre)"""
+    if not re.search(DEBAJO, t, re.I): return t, False, False
+    limpio = re.sub(r"\s+", " ", re.sub(DEBAJO, " ", t, flags=re.I)).strip(" ,.")
+    return limpio, True, bool(re.search(SIEMPRE, plano(t))) and len(sin_llamada(re.sub(SIEMPRE, " ", limpio, flags=re.I)).split()) <= 2
+
+
 ABRIR = r"(?:abre|abreme|abrir|abra|inicia|iniciame|lanza|ejecuta|entra a|entra en|muestrame|ve a|pon(?:me)? la app(?: de)?)"
 REGLAS = []
 
@@ -58,6 +81,16 @@ def regla(patron):
         REGLAS.append((re.compile(patron), f)); return f
     return d
 
+
+# --- pantalla de inicio y barra ---
+DONDE = r"(?:en |a |al |de |del |desde )?(?:la |el |mi )?(pantalla de inicio|pantalla principal|pantalla|inicio|escritorio|barra de tareas|barra)"
+def _donde(t): return "barra" if "barra" in t else "inicio"
+@regla(r"^(?:añade|añademe|agrega|agregame|pon|ponme|fija|ancla|suma|mete|deja|coloca|lleva)(?: a)? (?:la app |el programa |el icono de |la aplicacion )?(?:de )?(.+?) " + DONDE + r"$")
+def _(m, f): return [("anclar", {"app": m[1], "donde": _donde(m[2])})]
+@regla(r"^(?:añade|agrega|pon|fija|ancla|coloca) (?:en|a) (?:la |el |mi )?(pantalla de inicio|pantalla principal|pantalla|inicio|escritorio|barra de tareas|barra) (?:a |la app |la aplicacion |el icono de |el programa )?(?:de )?(.+)$")
+def _(m, f): return [("anclar", {"app": m[2], "donde": _donde(m[1])})]
+@regla(r"^(?:quita|quitame|saca|elimina|borra|desancla)(?: a)? (?:la app |el icono de |la aplicacion )?(?:de )?(.+?) (?:de|del) (?:la |el |mi )?(pantalla de inicio|pantalla principal|pantalla|inicio|escritorio|barra de tareas|barra)$")
+def _(m, f): return [("desanclar", {"app": m[1], "donde": _donde(m[2])})]
 
 # --- pantalla, sonido y conexiones ---
 @regla(r"\b(?:volumen|sonido|musica)\b.*\b(?:a|al|en)\b\s+(?:el\s+)?(.+)$")
@@ -199,7 +232,7 @@ def _(m, f): return [("ayuda", {})]
 
 
 # El oido a veces cambia el final del verbo («cierrad», «recuerdan»): se busca el mas parecido.
-VERBOS = ["abre", "abreme", "cierra", "cierrame", "sube", "subele", "baja", "bajale", "pon", "ponme", "busca", "buscame", "instala", "instalame", "desinstala", "prende", "apaga", "enciende", "activa", "desactiva", "bloquea", "toma", "recuerdame", "avisame", "reproduce", "pausa", "analiza", "escanea", "anota", "apunta", "quita", "muestrame", "maximiza", "minimiza", "silencia", "reinicia", "suspende", "actualiza", "vacia", "cambia", "siguiente", "anterior", "modo", "brillo", "volumen"]
+VERBOS = ["añade", "agrega", "fija", "ancla", "abre", "abreme", "cierra", "cierrame", "sube", "subele", "baja", "bajale", "pon", "ponme", "busca", "buscame", "instala", "instalame", "desinstala", "prende", "apaga", "enciende", "activa", "desactiva", "bloquea", "toma", "recuerdame", "avisame", "reproduce", "pausa", "analiza", "escanea", "anota", "apunta", "quita", "muestrame", "maximiza", "minimiza", "silencia", "reinicia", "suspende", "actualiza", "vacia", "cambia", "siguiente", "anterior", "modo", "brillo", "volumen"]
 OIDO = [(r"^pone(me)?\b", r"pon\1"), (r"^abri\b", "abre"), (r"^subi\b", "sube"), (r"^prende(me)\b", "prende"), (r"^que (?:lora|l ora|ora|oras?|hora) es$", "que hora es"), (r"\bwi fi\b", "wifi"), (r"\bblu ?tooth?\b|\bblutu\b", "bluetooth"), (r"\bpo[dt]ify\b|\bspoti ?fay\b|\bespotifai\b", "spotify"), (r"\byu ?tub\w*\b|\byou tube\b", "youtube"), (r"\bcrom[eo]?\b|\bgoogle chrome\b", "chrome")]
 
 
@@ -223,7 +256,7 @@ def _una(p, frase):
     return []
 
 
-VERBO = r"abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
+VERBO = r"añade|agrega|fija|abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
 def entiende(frase):
     p = sin_llamada(frase)
     if not p: return []

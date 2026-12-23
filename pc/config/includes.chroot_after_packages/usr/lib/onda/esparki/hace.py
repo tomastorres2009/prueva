@@ -3,8 +3,8 @@
 Todas reciben datos ya revisados y devuelven la frase que se dice. Se llaman desde un hilo, nunca desde el ciclo principal.
 """
 import ast, configparser, datetime, difflib, glob, json, operator, os, re, shutil, subprocess, urllib.parse, urllib.request
-import dbus
 from entiende import plano
+from recado import Fallo, pide
 
 CASA = os.path.expanduser("~")
 DELICADAS = {"instalar", "desinstalar", "papelera", "energia"}
@@ -32,14 +32,11 @@ def suelta(*o):
 
 
 def llama(serv, ruta, inter, met, *args, sistema=False):
-    bus = dbus.SystemBus(private=True) if sistema else dbus.SessionBus(private=True)
     try:
-        return bus.get_object(serv, ruta, introspect=False).get_dbus_method(met, inter)(*args, timeout=8)
-    except dbus.DBusException as e:
-        print("llama", serv, met, e.get_dbus_name(), flush=True)
+        return pide(serv, ruta, inter, met, *args, sistema=sistema)
+    except Fallo as e:
+        print("llama", serv, met, e, flush=True)
         raise NoPude("Esa parte del sistema no respondió") from None
-    finally:
-        bus.close()
 
 
 def abre_web(u): suelta("xdg-open", u); return u
@@ -77,6 +74,14 @@ def busca_app(dicho, minimo=0.78):
         if s > nota:
             mejor, nota = a, s
     return mejor if nota >= minimo else None
+
+
+def esconde_lo_que_abra(segundos=15):
+    """Minimiza las ventanas nuevas durante un rato: asi una app pedida «por debajo» no tapa nada."""
+    f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "esparki-debajo.js")
+    with open(f, "w") as x:
+        x.write("const hasta = Date.now() + %d; const antes = workspace.activeWindow; workspace.windowAdded.connect(w => { if (Date.now() < hasta && w.normalWindow && !w.transient) { w.minimized = true; if (antes && !antes.deleted) workspace.activeWindow = antes } })" % (segundos * 1000))
+    s = ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"); llama(*s, "unloadScript", "esparki-debajo"); llama(*s, "loadScript", f, "esparki-debajo"); llama(*s, "start")
 
 
 def abrir(app):
@@ -164,7 +169,7 @@ def brillo(a=None, mas=None):
     if tope <= 0:
         raise NoPude("Esta pantalla no deja cambiar el brillo")
     v = a if a is not None else round(int(llama(*s, "brightness")) * 100 / tope) + mas
-    v = max(5, min(100, v)); llama(*s, "setBrightness", dbus.Int32(tope * v // 100))
+    v = max(5, min(100, v)); llama(*s, "setBrightness", int(tope * v // 100))
     return f"Brillo al {v} por ciento"
 
 
@@ -191,7 +196,7 @@ def interruptor(que, si):
     elif que == "luces del teclado":
         s = ("org.freedesktop.UPower", "/org/freedesktop/UPower/KbdBacklight", "org.freedesktop.UPower.KbdBacklight")
         try:
-            llama(*s, "SetBrightness", dbus.Int32(int(llama(*s, "GetMaxBrightness", sistema=True)) if si else 0), sistema=True)
+            llama(*s, "SetBrightness", int(int(llama(*s, "GetMaxBrightness", sistema=True)) if si else 0), sistema=True)
         except NoPude:
             raise NoPude("No encontré las luces del teclado") from None
     return dice
@@ -204,25 +209,23 @@ def modo(cual):
 
 
 def medios(que):
-    bus = dbus.SessionBus(private=True)
+    R, J = "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player"
+    lee = lambda n, c: pide(n, R, "org.freedesktop.DBus.Properties", "Get", J, c, espera=3)
+    def estado(n):
+        try: return lee(n, "PlaybackStatus")
+        except Fallo: return ""
     try:
-        quien = [str(n) for n in bus.list_names() if n.startswith("org.mpris.MediaPlayer2.") and not n.endswith("playerctld")]
+        quien = [n for n in pide("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames") if n.startswith("org.mpris.MediaPlayer2.") and not n.endswith("playerctld")]
         if not quien:
             raise NoPude("No hay nada sonando")
-        def lee(n, c): return bus.get_object(n, "/org/mpris/MediaPlayer2", introspect=False).Get("org.mpris.MediaPlayer2.Player", c, dbus_interface="org.freedesktop.DBus.Properties", timeout=3)
-        def estado(n):
-            try: return str(lee(n, "PlaybackStatus"))
-            except dbus.DBusException: return ""
         n = next((x for x in quien if estado(x) == "Playing"), quien[0])
         if que == "cual":
-            m = lee(n, "Metadata"); a = ", ".join(map(str, m.get("xesam:artist", [])))
-            return f"Suena {m.get('xesam:title', 'algo sin nombre')}" + (f", de {a}" if a else "")
-        bus.get_object(n, "/org/mpris/MediaPlayer2", introspect=False).get_dbus_method(que, "org.mpris.MediaPlayer2.Player")(timeout=5)
+            m = lee(n, "Metadata"); a = ", ".join(m.get("xesam:artist", []))
+            return f"Suena {m.get('xesam:title') or 'algo sin nombre'}" + (f", de {a}" if a else "")
+        pide(n, R, J, que, espera=5)
         return {"Pause": "En pausa", "Play": "Dale", "Next": "Siguiente", "Previous": "Anterior"}[que]
-    except dbus.DBusException:
+    except Fallo:
         raise NoPude("El reproductor no respondió") from None
-    finally:
-        bus.close()
 
 
 # --- datos ---
@@ -376,6 +379,19 @@ def cerrar(app):
     return f"Cerrando {a['nombre']}"
 
 
+def _ancla(que, app, donde):
+    a = busca_app(app)
+    if not a: raise NoPude(f"No encontré {app}. Di «instala {app}» y la busco")
+    r = corre("python3", "-I", "/usr/lib/onda/anclar.py", que, donde, a["id"]); lugar = "la barra" if donde == "barra" else "la pantalla de inicio"
+    if r.returncode: raise NoPude(f"No pude cambiar {lugar}")
+    ya = r.stdout.strip() == "ya"
+    return f"{a['nombre']} {'ya estaba' if ya else 'quedó'} en {lugar}" if que == "poner" else f"{a['nombre']} no estaba en {lugar}" if ya else f"Quité {a['nombre']} de {lugar}"
+
+
+def anclar(app, donde="inicio"): return _ancla("poner", app, donde)
+def desanclar(app, donde="inicio"): return _ancla("quitar", app, donde)
+
+
 def ayuda():
     return "Puedo abrir, cerrar e instalar apps, buscar, poner música, cambiar el volumen y el brillo, prender el wifi, tomar capturas, poner temporizadores, anotar cosas y buscar virus"
 
@@ -386,6 +402,7 @@ def entero(a, b): return lambda n: isinstance(n, (int, float)) and not isinstanc
 def uno(*l): return lambda x: x in l
 def si_no(x): return isinstance(x, bool)
 FORMA = {
+    "anclar": {"app": texto, "donde?": uno("inicio", "barra")}, "desanclar": {"app": texto, "donde?": uno("inicio", "barra")},
     "abrir": {"app": texto}, "cerrar": {"app": texto}, "instalar": {"app": texto}, "desinstalar": {"app": texto},
     "volumen": {"a?": entero(0, 100), "mas?": entero(-100, 100), "mudo?": si_no}, "brillo": {"a?": entero(0, 100), "mas?": entero(-100, 100)},
     "interruptor": {"que": uno("wifi", "bluetooth", "avion", "luz nocturna", "no molestar", "vidrio", "luces del teclado"), "si": si_no},

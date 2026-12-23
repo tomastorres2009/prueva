@@ -24,6 +24,8 @@ ffmpeg webp unzip zip 7zip htop btop fastfetch timeshift ufw rclone
 git gh curl wget ca-certificates gnupg build-essential cmake pkg-config python3 python3-pip python3-venv pipx sqlite3 postgresql-client docker.io docker-cli docker-compose esptool openjdk-21-jdk-headless adb zsh zsh-autosuggestions zsh-syntax-highlighting
 # Juegos
 gamemode mangohud
+# AppImage con doble clic, y enviar o recibir por Bluetooth
+libfuse2t64 bluez-obexd
 qt6-style-kvantum
 qt5-style-kvantum
 util-linux-extra

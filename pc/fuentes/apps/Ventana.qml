@@ -78,7 +78,7 @@ Window {
                     ParallelAnimation { id: cambioHoja; NumberAnimation { target: hoja; property: "opacity"; from: 0; to: 1; duration: 200 } NumberAnimation { target: corre; property: "y"; from: 16; to: 0; duration: 280; easing.type: Easing.OutCubic } } }
             }
         }
-        Menu { id: menu }
+        Menu { id: menu; detras: cuerpo }
     }
     // Bordes para cambiar el tamaño, ya que la ventana no lleva marco.
     Repeater { model: [[Qt.LeftEdge, 0, 1], [Qt.RightEdge, 2, 1], [Qt.TopEdge, 1, 0], [Qt.BottomEdge, 1, 2], [Qt.BottomEdge | Qt.RightEdge, 2, 2], [Qt.BottomEdge | Qt.LeftEdge, 0, 2], [Qt.TopEdge | Qt.LeftEdge, 0, 0], [Qt.TopEdge | Qt.RightEdge, 2, 0]]

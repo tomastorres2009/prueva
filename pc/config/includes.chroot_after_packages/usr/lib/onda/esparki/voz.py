@@ -1,5 +1,5 @@
 """Oido y voz de Esparki, todo dentro de la PC: el audio no sale a internet ni se guarda en disco."""
-import array, os, re, subprocess, sys, threading, time
+import array, os, re, select, subprocess, sys, threading, time
 sys.path.insert(0, "/usr/lib/onda/voz")
 MODELOS = "/usr/share/onda/voz"
 RITMO = 16000
@@ -50,10 +50,15 @@ class Oido:
         """Va entregando cada frase oida (muestras). Termina cuando corta() es verdad."""
         v = self.detector(silencio, tope)
         p = subprocess.Popen(fuente or ["parec", "--format=s16le", f"--rate={RITMO}", "--channels=1", "--latency-msec=50", "--client-name=Esparki"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        resto = b""
         try:
             while not corta():
-                b = p.stdout.read(1024)
-                if len(b) < 1024: break
+                if not select.select([p.stdout], [], [], 0.25)[0]: continue   # sin señal: se vuelve a mirar si hay que parar
+                b = os.read(p.stdout.fileno(), 1024 - len(resto))
+                if not b: break
+                resto += b
+                if len(resto) < 1024: continue
+                b, resto = resto, b""
                 a = array.array("h", b); f = [x / 32768 for x in a]
                 if nivel: nivel(min(1.0, (sum(x * x for x in f) / len(f)) ** 0.5 * 9))
                 v.accept_waveform(f)

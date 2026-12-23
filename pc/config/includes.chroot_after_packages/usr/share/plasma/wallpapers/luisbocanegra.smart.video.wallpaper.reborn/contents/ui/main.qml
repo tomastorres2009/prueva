@@ -346,6 +346,15 @@ WallpaperItem {
         anchors.fill: parent
         color: !main.hasVideos ? Kirigami.Theme.backgroundColor : main.configuration.BackgroundColor
 
+        // Onda: la foto del mismo paisaje queda debajo, para que nunca se vea negro mientras carga el video.
+        Image {
+            anchors.fill: parent
+            source: "file:///usr/share/wallpapers/" + (String(main.currentSource?.filename ?? "").indexOf("aurora") >= 0 ? "Onda-Aurora" : "Onda-Atardecer") + "/contents/images/2560x1440.jpg"
+            sourceSize.width: width
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+        }
+
         FadePlayer {
             id: player
             anchors.fill: parent
@@ -387,15 +396,6 @@ WallpaperItem {
                 duration: main.blurAnimationDuration
             }
         }
-    }
-
-    // Onda: mientras carga el video (o si faltara) se ve su foto, nunca un mensaje tecnico.
-    Image {
-        visible: !main.hasVideos
-        anchors.fill: parent
-        source: "file:///usr/share/wallpapers/Onda-Atardecer/contents/images/2560x1440.jpg"
-        fillMode: Image.PreserveAspectCrop
-        asynchronous: true
     }
 
     Component {
@@ -620,7 +620,7 @@ WallpaperItem {
 
     contextualActions: [
         PlasmaCore.Action {
-            text: i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Next Video")
+            text: i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Siguiente video")
             icon.name: "media-skip-forward"
             onTriggered: {
                 main.skipNext();
@@ -630,9 +630,9 @@ WallpaperItem {
         PlasmaCore.Action {
             text: {
                 if (main.playbackOverride === Enum.PlaybackOverride.Default) {
-                    return main.playing ? i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Pause") : i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Play");
+                    return main.playing ? i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Pausar el fondo") : i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Mover el fondo");
                 } else {
-                    return i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Default Playback");
+                    return i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Automático");
                 }
             }
             icon.name: {
@@ -654,9 +654,9 @@ WallpaperItem {
             visible: main.configuration.MuteMode !== Enum.MuteMode.Always
             text: {
                 if (main.muteOverride === Enum.MuteOverride.Default) {
-                    return main.muteAudio ? i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Unmute") : i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Mute");
+                    return main.muteAudio ? i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Oír el fondo") : i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Callar el fondo");
                 } else {
-                    return i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Default Muting");
+                    return i18nd("plasma_wallpaper_luisbocanegra.smart.video.wallpaper.reborn", "Sonido automático");
                 }
             }
             icon.name: {

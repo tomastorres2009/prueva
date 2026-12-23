@@ -61,6 +61,16 @@ PlasmoidItem {
             Glifo { nombre: "puntos"; grosor: 3; tam: parent.width * 0.62; anchors.centerIn: parent } }
     }
 
+    // Zona para soltar: cubre el escritorio y deja libre la barra, que recibe la app por su cuenta.
+    Window {
+        id: zona; visible: false; color: "transparent"; flags: Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus | Qt.Tool; title: "Soltar app"
+        x: raiz.Screen.virtualX; y: raiz.Screen.virtualY; width: raiz.Screen.width; height: raiz.Screen.height - 80
+        DropArea { id: cae; anchors.fill: parent; onDropped: e => { cajon.suelta(); e.accept(Qt.LinkAction) } }
+        Rectangle { anchors.fill: parent; anchors.margins: 14; radius: 28; color: cae.containsDrag ? "#1fffffff" : "transparent"; border.width: 2; border.color: "#80ffffff" }
+        Rectangle { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 40 } width: zt.implicitWidth + 44; height: 46; radius: 23; color: "#c02a1836"; border.width: 1; border.color: "#70ffffff"
+            Letra { id: zt; anchors.centerIn: parent; text: "Suelta aquí para tu pantalla de inicio, o en la barra"; font.pixelSize: 15 } }
+    }
+
     PlasmaCore.Dialog {
         id: d
         visible: raiz.abierto; hideOnWindowDeactivate: true; type: PlasmaCore.Dialog.PopupMenu; location: PlasmaCore.Types.Floating
@@ -71,7 +81,7 @@ PlasmoidItem {
             const g = Qt.rect(raiz.Screen.virtualX, raiz.Screen.virtualY, raiz.Screen.width, raiz.Screen.height)
             x = g.x + (g.width - width) / 2; y = g.y + Math.max(56, (g.height - 76 - height) / 2 + 14)
         }
-        mainItem: Cajon { id: cajon; categorias: raiz.categorias; runner: busca; diario: arbol.favoritesModel; onCierra: raiz.abierto = false
+        mainItem: Cajon { id: cajon; categorias: raiz.categorias; runner: busca; diario: arbol.favoritesModel; onCierra: raiz.abierto = false; onAparta: si => { d.hideOnWindowDeactivate = !si; d.opacity = si ? 0 : 1; zona.visible = si }
             width: Math.min(948, Screen.width - 80); height: Math.min(524, Screen.height - 190) }
     }
 }

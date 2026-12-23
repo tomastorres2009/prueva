@@ -4,8 +4,8 @@ Las claves viven en la billetera de KDE, nunca en un archivo. Lo que responde el
 desconfiable: solo sirve si pide acciones de la lista de hace.FORMA, y las delicadas igual preguntan.
 """
 import json, urllib.error, urllib.request
-import dbus
 from hace import FORMA, NoPude
+from recado import I64, Fallo, pide
 
 LUGARES = {
     "claude": {"nombre": "Claude", "base": "https://api.anthropic.com/v1", "claves": "https://platform.claude.com/settings/keys"},
@@ -25,25 +25,19 @@ Si piden algo que no está en la lista, dilo con honestidad y ofrece lo más cer
 
 
 # --- billetera ---
-def _caja():
-    b = dbus.SessionBus(private=True)
-    return b, dbus.Interface(b.get_object("org.kde.kwalletd6", "/modules/kwalletd6", introspect=False), "org.kde.KWallet")
+def _w(met, *a, espera=8): return pide("org.kde.kwalletd6", "/modules/kwalletd6", "org.kde.KWallet", met, *a, espera=espera)
 
 
 def clave(lugar, nueva=None):
     """Lee la clave de un proveedor; con «nueva» la guarda, y con texto vacio la borra."""
     try:
-        b, w = _caja()
-        try:
-            h = w.open(w.networkWallet(), dbus.Int64(0), "Esparki", timeout=120)
-            if h < 0: return ""
-            if nueva is None: return str(w.readPassword(h, CARPETA, lugar, "Esparki"))
-            if nueva == "": w.removeEntry(h, CARPETA, lugar, "Esparki"); return ""
-            if w.writePassword(h, CARPETA, lugar, nueva, "Esparki") != 0: raise NoPude("No pude guardar la clave en la billetera")
-            return nueva
-        finally:
-            b.close()
-    except dbus.DBusException:
+        h = _w("open", _w("networkWallet"), I64(0), "Esparki", espera=120)
+        if h < 0: return ""
+        if nueva is None: return _w("readPassword", h, CARPETA, lugar, "Esparki")
+        if nueva == "": _w("removeEntry", h, CARPETA, lugar, "Esparki"); return ""
+        if _w("writePassword", h, CARPETA, lugar, nueva, "Esparki") != 0: raise NoPude("No pude guardar la clave en la billetera")
+        return nueva
+    except Fallo:
         if nueva: raise NoPude("La billetera de claves no respondió") from None
         return ""
 

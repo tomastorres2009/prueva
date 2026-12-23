@@ -10,7 +10,7 @@ Corre como root; todo lo que llega por D-Bus se trata como desconfiable.
 """
 import json, os, pwd, re, secrets, shutil, signal, stat, subprocess, sys, threading, time
 import dbus, dbus.service
-from dbus.mainloop.glib import DBusGMainLoop
+from dbus.mainloop.glib import DBusGMainLoop, threads_init
 from gi.repository import GLib
 
 NOMBRE, RUTA = "org.onda.Defensa", "/org/onda/Defensa"
@@ -303,6 +303,7 @@ class Guardia(dbus.service.Object):
 
 
 def main():
+    threads_init()   # se usa D-Bus desde varios hilos: sin esto se puede quedar trabado
     DBusGMainLoop(set_as_default=True)
     g = Guardia(dbus.SystemBus())
     ciclo = GLib.MainLoop()

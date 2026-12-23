@@ -1,0 +1,4 @@
+# Onda usa Flatpak. Ningun programa puede traer snapd por su cuenta; para permitirlo, borra este archivo.
+Package: snapd
+Pin: release *
+Pin-Priority: -10

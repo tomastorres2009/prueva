@@ -3,6 +3,7 @@ import QtQuick
 Item {
     id: n
     anchors.fill: parent; visible: hoja.opacity > 0.01; z: 50
+    property Item detras: null
     property var opciones: []; property string elegida; property var listo: null; property bool abierto: false
     function abre(quien, ops, el, cb) {
         opciones = ops; elegida = String(el); listo = cb
@@ -17,10 +18,11 @@ Item {
     MouseArea { anchors.fill: parent; enabled: n.abierto; onClicked: n.cierra(); onWheel: w => w.accepted = true }
     Rectangle { id: hoja
         property int origen: Item.TopRight
-        width: 280; height: Math.min(340, n.opciones.length * 38 + 14); radius: 17; color: "#f0371a45"; border.width: 1; border.color: "#66ffffff"; transformOrigin: origen
+        width: 280; height: Math.min(340, n.opciones.length * 38 + 14); radius: 17; color: "transparent"; transformOrigin: origen
         opacity: n.abierto ? 1 : 0; scale: n.abierto ? 1 : 0.9
         Behavior on opacity { NumberAnimation { duration: n.abierto ? 130 : 110 } }
         Behavior on scale { SpringAnimation { spring: 5; damping: 0.42; epsilon: 0.002 } }
+        Esmerilado { width: hoja.width; height: hoja.height; detras: n.detras }
         ListView { id: vista; anchors.fill: parent; anchors.margins: 7; clip: true; model: n.opciones; boundsBehavior: Flickable.StopAtBounds
             Keys.onEscapePressed: n.cierra(); Keys.onReturnPressed: n.toma(n.opciones[currentIndex])
             delegate: Rectangle { required property var modelData; required property int index
