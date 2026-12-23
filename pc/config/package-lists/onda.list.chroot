@@ -20,3 +20,4 @@ git gh curl wget ca-certificates gnupg build-essential cmake pkg-config python3 
 gamemode mangohud
 qt6-style-kvantum
 qt5-style-kvantum
+util-linux-extra

@@ -1,0 +1,41 @@
+title-text: ""
+desktop-image: "fondo.png"
+desktop-image-scale-method: "crop"
+terminal-font: "Unifont Regular 16"
++ boot_menu {
+  left = 50%-300
+  top = 45%
+  width = 600
+  height = 340
+  item_font = "Onda Regular 20"
+  selected_item_font = "Onda Regular 20"
+  item_color = "#d8c8d6"
+  selected_item_color = "#ffffff"
+  item_height = 30
+  item_padding = 6
+  item_spacing = 32
+  icon_width = 0
+  icon_height = 0
+  item_icon_space = 0
+  scrollbar = false
+  selected_item_pixmap_style = "sel_*.png"
+}
++ label {
+  id = "__timeout__"
+  left = 0
+  top = 100%-110
+  width = 100%
+  align = "center"
+  color = "#e8d8e4"
+  font = "Onda Regular 20"
+  text = "Onda arranca sola en %d s"
+}
++ label {
+  left = 0
+  top = 100%-70
+  width = 100%
+  align = "center"
+  color = "#b8a5b8"
+  font = "Onda Regular 20"
+  text = "Flechas para elegir, Enter para entrar"
+}
