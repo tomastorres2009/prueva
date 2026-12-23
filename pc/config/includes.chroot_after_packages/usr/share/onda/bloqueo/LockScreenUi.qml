@@ -75,7 +75,7 @@ Item {
         Item { id: reloj; x: 58; anchors.top: fecha.bottom; anchors.topMargin: 6; width: hora.implicitWidth; height: hora.implicitHeight
             Text { id: hora; text: ui.ahora.toLocaleTimeString(Qt.locale(), "h:mm ap").replace(/\s?[ap]\.?\s?m\.?/i, ""); font.family: "Onest"; font.weight: Font.DemiBold; font.pixelSize: Math.min(236, ui.height * 0.27); lineHeight: 0.92; color: "#fff"; visible: false; layer.enabled: true }
             Rectangle { id: baño; anchors.fill: hora; visible: false; layer.enabled: true; gradient: Gradient { GradientStop { position: 0.1; color: "#ffffff" } GradientStop { position: 0.9; color: "#b0c4c8dc" } } }
-            MultiEffect { anchors.fill: hora; source: baño; maskEnabled: true; maskSource: hora } }
+            MultiEffect { anchors.fill: hora; source: baño; maskEnabled: true; maskSource: hora; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 } }
 
         Row { x: 64; anchors.top: reloj.bottom; anchors.topMargin: ui.height * 0.05; spacing: 17
             Vidrio { visible: bat.hasBatteries; width: 190; height: 127; tinte: "#38140c22"

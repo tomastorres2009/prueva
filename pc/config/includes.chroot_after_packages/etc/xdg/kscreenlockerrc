@@ -2,7 +2,14 @@
 Timeout=5
 
 [Greeter]
-WallpaperPlugin=org.kde.image
+WallpaperPlugin=luisbocanegra.smart.video.wallpaper.reborn
+
+[Greeter][Wallpaper][luisbocanegra.smart.video.wallpaper.reborn][General]
+VideoUrls=[{"filename":"file:///usr/share/wallpapers/Onda-Videos/aurora.mp4","enabled":true,"duration":0,"customDuration":0,"playbackRate":0,"alternativePlaybackRate":0,"loop":true}]
+BackgroundColor=#0b1230
+BatteryPausesVideo=true
+PauseBatteryLevel=20
+PauseMode=3
 
 [Greeter][Wallpaper][org.kde.image][General]
 Image=file:///usr/share/wallpapers/Onda-Aurora

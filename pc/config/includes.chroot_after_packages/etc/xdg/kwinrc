@@ -22,7 +22,7 @@ TransparentBlur=true
 TopCornerRadius=24
 BottomCornerRadius=24
 MenuCornerRadius=12
-DockCornerRadius=22
+DockCornerRadius=28
 RoundedCornersAntialiasing=1.2
 RoundCornersOfMaximizedWindows=false
 

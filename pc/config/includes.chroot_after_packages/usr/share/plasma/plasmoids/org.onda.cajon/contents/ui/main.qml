@@ -34,11 +34,15 @@ PlasmoidItem {
         onRefreshed: raiz.arma()
     }
     Kicker.RunnerModel { id: busca; appletInterface: raiz; mergeResults: true; favoritesModel: arbol.favoritesModel }
+    // Nombres de categoria como en el diseno de Onda; las que no estan aca conservan el suyo.
+    readonly property var alias: ({ "Desarrollo": "Creador", "Gráficos": "Diseño", "Educación": "Estudio", "Ciencia y matemáticas": "Estudio", "Oficina": "Estudio", "Utilidades": "Herramientas" })
+    readonly property var ocultas: ["Ayuda"]
     function arma() {
         const l = [{ nombre: "Diario", modelo: arbol.favoritesModel }]
         for (let i = 0; i < arbol.count; i++) {
             const m = arbol.modelForRow(i)
-            if (m && m.count > 0) l.push({ nombre: l.length === 1 ? "Todo" : arbol.labelForRow(i), modelo: m })
+            const n = arbol.labelForRow(i)
+            if (m && m.count > 0 && ocultas.indexOf(n) < 0) l.push({ nombre: l.length === 1 ? "Todo" : alias[n] && !l.some(x => x.nombre === alias[n]) ? alias[n] : n, modelo: m })
         }
         categorias = l
     }

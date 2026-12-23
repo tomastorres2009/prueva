@@ -143,7 +143,7 @@ WallpaperItem {
     property bool screenIsOff: screenModel.screenIsOff
     property bool isCurrentActivity: {
         // lock and login screens have no activity
-        if (Plasmoid.activity === undefined) {
+        if (typeof Plasmoid === "undefined" || Plasmoid.activity === undefined) {
             return true;
         }
         return Plasmoid.activity === windowModel.currentActivity;
@@ -271,7 +271,7 @@ WallpaperItem {
         checkScreenLock: !main.lockScreenMode
         checkScreenState: main.screenOffPausesVideo && screenStateCmd !== ""
         screenStateCmd: main.configuration.ScreenStateCmd
-        instanceId: Plasmoid.id ?? ""
+        instanceId: typeof Plasmoid === "undefined" ? "" : (Plasmoid.id ?? "")
     }
 
     EffectsModel {

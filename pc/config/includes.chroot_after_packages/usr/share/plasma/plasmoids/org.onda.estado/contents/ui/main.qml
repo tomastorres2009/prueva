@@ -29,6 +29,7 @@ PlasmoidItem {
     Red.ConnectionIcon { id: icono; connectivity: red.connectivity }
     Red.EnabledConnections { id: radios }
     Red.Handler { id: manejo }
+    readonly property var mando: manejo
     readonly property var salida: Sonido.PreferredDevice.sink
     readonly property real volumen: salida ? salida.volume / Sonido.PulseAudio.NormalVolume : 0
     readonly property bool mudo: !salida || salida.muted || volumen <= 0
@@ -58,6 +59,9 @@ PlasmoidItem {
         const l = perfil.profiles; if (!l || !l.length) return
         perfil.setProfile(l[(l.indexOf(perfil.activeProfile) + 1) % l.length])
     }
+    // La lista de redes se cierra sola cada vez que se guarda el panel.
+    property bool verRedes: false
+    onExpandedChanged: abierto => { if (!abierto) verRedes = false }
     function cierra() { raiz.expanded = false }
     function dura(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h > 0 ? h + " h " + (m % 60) + " min" : m + " min" }
 
@@ -82,12 +86,16 @@ PlasmoidItem {
     // --- panel ---
     fullRepresentation: Item {
         Layout.preferredWidth: 404; Layout.minimumWidth: 404; Layout.maximumWidth: 404
-        Layout.preferredHeight: col.implicitHeight + 16; Layout.minimumHeight: Layout.preferredHeight; Layout.maximumHeight: Layout.preferredHeight
+        Layout.preferredHeight: (raiz.verRedes ? redes.implicitHeight : col.implicitHeight) + 16; Layout.minimumHeight: Layout.preferredHeight; Layout.maximumHeight: Layout.preferredHeight
+        Redes { id: redes; visible: raiz.verRedes; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+            manejo: raiz.mando; prendido: radios.wirelessEnabled
+            onVolver: raiz.verRedes = false; onEnciende: si => manejo.enableWireless(si); onAjustes: { orden.corre("systemsettings kcm_networkmanagement"); raiz.cierra() } }
         ColumnLayout {
+            visible: !raiz.verRedes
             id: col; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 } spacing: 16
             GridLayout {
                 columns: 3; rowSpacing: 10; columnSpacing: 10; Layout.fillWidth: true; uniformCellWidths: true
-                Loseta { glifo: red.hay && !red.wifi ? "cable" : "wifi"; dice: red.hay ? red.nombre : "Wifi"; puesta: red.hay && !red.wifi || radios.wirelessEnabled; onToque: manejo.enableWireless(!radios.wirelessEnabled); onMas: { orden.corre("systemsettings kcm_networkmanagement"); raiz.cierra() } }
+                Loseta { glifo: red.hay && !red.wifi ? "cable" : "wifi"; dice: red.hay ? red.nombre : "Wifi"; puesta: red.hay && !red.wifi || radios.wirelessEnabled; onToque: manejo.enableWireless(!radios.wirelessEnabled); flecha: true; onMas: raiz.verRedes = true }
                 Loseta { glifo: "bt"; dice: "Bluetooth"; puesta: raiz.bt; onToque: raiz.cambiaBt(); onMas: { orden.corre("systemsettings kcm_bluetooth"); raiz.cierra() } }
                 Loseta { glifo: "campana"; dice: "No molestar"; puesta: raiz.callado; onToque: raiz.cambiaAvisos(); onMas: { orden.corre("systemsettings kcm_notifications"); raiz.cierra() } }
                 Loseta { glifo: "luz"; dice: "Luz nocturna"; puesta: noche.running; onToque: raiz.cambiaNoche(); onMas: { orden.corre("systemsettings kcm_nightlight"); raiz.cierra() } }

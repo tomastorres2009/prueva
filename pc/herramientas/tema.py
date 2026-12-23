@@ -46,7 +46,7 @@ def marco(r, opac, margen, filo=.16, tinte=TINTE):
 
 def main(d):
     piezas = {
-        "widgets/panel-background": (22, .30, 5, .05), "dialogs/background": (24, .40, 10),
+        "widgets/panel-background": (28, .28, 5, .05), "dialogs/background": (28, .30, 10),
         "widgets/background": (18, .34, 10), "widgets/translucentbackground": (18, .28, 10),
         "widgets/tooltip": (12, .55, 7),
     }

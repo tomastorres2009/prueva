@@ -3,7 +3,7 @@ import QtQuick.Layouts
 // Toque: prende o apaga. Clic derecho o mantener: abre sus ajustes.
 Rectangle {
     id: l
-    property string glifo; property string dice; property bool puesta: false
+    property string glifo; property string dice; property bool puesta: false; property bool flecha: false
     signal toque(); signal mas()
     Layout.fillWidth: true; Layout.preferredHeight: 78; radius: 17
     color: puesta ? "#66ffffff" : r.containsMouse ? "#2effffff" : "#1cffffff"
@@ -16,4 +16,8 @@ Rectangle {
     Letra { text: l.dice; anchors { left: parent.left; right: parent.right; margins: 6; bottom: parent.bottom; bottomMargin: 14 } horizontalAlignment: Text.AlignHCenter }
     MouseArea { id: r; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: e => e.button === Qt.RightButton ? l.mas() : l.toque(); onPressAndHold: l.mas() }
+    // Zona de la flecha: abre la lista sin prender ni apagar.
+    Rectangle { visible: l.flecha; anchors { right: parent.right; top: parent.top; margins: 6 } width: 28; height: 28; radius: 14; color: f.containsMouse ? "#40ffffff" : "#1fffffff"
+        Glifo { anchors.centerIn: parent; nombre: "adelante"; tam: 14 }
+        MouseArea { id: f; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; onClicked: l.mas() } }
 }
