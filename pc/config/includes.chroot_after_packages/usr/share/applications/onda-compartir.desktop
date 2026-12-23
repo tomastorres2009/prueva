@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Compartir
+Comment=Envía y recibe archivos por wifi, Bluetooth, cable o código QR
+Exec=onda-compartir %F
+Icon=onda-compartir
+Categories=Network;FileTransfer;Utility;
+Keywords=enviar;recibir;archivos;celular;bluetooth;qr;airdrop;quick share;localsend;kde connect;usb;
+SingleMainWindow=true

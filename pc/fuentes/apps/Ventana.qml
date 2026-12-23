@@ -15,6 +15,7 @@ Window {
     property string prefijo: "P"                 // los archivos de pagina se llaman prefijo + Pagina.qml
     property string buscador: "Buscar un ajuste" // vacio: sin buscador
     property Component pieLado: null
+    property bool lado: true                     // sin barra lateral, para apps de una sola pagina
     property real altoFila: 39
     readonly property var actual: secciones.find(s => s.id === pagina)
     function abreKde(m) { sis.abre(["kcmshell6", m]) }
@@ -36,7 +37,7 @@ Window {
 
         RowLayout {
             id: cuerpo; anchors.fill: parent; spacing: 0
-            Rectangle { // barra lateral
+            Rectangle { visible: ventana.lado // barra lateral
                 Layout.preferredWidth: 262; Layout.fillHeight: true; Layout.margins: 8; radius: 18; color: "#1fffffff"; border.width: 1; border.color: "#40ffffff"
                 Letra { id: rotulo; visible: ventana.buscador === ""; x: 19; y: 15; text: ventana.nombre; font.pixelSize: 19; font.weight: Font.DemiBold }
                 Rectangle { id: caja; visible: ventana.buscador !== ""; x: 10; y: 10; width: parent.width - 20; height: 38; radius: 19; color: "#24ffffff"; border.width: 1; border.color: busca.activeFocus ? "#b0ffffff" : "#40ffffff"; Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -62,7 +63,7 @@ Window {
                 Letra { visible: lista.count === 0; anchors.centerIn: parent; text: "No encontré nada con eso"; opacity: 0.8 }
             }
             ColumnLayout {
-                Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: 16; Layout.rightMargin: 18; Layout.topMargin: 14; spacing: 14
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: ventana.lado ? 16 : 24; Layout.rightMargin: ventana.lado ? 18 : 24; Layout.topMargin: 14; spacing: 14
                 RowLayout { Layout.fillWidth: true; Layout.preferredHeight: 36; spacing: 10
                     Botoncito { visible: ventana.pagina !== ""; glifo: "atras"; dice: "Volver al inicio"; onToque: ventana.pagina = "" }
                     Letra { Layout.fillWidth: true; text: ventana.actual ? ventana.actual.dice : ventana.nombre; font.pixelSize: 26; font.weight: Font.DemiBold }

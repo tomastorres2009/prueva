@@ -16,4 +16,4 @@ armar() { # nombre depende descripcion carpetas...
   dpkg-deb --root-owner-group -Zxz -b "$R/deb-$n" "$S/${n}_${V}_amd64.deb"; }
 armar onda-vidrio "kwin-common (>= 4:6.3), kwin-common (<< 4:6.4)" "Vidrio y esquinas redondas de Onda para KWin" vidrio esquinas
 armar onda-isla "libqt6quick6, libkf6windowsystem6, liblayershellqtinterface6, qml6-module-qtquick, qml6-module-qtquick-shapes, qml6-module-qtquick-effects" "Isla flotante de Onda" isla
-armar onda-ajustes "libqt6quick6, libkf6configcore6, libkf6windowsystem6, qml6-module-qtquick, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-effects, qml6-module-qtquick-dialogs, plasma-nm, plasma-pa, powerdevil, bluedevil, plasma-workspace, xdg-utils" "Ajustes, Defensa, Esparki y Bienvenida de Onda" apps
+armar onda-ajustes "libqt6quick6, libkf6configcore6, libkf6windowsystem6, qml6-module-qtquick, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-effects, qml6-module-qtquick-dialogs, plasma-nm, plasma-pa, powerdevil, bluedevil, plasma-workspace, xdg-utils" "Ajustes, Defensa, Esparki, Compartir y Bienvenida de Onda" apps

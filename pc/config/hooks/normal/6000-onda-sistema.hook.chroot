@@ -53,7 +53,13 @@ systemctl disable docker.service || true
 systemctl --global disable fluidsynth.service || true
 # Los efectos de vidrio tienen que haber entrado, y con todas sus librerías
 for f in forceblur kwin4_effect_shapecorners; do ldd /usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/$f.so | grep 'not found' && exit 1; done
-for x in onda-isla onda-ajustes onda-defensa onda-esparki onda-bienvenida; do if ldd /usr/bin/$x | grep "not found"; then exit 1; fi; done
+for x in onda-isla onda-compartir onda-ajustes onda-defensa onda-esparki onda-bienvenida; do if ldd /usr/bin/$x | grep "not found"; then exit 1; fi; done
+# Compartir y KDE Connect: abiertos solo para redes de casa, nunca para internet
+for red in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+  ufw allow proto tcp from $red to any port 1714:1764 >/dev/null 2>&1 || true; ufw allow proto udp from $red to any port 1714:1764 >/dev/null 2>&1 || true
+  ufw allow proto tcp from $red to any port 47800 >/dev/null 2>&1 || true
+done
+grep -q 47800 /etc/ufw/user.rules || { echo "FALTA la regla de Compartir en el cortafuegos"; exit 1; }
 ufw --force enable >/dev/null 2>&1 || sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 sed -i 's|^SHELL=.*|SHELL=/usr/bin/zsh|; s|^#*DSHELL=.*|DSHELL=/usr/bin/zsh|' /etc/default/useradd /etc/adduser.conf || true
 # El módulo de NVIDIA tiene que haberse compilado para el núcleo que lleva la ISO

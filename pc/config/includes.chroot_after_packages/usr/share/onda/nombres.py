@@ -12,7 +12,7 @@ NOMBRES = {
 }
 # Repetidas: la misma tarea ya tiene su lugar en Onda. Siguen instaladas y abren desde alli.
 OCULTAS = ["systemsettings", "org.kde.kinfocenter", "btop", "htop", "org.kde.kwrite", "org.kde.khelpcenter", "konqbrowser", "org.kde.konqueror", "org.kde.kfind", "kvantummanager", "org.kde.kwalletmanager", "org.kde.filelight",
-    "libreoffice-startcenter", "libreoffice-draw", "libreoffice-math", "org.kde.drkonqi.coredump.gui", "org.rncbc.qsynth", "winetricks", "org.kde.kdeconnect.sms", "onda-revisar",
+    "libreoffice-startcenter", "libreoffice-draw", "libreoffice-math", "org.kde.drkonqi.coredump.gui", "org.rncbc.qsynth", "winetricks", "org.kde.kdeconnect.sms", "org.kde.kdeconnect.nonplasma", "onda-revisar",
     "debian-reference-common", "debian-uxterm", "debian-xterm", "vim", "org.kde.plasma-welcome", "org.kde.kmenuedit"]
 os.makedirs(A, exist_ok=True)
 for app in list(NOMBRES) + OCULTAS:

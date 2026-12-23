@@ -38,7 +38,7 @@ Hoja {
             Fila { dice: "Más opciones de red"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") } },
         Tarjeta { titulo: "Compartir"
             FilaSi { visible: manejo.hotspotSupported; dice: "Compartir mi internet"; abajo: "Crea un wifi con tu conexión"; puesto: false; onCambia: v => { puesto = v; if (v) manejo.createHotspot(); else manejo.stopHotspot() } }
-            Fila { dice: "Enviar archivos al celular"; valor: "KDE Connect"; flecha: true; onToque: sis.abre(["kdeconnect-app"]) } }
+            Fila { dice: "Compartir archivos"; valor: "Celular, memoria o código QR"; flecha: true; onToque: sis.abre(["onda-compartir"]) } }
     ]
     derecha: [
         Tarjeta { titulo: "Bluetooth"

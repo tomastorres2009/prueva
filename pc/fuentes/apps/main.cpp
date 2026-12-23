@@ -201,7 +201,7 @@ int main(int argc, char **argv)
     app.setApplicationDisplayName(QStringLiteral(APP_NOMBRE));
     app.setDesktopFileName(QStringLiteral(APP_ID));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral(APP_ICONO)));
-    const QString pagina = app.arguments().value(1);
+    const QString pagina = app.arguments().mid(1).join(u'\n');   // Compartir recibe varios archivos
     auto bus = QDBusConnection::sessionBus();
     Puerta puerta;
     const QString servicio = QStringLiteral(APP_SERVICIO);
