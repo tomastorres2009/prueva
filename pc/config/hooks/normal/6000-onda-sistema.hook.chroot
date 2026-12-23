@@ -7,10 +7,10 @@ dpkg-divert --quiet --local --no-rename --divert /usr/lib/os-release.debian --ad
 [ -f /usr/lib/os-release.debian ] || cp /usr/lib/os-release /usr/lib/os-release.debian
 ln -sf ../usr/lib/os-release /etc/os-release
 cat > /usr/lib/os-release <<'O'
-PRETTY_NAME="Onda 0.7 (basado en Debian 13)"
+PRETTY_NAME="Onda 0.8 (basado en Debian 13)"
 NAME="Onda"
 VERSION_ID="13"
-VERSION="0.7 (trixie)"
+VERSION="0.8 (trixie)"
 VERSION_CODENAME=trixie
 DEBIAN_VERSION_FULL=13
 ID=debian
@@ -53,6 +53,8 @@ systemctl disable docker.service || true
 systemctl --global disable fluidsynth.service || true
 # Los efectos de vidrio tienen que haber entrado, y con todas sus librerías
 for f in forceblur kwin4_effect_shapecorners; do ldd /usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/$f.so | grep 'not found' && exit 1; done
+# El comando y sus piezas tienen que abrir
+python3 -I /usr/bin/onda ayuda >/dev/null; python3 -I -c "import dbus, gi, PIL"
 for x in onda-isla onda-compartir onda-internet onda-ajustes onda-defensa onda-esparki onda-bienvenida; do if ldd /usr/bin/$x | grep "not found"; then exit 1; fi; done
 # Compartir y KDE Connect: abiertos solo para redes de casa, nunca para internet
 for red in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do

@@ -24,12 +24,12 @@ jobs:
             apt-get install -y -qq --no-install-recommends live-build debootstrap ca-certificates curl gpg xz-utils squashfs-tools xorriso mtools dosfstools isolinux grub-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed cpio >/dev/null
             mkdir -p /armado && cp -a /receta/auto /receta/config /armado/ && cd /armado
             lb config && lb build
-            mv onda-amd64.hybrid.iso /salida/onda-0.7.iso
-            cd /salida && sha256sum onda-0.7.iso > onda-0.7.iso.sha256'
+            mv onda-amd64.hybrid.iso /salida/onda-0.8.iso
+            cd /salida && sha256sum onda-0.8.iso > onda-0.8.iso.sha256'
           ls -la salida
       - uses: actions/upload-artifact@v4
         with:
-          name: onda-0.7-iso
+          name: onda-0.8-iso
           path: salida/
           compression-level: 0
           retention-days: 14
