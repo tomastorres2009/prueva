@@ -111,6 +111,8 @@ Theme=Onda
 [KDE]
 widgetStyle=kvantum
 LookAndFeelPackage=org.onda.desktop
+DefaultDarkLookAndFeel=org.onda.desktop
+DefaultLightLookAndFeel=org.onda.desktop
 SingleClick=false
 AnimationDurationFactor=1
 
