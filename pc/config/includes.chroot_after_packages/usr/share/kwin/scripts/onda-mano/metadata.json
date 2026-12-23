@@ -1,0 +1,1 @@
+{"KPlugin":{"Id":"onda-mano","Name":"Ventana con una mano","Description":"Achica, mueve y guarda una ventana desde una esquina","License":"GPL-3.0","Version":"0.1","Authors":[{"Name":"Tomás Torres"}],"EnabledByDefault":true},"KPackageStructure":"KWin/Script","X-Plasma-API":"declarativescript","X-Plasma-MainScript":"ui/main.qml"}

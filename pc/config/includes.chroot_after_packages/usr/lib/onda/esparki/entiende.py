@@ -178,6 +178,8 @@ def _(m, f): return [("papelera", {})]
 def _(m, f): return [("fondo", {"cual": m[1]})] if m[1] else [("ajustes", {"pagina": "apariencia"})]
 
 # --- ventanas ---
+@regla(r"^(?:(?:pon|achica|haz|deja|usa|quiero|encoge)(?:la|lo|me)? )?(?:(?:esto|esta ventana|la ventana|esta app|esta|ventana) )?(?:con|para|a) una (?:sola )?mano$|^(?:achica|encoge|haz (?:mas )?pequeña|haz flotar|flota) (?:esto|esta ventana|la ventana|esta app|esta)$|^(?:ventana flotante|modo una mano)$")
+def _(m, f): return [("ventana", {"que": "mano"})]
 @regla(r"^(?:cierra|cerrar) (?:esto|esta ventana|la ventana|esta app|esta)$")
 def _(m, f): return [("ventana", {"que": "cerrar"})]
 @regla(r"^(?:minimiza|esconde|oculta) (?:esto|esta ventana|la ventana|esta)$")
@@ -240,7 +242,7 @@ def _(m, f): return [("ayuda", {})]
 
 
 # El oido a veces cambia el final del verbo («cierrad», «recuerdan»): se busca el mas parecido.
-VERBOS = ["añade", "agrega", "fija", "ancla", "abre", "abreme", "cierra", "cierrame", "sube", "subele", "baja", "bajale", "pon", "ponme", "busca", "buscame", "instala", "instalame", "desinstala", "prende", "apaga", "enciende", "activa", "desactiva", "bloquea", "toma", "recuerdame", "avisame", "reproduce", "pausa", "analiza", "escanea", "anota", "apunta", "quita", "muestrame", "maximiza", "minimiza", "silencia", "reinicia", "suspende", "actualiza", "vacia", "cambia", "siguiente", "anterior", "modo", "brillo", "volumen"]
+VERBOS = ["achica", "encoge", "añade", "agrega", "fija", "ancla", "abre", "abreme", "cierra", "cierrame", "sube", "subele", "baja", "bajale", "pon", "ponme", "busca", "buscame", "instala", "instalame", "desinstala", "prende", "apaga", "enciende", "activa", "desactiva", "bloquea", "toma", "recuerdame", "avisame", "reproduce", "pausa", "analiza", "escanea", "anota", "apunta", "quita", "muestrame", "maximiza", "minimiza", "silencia", "reinicia", "suspende", "actualiza", "vacia", "cambia", "siguiente", "anterior", "modo", "brillo", "volumen"]
 OIDO = [(r"^pone(me)?\b", r"pon\1"), (r"^abri\b", "abre"), (r"^subi\b", "sube"), (r"^prende(me)\b", "prende"), (r"^que (?:lora|l ora|ora|oras?|hora) es$", "que hora es"), (r"\bwi fi\b", "wifi"), (r"\bblu ?tooth?\b|\bblutu\b", "bluetooth"), (r"\bpo[dt]ify\b|\bspoti ?fay\b|\bespotifai\b", "spotify"), (r"\byu ?tub\w*\b|\byou tube\b", "youtube"), (r"\bcrom[eo]?\b|\bgoogle chrome\b", "chrome")]
 
 
@@ -264,7 +266,7 @@ def _una(p, frase):
     return []
 
 
-VERBO = r"toca|escribe|elige|presiona|añade|agrega|fija|abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
+VERBO = r"achica|encoge|toca|escribe|elige|presiona|añade|agrega|fija|abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
 def entiende(frase):
     p = sin_llamada(frase)
     if not p: return []

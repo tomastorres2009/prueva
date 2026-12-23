@@ -14,9 +14,14 @@ Hoja {
         Atajo { dice: "Capturar un pedazo"; teclas: "Windows + Shift + S" }
         Atajo { dice: "Archivos"; teclas: "Windows + E" }
         Atajo { dice: "Ver todas las ventanas"; teclas: "Windows + W" }
+        Atajo { dice: "Ventana con una mano"; teclas: "Windows + Z" }
         Atajo { dice: "Cambiar de ventana"; teclas: "Alt + Tab" }
         Fila { dice: "Cambiar o crear atajos"; flecha: true; onToque: ventana.abreKde("kcm_keys") } }
     derecha: [
+        Tarjeta { titulo: "Ventana con una mano"
+            FilaMenu { dice: "Esquina para jalar"; property string cual: String(sis.lee("kwinrc", "Script-onda-mano", "Mano", "derecha")); elegida: cual; opciones: [{ id: "derecha", dice: "Derecha" }, { id: "izquierda", dice: "Izquierda" }]
+                onElige: v => { cual = v; sis.pon("kwinrc", "Script-onda-mano", "Mano", v); sis.kwin() } }
+            Letra { Layout.fillWidth: true; Layout.bottomMargin: 12; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.85; text: "Jala la esquina para agrandar o achicar. Déjala apretada para mover la ventana, y empújala al borde para guardarla en una burbuja. Doble toque: vuelve a como estaba." } },
         Tarjeta { titulo: "Panel táctil"
             Letra { visible: !h.panel.ruta; Layout.fillWidth: true; Layout.bottomMargin: 12; text: "No veo un panel táctil en esta PC"; font.pixelSize: 14; opacity: 0.85 }
             FilaSi { visible: !!h.panel.ruta; dice: "Tocar para hacer clic"; puesto: !!h.panel.tapToClick; onCambia: v => h.pon("tapToClick", v) }

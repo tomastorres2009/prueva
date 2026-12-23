@@ -363,7 +363,7 @@ def fondo(cual):
     return f"Fondo {cual} puesto"
 
 
-ATAJOS = {"cerrar": "Window Close", "minimizar": "Window Minimize", "maximizar": "Window Maximize", "escritorio": "Show Desktop", "todas": "Overview", "izquierda": "Window Quick Tile Left", "derecha": "Window Quick Tile Right"}
+ATAJOS = {"cerrar": "Window Close", "minimizar": "Window Minimize", "maximizar": "Window Maximize", "escritorio": "Show Desktop", "todas": "Overview", "izquierda": "Window Quick Tile Left", "derecha": "Window Quick Tile Right", "mano": "Ventana con una mano"}
 
 
 def ventana(que):

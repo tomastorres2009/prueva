@@ -1,5 +1,5 @@
 diff --git a/src/blur.cpp b/src/blur.cpp
-index 8373725..0ee6af6 100644
+index 8373725..4bff02c 100644
 --- a/src/blur.cpp
 +++ b/src/blur.cpp
 @@ -328,7 +328,10 @@ void BlurEffect::updateBlurRegion(EffectWindow *w)
@@ -23,7 +23,18 @@ index 8373725..0ee6af6 100644
      m_roundedCorners.shader->setUniform(m_roundedCorners.antialiasingLocation, static_cast<float>(0));
      m_roundedCorners.shader->setUniform(m_roundedCorners.regionSizeLocation, QVector2D(size, size));
      m_roundedCorners.shader->setUniform(m_roundedCorners.mvpMatrixLocation, projectionMatrix);
-@@ -1257,8 +1260,8 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
+@@ -760,6 +763,10 @@ bool BlurEffect::shouldBlur(const EffectWindow *w, int mask, const WindowPaintDa
+ 
+ bool BlurEffect::shouldForceBlur(const EffectWindow *w) const
+ {
++    // Onda: las ventanitas del propio KWin (agarres, burbujas, contornos) dibujan su fondo; solo llevan vidrio si lo piden.
++    if (w->internalWindow()) {
++        return false;
++    }
+     if (w->isDesktop() || (!m_blurDocks && w->isDock()) || (!m_blurMenus && isMenu(w))) {
+         return false;
+     }
+@@ -1257,8 +1264,8 @@ void BlurEffect::blur(const RenderTarget &renderTarget, const RenderViewport &vi
          m_roundedCorners.shader->setUniform(m_roundedCorners.roundTopRightCornerLocation, roundBottomRightCorner);
          m_roundedCorners.shader->setUniform(m_roundedCorners.roundBottomLeftCornerLocation, roundTopLeftCorner);
          m_roundedCorners.shader->setUniform(m_roundedCorners.roundBottomRightCornerLocation, roundTopRightCorner);
