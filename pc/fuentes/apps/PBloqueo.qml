@@ -7,7 +7,7 @@ Hoja {
     Component.onCompleted: { leeMuro(); sis.corre("lsblk -no TYPE | grep -q crypt && echo si || echo no", t => h.cifrado = t === "si" ? "Activado" : "Sin cifrar") }
     izquierda: [
         Tarjeta { titulo: "Entrar"
-            Fila { dice: "Cambiar contraseña"; flecha: true; onToque: ventana.abreKde("kcm_users") }
+            Fila { dice: "Cambiar contraseña"; flecha: true; onToque: ventana.pagina = "cuenta" }
             FilaMenu { id: solo; dice: "Bloquear sola"; property bool auto: String(sis.lee("kscreenlockerrc", "Daemon", "Autolock", true)) === "true"
                 opciones: [{ id: "1", dice: "Al minuto" }, { id: "5", dice: "A los 5 minutos" }, { id: "10", dice: "A los 10 minutos" }, { id: "30", dice: "A los 30 minutos" }, { id: "0", dice: "Nunca" }]
                 elegida: auto ? String(sis.lee("kscreenlockerrc", "Daemon", "Timeout", 5)) : "0"
@@ -23,8 +23,6 @@ Hoja {
         Tarjeta { titulo: "Permisos de las apps"
             Fila { dice: "Cámara, micrófono y archivos"; abajo: "De las apps instaladas desde la Tienda"; valor: "Ver"; flecha: true; onToque: sis.abre(["systemsettings", "kcm_app-permissions"]) } },
         Tarjeta { titulo: "Protección"
-            FilaSi { dice: "Cortafuegos"; abajo: "Pide tu contraseña para cambiarlo"; puesto: h.muro; onCambia: v => sis.corre(v ? "pkexec /usr/sbin/ufw --force enable" : "pkexec /usr/sbin/ufw disable", () => h.leeMuro()) }
-            Fila { dice: "Reglas del cortafuegos"; flecha: true; onToque: ventana.abreKde("kcm_firewall") }
-            Fila { dice: "Disco cifrado"; valor: h.cifrado } }
+            Fila { dice: "Antivirus, cortafuegos y disco"; valor: "Defensa"; flecha: true; onToque: sis.abre(["onda-defensa"]) } }
     ]
 }

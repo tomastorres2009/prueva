@@ -252,6 +252,7 @@ public Q_SLOTS:
         if (const QString t = o.value(u"titulo"_s).toString().left(80); !t.isEmpty())
             Q_EMIT llega(o.value(u"tipo"_s).toString(), t, o.value(u"texto"_s).toString().left(120), QString(), QString());
     }
+    Q_SCRIPTABLE void Barra() { Q_EMIT barra(); }
     Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }
     // Lo avisa el guion de KWin. Se apaga lo que gasta grafica y al salir vuelve justo lo que habia.
     Q_SCRIPTABLE void Juego(bool si)
@@ -277,6 +278,7 @@ public Q_SLOTS:
     }
 Q_SIGNALS:
     void juego(bool si);
+    void barra();
     // boton y orden solo los pone la propia isla: lo que llega por D-Bus nunca trae que abrir.
     void llega(const QString &tipo, const QString &titulo, const QString &texto, const QString &boton, const QString &orden);
     void tiempo(double minutos);
@@ -389,6 +391,62 @@ private:
     QRegion ultima;
 };
 
+// Barra de juego (Windows + G): capa sobre el juego, con el motor /usr/lib/onda/juego.py detras.
+class BarraJuego : public QQuickView
+{
+    Q_OBJECT
+    Q_PROPERTY(bool abierta READ isVisible NOTIFY cambio)
+    Q_PROPERTY(QVariantMap datos MEMBER datos NOTIFY cambio)
+public:
+    BarraJuego()
+    {
+        setColor(Qt::transparent);
+        setFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+        setTitle(u"Barra de juego"_s);
+        setResizeMode(SizeRootObjectToView);
+        resize(QGuiApplication::primaryScreen()->size());
+        if (QGuiApplication::platformName().startsWith("wayland"_L1)) {
+            auto *l = LayerShellQt::Window::get(this);
+            l->setLayer(LayerShellQt::Window::LayerOverlay);
+            l->setAnchors({LayerShellQt::Window::AnchorTop, LayerShellQt::Window::AnchorBottom, LayerShellQt::Window::AnchorLeft, LayerShellQt::Window::AnchorRight});
+            l->setExclusiveZone(-1);
+            l->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityExclusive);
+            l->setScope(u"onda-juego"_s);
+        }
+        connect(&motor, &QProcess::readyReadStandardOutput, this, [this] {
+            while (motor.canReadLine())
+                if (const auto o = QJsonDocument::fromJson(motor.readLine()).object(); !o.isEmpty()) { datos = o.toVariantMap(); Q_EMIT cambio(); }
+        });
+        connect(this, &QWindow::visibleChanged, this, [this](bool si) {
+            // El monitor solo corre con la barra a la vista: cerrada no gasta nada.
+            if (si) motor.start(u"/usr/bin/python3"_s, {u"-I"_s, GUION, u"mira"_s}); else motor.terminate();
+            Q_EMIT cambio();
+        });
+    }
+    ~BarraJuego() override { motor.kill(); motor.waitForFinished(500); }
+    Q_INVOKABLE void alterna() { if (isVisible()) hide(); else { show(); requestActivate(); } }
+    Q_INVOKABLE void orden(const QStringList &a, bool cierra = false)
+    {
+        if (cierra) hide();
+        // Con la barra cerrandose, la captura espera a que salga de la pantalla.
+        QTimer::singleShot(cierra ? 450 : 0, this, [a] { QProcess::startDetached(u"/usr/bin/python3"_s, QStringList{u"-I"_s, GUION} + a); });
+    }
+    Q_INVOKABLE void abre(const QStringList &a) { static const QStringList v{u"onda-esparki"_s, u"onda-ajustes"_s, u"dolphin"_s, u"gtk-launch"_s}; if (!a.isEmpty() && v.contains(a.first())) { hide(); QProcess::startDetached(a.first(), a.mid(1)); } }
+    Q_INVOKABLE QString capturas() const { return QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + u"/Capturas"_s; }
+    Q_INVOKABLE void vidrio(const QVariantList &cajas)
+    {
+        QRegion r;
+        for (const auto &c : cajas) { const QRectF q = c.toRectF(); QPainterPath p; p.addRoundedRect(q, 24, 24); r += QRegion(p.toFillPolygon().toPolygon()); }
+        KWindowEffects::enableBlurBehind(this, true, r);
+    }
+Q_SIGNALS:
+    void cambio();
+private:
+    inline static const QString GUION = u"/usr/lib/onda/juego.py"_s;
+    QProcess motor;
+    QVariantMap datos;
+};
+
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
@@ -399,15 +457,20 @@ int main(int argc, char **argv)
         qWarning("La isla ya esta abierta");
         return 0;
     }
+    auto *alertas = new Alertas(&app);
     Ventana v;
     v.rootContext()->setContextProperty(u"medios"_s, new Medios(&app));
     v.rootContext()->setContextProperty(u"energia"_s, new Energia(&app));
     v.rootContext()->setContextProperty(u"gustos"_s, new Gustos(&app));
-    v.rootContext()->setContextProperty(u"alertas"_s, new Alertas(&app));
+    v.rootContext()->setContextProperty(u"alertas"_s, alertas);
     v.rootContext()->setContextProperty(u"esparki"_s, new Asistente(&app));
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));
     if (v.status() == QQuickView::Error) return 1;
+    BarraJuego barra;
+    barra.rootContext()->setContextProperty(u"barra"_s, &barra);
+    barra.setSource(QUrl(u"qrc:/Barra.qml"_s));
+    QObject::connect(alertas, &Alertas::barra, &barra, &BarraJuego::alterna);
     if (v.rootObject()->property("mostrada").toBool()) v.show(); // quedar delante de la barra es tarea del guion de KWin «onda-isla»
     return app.exec();
 }

@@ -10,6 +10,6 @@ Hoja {
         Tienda1 { dice: "Heroic"; sub: "Epic, GOG y Amazon"; glifo: "estrella"; tono: "#8a2850"; flat: "com.heroicgameslauncher.hgl" },
         Tienda1 { dice: "Minecraft"; sub: "Con Prism Launcher"; glifo: "caja"; tono: "#3f8a3a"; flat: "org.prismlauncher.PrismLauncher" },
         Tarjeta { titulo: "Mientras juegas"
-            FilaSi { dice: "Modo juego automático"; abajo: "En pantalla completa apaga el vidrio y el video"; archivo: "ondarc"; grupo: "Juegos"; clave: "auto"; defecto: true; onCambia: v => sis.ponOnda("Juegos", "auto", v) }
-            Fila { dice: "Ver los FPS"; valor: "Mayús derecha + F12"; abajo: "En Steam: mangohud %command%" } } ]
+            Fila { dice: "Barra de juego"; abajo: "Grabar, fotos, monitor y acelerar"; valor: "Windows + G"; flecha: true; onToque: sis.llama("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Barra") }
+            Fila { dice: "Modo juego, FPS y controles"; flecha: true; onToque: sis.abre(["onda-ajustes", "rendimiento"]) } } ]
 }

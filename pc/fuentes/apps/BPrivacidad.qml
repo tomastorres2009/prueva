@@ -11,6 +11,5 @@ Hoja {
     derecha: Tarjeta { titulo: "Actualizaciones"
         Fila { dice: "Reiniciar a la fuerza"; valor: "Nunca" }
         Fila { dice: "Se instalan solas"; valor: "Seguridad y Chrome"; abajo: "Solo con el cargador conectado" }
-        Fila { dice: "Lo demás"; valor: "Cuando tú quieras" }
-        Fila { dice: "Actualizar todo ahora"; flecha: true; onToque: sis.abre(["plasma-discover", "--mode", "update"]) } }
+        Fila { dice: "Lo demás"; valor: "Cuando tú quieras" } }
 }

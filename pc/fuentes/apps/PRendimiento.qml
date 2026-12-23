@@ -31,7 +31,8 @@ Hoja {
     ]
     derecha: [
         Tarjeta { titulo: "Juegos"
-            Fila { dice: "Modo juego"; abajo: "Da prioridad al juego mientras corre"; valor: sis.programa("gamemoded") ? "Automático" : "No instalado" }
+            FilaSi { dice: "Modo juego automático"; abajo: "En pantalla completa apaga el vidrio y el video"; archivo: "ondarc"; grupo: "Juegos"; clave: "auto"; defecto: true; onCambia: v => sis.ponOnda("Juegos", "auto", v) }
+            Fila { dice: "Barra de juego"; valor: "Windows + G"; flecha: true; onToque: sis.llama("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Barra") }
             FilaSi { dice: "Mostrar FPS en los juegos"; abajo: "Desde la próxima vez que entres"; puesto: sis.existe(h.rutaFps); onCambia: v => { puesto = v
                 sis.corre(v ? "mkdir -p ~/.config/plasma-workspace/env && printf 'export MANGOHUD=1\\n' > ~/.config/plasma-workspace/env/onda-fps.sh" : "rm -f ~/.config/plasma-workspace/env/onda-fps.sh") } }
             Fila { visible: !!sis.programa("nvidia-settings"); dice: "Gráfica NVIDIA"; valor: h.ahora.nom || "Abrir su panel"; flecha: true; onToque: sis.abre(["nvidia-settings"]) }

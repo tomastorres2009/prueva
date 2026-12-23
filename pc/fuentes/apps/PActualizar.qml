@@ -14,8 +14,7 @@ Hoja {
     izquierda: Tarjeta { titulo: "Cómo actualizar"
         FilaSi { dice: "Actualizar solo"; abajo: "Se instala al reiniciar"; archivo: "PlasmaDiscoverUpdates"; grupo: "Global"; clave: "UseUnattendedUpdates" }
         Fila { dice: "Cada cuánto buscar"; flecha: true; onToque: ventana.abreKde("kcm_updates") }
-        Fila { dice: "Drivers y firmware"; flecha: true; onToque: sis.abre(["plasma-discover", "--mode", "update"]) } }
+        Fila { dice: "Drivers y núcleo"; flecha: true; onToque: sis.abre(["onda-bienvenida", "nucleo"]) } }
     derecha: Tarjeta { titulo: "Si algo falla"
-        Fila { dice: "Revisar mi equipo"; abajo: "Gráfica, wifi, sonido y lo demás"; flecha: true; onToque: sis.abre(["konsole", "--hold", "-e", "onda-revisar"]) }
-        Fila { dice: "Informar un error"; flecha: true; onToque: Qt.openUrlExternally("https://github.com/tomastorres2009/prueva/issues/new") } }
+        Fila { dice: "Reportar un error y novedades"; flecha: true; onToque: sis.abre(["onda-bienvenida", "proyecto"]) } }
 }

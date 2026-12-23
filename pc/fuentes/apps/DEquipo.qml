@@ -16,6 +16,5 @@ Hoja { id: h
     derecha: Tarjeta { titulo: "Sistema"
         Fila { dice: "Parches de seguridad"; abajo: "Se instalan solos, enchufada"; valor: "Automáticos" }
         Fila { dice: "Apps en su propia caja"; abajo: "AppArmor limita lo que cada una puede tocar"; valor: h.d.aa === "Y" ? "Activado" : "Desactivado" }
-        Fila { dice: "Firmware de la PC"; flecha: true; onToque: sis.abre(["plasma-discover", "--mode", "update"]) }
-        Fila { dice: "Revisar mi equipo"; flecha: true; onToque: sis.abre(["konsole", "--hold", "-e", "onda-revisar"]) } }
+        Fila { dice: "Drivers y firmware"; flecha: true; onToque: sis.abre(["onda-bienvenida", "nucleo"]) } }
 }

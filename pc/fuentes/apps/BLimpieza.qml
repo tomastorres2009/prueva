@@ -14,6 +14,5 @@ Hoja { id: h
         Fila { dice: "Las demás apps"; flecha: true; onToque: sis.abre(["plasma-discover", "--mode", "installed"]) } }
     derecha: Tarjeta { titulo: "Ahora mismo"
         Fila { dice: "Memoria en uso"; valor: app.pc ? (app.pc.memoria / 1000).toLocaleString(Qt.locale(), "f", 1) + " GB" : "…" }
-        Fila { dice: "Qué ocupa el disco"; flecha: true; onToque: sis.abre(["filelight"]) }
         Fila { dice: "Qué abre al encender"; flecha: true; onToque: sis.abre(["onda-ajustes", "apps"]) } }
 }

@@ -1,0 +1,168 @@
+#!/usr/bin/python3
+"""Motor de la barra de juego (Windows + G). Lo maneja la isla; cada orden es fija.
+
+juego.py mira                 -> una linea JSON por segundo con el uso de la PC y el sonido por app
+juego.py foto | graba | para | repite si|no | rescata | acelera si|no | volumen ID 0..100 | instala
+"""
+import datetime, glob, json, os, re, shutil, signal, subprocess, sys, time
+
+GSR = "com.dec05eba.gpu_screen_recorder"
+RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+ANTES = f"{RUN}/onda-acelera.json"
+
+
+def corre(*o, espera=15):
+    try: return subprocess.run(o, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=espera)
+    except (OSError, subprocess.TimeoutExpired): return subprocess.CompletedProcess(o, 1, "")
+
+
+def lee(r, d=""):
+    try:
+        with open(r) as f: return f.read().strip()
+    except OSError: return d
+
+
+def lugar(tipo):
+    b = corre("xdg-user-dir", "PICTURES" if tipo == "foto" else "VIDEOS").stdout.strip() or os.path.expanduser("~")
+    d = f"{b}/Capturas"; os.makedirs(d, exist_ok=True); return d
+
+
+def dice(tipo, titulo, texto=""):
+    corre("gdbus", "call", "--session", "-d", "org.onda.Isla", "-o", "/org/onda/Isla", "-m", "org.onda.Isla.Alerta", json.dumps({"tipo": tipo, "titulo": titulo, "texto": texto}, ensure_ascii=False))
+
+
+# --- monitor ---
+def cpu():
+    v = list(map(int, lee("/proc/stat").split("\n")[0].split()[1:9])); return sum(v), v[3] + v[4]
+
+
+def calor():
+    for h in glob.glob("/sys/class/hwmon/hwmon*"):
+        if lee(h + "/name") in ("k10temp", "coretemp", "zenpower"): return int(lee(h + "/temp1_input", "0")) // 1000
+    return 0
+
+
+def grafica():
+    if os.path.exists("/proc/driver/nvidia/version"):
+        t = corre("nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used", "--format=csv,noheader,nounits", espera=3).stdout.split(",")
+        if len(t) == 3 and t[0].strip().isdigit(): return int(t[0]), int(t[1])
+    for d in glob.glob("/sys/class/drm/card*/device/gpu_busy_percent"):
+        if (x := lee(d)).isdigit():
+            t = glob.glob(os.path.dirname(d) + "/hwmon/hwmon*/temp1_input"); return int(x), int(lee(t[0], "0")) // 1000 if t else 0
+    return None, 0
+
+
+def sonidos():
+    r = corre("pactl", "-f", "json", "list", "sink-inputs", espera=4)
+    try: l = json.loads(r.stdout or "[]")
+    except ValueError: return []
+    s = []
+    for x in l:
+        p = x.get("properties", {}); v = next(iter(x.get("volume", {}).values()), {}).get("value_percent", "0%")
+        s.append({"id": x["index"], "nombre": p.get("application.name") or p.get("media.name") or "App", "v": min(100, int(re.sub(r"\D", "", v) or 0))})
+    return s[:5]
+
+
+def grabador():
+    """(grabando, repitiendo): el grabador lleva -r cuando guarda en memoria los ultimos segundos."""
+    g = r = 0
+    for p in glob.glob("/proc/[0-9]*/cmdline"):
+        try: a = open(p, "rb").read().split(b"\0")
+        except OSError: continue
+        if a and os.path.basename(a[0]) == b"gpu-screen-recorder":
+            if b"-r" in a: r = int(p.split("/")[2])
+            else: g = int(p.split("/")[2])
+    return g, r
+
+
+def tiene(): return corre("flatpak", "info", GSR, espera=5).returncode == 0
+
+
+def mira():
+    a = cpu(); hay = tiene(); n = 0
+    while True:
+        time.sleep(1); b = cpu(); d = b[0] - a[0]; uso = round(100 - (b[1] - a[1]) * 100 / d) if d else 0; a = b
+        m = {l.split(":")[0]: int(l.split()[1]) for l in lee("/proc/meminfo").split("\n")[:5]}
+        g, t = grafica(); gr, rep = grabador(); n += 1
+        if not hay and n % 5 == 0: hay = tiene()
+        try: print(json.dumps({"cpu": uso, "cpuT": calor(), "gpu": g, "gpuT": t, "ram": round((m["MemTotal"] - m["MemAvailable"]) / 1048576, 1), "sonidos": sonidos(), "graba": bool(gr), "repite": bool(rep), "tiene": hay, "acelera": os.path.exists(ANTES)}, ensure_ascii=False), flush=True)
+        except BrokenPipeError: return
+
+
+# --- capturas ---
+def foto():
+    f = f"{lugar('foto')}/Juego {datetime.datetime.now():%Y-%m-%d %H.%M.%S}.png"
+    corre("spectacle", "-b", "-n", "-f", "-o", f, espera=25)
+    dice("bien", "Foto guardada", "Imágenes, Capturas") if os.path.exists(f) else dice("cuidado", "No pude tomar la foto")
+
+
+def lanza(*mas):
+    d = lugar("video")
+    o = ["flatpak", "run", "--command=gpu-screen-recorder", GSR, "-w", "portal", "-restore-portal-session", "yes", "-f", "60", "-q", "very_high", "-a", "default_output", "-c", "mp4", *mas]
+    subprocess.Popen(o, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); return d
+
+
+def espera(cual, seg=20):
+    for _ in range(seg * 2):
+        if grabador()[cual]: return True
+        time.sleep(.5)
+    return False
+
+
+def graba():
+    if not tiene(): return dice("cuidado", "Falta el grabador", "Tócalo en la barra para instalarlo")
+    if grabador()[0]: return para()
+    lanza("-o", f"{lugar('video')}/Juego {datetime.datetime.now():%Y-%m-%d %H.%M.%S}.mp4")
+    if not espera(0): dice("cuidado", "No empezó a grabar", "Elige la pantalla cuando te pregunte")
+
+
+def para():
+    if p := grabador()[0]:
+        os.kill(p, signal.SIGINT); dice("bien", "Video guardado", "Videos, Capturas")
+
+
+def repite(si):
+    p = grabador()[1]
+    if si and not p and tiene():
+        lanza("-r", "30", "-o", lugar("video"))
+        if not espera(1): dice("cuidado", "No se pudo activar", "Elige la pantalla cuando te pregunte")
+    elif not si and p: os.kill(p, signal.SIGINT)
+
+
+def rescata():
+    if p := grabador()[1]:
+        os.kill(p, signal.SIGUSR1); dice("reloj", "Guardé los últimos 30 segundos", "Videos, Capturas")
+    else: dice("info", "Primero activa «Guardar lo que acaba de pasar»")
+
+
+# --- acelerar: guarda como estaba todo y al soltar lo devuelve ---
+def cfg(a, g, k): return corre("kreadconfig6", "--file", a, "--group", g, "--key", k).stdout.strip()
+
+
+def acelera(si):
+    if si and not os.path.exists(ANTES):
+        antes = {"modo": corre("powerprofilesctl", "get").stdout.strip(), "silencio": cfg("plasmanotifyrc", "DoNotDisturb", "Until"), "baloo": "Indexing" in corre("balooctl6", "status").stdout or "running" in corre("balooctl6", "status").stdout}
+        with open(ANTES, "w") as f: json.dump(antes, f)
+        corre("powerprofilesctl", "set", "performance"); corre("balooctl6", "suspend")
+        t = datetime.datetime.now() + datetime.timedelta(hours=8); corre("kwriteconfig6", "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", t.strftime("%Y,%-m,%-d,%-H,%-M,%-S"))
+        libre = int(re.search(r"MemAvailable:\s+(\d+)", lee("/proc/meminfo"))[1]) / 1048576
+        dice("bien", "Listo para jugar", f"Modo turbo, avisos callados, {libre:.1f} GB libres".replace(".", ","))
+    elif not si and os.path.exists(ANTES):
+        with open(ANTES) as f: antes = json.load(f)
+        os.unlink(ANTES); corre("powerprofilesctl", "set", antes["modo"] or "balanced"); corre("balooctl6", "resume")
+        corre("kwriteconfig6", "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", antes["silencio"] or "2000,1,1,0,0,0")
+        dice("info", "Todo volvió a como estaba")
+
+
+def main(a):
+    if a == ["mira"]: mira()
+    elif a in (["foto"], ["graba"], ["para"], ["rescata"]): globals()[a[0]]()
+    elif len(a) == 2 and a[0] in ("repite", "acelera") and a[1] in ("si", "no"): globals()[a[0]](a[1] == "si")
+    elif len(a) == 3 and a[0] == "volumen" and a[1].isdigit() and a[2].isdigit(): corre("pactl", "set-sink-input-volume", a[1], f"{min(100, int(a[2]))}%")
+    elif a == ["instala"]:
+        dice("info", "Instalando el grabador"); r = corre("flatpak", "install", "--noninteractive", "-y", "flathub", GSR, espera=1800)
+        dice("bien", "Grabador listo") if r.returncode == 0 else dice("cuidado", "No se pudo instalar", "Revisa el internet")
+    else: return 2
+
+
+if __name__ == "__main__": sys.exit(main(sys.argv[1:]))

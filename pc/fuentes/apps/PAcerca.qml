@@ -23,7 +23,7 @@ Hoja {
             Fila { dice: "Núcleo"; valor: h.d.nuc || "" }
             Fila { dice: "Usuario"; valor: "Tu cuenta"; flecha: true; onToque: ventana.pagina = "cuenta" } },
         Tarjeta { titulo: "Ayuda"
-            Fila { dice: "Informar un error"; flecha: true; onToque: Qt.openUrlExternally("https://github.com/tomastorres2009/prueva/issues/new") }
+            Fila { dice: "Novedades y reportar un error"; flecha: true; onToque: sis.abre(["onda-bienvenida", "proyecto"]) }
             Fila { dice: "Ajustes avanzados de KDE"; flecha: true; onToque: sis.abre(["systemsettings"]) } }
     ]
 }

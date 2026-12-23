@@ -6,6 +6,7 @@ Uso: iconos.py RAIZ_INCLUDES
 import json, os, sys
 R = sys.argv[1]
 G = {
+ 'circulo':'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500" fill="#fff"/>',
  'chat':'<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 10.5h1.5l1-2 2 4 1-2H16"/>',
  'tienda':'<path d="M5 8h14l1 12H4zM8.5 11V7a3.500 3.500 0 0 1 7 0v4"/>','carpeta':'<path d="M3 6h6l2 2.500h10V19H3z"/>',
  'juego':'<path d="M7 8h10a4 4 0 0 1 4 4l.5 4.500a2.300 2.300 0 0 1-4 1.500L15.500 16h-7l-2 2a2.300 2.300 0 0 1-4-1.500L3 12a4 4 0 0 1 4-4zM8 10.500v3M6.500 12h3M15.500 11h.01M17.500 13h.01"/>',
