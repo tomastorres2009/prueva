@@ -3,7 +3,7 @@ ColorScheme=Onda
 [kdeglobals][KDE]
 widgetStyle=kvantum
 [kdeglobals][Icons]
-Theme=Papirus-Dark
+Theme=Onda
 [plasmarc][Theme]
 name=onda
 [Wallpaper]

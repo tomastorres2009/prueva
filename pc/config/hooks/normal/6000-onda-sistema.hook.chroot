@@ -21,6 +21,21 @@ O
 plymouth-set-default-theme onda
 echo 'options nvidia-drm modeset=1 fbdev=1' > /etc/modprobe.d/onda-nvidia.conf
 systemctl enable bluetooth docker.socket NetworkManager sddm fstrim.timer || true
+# La bandeja no repite lo que ya muestra el panel rápido. Se desvía el archivo para que una actualización no lo pise.
+M=/usr/share/plasma/plasmoids/org.kde.plasma.private.systemtray/contents/config/main.xml
+[ -e "$M.kde" ] || { dpkg-divert --quiet --local --rename --divert "$M.kde" --add "$M"; cp "$M.kde" "$M"; }
+python3 - "$M" <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+n = "org.kde.plasma.networkmanagement,org.kde.plasma.volume,org.kde.plasma.battery,org.kde.plasma.brightness,org.kde.plasma.bluetooth,org.kde.plasma.notifications,org.kde.plasma.mediacontroller,org.kde.plasma.clipboard,org.kde.plasma.devicenotifier"
+s, k = re.subn(r'(<entry name="hiddenItems".*?<default>)[^<]*(</default>)', lambda m: m.group(1) + n + m.group(2), s, count=1, flags=re.S)
+if k != 1: raise SystemExit("la bandeja cambio de formato")
+open(p, "w").write(s)
+PY
+# Pantalla de bloqueo propia. El original queda al lado y KDE lo usa si la nuestra fallara al cargar.
+K=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml
+[ -e "$K.kde" ] || dpkg-divert --quiet --local --rename --divert "$K.kde" --add "$K"
+cp /usr/share/onda/bloqueo/*.qml "${K%/*}/"
 # Docker arranca cuando se usa; el sintetizador MIDI no hace falta encendido siempre
 systemctl disable docker.service || true
 systemctl --global disable fluidsynth.service || true

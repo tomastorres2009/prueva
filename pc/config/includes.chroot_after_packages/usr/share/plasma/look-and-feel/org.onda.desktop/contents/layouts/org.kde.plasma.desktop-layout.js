@@ -1,4 +1,5 @@
-// Barra flotante abajo con las apps, y una línea fina arriba con reloj y estado.
+// Una sola barra abajo, como en Windows: aplicaciones al centro; internet, sonido, batería y hora a la derecha.
+// Arriba queda solo la isla.
 var d = desktopsForActivity(currentActivity());
 for (var i = 0; i < d.length; i++) {
     d[i].wallpaperPlugin = "org.kde.image";
@@ -11,20 +12,21 @@ for (var i = 0; i < d.length; i++) {
     d[i].writeConfig("VideoUrls", JSON.stringify([{ filename: "file:///usr/share/wallpapers/Onda-Videos/atardecer.mp4", enabled: true, duration: 0, customDuration: 0, playbackRate: 0, alternativePlaybackRate: 0, loop: true }]));
     d[i].writeConfig("BatteryPausesVideo", true);
     d[i].writeConfig("PauseBatteryLevel", 100);
+    // Los iconos van a la derecha para dejarle el lado izquierdo a las tarjetas.
+    d[i].currentConfigGroup = ["General"];
+    d[i].writeConfig("arrangement", 1); d[i].writeConfig("alignment", 1);
+    d[i].addWidget("org.onda.equipo", 36, 78, 250, 344);
 }
 var b = new Panel;
-b.location = "bottom"; b.height = 60; b.floating = true; b.alignment = "center"; b.opacity = "translucent"; b.lengthMode = "fit"; b.hiding = "dodgewindows";
-var m = b.addWidget("org.kde.plasma.kickoff");
-m.currentConfigGroup = ["General"]; m.writeConfig("icon", "onda-menu"); m.writeConfig("favoritesDisplay", 0); m.writeConfig("applicationsDisplay", 0); m.writeConfig("alphaSort", true);
-m.writeConfig("primaryActions", 3);
+b.location = "bottom"; b.height = 64; b.floating = true; b.opacity = "translucent"; b.lengthMode = "fill"; b.hiding = "none";
+b.addWidget("org.kde.plasma.panelspacer");
+var m = b.addWidget("org.onda.cajon");
 m.currentConfigGroup = ["Shortcuts"]; m.writeConfig("global", "Alt+F1");
 var t = b.addWidget("org.kde.plasma.icontasks");
 t.currentConfigGroup = ["General"];
 t.writeConfig("launchers", ["applications:onda-frecuencia.desktop", "applications:google-chrome.desktop", "applications:onda-whatsapp.desktop", "applications:com.anthropic.Claude.desktop", "applications:org.kde.discover.desktop", "applications:org.kde.dolphin.desktop", "applications:steam.desktop", "applications:com.microsoft.VSCode.desktop", "applications:org.kde.konsole.desktop", "applications:systemsettings.desktop"].join(","));
-t.writeConfig("iconSpacing", 2);
-b.addWidget("org.kde.plasma.trash");
-var a = new Panel;
-a.location = "top"; a.height = 34; a.floating = true; a.lengthMode = "fill"; a.opacity = "translucent";
-a.addWidget("org.kde.plasma.appmenu"); a.addWidget("org.kde.plasma.panelspacer");
-
-a.addWidget("org.kde.plasma.systemtray"); a.addWidget("org.kde.plasma.digitalclock");
+t.writeConfig("iconSpacing", 1);
+b.addWidget("org.kde.plasma.panelspacer");
+b.addWidget("org.kde.plasma.systemtray");
+b.addWidget("org.onda.estado");
+b.addWidget("org.onda.hora");

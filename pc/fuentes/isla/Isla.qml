@@ -35,7 +35,7 @@ Item {
     }
 
     component Letra: Text {
-        color: "#fdf0ea"; font.family: "Onest"; font.pixelSize: 13; font.weight: Font.Medium
+        color: "#fdf0ea"; font.family: "Onest"; font.pixelSize: 14; font.weight: Font.Medium
         elide: Text.ElideRight; renderType: Text.NativeRendering
     }
     component Onda: Item {
@@ -95,10 +95,10 @@ Item {
 
     Rectangle {
         id: pil
-        readonly property var medidas: ({ quieta: [128, 30], musica: [236, 32], tiempo: [118, 32], aviso: [Math.min(320, avisoT.implicitWidth + 56), 34], abierta: [440, panel.implicitHeight + 32] })[raiz.estado]
+        readonly property var medidas: ({ quieta: [156, 38], musica: [288, 40], tiempo: [128, 38], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
-        width: medidas[0]; height: medidas[1]; radius: Math.min(height / 2, 26)
+        width: medidas[0]; height: medidas[1]; radius: Math.min(height / 2, 30)
         color: raiz.abierta ? "#8c150b1d" : "#a6120819"
         border.width: 1; border.color: "#30ffffff"
         clip: true
@@ -129,9 +129,9 @@ Item {
         }
         Capa {
             de: "musica"
-            Caratula { x: 6; anchors.verticalCenter: parent.verticalCenter; lado: 20; fuente: medios.caratula }
-            Letra { anchors { left: parent.left; leftMargin: 34; right: parent.right; rightMargin: 38; verticalCenter: parent.verticalCenter } text: medios.titulo }
-            Onda { anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } viva: raiz.estado === "musica" }
+            Caratula { x: 6; anchors.verticalCenter: parent.verticalCenter; lado: 28; fuente: medios.caratula }
+            Letra { anchors { left: parent.left; leftMargin: 44; right: parent.right; rightMargin: 48; verticalCenter: parent.verticalCenter } text: medios.titulo }
+            Onda { anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } alto: 19; viva: raiz.estado === "musica" }
         }
         Capa {
             de: "tiempo"
@@ -153,13 +153,13 @@ Item {
             opacity: raiz.abierta ? 1 : 0; visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: raiz.abierta ? 260 : 110 } }
             Item { width: parent.width; height: 40
-                Letra { text: raiz.ahora.toLocaleString(Qt.locale(), "h:mm"); font.pixelSize: 34; font.weight: Font.Bold; anchors.verticalCenter: parent.verticalCenter }
+                Letra { text: raiz.ahora.toLocaleString(Qt.locale(), "h:mm"); font.pixelSize: 34; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 Letra { anchors { right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignRight; color: "#d8c4cf"
                     text: raiz.ahora.toLocaleString(Qt.locale(), "dddd d 'de' MMMM") + (energia.hay ? "\nBatería " + energia.carga + " %" + (energia.enchufada ? ", cargando" : "") : "") } }
             Item { width: parent.width; height: 60; visible: medios.hay
                 Caratula { id: gr; lado: 60; fuente: medios.caratula }
                 Column { anchors { left: gr.right; leftMargin: 12; right: ctl.left; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 3
-                    Letra { width: parent.width; text: medios.titulo; font.pixelSize: 15; font.weight: Font.Bold }
+                    Letra { width: parent.width; text: medios.titulo; font.pixelSize: 15; font.weight: Font.DemiBold }
                     Letra { width: parent.width; text: medios.artista; color: "#d8c4cf" } }
                 Row { id: ctl; anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6
                     Boton { dice: "Anterior"; letrero: " "; width: 36; anchors.verticalCenter: parent.verticalCenter; onToque: medios.orden("Previous"); Flecha { anchors.centerIn: parent; tipo: 0 } }

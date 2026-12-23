@@ -1,0 +1,1 @@
+{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"org.onda.equipo","Name":"Tu notebook","Description":"Reloj grande y uso del equipo","Icon":"onda","Category":"System Information","License":"GPL-3.0","Version":"0.4","Authors":[{"Name":"Tomás Torres"}]},"X-Plasma-API-Minimum-Version":"6.0"}

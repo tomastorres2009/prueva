@@ -19,10 +19,10 @@ BlurMenus=true
 BlurDocks=false
 PaintAsTranslucent=true
 TransparentBlur=true
-TopCornerRadius=18
-BottomCornerRadius=18
+TopCornerRadius=24
+BottomCornerRadius=24
 MenuCornerRadius=12
-DockCornerRadius=20
+DockCornerRadius=22
 RoundedCornersAntialiasing=1.2
 RoundCornersOfMaximizedWindows=false
 
@@ -38,8 +38,8 @@ BorderSize=None
 BorderSizeAuto=false
 
 [Round-Corners]
-Size=18
-InactiveCornerRadius=18
+Size=24
+InactiveCornerRadius=24
 OutlineThickness=1
 InactiveOutlineThickness=1
 OutlineColor=255,255,255

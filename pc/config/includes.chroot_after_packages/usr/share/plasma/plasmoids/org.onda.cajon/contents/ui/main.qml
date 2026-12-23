@@ -1,0 +1,73 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Window
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.private.kicker as Kicker
+
+PlasmoidItem {
+    id: raiz
+    preferredRepresentation: fullRepresentation
+    fullRepresentation: compactRepresentation
+    toolTipMainText: "Aplicaciones"; toolTipSubText: ""
+
+    property bool abierto: false
+    property var categorias: []        // [{nombre, modelo}]
+    signal reset()                     // lo pide el modelo de Plasma
+
+    Kicker.RootModel {
+        id: arbol
+        autoPopulate: false; appNameFormat: 0; flat: true; sorted: true; showSeparators: false; appletInterface: raiz
+        showAllApps: true; showAllAppsCategorized: false; showTopLevelItems: false; showRecentApps: false; showRecentDocs: false; showPowerSession: false; showFavoritesPlaceholder: false
+        onCountChanged: raiz.arma()
+        Component.onCompleted: {
+            favoritesModel.initForClient("org.onda.cajon.diario")
+            if (!Plasmoid.configuration.sembrado) {
+                favoritesModel.portOldFavorites(["onda-frecuencia.desktop", "google-chrome.desktop", "onda-whatsapp.desktop", "com.anthropic.Claude.desktop", "org.kde.discover.desktop", "org.kde.dolphin.desktop", "steam.desktop",
+                    "onda-youtube.desktop", "onda-instagram.desktop", "onda-facebook.desktop", "onda-gmail.desktop", "com.microsoft.VSCode.desktop", "org.kde.konsole.desktop", "org.kde.elisa.desktop",
+                    "net.lutris.Lutris.desktop", "libreoffice-writer.desktop", "org.kde.okular.desktop", "org.kde.gwenview.desktop", "org.kde.spectacle.desktop", "org.kde.plasma-systemmonitor.desktop", "systemsettings.desktop"])
+                Plasmoid.configuration.sembrado = true
+            }
+            refresh()
+        }
+        onRefreshed: raiz.arma()
+    }
+    Kicker.RunnerModel { id: busca; appletInterface: raiz; mergeResults: true; favoritesModel: arbol.favoritesModel }
+    function arma() {
+        const l = [{ nombre: "Diario", modelo: arbol.favoritesModel }]
+        for (let i = 0; i < arbol.count; i++) {
+            const m = arbol.modelForRow(i)
+            if (m && m.count > 0) l.push({ nombre: l.length === 1 ? "Todo" : arbol.labelForRow(i), modelo: m })
+        }
+        categorias = l
+    }
+    Connections { target: Plasmoid; function onActivated() { raiz.abierto = !raiz.abierto } }
+
+    compactRepresentation: MouseArea {
+        id: c
+        Layout.minimumWidth: height; hoverEnabled: true
+        property bool estaba: false
+        onPressed: estaba = raiz.abierto; onClicked: raiz.abierto = !estaba
+        Accessible.role: Accessible.Button; Accessible.name: "Aplicaciones"; Accessible.onPressAction: raiz.abierto = !raiz.abierto
+        Rectangle { anchors.centerIn: parent; width: Math.min(parent.width, parent.height) - 12; height: width; radius: width * 0.29
+            color: raiz.abierto ? "#80ffffff" : c.containsMouse ? "#48ffffff" : "#2effffff"; border.width: 1; border.color: "#5cffffff"; scale: c.pressed ? 0.9 : 1
+            Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
+            Behavior on color { ColorAnimation { duration: 140 } }
+            Glifo { nombre: "puntos"; grosor: 3; tam: parent.width * 0.62; anchors.centerIn: parent } }
+    }
+
+    PlasmaCore.Dialog {
+        id: d
+        visible: raiz.abierto; hideOnWindowDeactivate: true; type: PlasmaCore.Dialog.PopupMenu; location: PlasmaCore.Types.Floating
+        flags: Qt.WindowStaysOnTopHint
+        onVisibleChanged: { if (visible) { ubica(); requestActivate(); cajon.entra() } else raiz.abierto = false }
+        onWidthChanged: ubica(); onHeightChanged: ubica()
+        function ubica() {
+            const g = Qt.rect(raiz.Screen.virtualX, raiz.Screen.virtualY, raiz.Screen.width, raiz.Screen.height)
+            x = g.x + (g.width - width) / 2; y = g.y + Math.max(56, (g.height - 76 - height) / 2 + 14)
+        }
+        mainItem: Cajon { id: cajon; categorias: raiz.categorias; runner: busca; diario: arbol.favoritesModel; onCierra: raiz.abierto = false
+            width: Math.min(948, Screen.width - 80); height: Math.min(524, Screen.height - 190) }
+    }
+}

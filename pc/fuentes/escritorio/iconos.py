@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Genera los iconos «Onda» (losetas de vidrio con dibujo blanco) y el Glifo.qml que usan las piezas del escritorio.
+
+Uso: iconos.py RAIZ_INCLUDES
+"""
+import json, os, sys
+R = sys.argv[1]
+G = {
+ 'chat':'<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 10.5h1.5l1-2 2 4 1-2H16"/>',
+ 'tienda':'<path d="M5 8h14l1 12H4zM8.5 11V7a3.500 3.500 0 0 1 7 0v4"/>','carpeta':'<path d="M3 6h6l2 2.500h10V19H3z"/>',
+ 'juego':'<path d="M7 8h10a4 4 0 0 1 4 4l.5 4.500a2.300 2.300 0 0 1-4 1.500L15.500 16h-7l-2 2a2.300 2.300 0 0 1-4-1.500L3 12a4 4 0 0 1 4-4zM8 10.500v3M6.500 12h3M15.500 11h.01M17.500 13h.01"/>',
+ 'nota':'<path d="M5 3h10l4 4v14H5zM9 10h6M9 14h6"/>','term':'<path d="M4 6l6 6-6 6M12 18h8"/>',
+ 'ajustes':'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.200"/><circle cx="9" cy="17" r="2.200"/>',
+ 'pincel':'<path d="M20 4L10 14M7 14c-3 0-2 5-5 5 3 2 8 1 8-2a3 3 0 0 0-3-3z"/>',
+ 'musica':'<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>',
+ 'libro':'<path d="M12 6c-3-2-6-2-9-1v13c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v13"/>',
+ 'lupa':'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l5 5"/>',
+ 'wifi':'<path d="M2.500 9c6-5 13-5 19 0M6 13c4-3 8-3 12 0M9.500 16.500c2-1 3-1 5 0M12 20h.01"/>',
+ 'cable':'<path d="M9 3h6v5H9zM12 8v4M4 16v-4h16v4M2 16h5v5H2zM17 16h5v5h-5z"/>',
+ 'sinred':'<path d="M2.500 9c6-5 13-5 19 0M6 13c4-3 8-3 12 0M12 20h.01M4 21L20 4" stroke-opacity=".75"/>',
+ 'bt':'<path d="M7 7l10 10-5 4V3l5 4L7 17"/>','campana':'<path d="M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4"/>',
+ 'mic':'<path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11c0 9 14 9 14 0M12 18v3"/>',
+ 'camara':'<path d="M4 7h4l2-3h4l2 3h4v12H4z"/><circle cx="12" cy="13" r="3.500"/>',
+ 'sol':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/>',
+ 'luz':'<path d="M9 21h6M9 18h6c0-4 3-4 3-9A6 6 0 0 0 6 9c0 5 3 5 3 9z"/>',
+ 'candado':'<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>','rayo':'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
+ 'sonido':'<path d="M4 9v6h4l5 4V5L8 9zM16 9c1.500 2 1.500 4 0 6M18.500 6.500c3 4 3 7 0 11"/>','mudo':'<path d="M4 9v6h4l5 4V5L8 9zM16.500 9.500l5 5M21.500 9.500l-5 5"/>',
+ 'apagar':'<path d="M12 3v9M7 6a8 8 0 1 0 10 0"/>','puntos':'<path d="M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01" stroke-width="4"/>',
+ 'monitor':'<path d="M3 12h4l3-7 4 14 3-7h4"/>','calc':'<path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"/>',
+ 'foto':'<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.01"/>','caja':'<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>',
+ 'papelera':'<path d="M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14M10.500 11v6M13.500 11v6"/>','equipo':'<path d="M4 5h16v11H4zM2 20h20"/>',
+ 'atras':'<path d="M15 5l-7 7 7 7"/>','adelante':'<path d="M9 5l7 7-7 7"/>','x':'<path d="M6 6l12 12M18 6L6 18"/>',
+}
+def mezcla(c, k):  # acerca el color al blanco
+    v = [int(c[i:i+2], 16) for i in (1, 3, 5)]
+    return '#%02x%02x%02x' % tuple(round(x + (255 - x) * k) for x in v)
+def loseta(g, c):
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>'
+      f'<linearGradient id="a" x1=".2" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="{mezcla(c,.36)}"/><stop offset=".65" stop-color="{c}"/><stop offset="1" stop-color="{mezcla(c,.1)}"/></linearGradient>'
+      '<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".45" stop-color="#fff" stop-opacity=".15"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient></defs>'
+      '<rect x="3" y="3" width="58" height="58" rx="17" fill="url(#a)"/><rect x="3.700" y="3.700" width="56.600" height="56.600" rx="16.300" fill="none" stroke="url(#b)" stroke-width="1.400"/>'
+      f'<g transform="translate(16.400 16.400) scale(1.300)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{G[g]}</g></svg>')
+T = {  # nombres con que cada programa pide su icono
+ 'chat #e2402c':'onda', 'tienda #1787a8':'plasmadiscover org.kde.discover system-software-install software-store',
+ 'carpeta #d08a16':'system-file-manager org.kde.dolphin', 'term #37323f':'utilities-terminal org.kde.konsole konsole',
+ 'ajustes #77738a':'preferences-system systemsettings org.kde.systemsettings', 'juego #8a2850':'applications-games lutris net.lutris.Lutris',
+ 'nota #a58320':'kate org.kde.kate kwrite org.kde.kwrite accessories-text-editor', 'libro #8a6234':'okular org.kde.okular',
+ 'musica #c23a58':'elisa org.kde.elisa', 'monitor #2b8570':'utilities-system-monitor org.kde.plasma-systemmonitor ksysguardd',
+ 'calc #4a5fa8':'accessories-calculator org.kde.kcalc kcalc', 'foto #3f77a6':'gwenview org.kde.gwenview',
+ 'caja #8f5a2a':'ark org.kde.ark', 'camara #50505e':'spectacle org.kde.spectacle kamoso', 'pincel #ad3f78':'kolourpaint org.kde.kolourpaint',
+ 'equipo #2370a0':'onda-revisar', 'papelera #5b5068':'user-trash user-trash-full',
+}
+D = f'{R}/usr/share/icons/Onda'; A = f'{D}/scalable/apps'; os.makedirs(A, exist_ok=True)
+for k, ns in T.items():
+    g, c = k.split()
+    for n in ns.split():
+        open(f'{A}/{n}.svg', 'w').write(loseta(g, c))
+open(f'{D}/index.theme', 'w').write('[Icon Theme]\nName=Onda\nComment=Losetas de vidrio de Onda\nInherits=Papirus-Dark,breeze-dark,hicolor\nExample=onda\nDirectories=scalable/apps\n\n[scalable/apps]\nSize=64\nMinSize=16\nMaxSize=512\nContext=Applications\nType=Scalable\n')
+# el icono suelto tambien queda en hicolor (instalador, arranque)
+qml = ('// Generado por iconos.py: dibujos de linea de Onda.\nimport QtQuick\nImage {\n    property string nombre\n    property real tam: 20\n    property color tinta: "#ffffff"\n    property real grosor: 1.9\n'
+  '    readonly property var dibujos: (' + json.dumps(G) + ')\n    width: tam; height: tam; sourceSize: Qt.size(Math.ceil(tam * 2), Math.ceil(tam * 2)); smooth: true\n'
+  '    source: "data:image/svg+xml;utf8," + encodeURIComponent(\'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="\' + tinta + \'" stroke-width="\' + grosor + \'" stroke-linecap="round" stroke-linejoin="round">\' + (dibujos[nombre] || "") + \'</svg>\')\n}\n')
+for p in ('estado', 'hora', 'cajon', 'equipo'):
+    u = f'{R}/usr/share/plasma/plasmoids/org.onda.{p}/contents/ui'; os.makedirs(u, exist_ok=True)
+    open(f'{u}/Glifo.qml', 'w').write(qml)

@@ -106,7 +106,7 @@ fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 BrowserApplication=google-chrome.desktop
 
 [Icons]
-Theme=Papirus-Dark
+Theme=Onda
 
 [KDE]
 widgetStyle=kvantum
