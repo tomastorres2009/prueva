@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val SECCIONES = listOf(Triple("Apariencia", "gota", 0xFFA8407F), Triple("Barra", "barra", 0xFF2F73C4), Triple("Isla flotante", "isla", 0xFF4A4658), Triple("Apps", "apps", 0xFF1787A8), Triple("Modo PC", "celular", 0xFFC9661A), Triple("Acerca de", "info", 0xFF50505E))
+private val SECCIONES = listOf(Triple("Apariencia", "gota", 0xFFA8407F), Triple("Barra", "barra", 0xFF2F73C4), Triple("Isla y Esparki", "isla", 0xFF4A4658), Triple("Apps", "apps", 0xFF1787A8), Triple("Modo PC", "celular", 0xFFC9661A), Triple("Acerca de", "info", 0xFF50505E))
 
 @Composable
 private fun Tarjeta(t: String, d: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().padding(bottom = 11.dp).vidrio(19.dp).padding(15.dp, 11.dp), Arrangement.spacedBy(4.dp)) { Txt(t, Modifier.padding(bottom = 4.dp), 15.sp, 600); d() }
@@ -74,22 +74,29 @@ fun Ajustes(e: Estado, alSalir: () -> Unit, inicial: Int = 0) {
                     }
                     Tarjeta("Vidrio") { Elegir(listOf("Liviano", "Completo"), if (e.vidrioCompleto) 1 else 0) { e.ponerCompleto(it == 1) }
                         Txt(when { Build.VERSION.SDK_INT < 33 -> "La curva de los bordes necesita Android 13."; e.vidrioCompleto -> "Los paneles siguen el movimiento del video. Gasta más batería."; else -> "Curva el fondo en los bordes y sigue el video más despacio." }, Modifier.padding(top = 4.dp), 13.sp, color = SUAVE, lineas = 2) }
+                    Tarjeta("Animaciones") { Elegir(listOf("Completas", "Ligeras"), if (e.ligeras) 1 else 0) { e.ponerLigeras(it == 1) }
+                        Txt(if (e.ligeras) "Foto fija y menos movimiento. Más batería y fluidez." else "Video, vidrio vivo y dock que crece.", Modifier.padding(top = 4.dp), 13.sp, color = SUAVE, lineas = 2) }
+                    Tarjeta("Pantalla de inicio") { Llave("Mostrar pendientes", e.verPendientes, e, f = e::ponerVerPendientes)
+                        if (e.brilloPuesto) Fila("Brillo propio de Onda") { Boton("Usar el del celular") { e.brilloDelCelular() } } }
                     Tarjeta("Color principal") { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { COLORES.forEachIndexed { n, (t, c) -> Box(Modifier.size(44.dp).toque(t) { e.ponerColor(n) }, Alignment.Center) { Box(Modifier.size(32.dp).clip(CircleShape).background(c).then(if (n == e.color) Modifier.border(3.dp, Color.White, CircleShape) else Modifier)) } } } }
                 }
                 1 -> { Tarjeta("Tamaño de los íconos") { Elegir(listOf("Chico", "Mediano", "Grande"), e.tamBarra, e::ponerTam) }
+                    Tarjeta("Movimiento") { Llave("Crecer al deslizar", e.crece, e, "Desliza el dedo por la barra y suelta para abrir", e::ponerCrece) }
                     Tarjeta("Apps en la barra") {
                         if (e.barra.isEmpty()) Txt("Todavía no hay ninguna.", color = SUAVE)
                         e.barra.toList().mapNotNull { id -> e.apps.find { it.id == id } }.forEach { a -> Row(Modifier.fillMaxWidth().height(48.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Image(a.icono, null, Modifier.size(30.dp)); Txt(a.nombre, Modifier.weight(1f)); Boton("Quitar") { e.fijar(a) } } }
-                        Txt("Para sumar una, mantenela apretada en el cajón. Entran hasta 8.", Modifier.padding(top = 4.dp), 13.sp, color = SUAVE, lineas = 2) } }
-                2 -> { Tarjeta("Música") { Llave("Mostrar lo que suena", e.islaMusica, e, f = e::ponerIslaMusica)
+                        Txt("Para sumar una, mantenla apretada en el cajón. Entran hasta 8.", Modifier.padding(top = 4.dp), 13.sp, color = SUAVE, lineas = 2) } }
+                2 -> { Tarjeta("Esparki") { Llave("Contestar con voz", e.habla, e, f = e::ponerHabla)
+                        Txt("Prueba con: abre WhatsApp, sube el volumen, prende la linterna, alarma a las 6 de la mañana, anota comprar pan, pon Gmail en la barra.", Modifier.padding(bottom = 4.dp), 13.sp, color = SUAVE, lineas = 4) }
+                    Tarjeta("Música") { Llave("Mostrar lo que suena", e.islaMusica, e, f = e::ponerIslaMusica)
                         Fila("Permiso para ver la música", if (e.permisoMusica) "Listo" else "Android lo llama Acceso a notificaciones. Onda no lee tus avisos.") { if (!e.permisoMusica) Boton("Activar") { e.ajusteAndroid(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) } }
-                        if (!e.permisoMusica) Fila("¿Aparece bloqueado?", "Abrí la información de Onda, tocá los tres puntos y elegí Permitir ajustes restringidos.") { Boton("Abrir") { e.ajusteAndroid(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) } } }
-                    Tarjeta("Gestos") { Fila("Tocarla", "La agranda") {}; Fila("Mantenerla apretada", "Pregunta si querés salir de Onda") {} } }
+                        if (!e.permisoMusica) Fila("¿Aparece bloqueado?", "Abre la información de Onda, toca los tres puntos y elige Permitir ajustes restringidos.") { Boton("Abrir") { e.ajusteAndroid(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) } } }
+                    Tarjeta("Gestos") { Fila("Tocarla", "Abre a Esparki o la música") {}; Fila("Mantenerla apretada", "Pregunta si quieres salir de Onda") {} } }
                 3 -> { Tarjeta("Al abrir una app") { Llave("Abrir en ventana (en prueba)", e.flotar, e, "Si HyperOS no lo permite, se abre completa", e::ponerFlotar) }
-                    Tarjeta("Para volver a Onda") { Fila("Aviso para volver", "Queda arriba mientras usás otra app") { Boton("Permisos") { e.ajusteAndroid(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) } }; Txt("También podés usar el gesto de atrás o abrir Onda de nuevo.", tam = 13.sp, color = SUAVE, lineas = 2) } }
+                    Tarjeta("Para volver a Onda") { Fila("Aviso para volver", "Queda arriba mientras usas otra app") { Boton("Permisos") { e.ajusteAndroid(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) } }; Txt("También puedes usar el gesto de atrás o abrir Onda de nuevo.", tam = 13.sp, color = SUAVE, lineas = 2) } }
                 4 -> { Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).vidrio(19.dp).padding(15.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Ficha("salir", Color(0xFFD9432F), 40.dp); Column(Modifier.weight(1f)) { Txt("Salir de Onda", tam = 16.sp, peso = 600); Txt("Tu celular vuelve a como estaba", tam = 13.sp, color = SUAVE) }; Boton("Salir", e.acento.copy(alpha = .85f), f = alSalir) }
                     Tarjeta("Uso") { Llave("Mantener la pantalla encendida", e.despierta, e, f = e::ponerDespierta); Llave("Mostrar los FPS", e.fps, e, "Sirve para medir si va fluido", e::ponerFps) } }
-                else -> { Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).vidrio(19.dp).padding(15.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Logo(54.dp); Column { Txt("Onda 0.2", tam = 20.sp, peso = 600); Txt("Creado por Tomás Torres. Nombre y logo provisorios.", tam = 13.sp, color = SUAVE, lineas = 2) } }
+                else -> { Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).vidrio(19.dp).padding(15.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Logo(54.dp); Column { Txt("Onda 0.7", tam = 20.sp, peso = 600); Txt("Creado por Tomás Torres. Nombre y logo provisorios.", tam = 13.sp, color = SUAVE, lineas = 2) } }
                     val (u, t) = remember { e.espacio() }
                     Tarjeta("Tu celular") { listOf("Modelo" to "${Build.MANUFACTURER} ${Build.MODEL}", "Android" to Build.VERSION.RELEASE, "Memoria RAM" to e.ram(), "Espacio usado" to "%.0f de %.0f GB".format(u, t), "Apps" to "${e.apps.size}").forEach { (a, b) -> Fila(a) { Txt(b, color = SUAVE) } } } }
             }

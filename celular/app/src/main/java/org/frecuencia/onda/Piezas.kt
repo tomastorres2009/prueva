@@ -67,6 +67,9 @@ private val TRAZOS = mapOf(
     "gota" to "M12,3c4,5 6,8 6,11a6,6 0 0,1 -12,0c0,-3 2,-6 6,-11z", "isla" to "M7,8h10a4,4 0 0,1 0,8H7a4,4 0 0,1 0,-8zM8,12h4M16,12h0.010",
     "barra" to "M3,5h18v14H3zM7,15.500h10", "apps" to "M4,4h6v6H4zM14,4h6v6h-6zM4,14h6v6H4zM14,14h6v6h-6z", "celular" to "M7,2h10v20H7zM11,18.500h2",
     "info" to o(12.0, 12.0, 8.5) + "M12,11v5M12,8h0.010", "disco" to "M4,5h16v14H4zM4,14h16M16,17h0.010", "mas" to "M12,5v14M5,12h14",
+    "bt" to "M7,7l10,10 -5,4V3l5,4L7,17", "luz" to "M8,3h8v4l-2,3v11h-4V10L8,7zM8,7h8M12,13v2", "luna" to "M20,14.500A8.500,8.500 0 1,1 9.500,4a7,7 0 0,0 10.500,10.500z",
+    "sonido" to "M4,9v6h4l5,4V5L8,9zM16,9c1.500,2 1.500,4 0,6M18.500,6.500c3,4 3,7 0,11", "sol" to o(12.0, 12.0, 4.0) + "M12,2v2M12,20v2M2,12h2M20,12h2M5,5l1.500,1.500M17.500,17.500L19,19M5,19l1.500,-1.500M17.500,6.500L19,5",
+    "mic" to "M9,5a3,3 0 0,1 6,0v6a3,3 0 0,1 -6,0zM5,11c0,9 14,9 14,0M12,18v3",
     "ventana" to "M4,5h16v14H4zM4,9h16", "fijar" to "M8,3h8l-1,7 3,3H6l3,-3zM12,13v8", "ok" to "M5,12l5,5 9,-10",
 )
 private val HECHOS = HashMap<String, Path>()

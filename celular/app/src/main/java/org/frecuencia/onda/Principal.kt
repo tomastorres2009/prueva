@@ -25,6 +25,7 @@ class Principal : ComponentActivity() {
         e = Estado(applicationContext)
         setContent {
             LaunchedEffect(e.despierta) { if (e.despierta) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            LaunchedEffect(e.brillo, e.brilloPuesto) { window.attributes = window.attributes.apply { screenBrightness = if (e.brilloPuesto) e.brillo else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE } }
             Escritorio(e, arranque = b == null, alSalir = ::salir) {
                 val p = getPreferences(MODE_PRIVATE)
                 if (Build.VERSION.SDK_INT >= 33 && !p.getBoolean("pedido", false)) { p.edit().putBoolean("pedido", true).apply(); permiso.launch(Manifest.permission.POST_NOTIFICATIONS) }
@@ -36,6 +37,8 @@ class Principal : ComponentActivity() {
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (i.action == "salir") salir() }
     override fun onStart() { super.onStart(); if (::e.isInitialized) e.entrar() }
     override fun onStop() { super.onStop(); if (::e.isInitialized) { e.pausar(); if (!saliendo && !isChangingConfigurations) e.avisoVolver() } }
+
+    override fun onDestroy() { super.onDestroy(); if (::e.isInitialized) e.cerrarVoz() }
 
     /** Cierra Onda por completo: el teléfono queda como estaba, porque nunca se cambió nada de Android. */
     private fun salir() { saliendo = true; getSystemService(android.app.NotificationManager::class.java).cancel(1); finishAndRemoveTask() }
