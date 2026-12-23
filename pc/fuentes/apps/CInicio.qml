@@ -50,9 +50,7 @@ Item { id: h
         ColumnLayout { Layout.fillWidth: true; Layout.preferredWidth: 38; Layout.alignment: Qt.AlignTop; spacing: 14
             Tarjeta { titulo: "Sin app en el otro equipo"
                 RowLayout { visible: !!app.enlace; Layout.fillWidth: true; Layout.bottomMargin: 12; spacing: 16
-                    Rectangle { implicitWidth: 172; implicitHeight: 172; radius: 14; color: "#ffffff"; Accessible.role: Accessible.Graphic; Accessible.name: "Código QR del enlace"
-                        Canvas { id: qr; anchors.fill: parent; anchors.margins: 13; property var m: app.enlace ? app.enlace.qr : []; onMChanged: requestPaint()
-                            onPaint: { const c = getContext("2d"); c.reset(); if (!m.length) return; const k = Math.floor(width / m.length), o = Math.floor((width - k * m.length) / 2); c.fillStyle = "#1b1030"; for (let y = 0; y < m.length; y++) for (let x = 0; x < m.length; x++) if (m[y][x] === "1") c.fillRect(o + x * k, o + y * k, k, k) } } }
+                    CodigoQr { filas: app.enlace ? app.enlace.qr : []; dice: "Código QR del enlace" }
                     ColumnLayout { Layout.fillWidth: true; spacing: 5
                         Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; text: app.elegidos.length ? "Escanea y descarga" : "Escanea y envía"; font.pixelSize: 17; font.weight: Font.DemiBold }
                         Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Los dos en el mismo wifi. Se apaga solo a los 10 minutos sin uso." }

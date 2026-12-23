@@ -1,0 +1,7 @@
+[Unit]
+Description=Revisa los datos gastados cada hora
+[Timer]
+OnStartupSec=10min
+OnUnitActiveSec=1h
+[Install]
+WantedBy=timers.target

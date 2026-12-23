@@ -65,7 +65,13 @@ class Esparki(dbus.service.Object):
     def pon(self, fase, texto=""):
         self.fase = fase; self.t_fase = time.monotonic()
         if self.oculto and fase not in ("pregunta", "oye", "nada"): return   # por debajo solo aparece si necesita permiso
-        GLib.idle_add(self.Cambio, json.dumps({"fase": fase, "texto": texto}, ensure_ascii=False))
+        GLib.idle_add(self.Cambio, json.dumps({"fase": fase, "texto": texto, "espera": self.espera}, ensure_ascii=False))
+
+    espera = False
+    def pon_espera(self, si):
+        """La isla muestra la esfera apagada solo mientras de verdad oye por si la llaman: quien mira sabe si el microfono esta en uso."""
+        if si != self.espera:
+            self.espera = si; GLib.idle_add(self.Cambio, json.dumps({"fase": "nada" if self.oculto else self.fase, "texto": "", "espera": si}))
 
     def nivel(self, n):
         t = time.monotonic()
@@ -196,7 +202,9 @@ class Esparki(dbus.service.Object):
     def atento(self):
         while True:
             if not self.op["llamado"] or not voz.hay() or self.fase != "nada":
+                if not self.op["llamado"]: self.pon_espera(False)
                 self.oido.descansa(); time.sleep(1); continue
+            self.pon_espera(True)
             try:
                 for m in self.oido.frases(lambda: not self.op["llamado"] or self.fase != "nada", silencio=0.5, tope=7):
                     if len(m) > voz.RITMO * 7: continue
@@ -204,7 +212,7 @@ class Esparki(dbus.service.Object):
                     if llama(t):
                         self.pon("piensa"); self.cola.put(("texto", {"texto": t, "voz": True}) if sin_llamada(t) else ("oye", "Dime")); break
             except Exception as e:
-                print("atento:", repr(e), flush=True)
+                print("atento:", repr(e), flush=True); self.pon_espera(False)
             time.sleep(1.5)
 
     # --- tiempo ---
@@ -246,7 +254,7 @@ class Esparki(dbus.service.Object):
 
     @dbus.service.method(NOMBRE, out_signature="s")
     def Estado(self):
-        return json.dumps({**self.op, "fase": self.fase, "voz": voz.hay(), "charla": self.vista, "recordatorios": self.pendientes, "lugares": [{"id": k, "nombre": v["nombre"], "claves": v["claves"]} for k, v in modelos.LUGARES.items()]}, ensure_ascii=False)
+        return json.dumps({**self.op, "fase": self.fase, "espera": self.espera, "voz": voz.hay(), "charla": self.vista, "recordatorios": self.pendientes, "lugares": [{"id": k, "nombre": v["nombre"], "claves": v["claves"]} for k, v in modelos.LUGARES.items()]}, ensure_ascii=False)
 
     @dbus.service.method(NOMBRE, in_signature="ss", out_signature="s")
     def Opcion(self, k, v):

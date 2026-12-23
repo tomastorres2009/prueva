@@ -321,6 +321,7 @@ class Asistente : public QObject
     Q_OBJECT
     Q_PROPERTY(QString fase MEMBER fase NOTIFY cambio)
     Q_PROPERTY(QString texto MEMBER texto NOTIFY cambio)
+    Q_PROPERTY(bool espera MEMBER espera NOTIFY cambio)
 public:
     explicit Asistente(QObject *p) : QObject(p)
     {
@@ -329,6 +330,14 @@ public:
         b.connect(S, R, S, u"Nivel"_s, this, SIGNAL(nivel(double)));
         auto *w = new QDBusServiceWatcher(S, b, QDBusServiceWatcher::WatchForUnregistration, this);
         connect(w, &QDBusServiceWatcher::serviceUnregistered, this, [this] { llego(u"{}"_s); }); // si se cae, la isla no queda pegada
+        // Si Esparki ya estaba esperando cuando la isla arranco. No lo despierta: solo pregunta si vive.
+        auto pregunta = QDBusMessage::createMethodCall(S, R, S, u"Estado"_s);
+        pregunta.setAutoStartService(false);
+        auto *e = new QDBusPendingCallWatcher(b.asyncCall(pregunta), this);
+        connect(e, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *e) {
+            if (!e->isError()) { espera = QJsonDocument::fromJson(e->reply().arguments().value(0).toString().toUtf8()).object().value(u"espera"_s).toBool(); Q_EMIT cambio(); }
+            e->deleteLater();
+        });
     }
     Q_INVOKABLE void escucha() { QDBusConnection::sessionBus().asyncCall(QDBusMessage::createMethodCall(S, R, S, u"Escucha"_s)); }
     Q_INVOKABLE void confirma(bool si)
@@ -345,11 +354,13 @@ private Q_SLOTS:
     {
         const QJsonObject o = QJsonDocument::fromJson(json.toUtf8()).object();
         fase = o.value(u"fase"_s).toString(u"nada"_s);
+        espera = o.value(u"espera"_s).toBool();
         if (fase != "nada"_L1) texto = o.value(u"texto"_s).toString();
         Q_EMIT cambio();
     }
 private:
     const QString S = u"org.onda.Esparki"_s, R = u"/org/onda/Esparki"_s;
+    bool espera = false;
     QString fase = u"nada"_s, texto;
 };
 

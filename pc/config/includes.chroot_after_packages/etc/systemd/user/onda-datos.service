@@ -1,0 +1,6 @@
+[Unit]
+Description=Avisa si se llego al tope de datos del mes
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/internet.py avisa
+Nice=15

@@ -16,7 +16,7 @@ clamav clamav-daemon clamav-freshclam clamdscan unattended-upgrades python3-dbus
 # Codecs
 libavcodec-extra gstreamer1.0-libav gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
 # Voz de Esparki
-pulseaudio-utils libnotify-bin gir1.2-atspi-2.0 at-spi2-core python3-segno usbutils xdg-user-dirs
+pulseaudio-utils libnotify-bin gir1.2-atspi-2.0 at-spi2-core python3-segno usbutils vnstat xdg-user-dirs
 # Uso diario
 firefox-esr firefox-esr-l10n-es-ar libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-plasma libreoffice-l10n-es hunspell-es
 ffmpeg webp unzip zip 7zip htop btop fastfetch timeshift ufw rclone

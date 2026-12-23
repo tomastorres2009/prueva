@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Internet
+Comment=Velocidad, datos gastados, zona wifi y arreglo de la conexión
+Exec=onda-internet
+Icon=onda-internet
+Categories=Network;Utility;
+Keywords=velocidad;speedtest;medidor;datos;wifi;zona;hotspot;señal;internet;red;
+SingleMainWindow=true

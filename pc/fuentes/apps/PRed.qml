@@ -36,8 +36,8 @@ Hoja {
                         Letra { visible: !clave.text; x: 12; anchors.verticalCenter: parent.verticalCenter; text: "Clave del wifi"; font.pixelSize: 14; opacity: 0.7 } }
                     Boton { id: entrar; visible: d.pide; anchors.right: parent.right; y: 47; dice: "Conectar"; fuerte: true; enabled: clave.text.length >= 5; onToque: d.entra() } } }
             Fila { dice: "Más opciones de red"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") } },
-        Tarjeta { titulo: "Compartir"
-            FilaSi { visible: manejo.hotspotSupported; dice: "Compartir mi internet"; abajo: "Crea un wifi con tu conexión"; puesto: false; onCambia: v => { puesto = v; if (v) manejo.createHotspot(); else manejo.stopHotspot() } }
+        Tarjeta { titulo: "Internet y archivos"
+            Fila { dice: "Internet"; valor: "Velocidad, datos y zona wifi"; flecha: true; onToque: sis.abre(["onda-internet"]) }
             Fila { dice: "Compartir archivos"; valor: "Celular, memoria o código QR"; flecha: true; onToque: sis.abre(["onda-compartir"]) } }
     ]
     derecha: [
