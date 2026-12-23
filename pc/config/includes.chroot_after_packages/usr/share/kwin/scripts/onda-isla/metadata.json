@@ -1,0 +1,1 @@
+{"KPlugin":{"Id":"onda-isla","Name":"Isla de Onda sobre la barra","Description":"Mantiene la isla delante de la barra superior","License":"GPL-3.0","Version":"0.3","Authors":[{"Name":"Tomás Torres"}],"EnabledByDefault":true},"KPackageStructure":"KWin/Script","X-Plasma-API":"javascript","X-Plasma-MainScript":"code/main.js"}

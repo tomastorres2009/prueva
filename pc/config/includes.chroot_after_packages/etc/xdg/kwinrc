@@ -1,4 +1,5 @@
 [Plugins]
+onda-islaEnabled=true
 blurEnabled=false
 forceblurEnabled=true
 kwin4_effect_shapecornersEnabled=true
