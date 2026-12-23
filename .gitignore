@@ -1,0 +1,7 @@
+firma/
+*.p12
+*.iso
+build/
+.gradle/
+.kotlin/
+local.properties
