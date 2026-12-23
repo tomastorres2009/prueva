@@ -209,6 +209,14 @@ def _(m, f): return [("carpeta", {"cual": m[1]})]
 @regla(r"^" + ABRIR + r" (?:la pagina (?:de )?|el sitio (?:de )?)?((?:[\w-]+(?: punto |\.))+[a-z]{2,})$")
 def _(m, f): return [("web", {"url": m[1].replace(" punto ", ".")})]
 
+# --- manos ---
+@regla(r"^(?:toca|tocale|haz clic|haz click|dale clic|clic|click|dale|presiona|oprime|pulsa|selecciona|elige|marca)(?: a| en| al)? (?:el boton |la opcion |la pestaña |el enlace |la casilla )?(?:de |que dice )?(?:el |la |los |las )?(.+)$")
+def _(m, f): return [("tocar", {"que": original(f, m[1])})]
+@regla(r"^(?:escribe|digita|teclea) (.+?) (?:en|donde dice) (?:la caja |el campo |el cuadro )?(?:de )?(?:la |el )?(.+)$")
+def _(m, f): return [("escribir", {"texto": original(f, m[1]), "donde": original(f, m[2])})]
+@regla(r"^(?:escribe|digita|teclea) (.+)$")
+def _(m, f): return [("escribir", {"texto": original(f, m[1])})]
+
 # --- buscar ---
 @regla(r"^(?:busca|buscame|buscar|encuentra|encuentrame|googlea)\b (.+)$")
 def _(m, f):
@@ -223,7 +231,7 @@ def _(m, f):
     return [("buscar", {"que": original(f, t), "sitio": "google"})]
 @regla(r"^(?:pon|ponme|reproduce|reproduceme|quiero (?:oir|escuchar|ver)|toca) (?:la cancion |el video |musica |algo |una cancion )?(?:de )?(.+?)(?: en (youtube|spotify))?$")
 def _(m, f): return [("poner", {"que": original(f, m[1]), "sitio": m[2] or "youtube"})]
-@regla(r"^(?:anota|apunta|escribe una nota|toma nota)(?: que| de que)? (.+)$")
+@regla(r"^(?:anota|apunta|toma nota)(?: que| de que)? (.+)$")
 def _(m, f): return [("nota", {"texto": original(f, m[1])})]
 @regla(r"^" + ABRIR + r" (?:la app (?:de )?|el programa |el juego |la aplicacion (?:de )?|la |el |los |las |mi )?(.+)$")
 def _(m, f): return [("abrir", {"app": m[1]})]
@@ -256,7 +264,7 @@ def _una(p, frase):
     return []
 
 
-VERBO = r"añade|agrega|fija|abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
+VERBO = r"toca|escribe|elige|presiona|añade|agrega|fija|abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
 def entiende(frase):
     p = sin_llamada(frase)
     if not p: return []

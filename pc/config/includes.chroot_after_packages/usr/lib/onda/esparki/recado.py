@@ -14,7 +14,13 @@ class I64(int):
     """Entero de 64 bits, para las pocas funciones que lo piden."""
 
 
+class Variante:
+    """Un valor envuelto, como lo pide Properties.Set."""
+    def __init__(self, v): self.v = v
+
+
 def _v(x):
+    if isinstance(x, Variante): return GLib.Variant("v", _v(x.v))
     return GLib.Variant("b", x) if isinstance(x, bool) else GLib.Variant("x", int(x)) if isinstance(x, I64) else GLib.Variant("i", x) if isinstance(x, int) else GLib.Variant("d", x) if isinstance(x, float) else GLib.Variant("s", x)
 
 

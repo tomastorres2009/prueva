@@ -7,7 +7,7 @@ from entiende import plano
 from recado import Fallo, pide
 
 CASA = os.path.expanduser("~")
-DELICADAS = {"instalar", "desinstalar", "papelera", "energia"}
+DELICADAS = {"tocar", "instalar", "desinstalar", "papelera", "energia"}
 # Apps que no vienen en Onda, por el nombre con que la gente las pide.
 TIENDA = {"spotify": "com.spotify.Client", "discord": "com.discordapp.Discord", "telegram": "org.telegram.desktop", "obs": "com.obsproject.Studio", "blender": "org.blender.Blender", "gimp": "org.gimp.GIMP", "zoom": "us.zoom.Zoom", "vlc": "org.videolan.VLC", "inkscape": "org.inkscape.Inkscape", "krita": "org.kde.krita", "audacity": "org.audacityteam.Audacity", "minecraft": "com.mojang.Minecraft", "heroic": "com.heroicgameslauncher.hgl", "kdenlive": "org.kde.kdenlive", "obsidian": "md.obsidian.Obsidian", "postman": "com.getpostman.Postman", "slack": "com.slack.Slack", "signal": "org.signal.Signal", "firefox": "org.mozilla.firefox", "brave": "com.brave.Browser", "edge": "com.microsoft.Edge", "opera": "com.opera.Opera", "bottles": "com.usebottles.bottles", "handbrake": "fr.handbrake.ghb", "retroarch": "org.libretro.RetroArch", "android studio": "com.google.AndroidStudio", "godot": "org.godotengine.Godot"}
 BUSCAR = {"google": "https://www.google.com/search?q=", "imagenes": "https://www.google.com/search?tbm=isch&q=", "youtube": "https://www.youtube.com/results?search_query=", "maps": "https://www.google.com/maps/search/", "wikipedia": "https://es.wikipedia.org/w/index.php?search=", "drive": "https://drive.google.com/drive/search?q=", "github": "https://github.com/search?q=", "tiktok": "https://www.tiktok.com/search?q=", "mercadolibre": "https://listado.mercadolibre.com.co/", "steam": "https://store.steampowered.com/search/?term=", "spotify": "https://open.spotify.com/search/"}
@@ -109,6 +109,10 @@ def en_tienda(dicho):
 
 def pregunta(que, d):
     """Texto de confirmacion para lo delicado, y los datos ya resueltos. None: no hace falta preguntar."""
+    if que == "tocar":
+        p = plano(d["que"])
+        if re.search(r"\b(?:pagar|paga|comprar|compra|realizar pedido|confirmar pedido|transferir|suscribir\w*)\b", p): raise NoPude("Los pagos y las compras los haces tú")
+        return f"¿Toco «{d['que']}»?" if re.search(r"\b(?:enviar|envia|publicar|publica|eliminar|elimina|borrar|borra|aceptar|acepto|formatear|firmar|cerrar sesion|desinstalar)\b", p) else None
     if que == "instalar":
         a = busca_app(d["app"], 0.9)
         if a:
@@ -392,6 +396,16 @@ def anclar(app, donde="inicio"): return _ancla("poner", app, donde)
 def desanclar(app, donde="inicio"): return _ancla("quitar", app, donde)
 
 
+def _manos(*a):
+    r = corre("python3", "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "manos.py"), *a, espera=25); t = r.stdout.strip()
+    if r.returncode: raise NoPude(t or "No pude usar esa ventana")
+    return t
+
+
+def tocar(que): return _manos("toca", que)
+def escribir(texto, donde=""): return _manos("escribe", texto, *([donde] if donde else []))
+
+
 def ayuda():
     return "Puedo abrir, cerrar e instalar apps, buscar, poner música, cambiar el volumen y el brillo, prender el wifi, tomar capturas, poner temporizadores, anotar cosas y buscar virus"
 
@@ -402,6 +416,7 @@ def entero(a, b): return lambda n: isinstance(n, (int, float)) and not isinstanc
 def uno(*l): return lambda x: x in l
 def si_no(x): return isinstance(x, bool)
 FORMA = {
+    "tocar": {"que": texto}, "escribir": {"texto": texto, "donde?": texto},
     "anclar": {"app": texto, "donde?": uno("inicio", "barra")}, "desanclar": {"app": texto, "donde?": uno("inicio", "barra")},
     "abrir": {"app": texto}, "cerrar": {"app": texto}, "instalar": {"app": texto}, "desinstalar": {"app": texto},
     "volumen": {"a?": entero(0, 100), "mas?": entero(-100, 100), "mudo?": si_no}, "brillo": {"a?": entero(0, 100), "mas?": entero(-100, 100)},

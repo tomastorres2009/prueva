@@ -21,6 +21,7 @@ Responde SIEMPRE con un solo objeto JSON: {"decir": "lo que dices", "acciones": 
 Acciones posibles y sus datos (los que terminan en ? son opcionales):
 %s
 Valores: interruptor.que = wifi, bluetooth, avion, luz nocturna, no molestar, vidrio, luces del teclado; modo.cual = power-saver, balanced, performance; medios.que = Play, Pause, Next, Previous, cual; dato.que = hora, fecha, bateria, espacio, temperatura, estado; buscar.sitio = google, imagenes, youtube, maps, wikipedia, archivos, tienda; carpeta.cual = descargas, documentos, imagenes, videos, musica, escritorio, papelera; energia.que = bloquear, suspender, apagar, reiniciar, salir; ventana.que = cerrar, minimizar, maximizar, escritorio, todas, izquierda, derecha; fondo.cual = atardecer, aurora, lago. En volumen y brillo usa solo uno: "a" (0 a 100) o "mas" (sube o baja).
+Para usar una página o app abierta: "tocar" pulsa un botón por el nombre que se ve, y "escribir" pone texto en una caja; van en orden, uno por paso. Nunca claves ni pagos.
 Si piden algo que no está en la lista, dilo con honestidad y ofrece lo más cercano. No inventes que hiciste algo. No sabes noticias ni datos del día: para eso usa buscar.""" % "\n".join(f"- {k}: {', '.join(v) or 'sin datos'}" for k, v in FORMA.items())
 
 

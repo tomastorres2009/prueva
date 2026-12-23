@@ -252,6 +252,9 @@ public Q_SLOTS:
         if (const QString t = o.value(u"titulo"_s).toString().left(80); !t.isEmpty())
             Q_EMIT llega(o.value(u"tipo"_s).toString(), t, o.value(u"texto"_s).toString().left(120), QString(), QString());
     }
+    // El guion de KWin cuenta donde esta la ventana activa; Esparki manda el punto medido desde ella.
+    Q_SCRIPTABLE void Ventana(int x, int y) { origen = QPoint(x, y); }
+    Q_SCRIPTABLE void Puntero(int x, int y, const QString &texto) { const QPoint p = origen + QPoint(x, y); Q_EMIT puntero(p.x(), p.y(), texto.left(60)); }
     Q_SCRIPTABLE void Barra() { Q_EMIT barra(); }
     Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }
     // Lo avisa el guion de KWin. Se apaga lo que gasta grafica y al salir vuelve justo lo que habia.
@@ -279,6 +282,7 @@ public Q_SLOTS:
 Q_SIGNALS:
     void juego(bool si);
     void barra();
+    void puntero(int x, int y, const QString &texto);
     // boton y orden solo los pone la propia isla: lo que llega por D-Bus nunca trae que abrir.
     void llega(const QString &tipo, const QString &titulo, const QString &texto, const QString &boton, const QString &orden);
     void tiempo(double minutos);
@@ -304,6 +308,7 @@ private:
             lleno = poco;
         }
     }
+    QPoint origen;
     QString calor;
     int caliente = 0;
     uint vueltas = 0;
@@ -447,6 +452,39 @@ private:
     QVariantMap datos;
 };
 
+// El puntero de Esparki: se ve encima de todo y nunca recibe clics.
+class CapaPuntero : public QQuickView
+{
+    Q_OBJECT
+public:
+    CapaPuntero()
+    {
+        setColor(Qt::transparent);
+        setFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput | Qt::BypassWindowManagerHint);
+        setTitle(u"Puntero de Esparki"_s);
+        setResizeMode(SizeRootObjectToView);
+        setGeometry(QGuiApplication::primaryScreen()->geometry());
+        if (QGuiApplication::platformName().startsWith("wayland"_L1)) {
+            auto *l = LayerShellQt::Window::get(this);
+            l->setLayer(LayerShellQt::Window::LayerOverlay);
+            l->setAnchors({LayerShellQt::Window::AnchorTop, LayerShellQt::Window::AnchorBottom, LayerShellQt::Window::AnchorLeft, LayerShellQt::Window::AnchorRight});
+            l->setExclusiveZone(-1);
+            l->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+            l->setScope(u"onda-puntero"_s);
+        }
+    }
+    Q_INVOKABLE void guarda() { hide(); }
+    void va(int x, int y, const QString &t) 
+    {
+        if (!isVisible()) {
+            show();
+            // Sin zona propia, el vidrio desenfocaria la pantalla entera detras de esta capa.
+            KWindowEffects::enableBlurBehind(this, true, QRegion(0, 0, 1, 1));
+        }
+        QMetaObject::invokeMethod(rootObject(), "va", Q_ARG(QVariant, x), Q_ARG(QVariant, y), Q_ARG(QVariant, t));
+    }
+};
+
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
@@ -470,6 +508,10 @@ int main(int argc, char **argv)
     BarraJuego barra;
     barra.rootContext()->setContextProperty(u"barra"_s, &barra);
     barra.setSource(QUrl(u"qrc:/Barra.qml"_s));
+    CapaPuntero punta;
+    punta.rootContext()->setContextProperty(u"capa"_s, &punta);
+    punta.setSource(QUrl(u"qrc:/Puntero.qml"_s));
+    QObject::connect(alertas, &Alertas::puntero, &punta, &CapaPuntero::va);
     QObject::connect(alertas, &Alertas::barra, &barra, &BarraJuego::alterna);
     if (v.rootObject()->property("mostrada").toBool()) v.show(); // quedar delante de la barra es tarea del guion de KWin «onda-isla»
     return app.exec();

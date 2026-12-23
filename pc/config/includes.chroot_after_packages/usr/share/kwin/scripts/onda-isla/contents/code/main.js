@@ -27,3 +27,14 @@ workspace.windowList().forEach(sigueA);
 workspace.windowAdded.connect(sigueA);
 workspace.windowActivated.connect(pantallaLlena);
 workspace.windowRemoved.connect(pantallaLlena);
+
+// Donde esta la ventana activa, para que el puntero de Esparki caiga en su lugar (las apps en Wayland no lo saben).
+function cuentaLugar() {
+    var w = workspace.activeWindow;
+    if (w && w.normalWindow) callDBus("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Ventana", Math.round(w.clientGeometry.x), Math.round(w.clientGeometry.y));
+}
+function sigueLugar(w) { if (w && w.frameGeometryChanged) w.frameGeometryChanged.connect(function () { if (w.active) cuentaLugar(); }); }
+workspace.windowList().forEach(sigueLugar);
+workspace.windowAdded.connect(sigueLugar);
+workspace.windowActivated.connect(cuentaLugar);
+cuentaLugar();
