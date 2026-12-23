@@ -4,7 +4,7 @@ import os, re
 DE, A = "/usr/share/applications", "/usr/local/share/applications"
 NOMBRES = {
     "org.kde.discover": "Tienda", "org.kde.dolphin": "Archivos", "org.kde.konsole": "Terminal", "org.kde.spectacle": "Capturas",
-    "systemsettings": "Ajustes", "org.kde.elisa": "Música", "org.kde.haruna": "Video", "org.kde.gwenview": "Fotos",
+    "systemsettings": "Ajustes avanzados", "org.kde.elisa": "Música", "org.kde.haruna": "Video", "org.kde.gwenview": "Fotos",
     "org.kde.okular": "Lector PDF", "org.kde.plasma-systemmonitor": "Rendimiento", "org.kde.kate": "Notas", "org.kde.kwrite": "Editor simple",
     "org.kde.kcalc": "Calculadora", "org.kde.ark": "Comprimidos", "org.kde.kdeconnect.app": "Mi celular", "org.kde.partitionmanager": "Discos",
     "com.microsoft.VSCode": "VS Code", "steam": "Steam", "libreoffice-writer": "Writer", "libreoffice-calc": "Calc", "libreoffice-impress": "Impress",

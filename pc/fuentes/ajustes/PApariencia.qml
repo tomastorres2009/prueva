@@ -1,0 +1,79 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Dialogs
+Hoja {
+    id: h
+    readonly property string video: "luisbocanegra.smart.video.wallpaper.reborn"
+    readonly property string grupoBloqueo: "Greeter>Wallpaper>" + video + ">General"
+    readonly property var fondos: [
+        { id: "file:///usr/share/wallpapers/Onda-Videos/atardecer.mp4", dice: "Atardecer en movimiento", foto: "file:///usr/share/wallpapers/Onda-Atardecer/contents/images/2560x1440.jpg" },
+        { id: "file:///usr/share/wallpapers/Onda-Videos/aurora.mp4", dice: "Aurora en movimiento", foto: "file:///usr/share/wallpapers/Onda-Aurora/contents/images/2560x1440.jpg" },
+        { id: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg", dice: "Lago, foto fija", foto: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg" }]
+    property string inicio: ""; property string bloqueo: ""; property bool pausaJuego: true; property bool pausaBateria: true
+    property var barra: ({ lugar: "bottom", oculta: "none", alto: 64 })
+    property string para: "inicio"
+    function esVideo(u) { return /\.(mp4|webm|mkv|mov)$/i.test(u) }
+    function lista(u) { return JSON.stringify([{ filename: u, enabled: true, duration: 0, customDuration: 0, playbackRate: 0, alternativePlaybackRate: 0, loop: true }]) }
+    function primero(t) { try { return JSON.parse(t)[0].filename } catch (e) { return "" } }
+    function nombre(u) { const f = fondos.find(x => x.id === u); return f ? f.dice : u ? decodeURIComponent(u.split("/").pop()) : "Otro" }
+    function foto(u) { const f = fondos.find(x => x.id === u); return f ? f.foto : esVideo(u) ? "" : u }
+    function pon(donde, u) {
+        if (u === "+video" || u === "+foto") { para = donde; elegir.nameFilters = u === "+video" ? ["Videos (*.mp4 *.webm *.mkv *.mov)"] : ["Fotos (*.jpg *.jpeg *.png *.webp *.avif)"]; elegir.open(); return }
+        const v = esVideo(u)
+        if (donde === "inicio") {
+            inicio = u
+            sis.plasma("desktops().forEach(function(d) { d.wallpaperPlugin = " + JSON.stringify(v ? video : "org.kde.image") + "; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; d.writeConfig(" + JSON.stringify(v ? "VideoUrls" : "Image") + ", " + JSON.stringify(v ? lista(u) : u) + "); d.reloadConfig() })")
+        } else {
+            bloqueo = u
+            sis.pon("kscreenlockerrc", "Greeter", "WallpaperPlugin", v ? video : "org.kde.image")
+            if (v) sis.pon("kscreenlockerrc", grupoBloqueo, "VideoUrls", lista(u)); else sis.pon("kscreenlockerrc", "Greeter>Wallpaper>org.kde.image>General", "Image", u)
+        }
+    }
+    function panel(que, v) { const b = Object.assign({}, barra); b[que] = v; barra = b
+        const p = { lugar: "location", oculta: "hiding", alto: "height" }[que]
+        sis.plasma("panels().forEach(function(p) { p." + p + " = " + JSON.stringify(v) + " })") }
+    function videoOpcion(clave, v) { sis.plasma("desktops().forEach(function(d) { d.currentConfigGroup = ['Wallpaper', '" + video + "', 'General']; d.writeConfig('" + clave + "', " + JSON.stringify(v) + "); d.reloadConfig() })") }
+    Component.onCompleted: {
+        const v = sis.lee("kscreenlockerrc", "Greeter", "WallpaperPlugin", "") === video
+        bloqueo = v ? primero(sis.lee("kscreenlockerrc", grupoBloqueo, "VideoUrls", "[]")) : sis.lee("kscreenlockerrc", "Greeter>Wallpaper>org.kde.image>General", "Image", "")
+        sis.plasma("var d = desktops()[0], q = panels()[0]; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; print(JSON.stringify({ v: String(d.readConfig('VideoUrls', '[]')), i: String(d.readConfig('Image', '')), p: String(d.readConfig('PauseMode', 0)), b: String(d.readConfig('BatteryPausesVideo', true)), plug: d.wallpaperPlugin, lugar: q.location, oculta: q.hiding, alto: q.height }))", t => {
+            try { const o = JSON.parse(t); h.inicio = o.plug === h.video ? h.primero(o.v) : o.i; h.pausaJuego = o.p !== "3"; h.pausaBateria = o.b !== "false"; h.barra = { lugar: o.lugar, oculta: o.oculta, alto: o.alto } } catch (e) { console.warn("Plasma no respondió", t) } })
+    }
+    FileDialog { id: elegir; title: "Elegir fondo"; onAccepted: h.pon(h.para, selectedFile.toString()) }
+    component Muestra: ColumnLayout { id: mu; property string donde; property string dice; property string cual; Layout.fillWidth: true; Layout.preferredWidth: 100; spacing: 6
+        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 98; radius: 14; color: "#40000000"; border.width: 1; border.color: "#59ffffff"; clip: true; scale: mm.pressed ? 0.97 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.4 } }
+            Redonda { anchors.fill: parent; anchors.margins: 1; radio: 13; fuente: h.foto(mu.cual) }
+            Letra { anchors.centerIn: parent; visible: !h.foto(mu.cual); text: "Tu video"; font.pixelSize: 14 }
+            MouseArea { id: mm; anchors.fill: parent; onClicked: ventana.despliega(mu, h.fondos.concat([{ id: "+video", dice: "Elegir mi video…" }, { id: "+foto", dice: "Elegir una foto…" }]), mu.cual, u => h.pon(mu.donde, u)) } }
+        Letra { Layout.fillWidth: true; text: mu.dice; font.pixelSize: 14 } }
+    izquierda: [
+        Tarjeta { titulo: "Fondos"
+            RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10; uniformCellSizes: true
+                Muestra { donde: "inicio"; dice: "Inicio"; cual: h.inicio }
+                Muestra { donde: "bloqueo"; dice: "Bloqueo"; cual: h.bloqueo } }
+            Fila { dice: "Elegir mi video"; valor: "MP4 o WebM"; flecha: true; onToque: h.pon("inicio", "+video") }
+            FilaSi { dice: "Pausar al jugar"; abajo: "Y con ventanas a pantalla completa"; puesto: h.pausaJuego; onCambia: v => { h.pausaJuego = v; h.videoOpcion("PauseMode", v ? 0 : 3) } }
+            FilaSi { dice: "Pausar con poca batería"; puesto: h.pausaBateria; onCambia: v => { h.pausaBateria = v; h.videoOpcion("BatteryPausesVideo", v) } } },
+        Tarjeta { titulo: "Color"
+            Fila { dice: "Color principal"; linea: false
+                Row { spacing: 10
+                    Repeater { model: ["#e2503a", "#c23a78", "#2f83c4", "#7a55c0", "#c98414", "#2b8570"]
+                        Rectangle { required property string modelData; readonly property bool es: Qt.colorEqual(ventana.acento, modelData)
+                            width: 24; height: 24; radius: 12; color: modelData; border.width: es ? 2.5 : 1; border.color: es ? "#ffffff" : "#40ffffff"; scale: cm.pressed ? 0.85 : es ? 1.12 : 1
+                            Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } }
+                            Accessible.role: Accessible.RadioButton; Accessible.name: "Color " + modelData; Accessible.checked: es
+                            MouseArea { id: cm; anchors.fill: parent; anchors.margins: -4; onClicked: { ventana.acento = parent.modelData; sis.abre(["plasma-apply-colorscheme", "--accent-color", parent.modelData]) } } } } } } }
+    ]
+    derecha: [
+        Tarjeta { titulo: "Vidrio líquido"
+            FilaSi { dice: "Usar vidrio líquido"; abajo: "Apágalo si algún juego va lento"; puesto: ventana.vidrio; onCambia: v => ventana.ponVidrio(v) }
+            Fila { dice: "Desenfoque"; Deslizador { dice: "Desenfoque"; pasos: 14; valor: (Number(sis.lee("kwinrc", "Effect-blurplus", "BlurStrength", 6)) - 1) / 14
+                onSuelta: v => { sis.pon("kwinrc", "Effect-blurplus", "BlurStrength", Math.round(v * 14) + 1); sis.kwin() } } }
+            Fila { dice: "Esquinas redondas"; Deslizador { dice: "Esquinas redondas"; pasos: 16; valor: Number(sis.lee("kwinrc", "Round-Corners", "Size", 24)) / 32
+                onSuelta: v => { const r = Math.round(v * 32); ["Size", "InactiveCornerRadius"].forEach(k => sis.pon("kwinrc", "Round-Corners", k, r)); ["TopCornerRadius", "BottomCornerRadius"].forEach(k => sis.pon("kwinrc", "Effect-blurplus", k, r)); sis.kwin() } } } },
+        Tarjeta { titulo: "Barra"
+            FilaMenu { dice: "Lugar de la barra"; opciones: [{ id: "bottom", dice: "Abajo" }, { id: "top", dice: "Arriba" }]; elegida: h.barra.lugar; onElige: v => h.panel("lugar", v) }
+            Fila { dice: "Tamaño"; Deslizador { dice: "Tamaño de la barra"; pasos: 10; valor: (h.barra.alto - 44) / 40; onSuelta: v => h.panel("alto", Math.round(44 + v * 40)) } }
+            FilaSi { dice: "Ocultar la barra sola"; puesto: h.barra.oculta !== "none"; onCambia: v => h.panel("oculta", v ? "autohide" : "none") } }
+    ]
+}

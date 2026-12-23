@@ -5,8 +5,11 @@
 #include <QGuiApplication>
 #include <QPainterPath>
 #include <QQmlContext>
+#include <QQuickItem>
 #include <QQuickView>
 #include <QScreen>
+#include <QSettings>
+#include <QStandardPaths>
 
 using namespace Qt::StringLiterals;
 static const auto PROPS = u"org.freedesktop.DBus.Properties"_s;
@@ -174,6 +177,40 @@ private:
     QStringList modos;
 };
 
+// Lo que se elige en Ajustes, Isla flotante. La app avisa por D-Bus cuando algo cambia.
+class Gustos : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(bool visible MEMBER visible NOTIFY cambio)
+    Q_PROPERTY(bool musica MEMBER musica NOTIFY cambio)
+    Q_PROPERTY(bool bateria MEMBER bateria NOTIFY cambio)
+    Q_PROPERTY(QString reposo MEMBER reposo NOTIFY cambio)
+    Q_PROPERTY(double escala MEMBER escala NOTIFY cambio)
+public:
+    explicit Gustos(QObject *p) : QObject(p)
+    {
+        QDBusConnection::sessionBus().connect(QString(), u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"cambio"_s, this, SLOT(lee()));
+        lee();
+    }
+Q_SIGNALS:
+    void cambio();
+private Q_SLOTS:
+    void lee()
+    {
+        const QSettings a(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/ondarc"_s, QSettings::IniFormat);
+        visible = a.value(u"Isla/visible"_s, true).toBool();
+        musica = a.value(u"Isla/musica"_s, true).toBool();
+        bateria = a.value(u"Isla/bateria"_s, true).toBool();
+        reposo = a.value(u"Isla/reposo"_s, u"fecha"_s).toString();
+        escala = qBound(0.85, a.value(u"Isla/escala"_s, 1.0).toDouble(), 1.3);
+        Q_EMIT cambio();
+    }
+private:
+    bool visible = true, musica = true, bateria = true;
+    QString reposo;
+    double escala = 1;
+};
+
 class Ventana : public QQuickView
 {
     Q_OBJECT
@@ -211,6 +248,7 @@ public:
         setMask(zona);
         KWindowEffects::enableBlurBehind(this, true, zona);
     }
+    Q_INVOKABLE void mostrar(bool si) { setVisible(si); }
     static constexpr int ANCHO = 560, ALTO = 330;
 private:
     QRegion ultima;
@@ -229,10 +267,11 @@ int main(int argc, char **argv)
     Ventana v;
     v.rootContext()->setContextProperty(u"medios"_s, new Medios(&app));
     v.rootContext()->setContextProperty(u"energia"_s, new Energia(&app));
+    v.rootContext()->setContextProperty(u"gustos"_s, new Gustos(&app));
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));
     if (v.status() == QQuickView::Error) return 1;
-    v.show(); // quedar delante de la barra es tarea del guion de KWin «onda-isla»
+    if (v.rootObject()->property("mostrada").toBool()) v.show(); // quedar delante de la barra es tarea del guion de KWin «onda-isla»
     return app.exec();
 }
 #include "main.moc"

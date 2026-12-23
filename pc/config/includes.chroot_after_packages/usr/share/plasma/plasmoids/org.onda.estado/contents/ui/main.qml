@@ -55,13 +55,10 @@ PlasmoidItem {
         const d = new Date(); if (callado) d.setFullYear(d.getFullYear() - 1); else d.setFullYear(d.getFullYear() + 1)
         avisos.notificationsInhibitedUntil = d; avisos.save()
     }
-    function cambiaPerfil() {
-        const l = perfil.profiles; if (!l || !l.length) return
-        perfil.setProfile(l[(l.indexOf(perfil.activeProfile) + 1) % l.length])
-    }
     // La lista de redes se cierra sola cada vez que se guarda el panel.
     property bool verRedes: false
     onExpandedChanged: abierto => { if (!abierto) verRedes = false }
+    function ajustes(p) { orden.corre("onda-ajustes " + p); cierra() }
     function cierra() { raiz.expanded = false }
     function dura(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h > 0 ? h + " h " + (m % 60) + " min" : m + " min" }
 
@@ -89,34 +86,51 @@ PlasmoidItem {
         Layout.preferredHeight: (raiz.verRedes ? redes.implicitHeight : col.implicitHeight) + 16; Layout.minimumHeight: Layout.preferredHeight; Layout.maximumHeight: Layout.preferredHeight
         Redes { id: redes; visible: raiz.verRedes; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
             manejo: raiz.mando; prendido: radios.wirelessEnabled
-            onVolver: raiz.verRedes = false; onEnciende: si => manejo.enableWireless(si); onAjustes: { orden.corre("systemsettings kcm_networkmanagement"); raiz.cierra() } }
+            onVolver: raiz.verRedes = false; onEnciende: si => manejo.enableWireless(si); onAjustes: { raiz.ajustes("red") } }
         ColumnLayout {
             visible: !raiz.verRedes
-            id: col; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 } spacing: 16
-            GridLayout {
-                columns: 3; rowSpacing: 10; columnSpacing: 10; Layout.fillWidth: true; uniformCellWidths: true
-                Loseta { glifo: red.hay && !red.wifi ? "cable" : "wifi"; dice: red.hay ? red.nombre : "Wifi"; puesta: red.hay && !red.wifi || radios.wirelessEnabled; onToque: manejo.enableWireless(!radios.wirelessEnabled); flecha: true; onMas: raiz.verRedes = true }
-                Loseta { glifo: "bt"; dice: "Bluetooth"; puesta: raiz.bt; onToque: raiz.cambiaBt(); onMas: { orden.corre("systemsettings kcm_bluetooth"); raiz.cierra() } }
-                Loseta { glifo: "campana"; dice: "No molestar"; puesta: raiz.callado; onToque: raiz.cambiaAvisos(); onMas: { orden.corre("systemsettings kcm_notifications"); raiz.cierra() } }
-                Loseta { glifo: "luz"; dice: "Luz nocturna"; puesta: noche.running; onToque: raiz.cambiaNoche(); onMas: { orden.corre("systemsettings kcm_nightlight"); raiz.cierra() } }
-                Loseta { glifo: "rayo"; dice: ({ "power-saver": "Silencioso", "balanced": "Equilibrado", "performance": "Turbo" })[perfil.activeProfile] || "Energía"; puesta: perfil.activeProfile === "performance" || perfil.activeProfile === "balanced"; onToque: raiz.cambiaPerfil(); onMas: { orden.corre("systemsettings kcm_powerdevilprofilesconfig"); raiz.cierra() } }
-                Loseta { glifo: "camara"; dice: "Capturar"; onToque: { raiz.cierra(); orden.corre("sleep 0.5; spectacle") } onMas: toque() }
+            id: col; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 } spacing: 10
+            readonly property bool ver: raiz.expanded && !raiz.verRedes
+            RowLayout {
+                Layout.fillWidth: true; spacing: 10; uniformCellSizes: true
+                Tarjeta { turno: 0; ver: col.ver; Layout.fillWidth: true; Layout.preferredWidth: 10; Layout.preferredHeight: 160
+                    Column { anchors { fill: parent; margins: 6 } spacing: 5
+                        Renglon { width: parent.width; glifo: red.hay && !red.wifi ? "cable" : "wifi"; tono: "#2f8bff"; puesto: red.hay && !red.wifi || radios.wirelessEnabled; abre: true
+                            dice: red.hay && !red.wifi ? "Internet" : "Wifi"; estado: red.hay ? red.nombre : radios.wirelessEnabled ? "Sin conectar" : "Apagado"
+                            onToque: manejo.enableWireless(!radios.wirelessEnabled); onMas: raiz.verRedes = true }
+                        Renglon { width: parent.width; glifo: "bt"; tono: "#2f8bff"; dice: "Bluetooth"; puesto: raiz.bt; abre: true; onToque: raiz.cambiaBt(); onMas: raiz.ajustes("red")
+                            estado: { if (!raiz.bt) return "Apagado"; const c = BluezQt.Manager.devices.filter(d => d.connected); return c.length === 1 ? c[0].name : c.length > 1 ? c.length + " conectados" : "Encendido" } }
+                        Renglon { width: parent.width; glifo: "avion"; tono: "#ff9f1c"; dice: "Modo avión"; puesto: !radios.wirelessEnabled && !raiz.bt; estado: puesto ? "Encendido" : "Apagado"; onToque: manejo.enableAirplaneMode(!puesto); onMas: raiz.ajustes("red") } } }
+                ColumnLayout { Layout.fillWidth: true; Layout.preferredWidth: 10; spacing: 10
+                    Tarjeta { turno: 1; ver: col.ver; Layout.fillWidth: true; Layout.preferredHeight: 75
+                        Renglon { anchors { left: parent.left; right: parent.right; margins: 6; verticalCenter: parent.verticalCenter } implicitHeight: 58; glifo: "luna"; tono: "#7a5cff"; dice: "No molestar"; puesto: raiz.callado; estado: puesto ? "Avisos en silencio" : "Apagado"; onToque: raiz.cambiaAvisos(); onMas: raiz.ajustes("avisos") } }
+                    RowLayout { Layout.fillWidth: true; spacing: 10; uniformCellSizes: true
+                        Loseta { turno: 2; ver: col.ver; glifo: "luz"; tono: "#ffb020"; dice: "Luz cálida"; puesta: noche.running; onToque: raiz.cambiaNoche(); onMas: raiz.ajustes("pantalla") }
+                        Loseta { turno: 3; ver: col.ver; glifo: "camara"; dice: "Capturar"; onToque: { raiz.cierra(); orden.corre("sleep 0.5; spectacle") } onMas: toque() } } }
             }
+            Tarjeta { turno: 4; ver: col.ver; visible: !!perfil.profiles && perfil.profiles.length > 1; Layout.fillWidth: true; Layout.preferredHeight: 52
+                Modos { anchors { fill: parent; margins: 6 } modos: perfil.profiles || []; activo: perfil.activeProfile || ""; onToque: m => perfil.setProfile(m) } }
+            Tarjeta { turno: 5; ver: col.ver; Layout.fillWidth: true; Layout.preferredHeight: 84
+                Letra { x: 15; y: 11; text: "Sonido"; font.weight: Font.DemiBold; font.pixelSize: 14 }
+                Letra { anchors { right: parent.right; rightMargin: 15; left: parent.left; leftMargin: 90 } y: 12; horizontalAlignment: Text.AlignRight; opacity: 0.82; text: raiz.salida ? raiz.salida.description : "Sin parlantes" }
+                Barra { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 } glifo: raiz.mudo ? "mudo" : "sonido"; dice: "Volumen"; valor: raiz.mudo ? 0 : Math.min(1, raiz.volumen); enabled: !!raiz.salida
+                    onMueve: v => { raiz.salida.volume = Math.round(v * Sonido.PulseAudio.NormalVolume); raiz.salida.muted = false }
+                    onIcono: raiz.salida.muted = !raiz.salida.muted } }
             Repeater {
                 model: brillo.isBrightnessAvailable ? brillo.displays : null
-                Barra { required property string displayName; required property int brightness; required property int maxBrightness
-                    Layout.fillWidth: true; glifo: "sol"; dice: "Brillo"; valor: maxBrightness > 0 ? brightness / maxBrightness : 0
-                    onMueve: v => brillo.setBrightness(displayName, Math.max(1, Math.round(v * maxBrightness))) }
+                Tarjeta { id: tb; required property string displayName; required property int brightness; required property int maxBrightness
+                    turno: 6; ver: col.ver; Layout.fillWidth: true; Layout.preferredHeight: 84
+                    Letra { x: 15; y: 11; text: "Brillo"; font.weight: Font.DemiBold; font.pixelSize: 14 }
+                    Letra { anchors { right: parent.right; rightMargin: 15 } y: 12; opacity: 0.82; text: Math.round(tb.brightness * 100 / Math.max(1, tb.maxBrightness)) + " %" }
+                    Barra { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 } glifo: "sol"; dice: "Brillo"; valor: tb.maxBrightness > 0 ? tb.brightness / tb.maxBrightness : 0
+                        onMueve: v => brillo.setBrightness(tb.displayName, Math.max(1, Math.round(v * tb.maxBrightness))) } }
             }
-            Barra { Layout.fillWidth: true; glifo: raiz.mudo ? "mudo" : "sonido"; dice: "Volumen"; valor: Math.min(1, raiz.volumen); enabled: !!raiz.salida
-                onMueve: v => { raiz.salida.volume = Math.round(v * Sonido.PulseAudio.NormalVolume); raiz.salida.muted = false }
-                onIcono: if (raiz.salida) raiz.salida.muted = !raiz.salida.muted }
             RowLayout {
-                Layout.fillWidth: true; spacing: 10
+                Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 2; spacing: 10
                 Pila { visible: bat.hasBatteries; carga: bat.percent; enchufada: bat.pluggedIn }
                 Letra { Layout.fillWidth: true; font.pixelSize: 14
                     text: !bat.hasBatteries ? "Conectada a la corriente" : bat.percent + " %" + (bat.pluggedIn ? (bat.percent >= 99 ? ", completa" : ", cargando") : bat.smoothedRemainingMsec > 0 ? ", quedan " + raiz.dura(bat.smoothedRemainingMsec) : "") }
-                Redondo { glifo: "ajustes"; dice: "Ajustes"; onToque: { orden.corre("systemsettings"); raiz.cierra() } }
+                Redondo { glifo: "ajustes"; dice: "Ajustes"; onToque: raiz.ajustes("") }
                 Redondo { glifo: "candado"; dice: "Bloquear"; onToque: { raiz.cierra(); orden.corre("loginctl lock-session") } }
             }
         }

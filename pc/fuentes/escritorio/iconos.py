@@ -30,6 +30,14 @@ G = {
  'foto':'<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.01"/>','caja':'<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>',
  'papelera':'<path d="M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14M10.500 11v6M13.500 11v6"/>','equipo':'<path d="M4 5h16v11H4zM2 20h20"/>',
  'atras':'<path d="M15 5l-7 7 7 7"/>','adelante':'<path d="M9 5l7 7-7 7"/>','x':'<path d="M6 6l12 12M18 6L6 18"/>',
+ 'mini':'<path d="M5 18h14"/>','maxi':'<path d="M6 6h12v12H6z"/>','mas':'<path d="M12 5v14M5 12h14"/>','si':'<path d="M5 12.500l4.500 4.500L19 7"/>',
+ 'gota':'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>','isla':'<path d="M7 8h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8zM8 12h4M16 12h.01"/>',
+ 'pantalla':'<path d="M3 4h18v12H3zM8 20h8M12 16v4"/>','vuelta':'<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/>',
+ 'apps':'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>','persona':'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-10 16-10 16 0"/>',
+ 'teclado':'<path d="M2 7h20v11H2zM6 11h.01M10 11h.01M14 11h.01M18 11h.01M7 15h10"/>','info':'<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 8h.01"/>',
+ 'acceso':'<circle cx="12" cy="4.500" r="1.500"/><path d="M4 8.500l5 1.500h6l5-1.500M9 10v5l-2 6M15 10v5l2 6M9 15h6"/>',
+ 'pila':'<path d="M3 8h15v8H3zM21 11v2M6 11v2M9 11v2M12 11v2"/>','avion':'<path d="M12 3c1 0 1.500 1.200 1.500 2.500V10l7.500 4.500v2l-7.500-2.300V18l2.500 2v1.500L12 20.500l-4 1V20l2.500-2v-3.800L3 16.500v-2L10.500 10V5.500C10.500 4.200 11 3 12 3z"/>',
+ 'luna':'<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>','hoja':'<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 14M5 21c1-5 4-8 9-10"/>',
 }
 def mezcla(c, k):  # acerca el color al blanco
     v = [int(c[i:i+2], 16) for i in (1, 3, 5)]
@@ -63,3 +71,4 @@ qml = ('// Generado por iconos.py: dibujos de linea de Onda.\nimport QtQuick\nIm
 for p in ('estado', 'hora', 'cajon', 'equipo'):
     u = f'{R}/usr/share/plasma/plasmoids/org.onda.{p}/contents/ui'; os.makedirs(u, exist_ok=True)
     open(f'{u}/Glifo.qml', 'w').write(qml)
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../ajustes/Glifo.qml'), 'w').write(qml)

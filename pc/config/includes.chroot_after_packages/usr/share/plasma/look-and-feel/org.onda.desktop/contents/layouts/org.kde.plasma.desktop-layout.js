@@ -24,7 +24,7 @@ var m = b.addWidget("org.onda.cajon");
 m.currentConfigGroup = ["Shortcuts"]; m.writeConfig("global", "Alt+F1");
 var t = b.addWidget("org.kde.plasma.icontasks");
 t.currentConfigGroup = ["General"];
-t.writeConfig("launchers", ["applications:onda-frecuencia.desktop", "applications:google-chrome.desktop", "applications:onda-whatsapp.desktop", "applications:com.anthropic.Claude.desktop", "applications:org.kde.discover.desktop", "applications:org.kde.dolphin.desktop", "applications:steam.desktop", "applications:com.microsoft.VSCode.desktop", "applications:org.kde.konsole.desktop", "applications:systemsettings.desktop"].join(","));
+t.writeConfig("launchers", ["applications:onda-frecuencia.desktop", "applications:google-chrome.desktop", "applications:onda-whatsapp.desktop", "applications:com.anthropic.Claude.desktop", "applications:org.kde.discover.desktop", "applications:org.kde.dolphin.desktop", "applications:steam.desktop", "applications:com.microsoft.VSCode.desktop", "applications:org.kde.konsole.desktop", "applications:onda-ajustes.desktop"].join(","));
 t.writeConfig("iconSpacing", 1);
 b.addWidget("org.kde.plasma.panelspacer");
 b.addWidget("org.kde.plasma.systemtray");

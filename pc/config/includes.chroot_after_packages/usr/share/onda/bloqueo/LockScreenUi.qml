@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
+import QtCore
 import QtQuick.Controls as QQC2
 import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
 import org.kde.plasma.private.battery as Bateria
@@ -14,6 +15,7 @@ Item {
     property bool activa: false          // se esta escribiendo la clave
     property bool libre: false           // ya se puede entrar sin escribir nada
     property date ahora: new Date()
+    Settings { id: gustos; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Bloqueo"; property bool tarjetas: true }
     function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     function avisa(m) { if (m) { root.notification = m; quita.restart() } }
     function despierta() { if (libre) { Qt.quit(); return } activa = true; reposo.restart(); clave.forceActiveFocus(); authenticator.startAuthenticating() }
@@ -77,7 +79,7 @@ Item {
             Rectangle { id: baño; anchors.fill: hora; visible: false; layer.enabled: true; gradient: Gradient { GradientStop { position: 0.1; color: "#ffffff" } GradientStop { position: 0.9; color: "#b0c4c8dc" } } }
             MultiEffect { anchors.fill: hora; source: baño; maskEnabled: true; maskSource: hora; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 } }
 
-        Row { x: 64; anchors.top: reloj.bottom; anchors.topMargin: ui.height * 0.05; spacing: 17
+        Row { visible: gustos.tarjetas; x: 64; anchors.top: reloj.bottom; anchors.topMargin: ui.height * 0.05; spacing: 17
             Vidrio { visible: bat.hasBatteries; width: 190; height: 127; tinte: "#38140c22"
                 Letra { x: 22; y: 18; text: bat.pluggedIn ? "Cargando" : "Batería" }
                 Letra { x: 22; y: 42; text: bat.percent + " %"; font.pixelSize: 36; font.weight: Font.DemiBold }

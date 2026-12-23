@@ -44,7 +44,8 @@ def marco(r, opac, margen, filo=.16, tinte=TINTE):
     p.append('<rect id="hint-stretch-borders" x="200" y="80" width="10" height="10" fill="#0ff"/>')
     return ('<svg xmlns="http://www.w3.org/2000/svg" width="420" height="600" viewBox="0 0 420 600">' + "".join(p) + "</svg>").encode()
 
-def main(d):
+def main(d, solido=False):
+    nombre = "onda-solido" if solido else "onda"
     piezas = {
         "widgets/panel-background": (28, .28, 5, .05), "dialogs/background": (28, .30, 10),
         "widgets/background": (18, .34, 10), "widgets/translucentbackground": (18, .28, 10),
@@ -56,8 +57,9 @@ def main(d):
                 continue
             f = os.path.join(d, sub + n + ".svgz"); os.makedirs(os.path.dirname(f), exist_ok=True)
             with gzip.GzipFile(f, "wb", mtime=0) as z:
-                z.write(marco(r, round(min(.94, o + extra), 2), m, *(fi or [.08])))
-    open(os.path.join(d, "metadata.json"), "w").write('{"KPlugin":{"Id":"onda","Name":"Onda","Description":"Vidrio de Onda","License":"LGPL-2.1+","Version":"0.2","Authors":[{"Name":"Tomás Torres"}]},"X-Plasma-API":"5.0"}\n')
+                z.write(marco(r, 1 if solido else round(min(.94, o + extra), 2), m, *(fi or [.08])))
+    open(os.path.join(d, "metadata.json"), "w").write('{"KPlugin":{"Id":"' + nombre + '","Name":"' + ("Onda sin vidrio" if solido else "Onda") + '","Description":"Marcos de Onda","License":"LGPL-2.1+","Version":"0.2","Authors":[{"Name":"Tomás Torres"}]},"X-Plasma-API":"5.0"}\n')
     open(os.path.join(d, "plasmarc"), "w").write("[ContrastEffect]\nenabled=false\n[BlurBehindEffect]\nenabled=true\n[AdaptiveTransparency]\nenabled=false\n")
 
 main(sys.argv[1])
+main(sys.argv[1].rstrip("/") + "-solido", True)  # para quien apaga el vidrio

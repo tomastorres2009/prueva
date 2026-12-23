@@ -10,7 +10,10 @@ Item {
     property int resta: 0              // segundos del temporizador
     property date ahora: new Date()
 
-    readonly property bool conMusica: medios.suena
+    readonly property bool conMusica: medios.suena && gustos.musica
+    readonly property bool mostrada: gustos.visible
+    onMostradaChanged: ventana.mostrar(mostrada)
+    readonly property real k: abierta ? 1 : gustos.escala      // tamaño elegido en Ajustes; abierta mide siempre igual
     readonly property string estado: abierta ? "abierta" : aviso !== "" ? "aviso" : resta > 0 ? "tiempo" : conMusica ? "musica" : "quieta"
 
     function reloj(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
@@ -30,6 +33,7 @@ Item {
     Connections {
         target: energia
         function onConectada(si) {
+            if (!gustos.bateria) return
             raiz.avisar(si ? "Cargando · " + energia.carga + " %" : "Con batería · " + energia.carga + " %", si ? "#8be0a4" : "#ffd166")
         }
     }
@@ -95,10 +99,10 @@ Item {
 
     Rectangle {
         id: pil
-        readonly property var medidas: ({ quieta: [156, 38], musica: [288, 40], tiempo: [128, 38], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32] })[raiz.estado]
+        readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
-        width: medidas[0]; height: medidas[1]; radius: Math.min(height / 2, 30)
+        width: medidas[0] * raiz.k; height: medidas[1] * raiz.k; radius: Math.min(height / 2, 30)
         color: raiz.abierta ? "#8c150b1d" : "#a6120819"
         border.width: 1; border.color: "#30ffffff"
         clip: true
@@ -125,7 +129,7 @@ Item {
             de: "quieta"
             Row { anchors.centerIn: parent; spacing: 9
                 Onda { anchors.verticalCenter: parent.verticalCenter; alto: 12 }
-                Letra { text: raiz.ahora.toLocaleString(Qt.locale(), "ddd d MMM").replace(/\./g, "") } }
+                Letra { visible: gustos.reposo !== "nada"; text: gustos.reposo === "hora" ? raiz.ahora.toLocaleString(Qt.locale(), "h:mm ap").split(/\s/)[0] : raiz.ahora.toLocaleString(Qt.locale(), "ddd d MMM").replace(/\./g, "") } }
         }
         Capa {
             de: "musica"
@@ -153,7 +157,7 @@ Item {
             opacity: raiz.abierta ? 1 : 0; visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: raiz.abierta ? 260 : 110 } }
             Item { width: parent.width; height: 40
-                Letra { text: raiz.ahora.toLocaleString(Qt.locale(), "h:mm"); font.pixelSize: 34; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                Letra { text: raiz.ahora.toLocaleString(Qt.locale(), "h:mm ap").split(/\s/)[0]; font.pixelSize: 34; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 Letra { anchors { right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignRight; color: "#d8c4cf"
                     text: raiz.ahora.toLocaleString(Qt.locale(), "dddd d 'de' MMMM") + (energia.hay ? "\nBatería " + energia.carga + " %" + (energia.enchufada ? ", cargando" : "") : "") } }
             Item { width: parent.width; height: 60; visible: medios.hay

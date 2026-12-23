@@ -1,0 +1,56 @@
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.networkmanagement as Red
+import org.kde.bluezqt as BluezQt
+Hoja {
+    id: h
+    property string abierta: ""
+    readonly property bool bt: BluezQt.Manager.bluetoothOperational
+    Red.EnabledConnections { id: radios }
+    Red.Handler { id: manejo }
+    Red.NetworkModel { id: base }
+    Red.AppletProxyModel { id: redes; sourceModel: base }
+    Timer { interval: 12000; repeat: true; running: radios.wirelessEnabled; triggeredOnStart: true; onTriggered: manejo.requestScan() }
+    izquierda: [
+        Tarjeta { titulo: "Wifi"
+            FilaSi { dice: "Wifi"; puesto: radios.wirelessEnabled; onCambia: v => manejo.enableWireless(v) }
+            Repeater { model: redes
+                Item { id: d
+                    required property var model; required property int index
+                    readonly property bool wifi: model.Type === Red.Enums.Wireless
+                    readonly property bool lista: model.ConnectionState === Red.Enums.Activated
+                    readonly property bool yendo: model.ConnectionState === Red.Enums.Activating
+                    readonly property bool guardada: !!model.Uuid
+                    readonly property bool conClave: [Red.Enums.StaticWep, Red.Enums.WpaPsk, Red.Enums.Wpa2Psk, Red.Enums.SAE].indexOf(model.SecurityType) >= 0
+                    readonly property bool pide: h.abierta === model.ItemUniqueName && !guardada
+                    function entra() { if (clave.text.length < 5) return; manejo.addAndActivateConnection(model.DevicePath, model.SpecificPath, clave.text); clave.text = ""; h.abierta = "" }
+                    visible: index < 7; Layout.fillWidth: true; implicitHeight: visible ? 44 + (pide ? 46 : 0) : 0; clip: true
+                    Behavior on implicitHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Fila { width: parent.width; dice: d.model.ItemUniqueName; flecha: true; valor: d.lista ? "Conectada" : d.yendo ? "Conectando…" : d.guardada ? "Guardada" : d.conClave ? "Con clave" : "Abierta"
+                        onToque: { if (d.lista || d.yendo) manejo.deactivateConnection(d.model.ConnectionPath, d.model.DevicePath)
+                            else if (d.guardada) manejo.activateConnection(d.model.ConnectionPath, d.model.DevicePath, d.model.SpecificPath)
+                            else if (d.wifi && d.conClave) { h.abierta = d.pide ? "" : d.model.ItemUniqueName; if (h.abierta) clave.forceActiveFocus() }
+                            else manejo.addAndActivateConnection(d.model.DevicePath, d.model.SpecificPath) } }
+                    Rectangle { visible: d.pide; y: 46; width: parent.width - entrar.width - 8; height: 36; radius: 12; color: "#33000000"; border.width: 1; border.color: clave.activeFocus ? "#b0ffffff" : "#40ffffff"
+                        TextInput { id: clave; anchors { fill: parent; leftMargin: 12; rightMargin: 12 } verticalAlignment: TextInput.AlignVCenter; color: "#fff"; font.family: "Onest"; font.pixelSize: 14; echoMode: TextInput.Password; passwordCharacter: "●"; clip: true; onAccepted: d.entra(); Keys.onEscapePressed: { text = ""; h.abierta = "" } }
+                        Letra { visible: !clave.text; x: 12; anchors.verticalCenter: parent.verticalCenter; text: "Clave del wifi"; font.pixelSize: 14; opacity: 0.7 } }
+                    Boton { id: entrar; visible: d.pide; anchors.right: parent.right; y: 47; dice: "Conectar"; fuerte: true; enabled: clave.text.length >= 5; onToque: d.entra() } } }
+            Fila { dice: "Más opciones de red"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") } },
+        Tarjeta { titulo: "Compartir"
+            FilaSi { visible: manejo.hotspotSupported; dice: "Compartir mi internet"; abajo: "Crea un wifi con tu conexión"; puesto: false; onCambia: v => { puesto = v; if (v) manejo.createHotspot(); else manejo.stopHotspot() } }
+            Fila { dice: "Enviar archivos al celular"; valor: "KDE Connect"; flecha: true; onToque: sis.abre(["kdeconnect-app"]) } }
+    ]
+    derecha: [
+        Tarjeta { titulo: "Bluetooth"
+            FilaSi { dice: "Bluetooth"; puesto: h.bt; onCambia: v => { BluezQt.Manager.bluetoothBlocked = !v; BluezQt.Manager.adapters.forEach(a => a.powered = v) } }
+            Repeater { model: h.bt ? BluezQt.Manager.devices.filter(d => d.paired) : []
+                Fila { required property var modelData; dice: modelData.name; flecha: true
+                    valor: !modelData.connected ? "Desconectado" : modelData.battery ? "Conectado, " + modelData.battery.percentage + " %" : "Conectado"
+                    onToque: modelData.connected ? modelData.disconnectFromDevice() : modelData.connectToDevice() } }
+            Fila { dice: "Buscar dispositivos"; flecha: true; onToque: ventana.abreKde("kcm_bluetooth") } },
+        Tarjeta { titulo: "Más opciones"
+            FilaSi { dice: "Modo avión"; puesto: !radios.wirelessEnabled && !h.bt; onCambia: v => manejo.enableAirplaneMode(v) }
+            Fila { dice: "VPN"; valor: "Agregar o editar"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") }
+            Fila { dice: "Proxy"; flecha: true; onToque: ventana.abreKde("kcm_proxy") } }
+    ]
+}

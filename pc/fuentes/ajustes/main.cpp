@@ -1,0 +1,176 @@
+// Ajustes de Onda. La interfaz esta en QML; aca solo se lee y se escribe en el sistema.
+#include <KConfig>
+#include <KConfigGroup>
+#include <KWindowSystem>
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusReply>
+#include <QDBusVariant>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QIcon>
+#include <QGuiApplication>
+#include <QJSValue>
+#include <QProcess>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+#include <QStandardPaths>
+
+using namespace Qt::StringLiterals;
+
+class Sistema : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+
+    // Configuracion de KDE: respeta lo que venga de fabrica en /etc/xdg y escribe solo en la carpeta del usuario.
+    Q_INVOKABLE QVariant lee(const QString &archivo, const QString &grupo, const QString &clave, const QVariant &defecto) const
+    {
+        KConfig c(archivo, archivo.startsWith(u'/') ? KConfig::SimpleConfig : KConfig::NoGlobals);
+        const KConfigGroup g = camino(c, grupo);
+        return g.hasKey(clave) ? QVariant(g.readEntry(clave, QString())) : defecto;
+    }
+    Q_INVOKABLE void pon(const QString &archivo, const QString &grupo, const QString &clave, const QVariant &valor) const
+    {
+        KConfig c(archivo, KConfig::NoGlobals);
+        camino(c, grupo).writeEntry(clave, valor, KConfig::Notify);
+        c.sync();
+    }
+    // Orden de consola sin bloquear la ventana. Solo recibe textos fijos del programa, nunca algo escrito por la persona.
+    Q_INVOKABLE void corre(const QString &orden, const QJSValue &listo = {})
+    {
+        auto *p = new QProcess(this);
+        connect(p, &QProcess::finished, this, [p, listo](int salida, QProcess::ExitStatus) mutable {
+            if (listo.isCallable()) listo.call({QString::fromUtf8(p->readAllStandardOutput()).trimmed(), salida});
+            p->deleteLater();
+        });
+        connect(p, &QProcess::errorOccurred, p, [p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) p->deleteLater(); });
+        p->start(u"/bin/sh"_s, {u"-c"_s, orden});
+    }
+    Q_INVOKABLE bool abre(const QStringList &que) const { return !que.isEmpty() && QProcess::startDetached(que.first(), que.mid(1)); }
+    Q_INVOKABLE QString archivo(const QString &ruta) const
+    {
+        QFile f(ruta);
+        return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.read(65536)).trimmed() : QString();
+    }
+    Q_INVOKABLE bool existe(const QString &ruta) const { return QFile::exists(ruta); }
+    Q_INVOKABLE QString programa(const QString &n) const { return QStandardPaths::findExecutable(n); }
+    Q_INVOKABLE QString casa() const { return QDir::homePath(); }
+    Q_INVOKABLE bool copia(const QString &de, const QString &a) const
+    {
+        QDir().mkpath(QFileInfo(a).path());
+        return QFile::exists(a) || QFile::copy(de, a);
+    }
+    // Solo borra entradas de «abrir al encender».
+    Q_INVOKABLE bool quitaInicio(const QString &nombre) const
+    {
+        return !nombre.contains(u'/') && QFile::remove(QDir::homePath() + u"/.config/autostart/"_s + nombre);
+    }
+    // Guion de Plasma: para el fondo y la barra. Devuelve lo que imprima el guion.
+    Q_INVOKABLE void plasma(const QString &guion, const QJSValue &listo = {})
+    {
+        llama(u"org.kde.plasmashell"_s, u"/PlasmaShell"_s, u"org.kde.PlasmaShell"_s, u"evaluateScript"_s, {guion}, listo);
+    }
+    Q_INVOKABLE void llama(const QString &serv, const QString &ruta, const QString &inter, const QString &met, const QVariantList &args = {}, const QJSValue &listo = {})
+    {
+        auto m = QDBusMessage::createMethodCall(serv, ruta, inter, met);
+        m.setArguments(args);
+        auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 8000), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [listo](QDBusPendingCallWatcher *w) mutable {
+            if (listo.isCallable()) listo.call({w->isError() ? QString() : w->reply().arguments().value(0).toString()});
+            w->deleteLater();
+        });
+    }
+    Q_INVOKABLE void senal(const QString &ruta, const QString &inter, const QString &nombre, const QVariantList &args = {}) const
+    {
+        auto m = QDBusMessage::createSignal(ruta, inter, nombre);
+        m.setArguments(args);
+        QDBusConnection::sessionBus().send(m);
+    }
+    Q_INVOKABLE void kwin() { llama(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s, u"reconfigure"_s); }
+    Q_INVOKABLE void efecto(const QString &n, bool si)
+    {
+        pon(u"kwinrc"_s, u"Plugins"_s, n + u"Enabled"_s, si);
+        llama(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s, si ? u"loadEffect"_s : u"unloadEffect"_s, {n});
+    }
+    // Paneles tactiles y ratones, segun los ve KWin. Escribir la propiedad tambien la deja guardada.
+    Q_INVOKABLE QVariantMap tactil() const
+    {
+        const auto KW = u"org.kde.KWin"_s, IF = u"org.kde.KWin.InputDevice"_s;
+        QDBusInterface g(KW, u"/org/kde/KWin/InputDevice"_s, u"org.kde.KWin.InputDeviceManager"_s);
+        for (const QString &n : g.property("devicesSysNames").toStringList()) {
+            const QString r = u"/org/kde/KWin/InputDevice/"_s + n;
+            QDBusInterface d(KW, r, IF);
+            if (!d.property("touchpad").toBool()) continue;
+            return {{u"ruta"_s, r}, {u"tapToClick"_s, d.property("tapToClick")}, {u"naturalScroll"_s, d.property("naturalScroll")},
+                    {u"pointerAcceleration"_s, d.property("pointerAcceleration")}, {u"disableWhileTyping"_s, d.property("disableWhileTyping")}};
+        }
+        return {};
+    }
+    Q_INVOKABLE void ponTactil(const QString &ruta, const QString &prop, const QVariant &v) const
+    {
+        QDBusInterface(u"org.kde.KWin"_s, ruta, u"org.kde.KWin.InputDevice"_s).setProperty(prop.toLatin1().constData(), v);
+    }
+
+    // Que el resto de Onda (isla, bloqueo) se entere de un cambio.
+    Q_INVOKABLE void ponOnda(const QString &grupo, const QString &clave, const QVariant &v)
+    {
+        KConfig c(u"ondarc"_s, KConfig::SimpleConfig);
+        c.group(grupo).writeEntry(clave, v);
+        c.sync();
+        senal(u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"cambio"_s);
+    }
+private:
+    static KConfigGroup camino(KConfig &c, const QString &g)
+    {
+        const QStringList p = g.split(u'>');
+        KConfigGroup r = c.group(p.first());
+        for (const QString &x : p.mid(1)) r = r.group(x);
+        return r;
+    }
+};
+
+// Una sola ventana: si ya esta abierta, se trae al frente en la pagina pedida.
+class Puerta : public QObject
+{
+    Q_OBJECT
+    Q_CLASSINFO("D-Bus Interface", "org.onda.Ajustes")
+public:
+    using QObject::QObject;
+public Q_SLOTS:
+    void Abre(const QString &pagina, const QString &permiso) { KWindowSystem::setCurrentXdgActivationToken(permiso); Q_EMIT pide(pagina); }
+Q_SIGNALS:
+    Q_SCRIPTABLE void cambio();
+    void pide(const QString &pagina);
+};
+
+int main(int argc, char **argv)
+{
+    QGuiApplication app(argc, argv);
+    app.setApplicationName(u"onda-ajustes"_s);
+    app.setApplicationDisplayName(u"Ajustes"_s);
+    app.setDesktopFileName(u"onda-ajustes"_s);
+    app.setWindowIcon(QIcon::fromTheme(u"preferences-system"_s));
+    const QString pagina = app.arguments().value(1);
+    auto bus = QDBusConnection::sessionBus();
+    Puerta puerta;
+    if (!bus.registerService(u"org.onda.Ajustes"_s)) {
+        auto m = QDBusMessage::createMethodCall(u"org.onda.Ajustes"_s, u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"Abre"_s);
+        m << pagina << qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
+        return bus.call(m).type() == QDBusMessage::ErrorMessage;
+    }
+    bus.registerObject(u"/org/onda/Ajustes"_s, &puerta, QDBusConnection::ExportAllSlots | QDBusConnection::ExportScriptableSignals);
+    QQuickWindow::setDefaultAlphaBuffer(true);
+    QQmlApplicationEngine e;
+    e.rootContext()->setContextProperty(u"sis"_s, new Sistema(&app));
+    e.rootContext()->setContextProperty(u"puerta"_s, &puerta);
+    e.rootContext()->setContextProperty(u"paginaInicial"_s, pagina);
+    e.load(QUrl(u"qrc:/Ajustes.qml"_s));
+    return e.rootObjects().isEmpty() ? 1 : app.exec();
+}
+#include "main.moc"

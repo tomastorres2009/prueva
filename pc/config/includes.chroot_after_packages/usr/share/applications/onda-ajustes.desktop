@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes
+Comment=Todo lo de tu PC en un solo lugar
+Exec=onda-ajustes
+Icon=preferences-system
+Categories=Settings;System;
+Keywords=configuracion;preferencias;wifi;bluetooth;fondo;brillo;sonido;bateria;settings;
+StartupNotify=true
+SingleMainWindow=true
+Actions=red;apariencia;pantalla;
+
+[Desktop Action red]
+Name=Red y Bluetooth
+Exec=onda-ajustes red
+
+[Desktop Action apariencia]
+Name=Apariencia
+Exec=onda-ajustes apariencia
+
+[Desktop Action pantalla]
+Name=Pantalla y sonido
+Exec=onda-ajustes pantalla
