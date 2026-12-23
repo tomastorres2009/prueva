@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja {
-    izquierda: Tarjeta { titulo: "Novedades de la 0.6"
-        Repeater { model: ["Defensa, el antivirus de Onda", "Esparki por voz desde la isla", "Alertas en la isla", "Esta Bienvenida", "Modo juego automático"]
+    izquierda: Tarjeta { titulo: "Novedades de la 0.7"
+        Repeater { model: ["Ventana con una mano: Windows + Z", "Barra de juego: Windows + G", "Esparki con su propio puntero", "Esparki trabaja sin mostrarse", "Tres núcleos para elegir", "Agregar apps al inicio arrastrando"]
             Fila { required property string modelData; dice: modelData } } }
     derecha: [ Tarjeta { titulo: "Quién la hace"
         Fila { dice: "Creador"; valor: "Tomás Torres" }

@@ -44,7 +44,7 @@ def clave(lugar, nueva=None):
 
 
 def _pide(lugar, ruta, k, cuerpo=None, espera=40):
-    c = {"content-type": "application/json", "user-agent": "Esparki/0.6"}
+    c = {"content-type": "application/json", "user-agent": "Esparki/0.7"}
     if lugar == "claude": c |= {"x-api-key": k, "anthropic-version": "2023-06-01"}
     elif k: c["authorization"] = "Bearer " + k
     p = urllib.request.Request(LUGARES[lugar]["base"] + ruta, headers=c, data=json.dumps(cuerpo).encode() if cuerpo else None)
