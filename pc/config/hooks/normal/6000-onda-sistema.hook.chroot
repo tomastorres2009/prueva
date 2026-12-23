@@ -7,10 +7,10 @@ dpkg-divert --quiet --local --no-rename --divert /usr/lib/os-release.debian --ad
 [ -f /usr/lib/os-release.debian ] || cp /usr/lib/os-release /usr/lib/os-release.debian
 ln -sf ../usr/lib/os-release /etc/os-release
 cat > /usr/lib/os-release <<'O'
-PRETTY_NAME="Onda 0.1 (basado en Debian 13)"
+PRETTY_NAME="Onda 0.2 (basado en Debian 13)"
 NAME="Onda"
 VERSION_ID="13"
-VERSION="0.1 (trixie)"
+VERSION="0.2 (trixie)"
 VERSION_CODENAME=trixie
 DEBIAN_VERSION_FULL=13
 ID=debian
@@ -20,7 +20,13 @@ HOME_URL="https://frecuencia.org"
 O
 plymouth-set-default-theme onda
 echo 'options nvidia-drm modeset=1 fbdev=1' > /etc/modprobe.d/onda-nvidia.conf
-systemctl enable bluetooth docker NetworkManager sddm fstrim.timer || true
+systemctl enable bluetooth docker.socket NetworkManager sddm fstrim.timer || true
+# Docker arranca cuando se usa; el sintetizador MIDI no hace falta encendido siempre
+systemctl disable docker.service || true
+systemctl --global disable fluidsynth.service || true
+# Los efectos de vidrio tienen que haber entrado, y con todas sus librerías
+for f in forceblur kwin4_effect_shapecorners; do ldd /usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/$f.so | grep 'not found' && exit 1; done
+if ldd /usr/bin/onda-isla | grep 'not found'; then exit 1; fi
 ufw --force enable >/dev/null 2>&1 || sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
 sed -i 's|^SHELL=.*|SHELL=/usr/bin/zsh|; s|^#*DSHELL=.*|DSHELL=/usr/bin/zsh|' /etc/default/useradd /etc/adduser.conf || true
 # El módulo de NVIDIA tiene que haberse compilado para el núcleo que lleva la ISO

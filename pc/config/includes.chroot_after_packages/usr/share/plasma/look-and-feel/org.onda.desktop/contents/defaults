@@ -1,11 +1,11 @@
 [kdeglobals][General]
 ColorScheme=Onda
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=kvantum
 [kdeglobals][Icons]
 Theme=Papirus-Dark
 [plasmarc][Theme]
-name=breeze-dark
+name=onda
 [Wallpaper]
 Image=Onda-Atardecer
 [kcminputrc][Mouse]

@@ -1,0 +1,13 @@
+[General]
+count=1
+rules=onda-vidrio
+
+[onda-vidrio]
+Description=Vidrio para programas que no traen transparencia
+opacityactive=88
+opacityactiverule=2
+opacityinactive=84
+opacityinactiverule=2
+types=1
+wmclass=systemsettings|org.kde.discover|plasma-discover|org.kde.kinfocenter|kinfocenter|plasma-systemmonitor|org.kde.plasma-systemmonitor|google-chrome|chrome-.*|code|claude|com.anthropic.*|steam|steamwebhelper|discord|spotify|lutris|libreoffice.*|soffice.*|gimp.*|obs
+wmclassmatch=3

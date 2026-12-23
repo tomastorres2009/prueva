@@ -83,8 +83,8 @@ ForegroundPositive=139,224,164
 ForegroundVisited=201,160,255
 
 [Colors:Header]
-BackgroundAlternate=38,27,49
-BackgroundNormal=35,25,46
+BackgroundAlternate=38,27,49,70
+BackgroundNormal=35,25,46,70
 DecorationFocus=226,80,58
 DecorationHover=255,122,92
 ForegroundActive=255,154,107
@@ -109,13 +109,14 @@ BrowserApplication=google-chrome.desktop
 Theme=Papirus-Dark
 
 [KDE]
+widgetStyle=kvantum
 LookAndFeelPackage=org.onda.desktop
 SingleClick=false
 AnimationDurationFactor=1
 
 [WM]
 activeFont=Onest,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1
-activeBackground=35,25,46
+activeBackground=35,25,46,90
 activeForeground=253,240,234
-inactiveBackground=28,20,38
+inactiveBackground=28,20,38,110
 inactiveForeground=190,170,184

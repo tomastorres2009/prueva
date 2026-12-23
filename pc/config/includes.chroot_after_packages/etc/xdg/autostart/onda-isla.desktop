@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Isla de Onda
+Exec=onda-isla
+Icon=onda
+NoDisplay=true
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
