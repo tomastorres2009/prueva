@@ -6,12 +6,13 @@ TECLAS = {" ": "spc", "-": "slash", ".": "dot", ",": "comma"}
 
 
 class Maquina:
-    def __init__(self, disco, iso=None, nombre="m"):
+    def __init__(self, disco, iso=None, nombre="m", seguro=False):
+        self.seguro = seguro
         self.disco, self.iso, self.nombre, self.n = disco, iso, nombre, 0
         self.vars = f"{AQUI}/{nombre}-vars.fd"
-        if not os.path.exists(self.vars): subprocess.run(["cp", "/usr/share/OVMF/OVMF_VARS_4M.fd", self.vars], check=True)
+        if not os.path.exists(self.vars): subprocess.run(["cp", "/usr/share/OVMF/OVMF_VARS_4M.ms.fd" if seguro else "/usr/share/OVMF/OVMF_VARS_4M.fd", self.vars], check=True)
 
-    def prende(self, vivo=False, extra=""):
+    def prende(self, vivo=False, extra="", usb=False):
         for f in ("qmp", "ser"):
             if os.path.exists(f"{AQUI}/{f}"): os.unlink(f"{AQUI}/{f}")
         o = ["qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", "7800", "-rtc", "base=localtime",
@@ -20,6 +21,9 @@ class Maquina:
              "-device", f"virtio-vga,xres={ANCHO},yres={ALTO}", "-display", "none", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
              "-device", "ich9-intel-hda", "-device", "hda-duplex,audiodev=a", "-audiodev", "none,id=a", "-nic", "user,model=e1000e",
              "-qmp", f"unix:{AQUI}/qmp,server,nowait", "-serial", f"file:{AQUI}/{self.nombre}-serie.log", "-serial", f"unix:{AQUI}/ser,server,nowait"]
+        if self.seguro:
+            o[2] = "q35,accel=kvm,smm=on"; o[o.index("if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd")] = "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.ms.fd"; o += ["-global", "driver=cfi.pflash01,property=secure,value=on"]
+        if usb: o += ["-drive", f"file={self.iso},format=raw,readonly=on,if=none,id=u", "-device", "usb-storage,drive=u,bootindex=0"]
         if vivo:
             o += ["-drive", f"file={self.iso},format=raw,readonly=on,if=none,id=u", "-device", "usb-storage,drive=u", "-kernel", f"{AQUI}/live/vmlinuz", "-initrd", f"{AQUI}/live/initrd",
                   "-append", f"boot=live components quiet splash username=onda user-fullname=Onda hostname=onda locales=es_CO.UTF-8 keyboard-layouts=latam timezone=America/Bogota utc=no systemd.debug_shell=ttyS1 {extra}"]
