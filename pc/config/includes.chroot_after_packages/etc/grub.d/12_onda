@@ -1,0 +1,16 @@
+#!/bin/sh
+# Las mismas salidas, a mano. Vuelven a leer el menu con la opcion puesta: asi sirven para cualquier nucleo.
+cat <<'EOF'
+if [ -z "${onda_forzar}" ]; then
+menuentry "Onda sin NVIDIA (si la pantalla queda negra)" --class onda {
+	set onda_forzar=sin
+	export onda_forzar
+	configfile ${prefix}/grub.cfg
+}
+menuentry "Onda con gráficos básicos" --class onda {
+	set onda_forzar=basico
+	export onda_forzar
+	configfile ${prefix}/grub.cfg
+}
+fi
+EOF

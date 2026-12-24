@@ -21,7 +21,7 @@ O
 plymouth-set-default-theme onda
 echo 'options nvidia-drm modeset=1 fbdev=1' > /etc/modprobe.d/onda-nvidia.conf
 # Defensa: la guardia prende el motor cuando ya hay firmas. Si la ISO se arma con internet, salen de fabrica.
-systemctl enable onda-guardia clamav-freshclam unattended-upgrades || exit 1
+systemctl enable onda-guardia clamav-freshclam unattended-upgrades onda-llegue onda-arregla onda-puntos.timer earlyoom || exit 1
 systemctl disable clamav-freshclam-once.timer clamav-freshclam-once.service || true   # sobra: ya corre el servicio
 grep -q '^LocalSocketMode 666' /etc/clamav/clamd.conf || exit 1
 timeout 300 freshclam --quiet || echo "Las firmas de virus se bajan en el primer encendido"

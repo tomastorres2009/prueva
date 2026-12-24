@@ -250,6 +250,21 @@ def widgets(a):
     pieza("tarjetas.py", {"quita": "olvida"}.get(a[0], a[0]), m["app"]); print(verde("✓"), m["nombre"])
 
 
+def punto(a):
+    """punto [crea NOTA | vuelve NOMBRE | borra NOMBRE]|Puntos para volver atrás si algo falla"""
+    def raiz(*o):
+        r = subprocess.run([*([] if os.geteuid() == 0 else ["sudo"]), f"{L}/puntos.py", *o], stdout=subprocess.PIPE, text=True)
+        try: d = json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError): raise Mal("No se pudo") from None
+        if isinstance(d, dict) and d.get("error"): raise Mal(d["error"])
+        return d
+    if a and a[0] == "crea": print("Guardando. El primero tarda varios minutos…"); raiz("crea", *a[1:]); return print(verde("✓"), "Punto guardado")
+    if len(a) == 2 and a[0] in ("vuelve", "borra"):
+        if not pregunta("¿Vuelvo el sistema a ese día? Tus archivos no se tocan, y la PC se reinicia" if a[0] == "vuelve" else "¿Borro ese punto?"): return
+        raiz(*a); return print(verde("✓"), "Hecho. Reinicia la PC" if a[0] == "vuelve" else "Borrado")
+    v = raiz("lista"); dame(v) or (tabla([(x["nombre"], x["nota"]) for x in v]) if v else print("Todavía no hay puntos. Guarda uno con: onda punto crea"))
+
+
 def equipo(a):
     """equipo|Qué tiene esta PC"""
     d = json.loads(corre("sh", f"{L}/equipo.sh").stdout)
@@ -280,7 +295,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, ajuste, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, ajuste, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

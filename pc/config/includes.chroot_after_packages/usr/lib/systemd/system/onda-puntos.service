@@ -1,0 +1,11 @@
+[Unit]
+Description=Guarda un punto para volver atrás
+ConditionPathExists=!/run/live
+ConditionACPower=true
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/onda/puntos.py solo
+SuccessExitStatus=1
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=10

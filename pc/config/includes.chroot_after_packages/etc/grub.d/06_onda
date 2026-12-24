@@ -1,0 +1,37 @@
+#!/bin/sh
+# Arranque que se rescata solo. Cada encendido suma uno; al llegar al escritorio, onda-llegue lo vuelve a cero.
+# Dos intentos sin llegar: el siguiente va sin NVIDIA (la grafica del procesador sigue). Otro mas: graficos basicos.
+set -e
+. /usr/share/grub/grub-mkconfig_lib
+N="modprobe.blacklist=nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm,nouveau"
+# GRUB solo puede escribir su libreta en discos sencillos. En los demas quedan las opciones del menu, sin cuenta.
+puede=no
+case "$(grub-probe --target=fs /boot/grub 2>/dev/null)" in ext2) case "$(grub-probe --target=abstraction /boot/grub 2>/dev/null)" in *[a-z]*) ;; *) puede=si;; esac;; esac
+cat <<EOF
+set onda_extra=""
+if [ "\${onda_forzar}" = "sin" ]; then
+	set onda_extra="$N onda.seguro=1"
+	set timeout=0
+elif [ "\${onda_forzar}" = "basico" ]; then
+	set onda_extra="nomodeset $N onda.seguro=2"
+	set timeout=0
+EOF
+[ $puede = si ] && cat <<EOF
+elif [ -s "\${prefix}/grubenv" ]; then
+	load_env onda_intentos
+	if [ "\${onda_intentos}" = "3" ]; then
+		set onda_extra="nomodeset $N onda.seguro=2"
+	elif [ "\${onda_intentos}" = "2" ]; then
+		set onda_extra="$N onda.seguro=1"
+		set onda_intentos=3
+	elif [ "\${onda_intentos}" = "1" ]; then
+		set onda_intentos=2
+	else
+		set onda_intentos=1
+	fi
+	save_env onda_intentos
+EOF
+cat <<EOF
+fi
+export onda_extra
+EOF

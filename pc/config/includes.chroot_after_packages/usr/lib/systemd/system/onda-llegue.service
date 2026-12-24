@@ -1,0 +1,9 @@
+[Unit]
+Description=Anota que Onda arrancó bien
+After=display-manager.service
+ConditionPathExists=!/run/live
+[Service]
+ExecStart=/usr/lib/onda/llegue.sh
+Nice=10
+[Install]
+WantedBy=graphical.target

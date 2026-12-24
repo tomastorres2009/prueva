@@ -1,0 +1,68 @@
+#!/usr/bin/python3
+"""Cuida la sesion. Si el vidrio tumba la pantalla una y otra vez, lo apaga; y cuenta lo que no arranco bien.
+
+No revisa cada rato: el bus avisa cuando KWin se va o vuelve.
+"""
+import collections, json, os, subprocess, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "esparki"))
+from gi.repository import Gio, GLib
+from recado import Fallo, pide
+VECES, RATO = 3, 240
+EFECTOS = ("forceblur", "kwin4_effect_shapecorners")
+caidas = collections.deque(maxlen=VECES); visto = False
+
+
+def corre(*o):
+    try: return subprocess.run(o, capture_output=True, text=True, timeout=15).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired): return ""
+def dice(tipo, titulo, texto, quedan=6):
+    """La isla puede estar abriendo todavia: se insiste un poco."""
+    try: pide("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", json.dumps({"tipo": tipo, "titulo": titulo, "texto": texto}, ensure_ascii=False), espera=3)
+    except Fallo:
+        if quedan: GLib.timeout_add_seconds(5, lambda: dice(tipo, titulo, texto, quedan - 1) and False)
+        else: corre("notify-send", "-a", "Onda", titulo, texto)
+
+
+def sin_vidrio():
+    for e in EFECTOS: corre("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", f"{e}Enabled", "--type", "bool", "false")
+    corre("kwriteconfig6", "--file", "plasmarc", "--group", "Theme", "--key", "name", "onda-solido")
+    corre("kwriteconfig6", "--file", "ondarc", "--group", "Cuida", "--key", "sinVidrio", str(int(time.time())))
+    for e in EFECTOS:
+        try: pide("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "unloadEffect", e, espera=5)
+        except Fallo: pass
+    dice("cuidado", "Apagué el vidrio", "Estaba tumbando la pantalla. Lo prendes en Apariencia")
+
+
+def kwin(bus, nombre, dueno):
+    global visto
+    if visto:
+        caidas.append(time.monotonic())
+        if len(caidas) == VECES and caidas[-1] - caidas[0] < RATO: caidas.clear(); GLib.timeout_add_seconds(3, lambda: sin_vidrio() and False)
+    visto = True
+
+
+def revisa():
+    """Una vez por sesion: lo que cambio en el arranque y la grafica."""
+    try:
+        with open("/proc/cmdline") as f: orden = f.read()
+    except OSError: orden = ""
+    if "onda.seguro=2" in orden: dice("cuidado", "Entraste con gráficos básicos", "Antes no llegó al escritorio. Va más lento"); return False
+    if "onda.seguro=1" in orden: dice("cuidado", "Entraste sin NVIDIA", "Antes no llegó al escritorio. Al reiniciar prueba de nuevo"); return False
+    hay = any(v == "0x10de" for v in lee_todos("/sys/bus/pci/devices", "vendor", "class", "0x03"))
+    if hay and not os.path.exists("/proc/driver/nvidia/version") and "nomodeset" not in orden and "nvidia" not in orden:
+        seguro = b"\x01" == lee_bytes("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")[-1:]
+        dice("cuidado", "NVIDIA no arrancó", "Apaga Secure Boot en la placa" if seguro else "Entra con otro núcleo, o revisa Drivers en Bienvenida")
+    return False
+def lee_bytes(r):
+    try:
+        with open(r, "rb") as f: return f.read(64)
+    except OSError: return b""
+def lee_todos(d, que, clase, empieza):
+    for x in os.listdir(d) if os.path.isdir(d) else ():
+        if lee_bytes(f"{d}/{x}/{clase}").decode(errors="ignore").startswith(empieza): yield lee_bytes(f"{d}/{x}/{que}").decode(errors="ignore").strip()
+
+
+if __name__ == "__main__":
+    Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.KWin", Gio.BusNameWatcherFlags.NONE, kwin, None)
+    GLib.timeout_add_seconds(int(os.environ.get("ONDA_CUIDA", "30")), revisa)
+    GLib.MainLoop().run()

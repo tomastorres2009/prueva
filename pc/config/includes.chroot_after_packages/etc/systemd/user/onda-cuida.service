@@ -1,0 +1,11 @@
+[Unit]
+Description=Cuida la sesión de Onda
+PartOf=graphical-session.target
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/cuida.py
+Restart=on-failure
+RestartSec=5
+MemoryMax=120M
+Slice=background.slice
+[Install]
+WantedBy=graphical-session.target

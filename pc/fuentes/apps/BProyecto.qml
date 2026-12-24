@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 Hoja {
     izquierda: Tarjeta { titulo: "Novedades de la 0.8"
-        Repeater { model: ["Modos: el escritorio cambia entero de un toque", "Escritorio Gaming con tus juegos", "Tarjetas en 3D al conectar audífonos y controles", "Usuario, contraseña y Bluetooth en Ajustes", "Widgets de apps en la pantalla de bloqueo", "Todo desde la terminal con «onda»", "Internet: consumo y velocidad"]
+        Repeater { model: ["Modos: el escritorio cambia entero de un toque", "Escritorio Gaming con tus juegos", "Tarjetas en 3D al conectar audífonos y controles", "Usuario, contraseña y Bluetooth en Ajustes", "Widgets de apps en la pantalla de bloqueo", "Se repara sola si no arranca o se cierra algo", "Internet: consumo y velocidad"]
             Fila { required property string modelData; dice: modelData } } }
     derecha: [ Tarjeta { titulo: "Quién la hace"
         Fila { dice: "Creador"; valor: "Tomás Torres" }

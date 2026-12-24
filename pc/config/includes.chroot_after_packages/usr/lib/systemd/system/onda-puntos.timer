@@ -1,0 +1,7 @@
+[Unit]
+Description=Puntos para volver atrás, cada día
+[Timer]
+OnBootSec=25min
+OnUnitActiveSec=1d
+[Install]
+WantedBy=timers.target

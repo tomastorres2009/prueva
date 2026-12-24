@@ -1,0 +1,11 @@
+[Unit]
+Description=Termina una actualización cortada
+After=local-fs.target systemd-tmpfiles-setup.service
+Before=display-manager.service apt-daily.service apt-daily-upgrade.service packagekit.service
+ConditionPathExists=!/run/live
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/onda/arregla.sh
+TimeoutStartSec=900
+[Install]
+WantedBy=multi-user.target

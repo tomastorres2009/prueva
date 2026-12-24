@@ -1,0 +1,3 @@
+# Con la memoria casi llena cierra lo mas pesado (casi siempre una pestaña) en vez de dejar congelada la PC.
+# Nunca toca el escritorio, la isla ni la entrada.
+EARLYOOM_ARGS="-m 4,2 -s 8,4 -r 3600 -n --prefer '(^|/)(chrome|chromium|firefox|electron|code|Web Content|Isolated Web Co)$' --avoid '(^|/)(plasmashell|kwin_wayland|kwin_x11|Xwayland|sddm|systemd|dbus-daemon|dbus-broker|onda-isla|pipewire|wireplumber|NetworkManager)$'"
