@@ -17,6 +17,9 @@ ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictRealtime=yes
 MemoryMax=400M
+# clamonacc no siempre obedece al cerrar: sin esto, apagar la PC tardaria minuto y medio.
+TimeoutStopSec=6
+KillMode=mixed
 
 [Install]
 WantedBy=multi-user.target
