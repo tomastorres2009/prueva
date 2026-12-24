@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with: { ref: onda, sparse-checkout: "pc/pruebas\npc/config/includes.chroot_after_packages" }
+        with: { ref: onda, sparse-checkout: "pc/pruebas\npc/config/includes.chroot_after_packages\npc/config/packages.chroot" }
       - name: Preparar
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
