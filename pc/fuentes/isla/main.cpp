@@ -331,6 +331,71 @@ private:
     bool lleno = false, jugando = false, habiaVidrio = false;
 };
 
+// Lo que se conecta y se suelta: aparatos por Bluetooth e internet. La isla lo cuenta con una animacion corta.
+class Enlaces : public QObject
+{
+    Q_OBJECT
+public:
+    explicit Enlaces(QObject *p) : QObject(p), bus(QDBusConnection::systemBus())
+    {
+        bus.connect(BZ, QString(), PROPS, u"PropertiesChanged"_s, this, SLOT(aparato(QString,QVariantMap,QStringList,QDBusMessage)));
+        bus.connect(NM, QString(), ACT, u"StateChanged"_s, this, SLOT(red(uint,uint,QDBusMessage)));
+        // Al entrar se conecta todo de golpe: contarlo seria ruido.
+        QTimer::singleShot(12000, this, [this] { atento = true; });
+    }
+Q_SIGNALS:
+    void enlace(const QVariantMap &d);
+private Q_SLOTS:
+    void aparato(const QString &inter, const QVariantMap &v, const QStringList &, const QDBusMessage &m)
+    {
+        if (!atento || inter != "org.bluez.Device1"_L1 || !v.contains(u"Connected"_s)) return;
+        const bool si = v.value(u"Connected"_s).toBool();
+        const QString ruta = m.path();
+        // La bateria llega un momento despues de conectar.
+        QTimer::singleShot(si ? 1300 : 0, this, [this, si, ruta] {
+            todo(BZ, ruta, inter1, [this, si, ruta](const QVariantMap &d) {
+                if (si != d.value(u"Connected"_s).toBool()) return;
+                QVariantMap r{{u"tipo"_s, u"bt"_s}, {u"si"_s, si}, {u"nombre"_s, d.value(u"Alias"_s).toString().left(40)}, {u"icono"_s, d.value(u"Icon"_s).toString()}, {u"carga"_s, -1}};
+                if (!si) { Q_EMIT enlace(r); return; }
+                todo(BZ, ruta, u"org.bluez.Battery1"_s, [this, r](const QVariantMap &b) mutable {
+                    if (b.contains(u"Percentage"_s)) r[u"carga"_s] = b.value(u"Percentage"_s).toInt();
+                    Q_EMIT enlace(r);
+                });
+            });
+        });
+    }
+    void red(uint estado, uint, const QDBusMessage &m)
+    {
+        if (!atento || (estado != 1 && estado != 2 && estado != 4)) return;   // conectando, conectada, suelta
+        const QString ruta = m.path();
+        if (estado == 4) {
+            if (const auto d = redes.take(ruta); !d.isEmpty()) Q_EMIT enlace({{u"tipo"_s, u"red"_s}, {u"fase"_s, u"fuera"_s}, {u"nombre"_s, d.value(u"Id"_s)}, {u"clase"_s, d.value(u"Type"_s)}});
+            return;
+        }
+        todo(NM, ruta, ACT, [this, ruta, estado](const QVariantMap &d) {
+            const QString t = d.value(u"Type"_s).toString();
+            if (t != "802-11-wireless"_L1 && t != "802-3-ethernet"_L1 && t != "vpn"_L1 && t != "wireguard"_L1) return;
+            redes.insert(ruta, d);
+            Q_EMIT enlace({{u"tipo"_s, u"red"_s}, {u"fase"_s, estado == 1 ? u"va"_s : u"listo"_s}, {u"nombre"_s, d.value(u"Id"_s).toString().left(40)}, {u"clase"_s, t}});
+        });
+    }
+private:
+    template<typename F> void todo(const QString &serv, const QString &ruta, const QString &inter, F listo)
+    {
+        auto m = QDBusMessage::createMethodCall(serv, ruta, PROPS, u"GetAll"_s);
+        m << inter;
+        auto *w = new QDBusPendingCallWatcher(bus.asyncCall(m, 4000), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [listo](QDBusPendingCallWatcher *w) mutable {
+            listo(w->isError() ? QVariantMap() : qdbus_cast<QVariantMap>(w->reply().arguments().value(0)));
+            w->deleteLater();
+        });
+    }
+    const QString BZ = u"org.bluez"_s, inter1 = u"org.bluez.Device1"_s, NM = u"org.freedesktop.NetworkManager"_s, ACT = u"org.freedesktop.NetworkManager.Connection.Active"_s;
+    QDBusConnection bus;
+    QHash<QString, QVariantMap> redes;
+    bool atento = false;
+};
+
 // El asistente: la isla muestra lo que oye, piensa y contesta.
 class Asistente : public QObject
 {
@@ -528,6 +593,7 @@ int main(int argc, char **argv)
     v.rootContext()->setContextProperty(u"energia"_s, new Energia(&app));
     v.rootContext()->setContextProperty(u"gustos"_s, new Gustos(&app));
     v.rootContext()->setContextProperty(u"alertas"_s, alertas);
+    v.rootContext()->setContextProperty(u"enlaces"_s, new Enlaces(&app));
     v.rootContext()->setContextProperty(u"esparki"_s, new Asistente(&app));
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));

@@ -11,7 +11,7 @@ Hoja {
             Fila { dice: "Lupa"; valor: "Windows y +" }
             FilaSi { dice: "Más contraste"; abajo: "Quita la transparencia del vidrio"; puesto: !ventana.vidrio; onCambia: v => ventana.ponVidrio(!v) }
             FilaSi { dice: "Reducir movimiento"; abajo: "Ventanas y menús sin animación"; puesto: Number(sis.lee("kdeglobals", "KDE", "AnimationDurationFactor", 1)) === 0
-                onCambia: v => { puesto = v; sis.pon("kdeglobals", "KDE", "AnimationDurationFactor", v ? 0 : 1); sis.senal("/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", [3, 0]); sis.kwin() } }
+                onCambia: v => { puesto = v; ventana.quieto = v; sis.pon("kdeglobals", "KDE", "AnimationDurationFactor", v ? 0 : 1); sis.senal("/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", [3, 0]); sis.kwin() } }
             Fila { dice: "Filtro de color"; valor: "Daltonismo"; flecha: true; onToque: ventana.abreKde("kcm_kwin_effects") } }
     ]
     derecha: [

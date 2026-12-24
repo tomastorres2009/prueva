@@ -15,7 +15,7 @@ Item {
     readonly property bool mostrada: gustos.visible && (!jugando || hablando || (alerta !== null && alerta.tipo === "peligro"))
     onMostradaChanged: ventana.mostrar(mostrada)
     readonly property real k: abierta ? 1 : gustos.escala      // tamaño elegido en Ajustes; abierta mide siempre igual
-    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : abierta ? "abierta" : alerta ? "alerta" : aviso !== "" ? "aviso" : resta > 0 ? "tiempo" : conMusica ? "musica" : "quieta"
+    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : abierta ? "abierta" : alerta ? "alerta" : une ? "enlace" : aviso !== "" ? "aviso" : resta > 0 ? "tiempo" : conMusica ? "musica" : "quieta"
 
     readonly property bool hablando: esparki.fase !== "nada"
     onHablandoChanged: if (hablando) abierta = false
@@ -35,6 +35,14 @@ Item {
         function onTiempo(m) { cuenta.pon(m) }
         function onJuego(si) { raiz.jugando = si } }
 
+    // Algo se conecto: { tipo: bt | red | carga, ... }. Se muestra unos segundos y se guarda solo.
+    property var une: null
+    function muestra(d, ms) { une = d; quitaUne.interval = ms; quitaUne.restart(); capaU.entra() }
+    Timer { id: quitaUne; onTriggered: if (encima.hovered && raiz.estado === "enlace") restart(); else raiz.une = null }
+    Connections { target: enlaces; function onEnlace(d) {
+        if (d.tipo === "red" && d.fase === "fuera" && raiz.une && raiz.une.nombre !== d.nombre) return   // ya se esta uniendo a otra
+        raiz.muestra(d, d.tipo === "red" && d.fase === "va" ? 25000 : d.tipo === "bt" && d.si ? 4600 : 3200) } }
+
     function reloj(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }
     function avisar(t, c) { aviso = t; avisoColor = c; quitaAviso.restart() }
 
@@ -53,7 +61,7 @@ Item {
         target: energia
         function onConectada(si) {
             if (!gustos.bateria) return
-            raiz.avisar(si ? "Cargando · " + energia.carga + " %" : "Con batería · " + energia.carga + " %", si ? "#8be0a4" : "#ffd166")
+            raiz.muestra({ tipo: "carga", si: si, carga: energia.carga }, si ? 3600 : 2600)
         }
     }
 
@@ -135,11 +143,11 @@ Item {
 
     Rectangle {
         id: pil
-        readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32],
+        readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], enlace: [Math.min(430, 158 + Math.max(unT.implicitWidth, unX.implicitWidth)), 68], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32],
             alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
-        readonly property bool grande: ["abierta", "esparki", "alerta"].indexOf(raiz.estado) >= 0
+        readonly property bool grande: ["abierta", "esparki", "alerta", "enlace"].indexOf(raiz.estado) >= 0
         width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
         color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? "#c0801a1e" : grande ? "#8c150b1d" : "#a6120819"
         border.width: 1; border.color: "#30ffffff"
@@ -155,6 +163,7 @@ Item {
         HoverHandler { id: encima; onHoveredChanged: if (hovered) cierra.entro = true }
         MouseArea { anchors.fill: parent; onClicked: { if (raiz.hablando) { if (esparki.fase !== "pregunta" && esparki.fase !== "piensa") esparki.escucha(); return }
             if (raiz.estado === "alerta") { raiz.sigue(); return }
+            if (raiz.estado === "enlace") { raiz.une = null; return }
             cierra.entro = encima.hovered; raiz.abierta = !raiz.abierta } }
 
         // --- pildora cerrada ---
@@ -192,6 +201,35 @@ Item {
                 Letra { id: avisoT; text: raiz.aviso } }
         }
 
+        Capa { id: capaU
+            de: "enlace"
+            property real va: 0; property real t: 0; property real salto: 1
+            readonly property var u: raiz.une || ({}); property var ult: ({}); onUChanged: if (raiz.une) ult = u
+            readonly property bool espera: ult.tipo === "red" && ult.fase === "va"; readonly property bool sale: ult.tipo === "bt" && !ult.si || ult.fase === "fuera" || ult.tipo === "carga" && !ult.si
+            readonly property int carga: ult.carga === undefined ? -1 : ult.carga
+            function entra() { llena.restart(); if (!espera) brinca.restart() }
+            NumberAnimation { id: llena; target: capaU; property: "va"; from: 0; to: 1; duration: 1100; easing.type: Easing.OutCubic }
+            NumberAnimation { id: brinca; target: capaU; property: "salto"; from: 0.55; to: 1; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+            NumberAnimation on t { running: raiz.estado === "enlace"; from: 0; to: 1; duration: 1300; loops: Animation.Infinite }
+            Item { id: unL; x: 14; width: 44; height: 44; anchors.verticalCenter: parent.verticalCenter
+                Repeater { model: 2; Rectangle { required property int index; readonly property real k: (capaU.t + index / 2) % 1; anchors.centerIn: parent; width: 44; height: 44; radius: 22; color: "transparent"; border.width: 1.6; border.color: "#ffffff"; scale: 1 + k * 0.5; opacity: capaU.espera || !capaU.sale && capaU.va < 1 ? (1 - k) * 0.6 : 0 } }
+                Rectangle { anchors.fill: parent; radius: 22; scale: capaU.salto; border.width: 1; border.color: "#73ffffff"; color: capaU.sale ? "#50506a" : capaU.ult.tipo === "carga" ? "#1f9d63" : capaU.ult.tipo === "red" ? "#2f73c4" : "#6b45a8"
+                    // El wifi se prende arco por arco mientras conecta.
+                    Repeater { model: capaU.ult.tipo === "red" && capaU.ult.clase === "802-11-wireless" ? ["M12 17.600v.1", "M8.700 14.200a4.700 4.700 0 0 1 6.600 0", "M5.700 11a9 9 0 0 1 12.600 0"] : []
+                        Dibujo { required property string modelData; required property int index; anchors.centerIn: parent; anchors.verticalCenterOffset: -2; scale: 1.15; traza: modelData; opacity: capaU.espera ? (Math.floor(capaU.t * 4) % 4 > index ? 1 : 0.28) : 1; Behavior on opacity { NumberAnimation { duration: 150 } } } }
+                    Dibujo { visible: !(capaU.ult.tipo === "red" && capaU.ult.clase === "802-11-wireless"); anchors.centerIn: parent; scale: 1.08
+                        traza: capaU.ult.tipo === "carga" ? "M13 3L6 13.500h5L10.500 21 18 10h-5.500z" : capaU.ult.tipo === "red" ? "M4 6h16v9H4zM9 20h6M12 15v5" : /phone$/.test(capaU.ult.icono || "") && !/head/.test(capaU.ult.icono) ? "M8 3h8v18H8zM11 18h2" : /audio/.test(capaU.ult.icono || "") ? "M4.500 15v-3a7.500 7.500 0 0 1 15 0v3M4.500 14h3v6h-3zM16.500 14h3v6h-3z" : /gaming/.test(capaU.ult.icono || "") ? "M7 8h10a4 4 0 0 1 3.900 5l-1 4a2 2 0 0 1-3.500.800L14.500 15h-5l-1.900 2.800a2 2 0 0 1-3.500-.800l-1-4A4 4 0 0 1 7 8zM8 10.500v2.500M6.700 11.800h2.600" : /keyboard/.test(capaU.ult.icono || "") ? "M3 7h18v10H3zM7 11v.1M12 11v.1M17 11v.1M8 14h8" : /mouse|tablet/.test(capaU.ult.icono || "") ? "M12 3a5 5 0 0 1 5 5v8a5 5 0 0 1-10 0V8a5 5 0 0 1 5-5zM12 7v3" : "M7 8l10 8-5 4V4l5 4-10 8" } } }
+            Column { anchors { left: unL.right; leftMargin: 13; right: unR.visible ? unR.left : parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } spacing: 1
+                Letra { id: unT; width: Math.min(implicitWidth, parent.width); font.pixelSize: 16; font.weight: Font.DemiBold; text: capaU.ult.tipo === "carga" ? (capaU.ult.si ? "Cargando" : "Con batería") : capaU.ult.nombre || "" }
+                Letra { id: unX; width: Math.min(implicitWidth, parent.width); font.pixelSize: 13; color: "#ecdce4"; text: capaU.ult.tipo === "carga" ? "Batería " + capaU.carga + " %" : capaU.espera ? "Conectando…" : capaU.sale ? "Desconectado" : capaU.ult.tipo === "red" ? "Ya tienes internet" : "Conectado" } }
+            // Anillo de bateria que se llena, o el visto bueno.
+            Item { id: unR; visible: capaU.carga >= 0 || !capaU.sale && !capaU.espera; width: 42; height: 42; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter }
+                Shape { anchors.fill: parent; visible: capaU.carga >= 0; preferredRendererType: Shape.CurveRenderer
+                    ShapePath { strokeColor: "#33ffffff"; strokeWidth: 4; fillColor: "transparent"; PathAngleArc { centerX: 21; centerY: 21; radiusX: 18; radiusY: 18; startAngle: 0; sweepAngle: 360 } }
+                    ShapePath { strokeColor: capaU.carga <= 20 ? "#ff7b6b" : "#6fe39a"; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathAngleArc { centerX: 21; centerY: 21; radiusX: 18; radiusY: 18; startAngle: -90; sweepAngle: 3.6 * Math.max(1, capaU.carga) * capaU.va } } }
+                Letra { visible: capaU.carga >= 0; anchors.centerIn: parent; text: Math.round(capaU.carga * capaU.va); font.pixelSize: 13; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }) }
+                Rectangle { visible: capaU.carga < 0; anchors.centerIn: parent; width: 32; height: 32; radius: 16; color: "#2fae7d"; scale: capaU.salto; Dibujo { anchors.centerIn: parent; scale: 0.82; traza: "M5 12.500l4.500 4.500L19 7" } } }
+        }
         Capa {
             de: "alerta"
             Rectangle { id: alL; x: 12; width: 38; height: 38; radius: 12; anchors.verticalCenter: parent.verticalCenter

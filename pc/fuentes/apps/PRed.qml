@@ -11,6 +11,16 @@ Hoja {
     Red.NetworkModel { id: base }
     Red.AppletProxyModel { id: redes; sourceModel: base }
     Timer { interval: 12000; repeat: true; running: radios.wirelessEnabled; triggeredOnStart: true; onTriggered: manejo.requestScan() }
+    // La conexion se ve: la red elegida y la PC se acercan hasta unirse.
+    property string une: ""; property string faseWifi: "uniendo"
+    function sigueWifi(nombre, yendo, lista) { if (yendo) { une = nombre; faseWifi = "uniendo"; duda.stop(); guardaW.stop() } else if (une === nombre) { if (lista) { duda.stop(); faseWifi = "listo"; guardaW.interval = 2400; guardaW.restart() } else if (faseWifi === "uniendo") duda.restart() } }
+    Timer { id: duda; interval: 1500; onTriggered: { h.faseWifi = "fallo"; guardaW.interval = 4500; guardaW.restart() } }
+    Timer { id: guardaW; onTriggered: h.une = "" }
+    arriba: Pliegue { abierto: h.une !== ""; property string nombre; Connections { target: h; function onUneChanged() { if (h.une) pw.text = h.une } }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 178; radius: 22; color: "#1affffff"; border.width: 1; border.color: "#40ffffff"
+            Enlace { y: 10; width: parent.width; lado: 74; a: "router"; tonoA: "#2f73c4"; fase: h.faseWifi }
+            Letra { id: pw; y: 126; width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 17; font.weight: Font.DemiBold }
+            Letra { y: 149; width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 14; opacity: 0.9; text: h.faseWifi === "listo" ? "Ya tienes internet" : h.faseWifi === "fallo" ? "No se pudo. Revisa la clave o acércate" : "Conectando…" } } }
     izquierda: [
         Tarjeta { titulo: "Wifi"
             FilaSi { dice: "Wifi"; puesto: radios.wirelessEnabled; onCambia: v => manejo.enableWireless(v) }
@@ -21,6 +31,7 @@ Hoja {
                     readonly property bool lista: model.ConnectionState === Red.Enums.Activated
                     readonly property bool yendo: model.ConnectionState === Red.Enums.Activating
                     readonly property bool guardada: !!model.Uuid
+                    onYendoChanged: h.sigueWifi(model.ItemUniqueName, yendo, lista); onListaChanged: h.sigueWifi(model.ItemUniqueName, yendo, lista)
                     readonly property bool conClave: [Red.Enums.StaticWep, Red.Enums.WpaPsk, Red.Enums.Wpa2Psk, Red.Enums.SAE].indexOf(model.SecurityType) >= 0
                     readonly property bool pide: h.abierta === model.ItemUniqueName && !guardada
                     function entra() { if (clave.text.length < 5) return; manejo.addAndActivateConnection(model.DevicePath, model.SpecificPath, clave.text); clave.text = ""; h.abierta = "" }
@@ -38,6 +49,7 @@ Hoja {
             Fila { dice: "Más opciones de red"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") } },
         Tarjeta { titulo: "Internet y archivos"
             Fila { dice: "Internet"; valor: "Velocidad, datos y zona wifi"; flecha: true; onToque: sis.abre(["onda-internet"]) }
+            Fila { dice: "Conectar tu celular"; abajo: "Por el wifi de la casa"; Boton { dice: "Buscar"; onToque: ventana.enlaza("celular") } }
             Fila { dice: "Compartir archivos"; valor: "Celular, memoria o código QR"; flecha: true; onToque: sis.abre(["onda-compartir"]) } }
     ]
     derecha: [
@@ -53,7 +65,7 @@ Hoja {
                         if (v === "va") d.connected ? d.disconnectFromDevice() : d.connectToDevice()
                         else if (v === "olvida") d.adapter.removeDevice(d)
                         else { apodo.cual = d; apodo.empieza() } }) } }
-            Fila { dice: "Buscar dispositivos"; flecha: true; onToque: ventana.abreKde("kcm_bluetooth") } },
+            Fila { visible: h.bt; dice: "Conectar algo nuevo"; abajo: "Audífonos, control, teclado…"; Boton { dice: "Buscar"; fuerte: true; onToque: ventana.enlaza("bt") } } },
         Tarjeta { titulo: "Más opciones"
             FilaSi { dice: "Modo avión"; puesto: !radios.wirelessEnabled && !h.bt; onCambia: v => manejo.enableAirplaneMode(v) }
             Fila { dice: "VPN"; valor: "Agregar o editar"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") }

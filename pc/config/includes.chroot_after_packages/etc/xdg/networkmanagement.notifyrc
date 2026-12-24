@@ -1,0 +1,6 @@
+# La isla ya cuenta con su animacion que internet se conecto o se solto: sin repetir el aviso.
+[Event/ConnectionActivated]
+Action=
+
+[Event/ConnectionDeactivated]
+Action=

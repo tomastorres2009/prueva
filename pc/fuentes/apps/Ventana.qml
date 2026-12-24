@@ -11,7 +11,7 @@ Window {
     property bool vidrio: String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"
     function ponVidrio(si) { vidrio = si; sis.efecto("forceblur", si); sis.pon("plasmarc", "Theme", "name", si ? "onda" : "onda-solido") }
     property string pagina: ""
-    onPaginaChanged: menu.cierra()
+    onPaginaChanged: { menu.cierra(); enlazar.cierra() }
     property var secciones: []
     property string nombre: "Ajustes"
     property string prefijo: "P"                 // los archivos de pagina se llaman prefijo + Pagina.qml
@@ -22,6 +22,9 @@ Window {
     readonly property var actual: secciones.find(s => s.id === pagina)
     function abreKde(m) { sis.abre(["kcmshell6", m]) }
     function despliega(quien, opciones, elegida, listo) { menu.abre(quien, opciones, elegida, listo) }
+    function enlaza(clase) { enlazar.abre(clase) }
+    // Con «Reducir movimiento» nada da vueltas ni salta.
+    property bool quieto: Number(sis.lee("kdeglobals", "KDE", "AnimationDurationFactor", 1)) === 0
     function plano(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
 
     title: nombre; visible: true; color: "transparent"; flags: Qt.Window | Qt.FramelessWindowHint
@@ -82,6 +85,7 @@ Window {
                     ParallelAnimation { id: cambioHoja; NumberAnimation { target: hoja; property: "opacity"; from: 0; to: 1; duration: 200 } NumberAnimation { target: corre; property: "y"; from: 16; to: 0; duration: 280; easing.type: Easing.OutCubic } } }
             }
         }
+        Enlazar { id: enlazar; detras: cuerpo }
         Menu { id: menu; detras: cuerpo }
     }
     // Bordes para cambiar el tamaño, ya que la ventana no lleva marco.

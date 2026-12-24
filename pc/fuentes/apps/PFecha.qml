@@ -29,7 +29,7 @@ Hoja {
         Fila { visible: !h.sola; dice: "Ponerla a mano"; flecha: true; onToque: ventana.abreKde("kcm_clock") }
         FilaSi { dice: "Hora de 24 horas"; abajo: h.h24 ? "18:30" : "6:30 p. m."; puesto: h.h24; onCambia: v => { h.h24 = v; sis.ponOnda("Hora", "h24", v) } }
         Fila { dice: "Zona horaria"; abajo: h.linda(h.zona); Boton { dice: h.yendo === "zona" ? "Cambiando…" : h.eligeZona ? "Cancelar" : "Cambiar"; enabled: !h.yendo; onToque: { h.eligeZona = !h.eligeZona; bz.text = ""; if (h.eligeZona) bz.enfoca() } } }
-        ColumnLayout { visible: h.eligeZona; Layout.fillWidth: true; Layout.topMargin: 6; spacing: 0
+        Pliegue { abierto: h.eligeZona
             Campo { id: bz; Layout.fillWidth: true; Layout.bottomMargin: 6; implicitHeight: 40; pista: "Busca tu ciudad" }
             Repeater { model: { const p = ventana.plano(bz.text.trim()); return (p ? h.zonas.filter(z => ventana.plano(z.replace(/_/g, " ")).indexOf(p) >= 0) : ["America/Bogota", "America/Mexico_City", "America/Lima", "America/Argentina/Buenos_Aires", "Europe/Madrid"]).slice(0, 6) }
                 Fila { required property string modelData; dice: h.linda(modelData); valor: modelData === h.zona ? "Esta" : modelData.split("/")[0].replace("America", "América").replace("Europe", "Europa").replace("Africa", "África"); flecha: true; onToque: if (modelData !== h.zona) h.raiz("zona", modelData) } } } }

@@ -40,8 +40,9 @@ Hoja {
                 Letra { width: parent.width; text: h.yo.nombre; font.pixelSize: 23; font.weight: Font.DemiBold }
                 Letra { width: parent.width; text: (h.yo.admin ? "Administrador" : "Usuario normal") + " · " + h.yo.usuario; font.pixelSize: 14; opacity: 0.85 } }
             Boton { id: bf; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } dice: h.yendo === "foto" ? "Cambiando…" : "Cambiar foto"; enabled: !h.yendo; onToque: elige.open() } },
-        Rectangle { visible: h.nota !== ""; Layout.fillWidth: true; implicitHeight: 40; radius: 14; color: h.bien ? "#4d1f8a66" : "#4dc0392b"; border.width: 1; border.color: "#40ffffff"
-            Letra { x: 16; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; text: h.nota; font.pixelSize: 14; Accessible.role: Accessible.AlertMessage } }
+        Pliegue { abierto: h.nota !== ""
+        Rectangle { Layout.fillWidth: true; implicitHeight: 40; radius: 14; color: h.bien ? "#4d1f8a66" : "#4dc0392b"; border.width: 1; border.color: "#40ffffff"
+            Letra { x: 16; width: parent.width - 32; anchors.verticalCenter: parent.verticalCenter; text: h.nota; font.pixelSize: 14; Accessible.role: Accessible.AlertMessage } } }
     ]
     izquierda: [
         Tarjeta { titulo: "Tú"
@@ -49,7 +50,8 @@ Hoja {
             Fila { dice: "Usuario"; abajo: "El de tus carpetas; no cambia"; valor: h.yo.usuario } },
         Tarjeta { titulo: "Contraseña"
             Fila { dice: "Contraseña de esta PC"; abajo: h.sello(h.yo.cambio); Boton { dice: h.abierta === "clave" ? "Cancelar" : "Cambiar"; enabled: h.yendo !== "clave"; onToque: { cl.limpia(); h.nota = ""; h.abierta = h.abierta === "clave" ? "" : "clave"; if (h.abierta) ca.enfoca() } } }
-            ColumnLayout { id: cl; visible: h.abierta === "clave"; Layout.fillWidth: true; Layout.topMargin: 6; spacing: 0
+            Pliegue { abierto: h.abierta === "clave"
+            ColumnLayout { id: cl; Layout.fillWidth: true; Layout.topMargin: 6; spacing: 0
                 function limpia() { ca.text = ""; cn.text = ""; cr.text = "" }
                 readonly property bool sirve: ca.text !== "" && cn.text.length >= 6 && cn.text === cr.text && !h.yendo
                 function va() { if (sirve) h.hace("clave", ["clave"], { actual: ca.text, nueva: cn.text }, "Contraseña cambiada. Úsala desde la próxima vez que entres") }
@@ -59,7 +61,7 @@ Hoja {
                 Escribe { id: cr; pista: "La nueva otra vez"; onAcepta: cl.va() }
                 RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10
                     Letra { Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.9; text: cr.text !== "" && cn.text !== cr.text ? "Las dos nuevas no son iguales" : "" }
-                    Boton { dice: h.yendo === "clave" ? "Cambiando…" : "Guardar contraseña"; fuerte: true; enabled: cl.sirve; onToque: cl.va() } } }
+                    Boton { dice: h.yendo === "clave" ? "Cambiando…" : "Guardar contraseña"; fuerte: true; enabled: cl.sirve; onToque: cl.va() } } } }
             Fila { visible: h.abierta === "llavero"; dice: "Tus claves guardadas"; abajo: "Aún abren con la contraseña anterior"; Boton { dice: "Ponerles la nueva"; onToque: { sis.abre(["gdbus", "call", "--session", "-d", "org.kde.kwalletd6", "-o", "/modules/kwalletd6", "-m", "org.kde.KWallet.changePassword", "kdewallet", "0", "onda-ajustes"]); h.abierta = "" } } }
             FilaSi { dice: "Entrar sin contraseña al encender"; abajo: "Cualquiera que prenda la PC entra a lo tuyo"; puesto: h.yo.solo; onCambia: v => { h.dicho = v ? "Listo: la PC entra sola al encender" : "Listo: la PC pide la contraseña al encender"; h.nota = ""; h.yendo = "entrar"; sis.sigue("entrar", ["pkexec", "/usr/lib/onda/raiz.py", "entrar", v ? h.yo.usuario : "-"]) } }
             Fila { visible: h.yo.huella; dice: "Huella"; flecha: true; onToque: ventana.abreKde("kcm_users") }
@@ -82,7 +84,8 @@ Hoja {
                         Boton { dice: h.yendo === "borra" ? "Borrando…" : h.segura === p.modelData.usuario ? "Sí, borrar" : "Borrar"; fuerte: h.segura === p.modelData.usuario; enabled: !h.yendo
                             onToque: { if (h.segura !== p.modelData.usuario) h.segura = p.modelData.usuario; else { h.segura = ""; h.hace("borra", ["borra", p.modelData.usuario, h.guardaArchivos ? "guarda" : "todo"], null, "Se borró a " + p.modelData.nombre) } } } } } }
             Fila { dice: "Agregar una persona"; Boton { dice: h.abierta === "agrega" ? "Cancelar" : "Agregar"; onToque: { ag.limpia(); h.nota = ""; h.abierta = h.abierta === "agrega" ? "" : "agrega"; if (h.abierta) an.enfoca() } } }
-            ColumnLayout { id: ag; visible: h.abierta === "agrega"; Layout.fillWidth: true; Layout.topMargin: 6; spacing: 0
+            Pliegue { abierto: h.abierta === "agrega"
+            ColumnLayout { id: ag; Layout.fillWidth: true; Layout.topMargin: 6; spacing: 0
                 property bool jefe: false
                 function limpia() { an.text = ""; au.text = ""; ac.text = ""; ar.text = ""; jefe = false }
                 readonly property bool sirve: an.text.trim() !== "" && /^[a-z][a-z0-9_-]{0,30}$/.test(au.text) && ac.text.length >= 6 && ac.text === ar.text && !h.yendo
@@ -95,7 +98,7 @@ Hoja {
                 FilaSi { dice: "Administrador"; abajo: "Puede instalar y cambiar toda la PC"; puesto: ag.jefe; onCambia: v => ag.jefe = v }
                 RowLayout { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 10
                     Letra { Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.9; text: ar.text !== "" && ac.text !== ar.text ? "Las contraseñas no son iguales" : "" }
-                    Boton { dice: h.yendo === "agrega" ? "Creando…" : "Crear cuenta"; fuerte: true; enabled: ag.sirve; onToque: ag.va() } } } },
+                    Boton { dice: h.yendo === "agrega" ? "Creando…" : "Crear cuenta"; fuerte: true; enabled: ag.sirve; onToque: ag.va() } } } } },
         Tarjeta { titulo: "Copia de mis archivos"
             Fila { dice: "Copias a un disco externo"; abajo: "Guarda versiones de tus carpetas"; flecha: true; onToque: ventana.abreKde("kcm_kup") } }
     ]
