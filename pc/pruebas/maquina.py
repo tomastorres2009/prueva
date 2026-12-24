@@ -1,0 +1,85 @@
+"""Una PC virtual con KVM que se maneja como lo haria una persona: raton, teclado y fotos. Y una consola para mirar por dentro."""
+import json, os, re, socket, subprocess, time
+AQUI = os.environ.get("TALLER", "/mnt/t"); FOTOS = f"{AQUI}/fotos"; os.makedirs(FOTOS, exist_ok=True)
+ANCHO, ALTO = 1920, 1080
+TECLAS = {" ": "spc", "-": "slash", ".": "dot", ",": "comma"}
+
+
+class Maquina:
+    def __init__(self, disco, iso=None, nombre="m"):
+        self.disco, self.iso, self.nombre, self.n = disco, iso, nombre, 0
+        self.vars = f"{AQUI}/{nombre}-vars.fd"
+        if not os.path.exists(self.vars): subprocess.run(["cp", "/usr/share/OVMF/OVMF_VARS_4M.fd", self.vars], check=True)
+
+    def prende(self, vivo=False, extra=""):
+        for f in ("qmp", "ser"):
+            if os.path.exists(f"{AQUI}/{f}"): os.unlink(f"{AQUI}/{f}")
+        o = ["qemu-system-x86_64", "-machine", "q35,accel=kvm", "-cpu", "host", "-smp", "4", "-m", "7800", "-rtc", "base=localtime",
+             "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd", "-drive", f"if=pflash,format=raw,file={self.vars}",
+             "-drive", f"file={self.disco},if=none,id=d,format=qcow2,cache=unsafe,discard=unmap", "-device", "nvme,drive=d,serial=ONDA",
+             "-device", f"virtio-vga,xres={ANCHO},yres={ALTO}", "-display", "none", "-device", "qemu-xhci", "-device", "usb-tablet", "-device", "usb-kbd",
+             "-device", "ich9-intel-hda", "-device", "hda-duplex,audiodev=a", "-audiodev", "none,id=a", "-nic", "user,model=e1000e",
+             "-qmp", f"unix:{AQUI}/qmp,server,nowait", "-serial", f"file:{AQUI}/{self.nombre}-serie.log", "-serial", f"unix:{AQUI}/ser,server,nowait"]
+        if vivo:
+            o += ["-drive", f"file={self.iso},format=raw,readonly=on,if=none,id=u", "-device", "usb-storage,drive=u", "-kernel", f"{AQUI}/live/vmlinuz", "-initrd", f"{AQUI}/live/initrd",
+                  "-append", f"boot=live components quiet splash username=onda user-fullname=Onda hostname=onda locales=es_CO.UTF-8 keyboard-layouts=latam timezone=America/Bogota utc=no systemd.debug_shell=ttyS1 {extra}"]
+        self.p = subprocess.Popen(o, env={**os.environ, "TZ": "America/Bogota"}); time.sleep(2)
+        self.q = socket.socket(socket.AF_UNIX); self.q.connect(f"{AQUI}/qmp"); self.qf = self.q.makefile("rw"); self.qf.readline(); self.qmp("qmp_capabilities")
+        self.s = socket.socket(socket.AF_UNIX); self.s.connect(f"{AQUI}/ser"); self.s.settimeout(1); self.t0 = time.time()
+
+    def qmp(self, que, **a):
+        self.qf.write(json.dumps({"execute": que, **({"arguments": a} if a else {})}) + "\n"); self.qf.flush()
+        while True:
+            r = json.loads(self.qf.readline())
+            if "return" in r or "error" in r: return r
+
+    def foto(self, dice):
+        self.n += 1; f = f"{FOTOS}/{self.nombre}-{self.n:02d}-{dice}"; self.qmp("screendump", filename=f + ".ppm"); time.sleep(.4)
+        subprocess.run(["convert", f + ".ppm", "-quality", "82", f + ".jpg"]); os.unlink(f + ".ppm"); print(f"[{time.time() - self.t0:.0f}s] foto {dice}", flush=True)
+
+    def clic(self, x, y, espera=1.2, doble=False):
+        ev = lambda *e: self.qmp("input-send-event", events=list(e))
+        ev({"type": "abs", "data": {"axis": "x", "value": int(x * 32767 / ANCHO)}}, {"type": "abs", "data": {"axis": "y", "value": int(y * 32767 / ALTO)}}); time.sleep(.25)
+        for _ in range(2 if doble else 1):
+            for d in (True, False): ev({"type": "btn", "data": {"down": d, "button": "left"}}); time.sleep(.08)
+        time.sleep(espera)
+
+    def tecla(self, *t, espera=.12):
+        self.qmp("send-key", keys=[{"type": "qcode", "data": x} for x in t]); time.sleep(espera)
+
+    def escribe(self, texto):
+        for c in texto: self.tecla(*(["shift", c.lower()] if c.isupper() else [TECLAS.get(c, c)]))
+
+    def sh(self, orden, espera=60, calla=False):
+        """Corre algo dentro, como administrador, y devuelve lo que dijo."""
+        try:
+            while True: self.s.recv(65536)
+        except (TimeoutError, socket.timeout): pass
+        m = f"F{int(time.time() * 1000) % 10 ** 9}"; self.s.sendall(f"stty -echo cols 400; {orden}; echo {m[:3]}''{m[3:]}_$?\n".encode()); b = b""; t = time.time()
+        while time.time() - t < espera:
+            try: b += self.s.recv(65536)
+            except (TimeoutError, socket.timeout): continue
+            if re.search(m.encode() + rb"_\d+", b): break
+        r = re.sub(r"\x1b[\[\]()][0-9;?]*[A-Za-z]?", "", b.decode(errors="replace")).replace("\r", ""); r = re.split(m + r"_\d+", r)[0].split("\n", 1)[-1].strip()
+        if not calla: print(f"[{time.time() - self.t0:.0f}s] $ {orden[:110]}\n{r}", flush=True)
+        return r
+
+    def hasta(self, orden, dice, tope=300):
+        """Espera a que una orden conteste algo."""
+        t = time.time()
+        while time.time() - t < tope:
+            if self.p.poll() is not None: raise SystemExit(f"la maquina se apago esperando: {dice}")
+            if r := self.sh(orden, 15, True): print(f"[{time.time() - self.t0:.0f}s] {dice}: {r[:120]}", flush=True); return r
+            time.sleep(3)
+        self.foto("no-llego"); raise SystemExit(f"no llego: {dice}")
+
+    def como(self, orden, **k):
+        """Como la persona que entro."""
+        u = self.sh("loginctl list-sessions --no-legend | awk '$2>=1000 && $2<60000{print $3; exit}'", 15, True)
+        return self.sh(f"runuser -u {u} -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland LANG=es_CO.UTF-8 {orden}", **k)
+
+    def apaga(self, a_lo_bruto=False):
+        if a_lo_bruto: self.p.kill()
+        else: self.sh("systemctl poweroff", 2, True)
+        try: self.p.wait(120)
+        except subprocess.TimeoutExpired: self.foto("no-se-apaga"); self.p.kill(); self.p.wait()
