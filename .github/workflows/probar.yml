@@ -1,0 +1,31 @@
+name: Probar la instalación
+on:
+  workflow_dispatch:
+    inputs:
+      guion: { description: "Qué prueba correr", default: "mira" }
+      armado: { description: "De qué armado sale la ISO", default: "51508065203" }
+permissions: { contents: read, actions: read }
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda, sparse-checkout: pc/pruebas }
+      - name: Preparar
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sudo chmod 666 /dev/kvm; sudo mkdir -p /mnt/t; sudo chown "$USER" /mnt/t; df -h / /mnt; nproc; free -g | head -2
+          sudo rm -rf /usr/local/lib/android /opt/hostedtoolcache /usr/share/dotnet &
+          sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf imagemagick xorriso ntfs-3g gdisk dosfstools >/dev/null; wait
+          F=$(df --output=avail / /mnt | tail -2 | tr -d ' ' | paste -sd' '); set -- $F; T=/mnt/t; [ "$1" -gt "$2" ] && { T="$HOME/t"; mkdir -p "$T"; }; echo "TALLER=$T" >> "$GITHUB_ENV"; df -h "$T"
+          gh run download ${{ inputs.armado }} --repo "$GITHUB_REPOSITORY" --pattern '*iso*' --dir "$T/b"; mv "$T"/b/*/*.iso "$T/onda.iso"
+          mkdir -p "$T/live"; xorriso -osirrox on -indev "$T/onda.iso" -find /live -name 'vmlinuz*' -exec echo -- -find /live -name 'initrd*' -exec echo -- 2>/dev/null | tr -d "'" > "$T/l"; cat "$T/l"
+          xorriso -osirrox on -indev "$T/onda.iso" -extract "$(grep vmlinuz "$T/l")" "$T/live/vmlinuz" -extract "$(grep initrd "$T/l")" "$T/live/initrd" 2>/dev/null; ls -l "$T/live"
+      - name: Probar
+        run: cd pc/pruebas && python3 -u ${{ inputs.guion }}.py
+      - if: always()
+        run: mkdir -p sale; cp -r "$TALLER"/fotos "$TALLER"/*serie.log sale/ || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "fotos-${{ inputs.guion }}", path: sale, retention-days: 7 }
