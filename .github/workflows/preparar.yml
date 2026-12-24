@@ -1,0 +1,51 @@
+# Compila «Preparar Onda» para Windows y lo prueba escribiendo en un disco virtual. Solo corre a mano.
+name: Preparar Onda para Windows
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda }
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /out:PrepararOnda.exe /win32manifest:windows\app.manifest /win32icon:windows\onda.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll windows\Preparar.cs
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Fotos de la ventana
+        shell: pwsh
+        run: |
+          mkdir fotos | Out-Null
+          Start-Process .\PrepararOnda.exe -ArgumentList '--fotos',"$pwd\fotos" -Wait
+          dir fotos
+      - name: Probar con un disco virtual
+        shell: pwsh
+        run: |
+          # Una imagen de mentira con las mismas marcas que la ISO, dentro de un zip sin comprimir como el de GitHub
+          $b = New-Object byte[] (64MB); (New-Object Random 7).NextBytes($b)
+          [Text.Encoding]::ASCII.GetBytes("`u{1}CD001").CopyTo($b, 32768); $b[510] = 0x55; $b[511] = 0xAA
+          mkdir z | Out-Null; [IO.File]::WriteAllBytes("$pwd\z\onda-p.iso", $b)
+          $h = (Get-FileHash z\onda-p.iso).Hash.ToLower(); "$h  onda-p.iso" | Out-File z\onda-p.iso.sha256 -Encoding ascii
+          Add-Type -A System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::CreateFromDirectory("$pwd\z", "$pwd\onda-p.zip", 'NoCompression', $false)
+          $env:ONDA_PRUEBA = 'disco-virtual'
+          function Va($iso, $n) { Remove-Item prueba.txt -ea 0; $p = Start-Process .\PrepararOnda.exe -ArgumentList '--prueba',"$pwd\$iso",$n -Wait -PassThru; Write-Host "sale $($p.ExitCode)"; Get-Content prueba.txt | Write-Host; $p.ExitCode }
+          "create vdisk file=$pwd\u.vhd maximum=300 type=fixed`nselect vdisk file=$pwd\u.vhd`nattach vdisk`ncreate partition primary`nformat fs=fat32 quick`nassign" | diskpart
+          $d = Get-Disk | ? BusType -eq 'File Backed Virtual'; $d | ft Number,FriendlyName,Size,BusType
+          if ((Va 'onda-p.zip' $d.Number) -ne 0) { exit 1 }
+          # Se comprueba por fuera, leyendo el disco otra vez
+          $f = [IO.File]::Open("\\.\PhysicalDrive$($d.Number)", 'Open', 'Read', 'ReadWrite'); $r = New-Object byte[] (64MB); $k = 0; while ($k -lt $r.Length) { $k += $f.Read($r, $k, 1MB) }; $f.Close()
+          $g = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($r)).Replace('-','').ToLower(); if ($g -ne $h) { Write-Host "distinto"; exit 1 }; Write-Host "igual por fuera"
+          # Nunca el disco del sistema
+          if ((Va 'onda-p.zip' (Get-Disk | ? IsBoot).Number) -eq 0) { exit 1 }
+          # Una descarga dañada no llega a la USB
+          $z = [IO.File]::ReadAllBytes("$pwd\onda-p.zip"); $z[40MB] = $z[40MB] -bxor 255; [IO.File]::WriteAllBytes("$pwd\mala.zip", $z); if ((Va 'mala.zip' $d.Number) -ne 3) { exit 1 }
+          # Y una a medias tampoco
+          [IO.File]::WriteAllBytes("$pwd\media.zip", $z[0..30MB]); if ((Va 'media.zip' $d.Number) -ne 3) { exit 1 }
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: PrepararOnda, path: "PrepararOnda.exe\nfotos/" }
