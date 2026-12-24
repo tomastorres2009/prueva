@@ -13,6 +13,7 @@ PlasmoidItem {
     toolTipMainText: "Aplicaciones"; toolTipSubText: ""
 
     property bool abierto: false
+    readonly property string forma: Plasmoid.configuration.forma
     property var categorias: []        // [{nombre, modelo}]
     signal reset()                     // lo pide el modelo de Plasma
 
@@ -34,6 +35,8 @@ PlasmoidItem {
         onRefreshed: raiz.arma()
     }
     Kicker.RunnerModel { id: busca; appletInterface: raiz; mergeResults: true; favoritesModel: arbol.favoritesModel }
+    Kicker.RecentUsageModel { id: papeles; shownItems: Kicker.RecentUsageModel.OnlyDocs; ordering: 0 }
+    Kicker.RecentUsageModel { id: masUsadas; shownItems: Kicker.RecentUsageModel.OnlyApps; ordering: 1 }
     // Nombres de categoria como en el diseno de Onda; las que no estan aca conservan el suyo.
     readonly property var alias: ({ "Desarrollo": "Creador", "Gráficos": "Diseño", "Educación": "Estudio", "Ciencia y matemáticas": "Estudio", "Oficina": "Estudio", "Utilidades": "Herramientas" })
     readonly property var ocultas: ["Ayuda"]
@@ -79,9 +82,13 @@ PlasmoidItem {
         onWidthChanged: ubica(); onHeightChanged: ubica()
         function ubica() {
             const g = Qt.rect(raiz.Screen.virtualX, raiz.Screen.virtualY, raiz.Screen.width, raiz.Screen.height)
-            x = g.x + (g.width - width) / 2; y = g.y + Math.max(56, (g.height - 76 - height) / 2 + 14)
+            if (cajon.enLista) { x = g.x + 14; y = g.y + g.height - 82 - height } else { x = g.x + (g.width - width) / 2; y = g.y + Math.max(raiz.forma === "completo" ? 50 : 56, (g.height - 76 - height) / 2 + 14) }
         }
         mainItem: Cajon { id: cajon; categorias: raiz.categorias; runner: busca; diario: arbol.favoritesModel; onCierra: raiz.abierto = false; onAparta: si => { d.hideOnWindowDeactivate = !si; d.opacity = si ? 0 : 1; zona.visible = si }
-            width: Math.min(948, Screen.width - 80); height: Math.min(524, Screen.height - 190) }
+            recientes: papeles; usadas: masUsadas
+            readonly property real extra: editando ? 300 : 0
+            // Crece con las filas hasta donde alcance la pantalla: con iconos grandes no hay que rodar tanto.
+            width: Math.min(raiz.Screen.width - 60, raiz.forma === "completo" ? raiz.Screen.width - 60 : raiz.forma === "lista" ? 400 + extra : 948 + extra)
+            height: raiz.forma === "completo" ? raiz.Screen.height - 150 : raiz.forma === "lista" ? Math.min(700, raiz.Screen.height - 170) : Math.min(raiz.Screen.height - 170, Math.max(editando ? 600 : 460, justo)) }
     }
 }
