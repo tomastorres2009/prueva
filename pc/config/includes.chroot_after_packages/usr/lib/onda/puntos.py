@@ -84,6 +84,9 @@ def vuelve(nombre):
     # Se comprueba de verdad: una segunda pasada no debe encontrar nada que cambiar en los programas.
     f = corre(*orden, "-n", "--itemize-changes", f"{o}/usr/", "/usr/", espera=3600)
     if f.returncode or [x for x in f.stdout.splitlines() if x[:2] in (">f", "*d")]: raise Mal("Algo no quedó igual al punto. Reinicia y prueba otra vez")
+    # Timeshift no guarda las capacidades; esta es la que deja a KWin dibujar sin tirones (la pone el paquete al instalarse).
+    try: corre("setcap", "cap_sys_nice+ep", "/usr/bin/kwin_wayland", espera=20)
+    except Mal: pass
     os.sync(); return {"bien": True, "reinicia": True}
 
 

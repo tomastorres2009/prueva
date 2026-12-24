@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """onda: todo lo de Onda desde la terminal. Usa las mismas piezas que los botones, asi nada se comporta distinto."""
-import json, os, re, shutil, subprocess, sys
+import json, os, re, shutil, subprocess, sys, time
 L = "/usr/lib/onda"; sys.path[:0] = [L, L + "/esparki"]
 sys.dont_write_bytecode = True
 TTY = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
