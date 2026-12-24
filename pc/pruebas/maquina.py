@@ -74,9 +74,11 @@ class Maquina:
         self.foto("no-llego"); raise SystemExit(f"no llego: {dice}")
 
     def como(self, orden, **k):
-        """Como la persona que entro."""
-        u = self.sh("loginctl list-sessions --no-legend | awk '$2>=1000 && $2<60000{print $3; exit}'", 15, True)
-        return self.sh(f"runuser -u {u} -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland LANG=es_CO.UTF-8 {orden}", **k)
+        """Como la persona que entro, con su pantalla y sus variables."""
+        return self.sh(f"runuser -u $(id -nu 1000) -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus {orden}", **k)
+    def abre(self, *orden):
+        """Lo abre dentro de su sesion, igual que si hubiera tocado el icono."""
+        return self.como("systemd-run --user --collect --quiet " + " ".join(orden))
 
     def apaga(self, a_lo_bruto=False):
         if a_lo_bruto: self.p.kill()
