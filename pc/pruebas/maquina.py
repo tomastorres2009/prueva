@@ -80,6 +80,11 @@ class Maquina:
         """Lo abre dentro de su sesion, igual que si hubiera tocado el icono."""
         return self.como("systemd-run --user --collect --quiet " + " ".join(orden))
 
+    def trae(self, *rutas):
+        """Pone en la PC archivos de la receta mas nuevos que los de la ISO. El taller los sirve por la red de la maquina."""
+        if not getattr(Maquina, "sirve", None): Maquina.sirve = subprocess.Popen(["python3", "-m", "http.server", "8123", "-d", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/includes.chroot_after_packages")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+        for r in rutas: self.sh(f"curl -fsS --retry 5 --retry-connrefused http://10.0.2.2:8123/{r} -o /{r} && chmod 755 /{r} && md5sum /{r}", 60)
+
     def apaga(self, a_lo_bruto=False):
         if a_lo_bruto: self.p.kill()
         else: self.sh("systemctl poweroff", 2, True)

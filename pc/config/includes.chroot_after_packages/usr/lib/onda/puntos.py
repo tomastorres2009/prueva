@@ -35,7 +35,8 @@ def prepara():
 def lista(falla=True):
     if not os.path.exists(CONF): return []
     r = corre("timeshift", "--list", "--scripted", espera=120)
-    if r.returncode and falla: raise Mal("No pude leer los puntos")
+    # Sin puntos todavia, timeshift tambien sale con error.
+    if r.returncode and falla and "No snapshots found" not in r.stdout: raise Mal("No pude leer los puntos")
     v = []
     for l in r.stdout.splitlines():
         m = re.match(r"\s*\d+\s+>\s+(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)\s+(\S+)\s*(.*)", l)
@@ -44,7 +45,7 @@ def lista(falla=True):
 
 
 def crea(nota):
-    prepara(); r = corre("timeshift", "--create", "--comments", f"{NOTA}: {nota}", "--tags", "O", "--scripted")
+    prepara(); r = corre("timeshift", "--create", "--comments", f"{NOTA}: {nota}", "--scripted")   # sin --tags: esta version rechaza hasta su propio valor por defecto
     if r.returncode:
         # El detalle va al registro; a la persona le llega la frase corta.
         print("timeshift:", (r.stdout + r.stderr)[-1500:], file=sys.stderr); raise Mal("No se pudo guardar el punto")
