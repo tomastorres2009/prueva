@@ -71,7 +71,10 @@ class Maquina:
             if self.p.poll() is not None: raise SystemExit(f"la maquina se apago esperando: {dice}")
             if r := self.sh(orden, 15, True): print(f"[{time.time() - self.t0:.0f}s] {dice}: {r[:120]}", flush=True); return r
             time.sleep(3)
-        self.foto("no-llego"); raise SystemExit(f"no llego: {dice}")
+        self.foto("no-llego")
+        self.sh("systemctl --failed --no-legend; systemctl status onda-basico sddm --no-pager | cut -c1-170 | head -40; ls -lR /run/onda; cat /run/onda/*.env /run/onda/sddm.conf; ls -l /etc/sddm.conf.d; ps -eo args | grep -iE 'xorg|greeter|kwin|plymouth' | grep -v grep | cut -c1-160", 30)
+        self.sh("journalctl -b --no-pager -o short-monotonic | grep -iE 'sddm|xorg|plymouth|onda-basico|kwin|plasmashell|coredump\\[' | grep -v 'drkonqi' | cut -c1-200 | tail -60; grep -E '\\(EE\\)' /var/log/Xorg.0.log | tail", 30)
+        raise SystemExit(f"no llego: {dice}")
 
     def como(self, orden, **k):
         """Como la persona que entro, con su pantalla y sus variables."""
