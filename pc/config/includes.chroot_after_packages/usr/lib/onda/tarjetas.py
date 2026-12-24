@@ -277,7 +277,7 @@ def servicio():
 def pide(met, *a):
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "esparki"))
     from recado import pide as p
-    return p(NOMBRE, RUTA, NOMBRE, met, *a)
+    return p(NOMBRE, RUTA, NOMBRE, met, *a, espera=30)   # recien encendida desde una USB lenta, el servicio tarda en abrir
 
 
 EJEMPLO = {"app": "onda-ajustes", "id": "ejemplo", "tam": "grande", "foto": "/usr/share/wallpapers/Onda-Atardecer/contents/images/2560x1440.jpg", "titulo": "Así se ve un widget", "texto": "Foto, texto y botones de una app", "pie": "Ejemplo de Onda",
