@@ -3,6 +3,7 @@ Ventana {
     nombre: "Ajustes"
     secciones: [
         { id: "modos", dice: "Modos", glifo: "estrella", tono: "#d02a78", sub: "Gaming, programar, seguridad", busca: "gaming juegos gamer neon programar infraestructura seguridad perfil espacio escritorio aspecto" },
+        { id: "temas", dice: "Temas", glifo: "pincel", tono: "#7a55c0", sub: "Vidrio, clásico o minimalista", busca: "tema estilo aspecto clasico minimalista liquid glass vidrio liquido windows sencillo mezcla rendimiento" },
         { id: "red", dice: "Red y Bluetooth", glifo: "wifi", tono: "#2f73c4", sub: "Wifi, dispositivos, datos", busca: "internet wifi clave vpn avion compartir celular bluetooth auriculares proxy" },
         { id: "apariencia", dice: "Apariencia", glifo: "gota", tono: "#a8407f", sub: "Vidrio, colores, fondos", busca: "tema fondo video wallpaper color vidrio desenfoque esquinas barra tamaño ocultar transparencia" },
         { id: "isla", dice: "Isla flotante", glifo: "isla", tono: "#33303f", sub: "Qué muestra y cuándo", busca: "isla musica bateria temporizador tamaño" },

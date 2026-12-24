@@ -194,9 +194,7 @@ def interruptor(que, si):
         t = datetime.datetime.now() + datetime.timedelta(days=365 if si else -1)
         corre("kwriteconfig6", "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", t.strftime("%Y,%-m,%-d,%-H,%-M,%-S"))
     elif que == "vidrio":
-        corre("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", "forceblurEnabled", "--type", "bool", str(si).lower())
-        llama("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "loadEffect" if si else "unloadEffect", "forceblur")
-        corre("kwriteconfig6", "--notify", "--file", "plasmarc", "--group", "Theme", "--key", "name", "onda" if si else "onda-solido")
+        corre("/usr/lib/onda/vidrio.sh", "si" if si else "no")
     elif que == "luces del teclado":
         s = ("org.freedesktop.UPower", "/org/freedesktop/UPower/KbdBacklight", "org.freedesktop.UPower.KbdBacklight")
         try:

@@ -49,6 +49,19 @@ def numero(t, a, b):
     return int(t)
 
 
+def tema(a):
+    """tema [NOMBRE | guarda NOMBRE | borra NOMBRE]|Ver o cambiar el estilo"""
+    from entiende import plano
+    if a and a[0] == "guarda" and len(a) > 1: r = pieza("temas.py", "guarda", " ".join(a[1:])); return dame(r) or print(verde("✓"), f"Guardé el tema {r['nombre']}")
+    d = pieza("temas.py", "lista")
+    if not a: return dame(d) or tabla([(("● " if t["id"] == d["puesto"] else "  ") + t["nombre"], t["dice"]) for t in d["temas"]])
+    que = "borra" if a[0] == "borra" and len(a) > 1 else "pon"; n = plano(" ".join(a[1:] if que == "borra" else a))
+    t = next((t for t in d["temas"] if plano(t["nombre"]).startswith(n) or t["id"] == n), None)
+    if not t: raise Mal(f"No hay un tema «{' '.join(a)}». Mira los que hay con: onda tema")
+    if que == "borra" and not pregunta(f"¿Borro el tema {t['nombre']}?"): return
+    r = pieza("temas.py", que, t["id"]); dame(r) or print(verde("✓"), "Borré el tema" if que == "borra" else "Tema", t["nombre"])
+
+
 def modo(a):
     """modo [NOMBRE | guarda NOMBRE | borra NOMBRE | fabrica NOMBRE]|Ver o cambiar de modo"""
     from entiende import plano
@@ -299,7 +312,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, ajuste, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, tema, ajuste, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

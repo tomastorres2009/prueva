@@ -60,7 +60,7 @@ LEE = BARRA + "var d = " + VISTO + """, T = P ? P.widgets('org.kde.plasma.iconta
 d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General'];
 o.fondo = d.wallpaperPlugin === '%s' ? (function() { try { return JSON.parse(String(d.readConfig('VideoUrls', '[]')))[0].filename } catch (e) { return '' } })() : String(d.readConfig('Image', ''));
 o.tarjeta = ['org.onda.equipo', 'org.onda.juegos'].filter(function(t) { return d.widgets(t).length })[0] || '';
-if (P) { o.ancho = P.lengthMode === 'custom' ? P.maximumLength : 'fill'; o.alto = P.height }
+if (P) { o.ancho = P.lengthMode === 'custom' ? P.maximumLength : P.lengthMode === 'fit' ? 'fit' : 'fill'; o.alto = P.height; o.flota = !!P.floating; o.oculta = String(P.hiding) }
 if (T) { T.currentConfigGroup = ['General']; o.fijas = String(T.readConfig('launchers', '')) }
 print(encodeURIComponent(JSON.stringify(o)));""" % VIDEO
 
@@ -115,10 +115,12 @@ def aplica(meta, antes):
               "['ItemGeometriesHorizontal', 'ItemGeometries-' + S.width + 'x' + S.height].forEach(function(k) { D.writeConfig(k, 'Applet-' + w.id + ':36,78,' + an + ',' + al + ',0;') }) } ")
         if w == "org.onda.juegos": g += "pone('org.onda.juegos', Math.min(1480, S.width - 176), Math.min(560, S.height - 190)); "
         elif w: g += "pone('org.onda.equipo', 250, 344); "
-    if {"ancho", "alto", "fijas"} & dif.keys():
+    if {"ancho", "alto", "fijas", "flota", "oculta"} & dif.keys():
         g += BARRA + "if (P) { "
-        if "ancho" in dif: g += "P.lengthMode = 'fill'; " if dif["ancho"] == "fill" else f"P.lengthMode = 'custom'; P.alignment = 'center'; P.minimumLength = P.maximumLength = Math.min({int(dif['ancho'])}, screenGeometry(P.screen).width); "
+        if "ancho" in dif: g += f"P.lengthMode = '{dif['ancho']}'; P.alignment = 'center'; " if dif["ancho"] in ("fill", "fit") else f"P.lengthMode = 'custom'; P.alignment = 'center'; P.minimumLength = P.maximumLength = Math.min({int(dif['ancho'])}, screenGeometry(P.screen).width); "
         if "alto" in dif: g += f"P.height = {int(dif['alto'])}; "
+        if "flota" in dif: g += f"P.floating = {json.dumps(bool(dif['flota']))}; "
+        if dif.get("oculta") in ("none", "autohide", "dodgewindows", "windowsgobelow"): g += f"P.hiding = '{dif['oculta']}'; "
         if "fijas" in dif: g += f"P.widgets('org.kde.plasma.icontasks').forEach(function(T) {{ T.currentConfigGroup = ['General']; T.writeConfig('launchers', {q(dif['fijas'])}); T.reloadConfig() }}); "
         g += "} "
     if g: plasma(g)

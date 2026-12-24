@@ -6,8 +6,8 @@ import org.kde.plasma.plasmoid
 Flickable {
     id: f
     property var diario; property bool editando: false; property int columnas: 7; property int tam: 70; property bool enLista: false
-    property int elegida: -1
-    readonly property int cuantas: orden.count
+    property int elegida: -1; property bool movio: false   // al abrir, el puntero quieto no marca nada
+    readonly property int cuantas: orden.count; property int quieto: 0
     signal abrio(); signal pideMenu(var app, point donde); signal abreCarpeta(int fila); signal lleva(string app, bool si)
     readonly property real celdaW: width / columnas
     readonly property real celdaH: enLista ? Math.max(48, tam * 0.7) : tam + 49
@@ -82,9 +82,9 @@ Flickable {
             Accessible.role: Accessible.Button; Accessible.name: (carpeta ? "Carpeta " : "") + dice; Accessible.onPressAction: f.abre(index)
             Item { id: cuerpo; width: a.width; height: a.height
                 transform: Translate { x: a.mia ? am.dx : 0; y: a.mia ? am.dy : 0 }
-                Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 20; color: "#ffffff"; opacity: a.mia ? 0 : am.containsMouse ? 0.15 : f.elegida === a.index ? 0.2 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 20; color: "#ffffff"; opacity: a.mia ? 0 : am.containsMouse && f.movio ? 0.15 : f.elegida === a.index ? 0.2 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
                 Item { id: dib; width: f.enLista ? f.tam * 0.5 : f.tam; height: width; x: f.enLista ? 14 : (parent.width - width) / 2; y: f.enLista ? (parent.height - height) / 2 : 9
-                    scale: a.mia ? 1.14 : f.destino === a.index ? 1.12 : am.pressed ? 0.88 : am.containsMouse && !f.editando ? 1.05 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
+                    scale: a.mia ? 1.14 : f.destino === a.index ? 1.12 : am.pressed ? 0.88 : am.containsMouse && f.movio && !f.editando ? 1.05 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
                     Rectangle { anchors.fill: parent; anchors.margins: -2; radius: width * 0.27; visible: a.carpeta || f.destino === a.index; color: "#40ffffff"; border.width: f.destino === a.index ? 2 : 1; border.color: f.destino === a.index ? "#ffffff" : "#66ffffff" }
                     Grid { visible: a.carpeta; anchors.centerIn: parent; columns: 2; spacing: parent.width * 0.06; Repeater { model: a.carpeta ? a.lista.slice(0, 4) : []; Kirigami.Icon { required property string modelData; width: dib.width * 0.37; height: width; source: f.apps[modelData] ? f.apps[modelData].icono : ""; animated: false } } }
                     Kirigami.Icon { id: ico; visible: !a.carpeta; anchors.fill: parent; anchors.margins: f.destino === a.index ? parent.width * 0.13 : 0; source: a.app ? a.app.icono : ""; animated: false }
@@ -104,7 +104,7 @@ Flickable {
                 property real dx: 0; property real dy: 0; property point desde
                 drag.target: !f.editando && a.idApp !== "" ? fantasma : null; drag.threshold: 12
                 onPressed: e => { desde = mapToItem(f.contentItem, e.x, e.y); dx = dy = 0; if (e.button === Qt.LeftButton && !f.editando && !a.carpeta) ico.grabToImage(r => a.Drag.imageSource = r.url) }
-                onPositionChanged: e => { if (!f.editando || !(pressedButtons & Qt.LeftButton)) return
+                onPositionChanged: e => { const q = Math.round(mapToGlobal(e.x, e.y).x + mapToGlobal(e.x, e.y).y); if (f.quieto && q !== f.quieto) f.movio = true; f.quieto = q; if (!f.editando || !(pressedButtons & Qt.LeftButton)) return
                     const p = mapToItem(f.contentItem, e.x, e.y); if (!a.mia && Math.abs(p.x - desde.x) + Math.abs(p.y - desde.y) < 9) return
                     if (!a.mia) { f.llevada = a; agarre = Qt.point(desde.x - a.x, desde.y - a.y) }
                     dx = p.x - agarre.x - a.x; dy = p.y - agarre.y - a.y; f.sobre(p.x, p.y)

@@ -9,7 +9,7 @@ Window {
     property color acento: colorPuesto()
     // Sin el efecto de KWin no hay desenfoque: el fondo pasa a ser solido para que se lea.
     property bool vidrio: String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"
-    function ponVidrio(si) { vidrio = si; sis.efecto("forceblur", si); sis.pon("plasmarc", "Theme", "name", si ? "onda" : "onda-solido") }
+    function ponVidrio(si) { vidrio = si; sis.abre(["/usr/lib/onda/vidrio.sh", si ? "si" : "no"]) }
     property string pagina: ""
     onPaginaChanged: { menu.cierra(); enlazar.cierra() }
     property var secciones: []

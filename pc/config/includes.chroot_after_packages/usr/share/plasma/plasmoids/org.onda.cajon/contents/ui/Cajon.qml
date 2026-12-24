@@ -23,7 +23,7 @@ FocusScope {
     signal aparta(bool si)       // mientras se arrastra, el cajon deja ver el escritorio
     P5.DataSource { id: orden; engine: "executable"; onNewData: s => disconnectSource(s) }
 
-    function entra() { campo.text = ""; cual = 0; marca = 0; editando = false; tecleo = false; carpeta.cierra(); menu.visible = false; reja.positionViewAtBeginning(); fijas.contentY = 0; campo.forceActiveFocus(); llega.restart() }
+    function entra() { campo.text = ""; cual = 0; marca = 0; editando = false; tecleo = false; carpeta.cierra(); menu.visible = false; reja.positionViewAtBeginning(); fijas.contentY = 0; fijas.movio = false; fijas.quieto = 0; campo.forceActiveFocus(); llega.restart() }
     property bool tecleo: false          // la marca se ve desde que se usan las flechas
     function abre(i) { if (enDiario) return fijas.abre(i); if (modelo && i >= 0 && i < reja.count) { modelo.trigger(i, "", null); cierra() } }
     ParallelAnimation { id: llega

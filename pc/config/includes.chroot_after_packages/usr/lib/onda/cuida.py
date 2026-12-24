@@ -25,7 +25,7 @@ def dice(tipo, titulo, texto, quedan=6):
 
 def sin_vidrio():
     for e in EFECTOS: corre("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", f"{e}Enabled", "--type", "bool", "false")
-    corre("kwriteconfig6", "--file", "plasmarc", "--group", "Theme", "--key", "name", "onda-solido")
+    corre("/usr/lib/onda/vidrio.sh", "no")
     corre("kwriteconfig6", "--file", "ondarc", "--group", "Cuida", "--key", "sinVidrio", str(int(time.time())))
     for e in EFECTOS:
         try: pide("org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "unloadEffect", e, espera=5)
