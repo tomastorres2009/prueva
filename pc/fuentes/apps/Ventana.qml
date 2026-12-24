@@ -31,7 +31,7 @@ Window {
     function plano(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
 
     title: nombre; visible: true; color: "transparent"; flags: Qt.Window | Qt.FramelessWindowHint
-    width: Math.min(1220, Screen.desktopAvailableWidth - 60); height: Math.min(672, Screen.desktopAvailableHeight - 90); minimumWidth: 580; minimumHeight: 380
+    width: Math.min(1220, Screen.desktopAvailableWidth - 60); height: Math.min(672, Screen.desktopAvailableHeight - 90); minimumWidth: 580; minimumHeight: 340
     Component.onCompleted: { if (secciones.some(s => s.id === paginaInicial)) pagina = paginaInicial; entrada.start() }
     Connections { target: puerta; function onPide(p) { if (ventana.secciones.some(s => s.id === p)) ventana.pagina = p; ventana.raise(); ventana.requestActivate() } }
 

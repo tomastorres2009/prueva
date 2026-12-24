@@ -1,6 +1,6 @@
 [General]
-count=1
-rules=onda-vidrio
+count=2
+rules=onda-vidrio,onda-menu
 
 [onda-vidrio]
 Description=Vidrio para programas que no traen transparencia
@@ -11,3 +11,15 @@ opacityinactiverule=2
 types=1
 wmclass=systemsettings|org.kde.discover|plasma-discover|org.kde.kinfocenter|kinfocenter|plasma-systemmonitor|org.kde.plasma-systemmonitor|google-chrome|chrome-.*|code|claude|com.anthropic.*|steam|steamwebhelper|discord|spotify|lutris|libreoffice.*|soffice.*|gimp.*|obs
 wmclassmatch=3
+
+[onda-menu]
+Description=El menu de mover o copiar al soltar en el escritorio, sin marco
+noborder=true
+noborderrule=2
+skiptaskbar=true
+skiptaskbarrule=2
+title=plasmashell
+titlematch=1
+types=1
+wmclass=plasmashell
+wmclassmatch=2

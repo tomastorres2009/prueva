@@ -19,7 +19,7 @@ Suelto { id: raiz
     function sirve(v) { return !!v && v.normalWindow && v.moveable && v.resizeable && !v.fullScreen && !v.skipTaskbar }
     function cuadro(p) { const r = Qt.rect(lugar.x, lugar.y + isla, lugar.width, lugar.height - isla), a = aire, x = r.x + a + p[0] * (r.width - a), y = r.y + a + p[1] * (r.height - a); return Qt.rect(Math.round(x), Math.round(y), Math.round(p[2] * (r.width - a) - a), Math.round(p[3] * (r.height - a) - a)) }
     function de(v) { return grupo.find(g => g.v === v) || null }
-    function saca(v) { grupo = grupo.filter(g => g.v !== v) }
+    function saca(v) { if (de(v)) grupo = grupo.filter(g => g.v !== v) }
     function pon(v, p) {
         const ya = de(v), r = cuadro(p), antes = ya ? ya.antes : Qt.size(v.frameGeometry.width, v.frameGeometry.height)
         saca(v); v.tile = null; if (v.maximizeMode) v.setMaximize(false, false); v.frameGeometry = r; grupo = grupo.concat([{ v: v, antes: antes }])
@@ -31,9 +31,12 @@ Suelto { id: raiz
 
     // --- el espacio entre dos ventanas repartidas se arrastra: { v: vertical, p: donde empieza, a, b: desde y hasta, antes: [], despues: [] }
     property var lineas: []
+    property var activa: Workspace.activeWindow   // la ultima ventana de verdad: al tocar el divisor, KWin se queda un instante sin ninguna
+    property bool jala: false
     onGrupoChanged: Qt.callLater(traza)
-    readonly property bool conLineas: !llevada && !pregunta && grupo.length > 1 && !!de(Workspace.activeWindow) && grupo.every(g => !g.v.minimized && !g.v.fullScreen && (!g.v.desktops.length || g.v.desktops.indexOf(Workspace.currentDesktop) >= 0))
+    readonly property bool conLineas: !llevada && !pregunta && grupo.length > 1 && !!de(activa) && grupo.every(g => !g.v.minimized && !g.v.fullScreen && (!g.v.desktops.length || g.v.desktops.indexOf(Workspace.currentDesktop) >= 0))
     function traza() {
+        if (jala) return
         const l = [], c = grupo.map(g => ({ v: g.v, r: copia(g.v.frameGeometry) })), casi = (p, q) => Math.abs(p - q) < 4
         for (const ver of [true, false]) { const f = ver ? "x2" : "y2", i = ver ? "x" : "y", d = ver ? "y" : "x", h = ver ? "y2" : "x2", vistos = []
             for (const w of c) { const p = w.r[f]; if (vistos.some(q => casi(q, p))) continue
@@ -96,9 +99,9 @@ Suelto { id: raiz
         v.interactiveMoveResizeStarted.connect(() => raiz.empieza(v)); v.interactiveMoveResizeStepped.connect(g => { if (v.move) raiz.mira(); else raiz.estira(v, g) }); v.interactiveMoveResizeFinished.connect(() => { if (raiz.llevada === v) raiz.suelta(v); else if (raiz.base) { raiz.estira(v, v.frameGeometry); raiz.ajusta(v) } raiz.base = null; Qt.callLater(raiz.traza) }) }
     Component.onCompleted: Workspace.stackingOrder.forEach(sigueA)
     Connections { target: Workspace
-        function onWindowAdded(v) { raiz.sigueA(v); if (raiz.pregunta && raiz.sirve(v) && !v.transient) Qt.callLater(() => { if (raiz.pregunta) raiz.elige(v) }) }   // una app recien abierta cae en el hueco
-        function onWindowRemoved(v) { raiz.saca(v); if (raiz.llevada === v) { raiz.llevada = null; raiz.cerca = false; Workspace.hideOutline() } if (raiz.pregunta) raiz.sigue() }
-        function onWindowActivated(v) { if (raiz.pregunta && v && !raiz.de(v) && v.normalWindow && raiz.opciones.indexOf(v) >= 0) raiz.libres = [] }
+        function onWindowAdded(v) { if (!v || !v.normalWindow) return; raiz.sigueA(v); if (raiz.pregunta && raiz.sirve(v) && !v.transient) Qt.callLater(() => { if (raiz.pregunta) raiz.elige(v) }) }   // una app recien abierta cae en el hueco
+        function onWindowRemoved(v) { if (raiz.activa === v) raiz.activa = null; raiz.saca(v); if (raiz.llevada === v) { raiz.llevada = null; raiz.cerca = false; Workspace.hideOutline() } if (raiz.pregunta && raiz.opciones.indexOf(v) >= 0) raiz.sigue() }
+        function onWindowActivated(v) { if (v && v.normalWindow) raiz.activa = v; if (raiz.pregunta && v && !raiz.de(v) && v.normalWindow && raiz.opciones.indexOf(v) >= 0) raiz.libres = [] }
         function onCurrentDesktopChanged() { raiz.libres = [] } }
 
     component Texto: Text { color: "#ffffff"; font.family: "Onest"; font.pixelSize: 15; style: Text.Raised; styleColor: "#40000000"; elide: Text.ElideRight }
@@ -111,15 +114,15 @@ Suelto { id: raiz
                     Repeater { model: fo.modelData; Rectangle { required property var modelData; required property int index; readonly property bool es: raiz.forma === fo.index && raiz.parte === index
                         x: modelData[0] * 124 + (modelData[0] ? 2 : 0); y: modelData[1] * 64 + (modelData[1] ? 2 : 0); width: modelData[2] * 124 - 6; height: modelData[3] * 64 - (modelData[3] < 1 ? 6 : 4); radius: 8; color: es ? "#ff7d5c" : raiz.forma === fo.index ? "#b3ffffff" : "#4dffffff"; Behavior on color { ColorAnimation { duration: 110 } } } } } } } } }
 
-    Instantiator { model: raiz.conLineas ? raiz.lineas : []
+    Instantiator { model: raiz.lineas
         delegate: Window { id: li; required property var modelData; property real va: 0; readonly property bool ver: modelData.ver; readonly property int g: raiz.aire
-            title: "Divisor de Onda"; color: "transparent"; flags: Qt.X11BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus; visible: true
+            title: "Divisor de Onda"; color: "transparent"; flags: Qt.X11BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus; visible: raiz.conLineas || raiz.jala
             x: ver ? modelData.p + va : modelData.a; y: ver ? modelData.a : modelData.p + va; width: ver ? g : modelData.b - modelData.a; height: ver ? modelData.b - modelData.a : g
             Rectangle { anchors.centerIn: parent; width: li.ver ? 5 : raya.pressed ? 90 : 56; height: li.ver ? (raya.pressed ? 90 : 56) : 5; radius: 2.5; color: raya.pressed ? "#ff7d5c" : "#ffffff"; opacity: raya.pressed ? 1 : raya.containsMouse ? 0.95 : 0.4; Behavior on opacity { NumberAnimation { duration: 130 } } Behavior on width { NumberAnimation { duration: 130 } } Behavior on height { NumberAnimation { duration: 130 } } }
             MouseArea { id: raya; anchors.fill: parent; hoverEnabled: true; cursorShape: li.ver ? Qt.SplitHCursor : Qt.SplitVCursor; property point p0; property var l: null
-                onPressed: { p0 = Workspace.cursorPos; l = { ver: li.ver, g: li.modelData.an.map(v => ({ v: v, antes: true, r: raiz.copia(v.frameGeometry) })).concat(li.modelData.de.map(v => ({ v: v, antes: false, r: raiz.copia(v.frameGeometry) }))) } }
+                onPressed: { raiz.jala = true; p0 = Workspace.cursorPos; l = { ver: li.ver, g: li.modelData.an.map(v => ({ v: v, antes: true, r: raiz.copia(v.frameGeometry) })).concat(li.modelData.de.map(v => ({ v: v, antes: false, r: raiz.copia(v.frameGeometry) }))) } }
                 onPositionChanged: if (pressed && l) li.va = raiz.corre(l, li.ver ? Workspace.cursorPos.x - p0.x : Workspace.cursorPos.y - p0.y)
-                onReleased: { l = null; Qt.callLater(raiz.traza) } } } }
+                onReleased: { l = null; raiz.jala = false; Qt.callLater(raiz.traza) } onCanceled: { l = null; raiz.jala = false; Qt.callLater(raiz.traza) } } } }
 
     Window { id: elegir; readonly property rect r: raiz.pregunta ? raiz.cuadro(raiz.libres[0]) : Qt.rect(0, 0, 400, 300)
         title: "Qué va aquí"; color: "transparent"; flags: Qt.X11BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus; visible: raiz.pregunta && raiz.opciones.length > 0; x: r.x; y: r.y; width: r.width; height: r.height

@@ -18,4 +18,6 @@ def deja(n, foto=None):
 deja(0, "repisa-encima"); m.foto("repisa-una"); deja(1); m.foto("repisa-dos"); raton(m, 300, 900); time.sleep(4); m.foto("repisa-cerrada")
 m.clic(960, 30); time.sleep(1.2); m.foto("repisa-abierta"); raton(m, 1120, 110); time.sleep(.4); boton(True); time.sleep(.2); raton(m, 1700, 700, 30); time.sleep(.8); m.foto("llevando-todo"); boton(False); time.sleep(2); m.foto("solte"); m.tecla("esc")
 m.sh("cat /home/*/.local/share/onda/repisa.json | cut -c1-500")
+m.como("bash -c 'cd /tmp; for w in \"musica mediano\" \"pendientes grande\" \"interruptores mediano\" \"clima chico\" \"calendario grande\" \"notas chico\" \"tiempo mediano\"; do python3 -I /usr/lib/onda/widgets.py pon $w; done'"); m.sh("pkill dolphin"); time.sleep(6); m.foto("widgets")
+m.abre("onda-ajustes", "widgets"); time.sleep(6); m.foto("widgets-ajustes")
 m.sh("journalctl -b --no-pager | grep -iE 'onda-(division|isla|musica|galeria)|kwin.*qml' | tail -12 | cut -c1-260; coredumpctl list --no-pager | tail -4"); m.apaga()

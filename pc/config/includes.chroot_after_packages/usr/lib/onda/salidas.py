@@ -18,9 +18,13 @@ def cosas(que):
 def modulos(): return [m for m in cosas("modules") if m.get("name") == "module-combine-sink" and f"sink_name={JUNTA}" in (m.get("argument") or "")]
 
 
+# Algunas placas no dicen su nombre: PulseAudio manda «(null)».
+def limpio(s): d = (s.get("description") or "").strip(); return d if d and d != "(null)" else "Bocinas"
+
+
 def lista():
     ya = pactl("get-default-sink").strip(); m = modulos(); juntas = re.search(r"slaves=(\S+)", m[0]["argument"])[1].split(",") if m else []
-    return [{"id": s["name"], "nombre": "No hay bocinas" if s["name"] == "auto_null" else s.get("description") or s["name"], "suena": s["name"] in juntas if ya == JUNTA else s["name"] == ya} for s in cosas("sinks") if s["name"] != JUNTA]
+    return [{"id": s["name"], "nombre": "No hay bocinas" if s["name"] == "auto_null" else limpio(s), "suena": s["name"] in juntas if ya == JUNTA else s["name"] == ya} for s in cosas("sinks") if s["name"] != JUNTA]
 
 
 def pon(ids):
