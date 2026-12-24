@@ -81,7 +81,7 @@ apt-get purge -y needrestart >/dev/null 2>&1 || true
 apt-get clean
 
 # El reloj de la placa se deja como lo usa Windows (hora local): asi conviven en la misma PC sin correrse 5 horas.
-# El instalador lo pasaria a UTC, por eso se le quita ese paso; /etc/adjtime ya va puesto.
+# El instalador lo pasaria a UTC, por eso se le quita ese paso; el resto lo hace 9990-onda-reloj.
 sed -i '/^  - hwclock$/d' /etc/calamares/settings.conf; ! grep -q '^  - hwclock' /etc/calamares/settings.conf || exit 1
 systemctl enable systemd-timesyncd || exit 1
 for p in systemd-timesyncd cryptsetup-initramfs rfkill; do dpkg-query -W -f='${db:Status-Status}' $p | grep -qx installed || { echo "falta $p"; exit 1; }; done

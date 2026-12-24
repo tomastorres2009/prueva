@@ -1,0 +1,10 @@
+#!/bin/sh
+# El reloj de la placa se lee como hora local, igual que Windows, para convivir en la misma PC sin correrse 5 horas.
+# Va al final porque live-build borra /etc/adjtime en el paso 8000. La zona tiene que estar puesta en la imagen:
+# systemd ajusta el reloj apenas arranca, antes de que se configure la sesion de prueba.
+set -e
+ln -sf /usr/share/zoneinfo/America/Bogota /etc/localtime
+echo America/Bogota > /etc/timezone
+printf '0.0 0 0.0\n0\nLOCAL\n' > /etc/adjtime
+[ "$(date -d '2026-12-24 12:00 UTC' +%H)" = 07 ]
+grep -qx LOCAL /etc/adjtime
