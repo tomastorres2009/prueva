@@ -17,14 +17,14 @@ if [ "\${onda_forzar}" = "sin" ]; then
 	set onda_extra="$N onda.seguro=1"
 	set timeout=0
 elif [ "\${onda_forzar}" = "basico" ]; then
-	set onda_extra="nomodeset $N onda.seguro=2"
+	set onda_extra="nomodeset plymouth.enable=0 $N onda.seguro=2"
 	set timeout=0
 EOF
 [ $puede = si ] && cat <<EOF
 elif [ -s "\${prefix}/onda.env" ]; then
 	load_env --file "\${prefix}/onda.env" onda_intentos
 	if [ "\${onda_intentos}" = "3" ]; then
-		set onda_extra="nomodeset $N onda.seguro=2"
+		set onda_extra="nomodeset plymouth.enable=0 $N onda.seguro=2"
 	elif [ "\${onda_intentos}" = "2" ]; then
 		set onda_extra="$N onda.seguro=1"
 		set onda_intentos=3
