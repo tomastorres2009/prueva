@@ -12,7 +12,7 @@ def arranca(dice, espera=True):
 
 arranca.n = 40
 if NUEVOS:
-    arranca("para poner los arreglos"); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 90); m.trae("etc/grub.d/06_onda", "usr/lib/onda/llegue.sh", "usr/lib/onda/puntos.py"); m.sh("update-grub 2>&1 | tail -4; ls -l /boot/grub/onda.env; grep -c onda.env /boot/grub/grub.cfg", 90); m.apaga()
+    arranca("para poner los arreglos"); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 90); m.trae("etc/grub.d/06_onda", "usr/lib/onda/llegue.sh", "usr/lib/onda/puntos.py", "usr/lib/onda/basico.sh", "usr/lib/systemd/system/onda-basico.service", "etc/xdg/plasma-workspace/env/onda-basico.sh"); m.sh("mkdir -p /usr/lib/systemd/system/sddm.service.d"); m.trae("usr/lib/systemd/system/sddm.service.d/onda-basico.conf"); m.sh("ln -sfn /run/onda/sddm.conf /etc/sddm.conf.d/zzz-onda-basico.conf; systemctl daemon-reload; systemctl enable onda-basico; sync"); m.sh("update-grub 2>&1 | tail -4; ls -l /boot/grub/onda.env; grep -c onda.env /boot/grub/grub.cfg", 90); m.apaga()
 for k in (1, 2, 3, 4): arranca(f"encendido {k}, y corte de luz antes de llegar"); m.foto(f"corte-{k}"); m.apaga(True)
 arranca("encendido 5, este si llega"); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 90); time.sleep(12); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 90); time.sleep(45); m.foto("modo-seguro")
 m.sh("systemctl start onda-llegue; sleep 30; grub-editenv /boot/grub/onda.env list; lsmod | grep -c nvidia"); m.apaga()
