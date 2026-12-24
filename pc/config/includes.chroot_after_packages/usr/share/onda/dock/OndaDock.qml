@@ -37,7 +37,7 @@ Item { id: dock
     function reparte(px, f, n) {
         const t = [], v = []; let suma = 0, ancla = null
         for (let i = 0; i < n; i++) { const q = lista.itemAt(i); if (q) t.push({ x: q.x, w: q.width }) }
-        for (const q of t) { const d = Math.min(1, Math.abs(q.x + q.w / 2 - px) / (q.w * 2.7)), s = 1 + cuanto * f * Math.pow(Math.cos(d * Math.PI / 2), 2); const e = 1 + (s - 1) * 0.35; v.push({ s: s, e: e, ini: suma }); suma += q.w * e }   // entre iconos sobra aire: el lugar crece menos que el dibujo
+        for (const q of t) { const d = Math.min(1, Math.abs(q.x + q.w / 2 - px) / (q.w * 2.7)), s = 1 + cuanto * f * Math.pow(Math.cos(d * Math.PI / 2), 2); const e = 1 + (s - 1) * 0.22; v.push({ s: s, e: e, ini: suma }); suma += q.w * e }   // entre iconos sobra aire: el lugar crece menos que el dibujo
         for (let i = 0; i < t.length && ancla === null; i++) if (px <= t[i].x + t[i].w || i === t.length - 1) ancla = px - (v[i].ini + Math.max(0, Math.min(1, (px - t[i].x) / t[i].w)) * t[i].w * v[i].e)
         return v.map((q, i) => ({ s: q.s, x: f > 0 ? q.ini + (ancla || 0) + t[i].w * q.e / 2 : t[i].x + t[i].w / 2 })) }
 

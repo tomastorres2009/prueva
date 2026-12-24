@@ -5,7 +5,7 @@ raton(m, 900, 700); raton(m, 1000, 1035); time.sleep(1.2); m.foto("crece"); rato
 raton(m, 1040, 1035); time.sleep(.6); m.clic(1040, 1035, 0)
 for i in range(4): time.sleep(.12); m.foto(f"rebota-{i}")
 time.sleep(7); raton(m, 700, 500); raton(m, 1040, 1035); time.sleep(3); m.foto("vista-previa"); m.sh("pkill dolphin"); raton(m, 300, 700)
-m.abre("onda-ajustes", "dock"); time.sleep(7); m.foto("ajustes"); m.clic(860, 290); time.sleep(1); m.foto("sin-agrandar"); raton(m, 1000, 1035); time.sleep(1); m.foto("no-crece"); raton(m, 300, 700); m.clic(860, 290); m.sh("pkill onda-ajustes")
+m.abre("onda-ajustes", "dock"); time.sleep(7); m.foto("ajustes"); m.clic(1047, 287); time.sleep(1); m.foto("sin-agrandar"); raton(m, 1000, 1035); time.sleep(1); m.foto("no-crece"); raton(m, 300, 700); m.clic(1047, 287); m.sh("pkill onda-ajustes")
 for t in ("clasico", "minimo", "liquido"): m.como(f"python3 -I /usr/lib/onda/temas.py pon {t}"); time.sleep(4); raton(m, 960, 1040); time.sleep(1); m.foto(f"tema-{t}"); raton(m, 300, 700)
 m.tecla("meta_l"); time.sleep(3); m.foto("inicio"); m.tecla("esc")
 m.sh("journalctl -b --no-pager | grep -iE 'OndaDock|OndaSalto|org.onda|taskmanager.*(rror|annot|nable)|layershell|PDock' | sort -k5 | uniq -f5 | tail -14 | cut -c1-240"); m.apaga()
