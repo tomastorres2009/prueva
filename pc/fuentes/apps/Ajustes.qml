@@ -6,6 +6,7 @@ Ventana {
         { id: "red", dice: "Red y Bluetooth", glifo: "wifi", tono: "#2f73c4", sub: "Wifi, dispositivos, datos", busca: "internet wifi clave vpn avion compartir celular bluetooth auriculares proxy" },
         { id: "apariencia", dice: "Apariencia", glifo: "gota", tono: "#a8407f", sub: "Vidrio, colores, fondos", busca: "tema fondo video wallpaper color vidrio desenfoque esquinas barra tamaño ocultar transparencia" },
         { id: "isla", dice: "Isla flotante", glifo: "isla", tono: "#33303f", sub: "Qué muestra y cuándo", busca: "isla musica bateria temporizador tamaño" },
+        { id: "cuenta", dice: "Usuario y contraseña", glifo: "persona", tono: "#b0394f", sub: "Tú, tu clave y otras personas", busca: "cuenta usuario nombre foto contraseña clave cambiar persona agregar administrador invitado copia respaldo backup llavero" },
         { id: "bloqueo", dice: "Bloqueo y seguridad", glifo: "candado", tono: "#1f8a66", sub: "Clave, permisos, protección", busca: "clave contraseña bloquear cortafuegos firewall permisos camara microfono disco cifrado" },
         { id: "avisos", dice: "Avisos", glifo: "campana", tono: "#d9432f", sub: "No molestar, lugar, apps", busca: "notificaciones no molestar sonido lugar duracion" },
         { id: "pantalla", dice: "Pantalla y sonido", glifo: "pantalla", tono: "#6b45a8", sub: "Brillo, frecuencia, parlantes", busca: "brillo hz frecuencia resolucion escala luz nocturna monitor volumen microfono parlantes auriculares" },
@@ -13,9 +14,12 @@ Ventana {
         { id: "bateria", dice: "Batería", glifo: "pila", tono: "#4b8f2f", sub: "Ahorro, límite de carga", busca: "energia carga limite suspender tapa ahorro" },
         { id: "apps", dice: "Apps", glifo: "apps", tono: "#1787a8", sub: "Predeterminadas, al encender", busca: "aplicaciones navegador predeterminado inicio espacio instalar" },
         { id: "teclado", dice: "Teclado y panel", glifo: "teclado", tono: "#6c6a7c", sub: "Atajos, gestos, idioma", busca: "una mano ventana flotante burbuja atajos distribucion español touchpad tocar mouse raton idioma" },
-        { id: "cuenta", dice: "Tu cuenta", glifo: "persona", tono: "#b0394f", sub: "Usuario, copias", busca: "usuario foto contraseña persona copia respaldo backup" },
         { id: "acceso", dice: "Accesibilidad", glifo: "acceso", tono: "#2370a0", sub: "Letra, movimiento, puntero", busca: "letra tamaño zoom contraste movimiento daltonismo puntero animaciones teclas" },
-        { id: "actualizar", dice: "Actualizaciones", glifo: "vuelta", tono: "#d9432f", sub: "Versiones y seguridad", busca: "actualizar version nueva seguridad errores" },
-        { id: "acerca", dice: "Acerca de", glifo: "info", tono: "#50505e", sub: "Equipo, ayuda, errores", busca: "equipo modelo procesador memoria disco nucleo ayuda" }
+        { id: "general", dice: "General", glifo: "ajustes", tono: "#6c6a7c", sub: "Esta PC, espacio, hora, idioma", busca: "general" },
+        { id: "actualizar", en: "general", dice: "Actualizaciones", glifo: "vuelta", tono: "#d9432f", sub: "Versiones y seguridad", busca: "actualizar version nueva seguridad errores" },
+        { id: "acerca", en: "general", dice: "Acerca de", glifo: "info", tono: "#50505e", sub: "Nombre de la PC, equipo y ayuda", busca: "nombre cambiar equipo modelo procesador memoria disco nucleo ayuda" },
+        { id: "espacio", en: "general", dice: "Almacenamiento", glifo: "caja", tono: "#6b45a8", sub: "En qué se va el disco", busca: "espacio disco lleno papelera limpiar borrar almacenamiento" },
+        { id: "fecha", en: "general", dice: "Fecha, hora e idioma", glifo: "reloj", tono: "#2f73c4", sub: "Zona, 24 horas, región", busca: "fecha hora reloj zona horaria 24 idioma region lenguaje pais" },
+        { id: "impresoras", en: "general", dice: "Impresoras", glifo: "impresora", tono: "#1787a8", sub: "Agregar y elegir", busca: "impresora imprimir escaner escanear" }
     ]
 }

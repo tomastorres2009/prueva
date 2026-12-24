@@ -2,7 +2,7 @@ import QtQuick
 // Caja para escribir. «tapado» esconde lo escrito (claves).
 Rectangle {
     id: c
-    property alias text: t.text; property string pista; property bool tapado: false
+    property alias text: t.text; property string pista; property bool tapado: false; readonly property bool activo: t.activeFocus
     signal acepta(string texto)
     function enfoca() { t.forceActiveFocus() }
     implicitHeight: 44; radius: height / 2; color: "#24ffffff"; border.width: 1; border.color: t.activeFocus ? "#b0ffffff" : "#40ffffff"; Behavior on border.color { ColorAnimation { duration: 140 } }

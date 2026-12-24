@@ -7,14 +7,16 @@ Hoja {
     Component.onCompleted: { leeMuro(); sis.corre("lsblk -no TYPE | grep -q crypt && echo si || echo no", t => h.cifrado = t === "si" ? "Activado" : "Sin cifrar") }
     izquierda: [
         Tarjeta { titulo: "Entrar"
-            Fila { dice: "Cambiar contraseña"; flecha: true; onToque: ventana.pagina = "cuenta" }
+            Fila { dice: "Contraseña"; valor: "Usuario y contraseña"; flecha: true; onToque: ventana.pagina = "cuenta" }
             FilaMenu { id: solo; dice: "Bloquear sola"; property bool auto: String(sis.lee("kscreenlockerrc", "Daemon", "Autolock", true)) === "true"
                 opciones: [{ id: "1", dice: "Al minuto" }, { id: "5", dice: "A los 5 minutos" }, { id: "10", dice: "A los 10 minutos" }, { id: "30", dice: "A los 30 minutos" }, { id: "0", dice: "Nunca" }]
                 elegida: auto ? String(sis.lee("kscreenlockerrc", "Daemon", "Timeout", 5)) : "0"
                 onElige: v => { elegida = v; sis.pon("kscreenlockerrc", "Daemon", "Autolock", v !== "0"); if (v !== "0") sis.pon("kscreenlockerrc", "Daemon", "Timeout", Number(v)); h.avisaBloqueo() } }
+            FilaMenu { dice: "Pedir la clave"; opciones: [{ id: "0", dice: "Al momento" }, { id: "5", dice: "Después de 5 segundos" }, { id: "60", dice: "Después de 1 minuto" }, { id: "300", dice: "Después de 5 minutos" }]; elegida: String(sis.lee("kscreenlockerrc", "Daemon", "LockGrace", 5)); onElige: v => { elegida = v; sis.pon("kscreenlockerrc", "Daemon", "LockGrace", Number(v)); h.avisaBloqueo() } }
             FilaSi { dice: "Pedir clave al despertar"; archivo: "kscreenlockerrc"; grupo: "Daemon"; clave: "LockOnResume"; defecto: true; onCambia: h.avisaBloqueo() } },
         Tarjeta { titulo: "Pantalla de bloqueo"
             Fila { dice: "Fondo"; valor: "En Apariencia"; flecha: true; onToque: ventana.pagina = "apariencia" }
+            FilaTexto { dice: "Mensaje"; abajo: "Un teléfono, por si la pierdes"; texto: String(sis.lee(sis.casa() + "/.config/ondarc", "Bloqueo", "mensaje", "")); largo: 90; vacio: true; pista: "Si la encuentras, llama al…"; onGuarda: t => { texto = t; sis.ponOnda("Bloqueo", "mensaje", t) } }
             FilaSi { dice: "Música y batería"; puesto: String(sis.lee("ondarc", "Bloqueo", "tarjetas", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Bloqueo", "tarjetas", v) } }
             Fila { dice: "Probarla ahora"; Boton { dice: "Bloquear"; onToque: sis.abre(["loginctl", "lock-session"]) } } }
     ]
@@ -38,6 +40,8 @@ Hoja {
         Tarjeta { titulo: "Permisos de las apps"
             Fila { dice: "Cámara, micrófono y archivos"; abajo: "De las apps instaladas desde la Tienda"; valor: "Ver"; flecha: true; onToque: sis.abre(["systemsettings", "kcm_app-permissions"]) } },
         Tarjeta { titulo: "Protección"
-            Fila { dice: "Antivirus, cortafuegos y disco"; valor: "Defensa"; flecha: true; onToque: sis.abre(["onda-defensa"]) } }
+            Fila { dice: "Cifrado del disco"; valor: h.cifrado }
+            Fila { dice: "Cortafuegos"; valor: h.muro ? "Activado" : "Apagado" }
+            Fila { dice: "Antivirus y cortafuegos"; valor: "Defensa"; flecha: true; onToque: sis.abre(["onda-defensa"]) } }
     ]
 }

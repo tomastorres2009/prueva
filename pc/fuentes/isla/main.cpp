@@ -196,6 +196,7 @@ class Gustos : public QObject
     Q_PROPERTY(bool musica MEMBER musica NOTIFY cambio)
     Q_PROPERTY(bool bateria MEMBER bateria NOTIFY cambio)
     Q_PROPERTY(QString reposo MEMBER reposo NOTIFY cambio)
+    Q_PROPERTY(bool h24 MEMBER h24 NOTIFY cambio)
     Q_PROPERTY(double escala MEMBER escala NOTIFY cambio)
 public:
     explicit Gustos(QObject *p) : QObject(p)
@@ -213,12 +214,14 @@ private Q_SLOTS:
         musica = a.value(u"Isla/musica"_s, true).toBool();
         bateria = a.value(u"Isla/bateria"_s, true).toBool();
         reposo = a.value(u"Isla/reposo"_s, u"fecha"_s).toString();
+        h24 = a.value(u"Hora/h24"_s, false).toBool();
         escala = qBound(0.85, a.value(u"Isla/escala"_s, 1.0).toDouble(), 1.3);
         Q_EMIT cambio();
     }
 private:
     bool visible = true, musica = true, bateria = true;
     QString reposo;
+    bool h24 = false;
     double escala = 1;
 };
 

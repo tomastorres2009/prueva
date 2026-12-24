@@ -1,4 +1,5 @@
 import QtQuick
+import QtCore
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -10,8 +11,11 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     preferredRepresentation: fullRepresentation
     property date ahora: new Date()
+    // 24 horas: se elige en Ajustes, en Fecha y hora. Se relee con cada minuto.
+    property string formato: "h:mm ap"
+    Settings { id: gustoHora; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Hora" }
     Timer { interval: 60000 - (Date.now() % 60000) + 40; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: { raiz.ahora = new Date(); interval = 60000 - (Date.now() % 60000) + 40 } }
+        onTriggered: { raiz.ahora = new Date(); gustoHora.sync(); raiz.formato = String(gustoHora.value("h24", false)) === "true" ? "HH:mm" : "h:mm ap"; interval = 60000 - (Date.now() % 60000) + 40 } }
     component Tarjeta: Rectangle {
         radius: 26; border.width: 1.2; border.color: "#70ffffff"
         gradient: Gradient { GradientStop { position: 0; color: "#4affffff" } GradientStop { position: 0.35; color: "#26ffffff" } GradientStop { position: 1; color: "#38ffffff" } }
@@ -32,8 +36,8 @@ PlasmoidItem {
             Tarjeta { width: 250; height: 172
                 Column { x: 24; anchors.verticalCenter: parent.verticalCenter; spacing: 2
                     Letra { font.pixelSize: 16; text: { const t = raiz.ahora.toLocaleDateString(Qt.locale(), "dddd d"); return t.charAt(0).toUpperCase() + t.slice(1) } }
-                    Letra { text: raiz.ahora.toLocaleTimeString(Qt.locale(), "h:mm ap").replace(/\s?[ap]\.?\s?m\.?/i, ""); font.pixelSize: 66; font.weight: Font.DemiBold; lineHeight: 0.95 }
-                    Letra { font.pixelSize: 14; text: { const h = raiz.ahora.getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches" } } } }
+                    Letra { text: raiz.ahora.toLocaleTimeString(Qt.locale(), raiz.formato).replace(/\s?[ap]\.?\s?m\.?/i, ""); font.pixelSize: 66; font.weight: Font.DemiBold; lineHeight: 0.95 }
+                    Letra { font.pixelSize: 14; text: { const h = raiz.ahora.getHours(); return h < 5 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches" } } } }
             Tarjeta { width: 250; height: 42 + medidas.implicitHeight + 24
                 Letra { x: 24; y: 20; text: "Tu notebook"; font.pixelSize: 15; font.weight: Font.DemiBold }
                 Column { id: medidas; x: 24; y: 46; width: 202

@@ -15,7 +15,10 @@ Item {
     property bool activa: false          // se esta escribiendo la clave
     property bool libre: false           // ya se puede entrar sin escribir nada
     property date ahora: new Date()
-    Settings { id: gustos; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Bloqueo"; property bool tarjetas: true; property bool apps: true }
+    Settings { id: gustos; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Bloqueo"; property bool tarjetas: true; property bool apps: true; property var mensaje: "" }
+    // Un texto con comas llega partido en lista.
+    readonly property string mensaje: Array.isArray(gustos.mensaje) || typeof gustos.mensaje === "object" ? Array.from(gustos.mensaje).join(", ") : String(gustos.mensaje || "")
+    Settings { id: gustoHora; location: gustos.location; category: "Hora"; property bool h24: false }
     function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     function avisa(m) { if (m) { root.notification = m; quita.restart() } }
     function despierta() { if (libre) { Qt.quit(); return } activa = true; reposo.restart(); clave.forceActiveFocus(); authenticator.startAuthenticating() }
@@ -76,7 +79,7 @@ Item {
 
         Letra { id: fecha; x: 64; y: ui.height * 0.105; font.pixelSize: 25; text: ui.mayus(ui.ahora.toLocaleDateString(Qt.locale(), "dddd, d 'de' MMMM")) }
         Item { id: reloj; x: 58; anchors.top: fecha.bottom; anchors.topMargin: 6; width: hora.implicitWidth; height: hora.implicitHeight
-            Text { id: hora; text: ui.ahora.toLocaleTimeString(Qt.locale(), "h:mm ap").replace(/\s?[ap]\.?\s?m\.?/i, ""); font.family: "Onest"; font.weight: Font.DemiBold; font.pixelSize: Math.min(236, ui.height * 0.27); lineHeight: 0.92; color: "#fff"; visible: false; layer.enabled: true }
+            Text { id: hora; text: ui.ahora.toLocaleTimeString(Qt.locale(), gustoHora.h24 ? "HH:mm" : "h:mm ap").replace(/\s?[ap]\.?\s?m\.?/i, ""); font.family: "Onest"; font.weight: Font.DemiBold; font.pixelSize: Math.min(236, ui.height * 0.27); lineHeight: 0.92; color: "#fff"; visible: false; layer.enabled: true }
             Rectangle { id: baño; anchors.fill: hora; visible: false; layer.enabled: true; gradient: Gradient { GradientStop { position: 0.1; color: "#ffffff" } GradientStop { position: 0.9; color: "#b0c4c8dc" } } }
             MultiEffect { anchors.fill: hora; source: baño; maskEnabled: true; maskSource: hora; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 } }
 
@@ -139,6 +142,7 @@ Item {
         }
 
         Letra { anchors { horizontalCenter: parent.horizontalCenter; bottom: capsula.top; bottomMargin: 16 } font.pixelSize: 15; text: [mayusculas.locked ? "Bloq Mayús está puesto" : "", root.notification].filter(t => t).join(" · ") }
+        Letra { visible: ui.mensaje !== "" && root.notification === "" && !mayusculas.locked; anchors { horizontalCenter: parent.horizontalCenter; bottom: capsula.top; bottomMargin: 16 } width: Math.min(implicitWidth, ui.width * 0.5); font.pixelSize: 16; text: ui.mensaje }
         Vidrio {
             id: capsula; anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: corre; property real corre: 0; anchors.bottom: parent.bottom; anchors.bottomMargin: 34
             width: 378; height: 72; radio: 36

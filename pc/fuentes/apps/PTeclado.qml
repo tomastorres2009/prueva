@@ -32,7 +32,7 @@ Hoja {
         Tarjeta { titulo: "Teclado"
             FilaMenu { dice: "Distribución"; elegida: h.distribucion; opciones: [{ id: "latam", dice: "Español latino" }, { id: "es", dice: "Español de España" }, { id: "us", dice: "Inglés de Estados Unidos" }]
                 onElige: v => { h.distribucion = v; sis.pon("kxkbrc", "Layout", "Use", true); sis.pon("kxkbrc", "Layout", "LayoutList", v); sis.pon("kxkbrc", "Layout", "VariantList", ""); sis.senal("/Layouts", "org.kde.keyboard", "reloadConfig") } }
-            Fila { dice: "Idioma y región"; flecha: true; onToque: ventana.abreKde("kcm_regionandlang") }
+            Fila { dice: "Idioma y región"; flecha: true; onToque: ventana.pagina = "fecha" }
             Fila { dice: "Más opciones del teclado"; flecha: true; onToque: ventana.abreKde("kcm_keyboard") } }
     ]
 }

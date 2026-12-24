@@ -1,4 +1,5 @@
 import QtQuick
+import QtCore
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
@@ -7,11 +8,14 @@ import org.kde.notificationmanager as Avisos
 PlasmoidItem {
     id: raiz
     property date ahora: new Date()
+    // 24 horas: se elige en Ajustes, en Fecha y hora. Se relee con cada minuto.
+    property string formato: "h:mm ap"
+    Settings { id: gustoHora; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Hora" }
     readonly property var idioma: Qt.locale()
     function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
     // Un solo despertar por minuto, alineado al cambio de minuto.
     Timer { interval: 60000 - (Date.now() % 60000) + 40; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: { raiz.ahora = new Date(); interval = 60000 - (Date.now() % 60000) + 40 } }
+        onTriggered: { raiz.ahora = new Date(); gustoHora.sync(); raiz.formato = String(gustoHora.value("h24", false)) === "true" ? "HH:mm" : "h:mm ap"; interval = 60000 - (Date.now() % 60000) + 40 } }
     toolTipMainText: mayus(ahora.toLocaleDateString(idioma, "dddd, d 'de' MMMM 'de' yyyy"))
     toolTipSubText: ""
 
@@ -32,7 +36,7 @@ PlasmoidItem {
         Rectangle { anchors.fill: parent; anchors.margins: 5; radius: 13; color: "#ffffff"; opacity: raiz.expanded ? 0.2 : c.containsMouse ? 0.12 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
         Row { id: textos; anchors.centerIn: parent; spacing: 9
             Column { anchors.verticalCenter: parent.verticalCenter
-                Letra { anchors.right: parent.right; text: raiz.ahora.toLocaleTimeString(raiz.idioma, "h:mm ap"); font.weight: Font.DemiBold; font.pixelSize: 14 }
+                Letra { anchors.right: parent.right; text: raiz.ahora.toLocaleTimeString(raiz.idioma, raiz.formato); font.weight: Font.DemiBold; font.pixelSize: 14 }
                 Letra { anchors.right: parent.right; text: raiz.ahora.toLocaleDateString(raiz.idioma, "d/MM/yyyy"); font.pixelSize: 12 } }
             Rectangle { visible: avisos.unreadNotificationsCount > 0; anchors.verticalCenter: parent.verticalCenter; width: Math.max(18, n.implicitWidth + 9); height: 18; radius: 9; color: "#e2503a"
                 Letra { id: n; anchors.centerIn: parent; text: Math.min(99, avisos.unreadNotificationsCount); font.pixelSize: 11; font.weight: Font.DemiBold } } }

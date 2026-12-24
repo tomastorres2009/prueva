@@ -5,7 +5,7 @@ import org.kde.bluezqt as BluezQt
 Hoja {
     id: h
     property string abierta: ""
-    readonly property bool bt: BluezQt.Manager.bluetoothOperational
+    readonly property bool bt: BluezQt.Manager.bluetoothOperational; readonly property var radio: BluezQt.Manager.usableAdapter
     Red.EnabledConnections { id: radios }
     Red.Handler { id: manejo }
     Red.NetworkModel { id: base }
@@ -43,10 +43,16 @@ Hoja {
     derecha: [
         Tarjeta { titulo: "Bluetooth"
             FilaSi { dice: "Bluetooth"; puesto: h.bt; onCambia: v => { BluezQt.Manager.bluetoothBlocked = !v; BluezQt.Manager.adapters.forEach(a => a.powered = v) } }
+            FilaTexto { visible: h.bt && !!h.radio; dice: "Nombre de esta PC"; abajo: "Así la ven los demás"; texto: h.radio ? h.radio.name : ""; largo: 40; pista: "La PC de Tomás"; onGuarda: t => h.radio.name = t }
+            FilaSi { visible: h.bt && !!h.radio; dice: "Que otros la encuentren"; abajo: "Déjalo puesto solo para emparejar"; puesto: h.radio ? h.radio.discoverable : false; onCambia: v => h.radio.discoverable = v }
+            FilaTexto { id: apodo; property var cual: null; visible: cual !== null; dice: "Nuevo nombre"; texto: cual ? cual.name : ""; largo: 40; onEditaChanged: if (!edita) Qt.callLater(() => apodo.cual = null); onGuarda: t => { if (cual) cual.name = t } }
             Repeater { model: h.bt ? BluezQt.Manager.devices.filter(d => d.paired) : []
                 Fila { required property var modelData; dice: modelData.name; flecha: true
                     valor: !modelData.connected ? "Desconectado" : modelData.battery ? "Conectado, " + modelData.battery.percentage + " %" : "Conectado"
-                    onToque: modelData.connected ? modelData.disconnectFromDevice() : modelData.connectToDevice() } }
+                    onToque: ventana.despliega(this, [{ id: "va", dice: modelData.connected ? "Desconectar" : "Conectar" }, { id: "nombre", dice: "Cambiar el nombre" }, { id: "olvida", dice: "Olvidar" }], "", v => { const d = modelData
+                        if (v === "va") d.connected ? d.disconnectFromDevice() : d.connectToDevice()
+                        else if (v === "olvida") d.adapter.removeDevice(d)
+                        else { apodo.cual = d; apodo.empieza() } }) } }
             Fila { dice: "Buscar dispositivos"; flecha: true; onToque: ventana.abreKde("kcm_bluetooth") } },
         Tarjeta { titulo: "Más opciones"
             FilaSi { dice: "Modo avión"; puesto: !radios.wirelessEnabled && !h.bt; onCambia: v => manejo.enableAirplaneMode(v) }

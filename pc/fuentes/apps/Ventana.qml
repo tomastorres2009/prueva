@@ -50,9 +50,10 @@ Window {
                     Letra { visible: !busca.text; x: 41; anchors.verticalCenter: parent.verticalCenter; text: ventana.buscador; font.pixelSize: 14; opacity: 0.75 } }
                 ListView { id: lista; anchors { left: parent.left; right: parent.right; top: caja.bottom; bottom: parent.bottom; margins: 10; topMargin: 8 } clip: true; boundsBehavior: Flickable.StopAtBounds
                     readonly property var palabras: ventana.plano(busca.text).split(" ").filter(x => x)
-                    model: ventana.secciones.filter(s => palabras.every(p => ventana.plano(s.dice + " " + s.sub + " " + s.busca).indexOf(p) >= 0))
+                    // Las que viven dentro de otra (en) solo salen al buscar.
+                    model: ventana.secciones.filter(s => (palabras.length || !s.en) && palabras.every(p => ventana.plano(s.dice + " " + s.sub + " " + s.busca).indexOf(p) >= 0))
                     delegate: Rectangle { id: fila
-                        required property var modelData; readonly property bool esta: ventana.pagina === modelData.id
+                        required property var modelData; readonly property bool esta: ventana.pagina === modelData.id || !!ventana.actual && ventana.actual.en === modelData.id
                         width: lista.width; height: ventana.altoFila; radius: 12; color: esta ? "#59ffffff" : z.containsMouse ? "#1fffffff" : "transparent"; border.width: esta ? 1 : 0; border.color: "#73ffffff"
                         Behavior on color { ColorAnimation { duration: 150 } }
                         Accessible.role: Accessible.PageTab; Accessible.name: modelData.dice; Accessible.selected: esta; Accessible.onPressAction: ventana.pagina = modelData.id
@@ -67,7 +68,7 @@ Window {
             ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: ventana.lado ? 16 : 24; Layout.rightMargin: ventana.lado ? 18 : 24; Layout.topMargin: 14; spacing: 14
                 RowLayout { Layout.fillWidth: true; Layout.preferredHeight: 36; spacing: 10
-                    Botoncito { visible: ventana.pagina !== ""; glifo: "atras"; dice: "Volver al inicio"; onToque: ventana.pagina = "" }
+                    Botoncito { visible: ventana.pagina !== ""; glifo: "atras"; dice: "Volver"; onToque: ventana.pagina = ventana.actual && ventana.actual.en || "" }
                     Letra { Layout.fillWidth: true; text: ventana.actual ? ventana.actual.dice : ventana.nombre; font.pixelSize: 26; font.weight: Font.DemiBold }
                     RowLayout { id: botones; spacing: 10
                         function agranda() { if (ventana.visibility === Window.Maximized) ventana.showNormal(); else ventana.showMaximized() }

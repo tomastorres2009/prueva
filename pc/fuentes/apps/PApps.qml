@@ -25,6 +25,6 @@ Hoja {
             Fila { dice: "Elegir otras"; flecha: true; onToque: ventana.abreKde("kcm_autostart") } },
         Tarjeta { titulo: "Instaladas"
             Fila { dice: "Desde la Tienda"; valor: h.tienda; flecha: true; onToque: sis.abre(["plasma-discover", "--mode", "installed"]) }
-            Fila { dice: "Espacio en el disco"; valor: h.espacio; flecha: true; onToque: sis.abre(["filelight"]) } }
+            Fila { dice: "Espacio en el disco"; valor: h.espacio; flecha: true; onToque: ventana.pagina = "espacio" } }
     ]
 }

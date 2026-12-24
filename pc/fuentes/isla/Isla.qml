@@ -171,7 +171,7 @@ Item {
                 Onda { visible: !esparki.espera; anchors.verticalCenter: parent.verticalCenter; alto: 12 }
                 // Apagada y esperando: la esfera chiquita y tenue.
                 Image { visible: esparki.espera; width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter; source: "file:///usr/share/icons/Onda/scalable/apps/onda-esparki.svg"; sourceSize: Qt.size(54, 54); opacity: 0.6; Accessible.name: "Esparki espera que la llames" }
-                Letra { visible: gustos.reposo !== "nada"; text: gustos.reposo === "hora" ? raiz.ahora.toLocaleString(Qt.locale(), "h:mm ap").split(/\s/)[0] : raiz.ahora.toLocaleString(Qt.locale(), "ddd d MMM").replace(/\./g, "") } }
+                Letra { visible: gustos.reposo !== "nada"; text: gustos.reposo === "hora" ? raiz.ahora.toLocaleString(Qt.locale(), gustos.h24 ? "HH:mm" : "h:mm ap").split(/\s/)[0] : raiz.ahora.toLocaleString(Qt.locale(), "ddd d MMM").replace(/\./g, "") } }
         }
         Capa {
             de: "musica"
@@ -238,7 +238,7 @@ Item {
             opacity: raiz.abierta ? 1 : 0; visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: raiz.abierta ? 260 : 110 } }
             Item { width: parent.width; height: 40
-                Letra { text: raiz.ahora.toLocaleString(Qt.locale(), "h:mm ap").split(/\s/)[0]; font.pixelSize: 34; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
+                Letra { text: raiz.ahora.toLocaleString(Qt.locale(), gustos.h24 ? "HH:mm" : "h:mm ap").split(/\s/)[0]; font.pixelSize: 34; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
                 Letra { anchors { right: parent.right; verticalCenter: parent.verticalCenter } horizontalAlignment: Text.AlignRight; color: "#d8c4cf"
                     text: raiz.ahora.toLocaleString(Qt.locale(), "dddd d 'de' MMMM") + (energia.hay ? "\nBatería " + energia.carga + " %" + (energia.enchufada ? ", cargando" : "") : "") } }
             Item { width: parent.width; height: 60; visible: medios.hay

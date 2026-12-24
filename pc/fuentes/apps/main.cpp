@@ -110,6 +110,12 @@ public:
         connect(p, &QProcess::finished, this, [this, p, id](int c, QProcess::ExitStatus) { if (largos.value(id) == p) largos.remove(id); Q_EMIT termino(id, c); p->deleteLater(); });
         p->start(que.first(), que.mid(1));
     }
+    // Igual, pero con un dato que el programa lee por su entrada. Sirve para claves: en los argumentos las veria cualquiera.
+    Q_INVOKABLE void entrega(const QString &id, const QStringList &que, const QString &dato)
+    {
+        sigue(id, que);
+        if (auto *p = largos.value(id)) { p->write(dato.toUtf8()); p->closeWriteChannel(); }
+    }
     Q_INVOKABLE void para(const QString &id) { if (auto *p = largos.take(id)) { p->terminate(); } }
     Q_INVOKABLE void senal(const QString &ruta, const QString &inter, const QString &nombre, const QVariantList &args = {}) const
     {
