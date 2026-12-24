@@ -261,7 +261,10 @@ def punto(a):
     if a and a[0] == "crea": print("Guardando. El primero tarda varios minutos…"); raiz("crea", *a[1:]); return print(verde("✓"), "Punto guardado")
     if len(a) == 2 and a[0] in ("vuelve", "borra"):
         if not pregunta("¿Vuelvo el sistema a ese día? Tus archivos no se tocan, y la PC se reinicia" if a[0] == "vuelve" else "¿Borro ese punto?"): return
-        raiz(*a); return print(verde("✓"), "Hecho. Reinicia la PC" if a[0] == "vuelve" else "Borrado")
+        if a[0] == "vuelve": print("Volviendo. Puede tardar varios minutos; no apagues la PC…")
+        raiz(*a)
+        if a[0] == "borra": return print(verde("✓"), "Borrado")
+        print(verde("✓"), "Listo. La PC se reinicia ahora"); time.sleep(4); subprocess.run(["systemctl", "reboot"]); return
     v = raiz("lista"); dame(v) or (tabla([(x["nombre"], x["nota"]) for x in v]) if v else print("Todavía no hay puntos. Guarda uno con: onda punto crea"))
 
 

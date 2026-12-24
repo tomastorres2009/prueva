@@ -66,6 +66,27 @@ def solo():
     return crea("solo")
 
 
+def vuelve(nombre):
+    """Deja el sistema como estaba en ese punto. Tus archivos y tus ajustes no se tocan.
+
+    Se hace aca y no con «timeshift --restore»: sin pantalla sale diciendo que todo fue bien sin haber copiado nada."""
+    d = f"/timeshift/snapshots/{nombre}"; o = f"{d}/localhost"
+    if not all(os.path.isdir(f"{o}/{x}") for x in ("etc", "usr/bin", "var/lib/dpkg")) or not os.path.exists(f"{o}/usr/lib/systemd/systemd") or not os.path.exists(f"{d}/info.json"): raise Mal("Ese punto está incompleto. No toqué nada")
+    if not os.path.ismount("/boot/efi") and os.path.isdir("/sys/firmware/efi"): raise Mal("La partición de arranque no está montada. No toqué nada")
+    # Lo que nunca se cambia: tus carpetas, lo que el sistema arma al encender, los discos, los propios puntos y como se montan los discos de hoy.
+    fuera = ["/home/*", "/root/*", "/dev/*", "/proc/*", "/sys/*", "/run/*", "/tmp/*", "/var/tmp/*", "/mnt/*", "/media/*", "/timeshift", "/timeshift/*", "/lost+found", "/swapfile", "/etc/fstab", "/etc/crypttab", "/etc/timeshift/*",
+             "/etc/passwd*", "/etc/shadow*", "/etc/group*", "/etc/gshadow*", "/etc/subuid*", "/etc/subgid*", "/etc/hostname", "/etc/hosts", "/etc/NetworkManager/system-connections/*", "/var/lib/bluetooth/*", "/var/log/*", "/var/lib/docker/*", "/var/lib/flatpak/*"]
+    with open(f"{d}/exclude.list") as f: fuera += [x.strip() for x in f if x.strip() and not x.startswith("+")]
+    # -c no: basta fecha y tamaño. Sin -X: timeshift no guarda esos permisos especiales y copiarlos vacios los borraria de lo que no cambio.
+    orden = ["rsync", "-a", "--delete-delay", "--force", "--sparse", *(f"--exclude={x}" for x in dict.fromkeys(fuera))]
+    r = corre(*orden, f"{o}/", "/", espera=7200)
+    if r.returncode not in (0, 24): print("rsync:", (r.stdout + r.stderr)[-1500:], file=sys.stderr); raise Mal("No se pudo terminar de volver. Reinicia y prueba otra vez")
+    # Se comprueba de verdad: una segunda pasada no debe encontrar nada que cambiar en los programas.
+    f = corre(*orden, "-n", "--itemize-changes", f"{o}/usr/", "/usr/", espera=3600)
+    if f.returncode or [x for x in f.stdout.splitlines() if x[:2] in (">f", "*d")]: raise Mal("Algo no quedó igual al punto. Reinicia y prueba otra vez")
+    os.sync(); return {"bien": True, "reinicia": True}
+
+
 def main(a):
     if os.geteuid(): raise Mal("Hace falta la clave de administrador")
     if a == ["solo"]: return solo()
@@ -73,7 +94,8 @@ def main(a):
     if a == ["lista"]: return lista()
     if len(a) == 2 and a[0] in ("vuelve", "borra"):
         if a[1] not in [x["nombre"] for x in lista()]: raise Mal("Ese punto no existe")
-        r = corre("timeshift", "--delete" if a[0] == "borra" else "--restore", "--snapshot", a[1], "--scripted", *(["--skip-grub"] if a[0] == "vuelve" else []))
+        if a[0] == "vuelve": return vuelve(a[1])
+        r = corre("timeshift", "--delete", "--snapshot", a[1], "--scripted")
         if r.returncode: raise Mal("No se pudo")
         return {"bien": True}
     raise Mal("No entiendo ese pedido")
