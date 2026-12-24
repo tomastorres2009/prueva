@@ -2,11 +2,15 @@
 # Arranque que se rescata solo. Cada encendido suma uno; al llegar al escritorio, onda-llegue lo vuelve a cero.
 # Dos intentos sin llegar: el siguiente va sin NVIDIA (la grafica del procesador sigue). Otro mas: graficos basicos.
 set -e
+# La cuenta va en su propio archivo y no en grubenv: Linux reescribe grubenv en otro lugar del disco en cada encendido, y tras
+# un corte brusco la recuperacion de ext4 trae de vuelta la copia vieja. Este archivo solo se cambia en su sitio.
+CUENTA=/boot/grub/onda.env
 . /usr/share/grub/grub-mkconfig_lib
 N="modprobe.blacklist=nvidia,nvidia_drm,nvidia_modeset,nvidia_uvm,nouveau"
 # GRUB solo puede escribir su libreta en discos sencillos. En los demas quedan las opciones del menu, sin cuenta.
 puede=no
 case "$(grub-probe --target=fs /boot/grub 2>/dev/null)" in ext2) case "$(grub-probe --target=abstraction /boot/grub 2>/dev/null)" in *[a-z]*) ;; *) puede=si;; esac;; esac
+if [ $puede = si ] && [ "$(stat -c %s $CUENTA 2>/dev/null)" != 1024 ]; then rm -f $CUENTA; grub-editenv $CUENTA create; sync -f $CUENTA; fi
 cat <<EOF
 set onda_extra=""
 if [ "\${onda_forzar}" = "sin" ]; then
@@ -17,8 +21,8 @@ elif [ "\${onda_forzar}" = "basico" ]; then
 	set timeout=0
 EOF
 [ $puede = si ] && cat <<EOF
-elif [ -s "\${prefix}/grubenv" ]; then
-	load_env onda_intentos
+elif [ -s "\${prefix}/onda.env" ]; then
+	load_env --file "\${prefix}/onda.env" onda_intentos
 	if [ "\${onda_intentos}" = "3" ]; then
 		set onda_extra="nomodeset $N onda.seguro=2"
 	elif [ "\${onda_intentos}" = "2" ]; then
@@ -29,7 +33,7 @@ elif [ -s "\${prefix}/grubenv" ]; then
 	else
 		set onda_intentos=1
 	fi
-	save_env onda_intentos
+	save_env --file "\${prefix}/onda.env" onda_intentos
 EOF
 cat <<EOF
 fi

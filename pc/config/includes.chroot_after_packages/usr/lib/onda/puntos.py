@@ -45,7 +45,9 @@ def lista(falla=True):
 
 def crea(nota):
     prepara(); r = corre("timeshift", "--create", "--comments", f"{NOTA}: {nota}", "--tags", "O", "--scripted")
-    if r.returncode: raise Mal("No se pudo guardar el punto")
+    if r.returncode:
+        # El detalle va al registro; a la persona le llega la frase corta.
+        print("timeshift:", (r.stdout + r.stderr)[-1500:], file=sys.stderr); raise Mal("No se pudo guardar el punto")
     # Solo se retiran los que hizo Onda sola; los que pidio la persona se quedan.
     viejos = [x for x in lista() if x["nota"].startswith(f"{NOTA}: solo")][:-GUARDA]
     for x in viejos: corre("timeshift", "--delete", "--snapshot", x["nombre"], "--scripted")
