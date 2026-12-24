@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja {
-    izquierda: Tarjeta { titulo: "Novedades de la 0.9"
-        Repeater { model: ["Volver atrás: guarda el sistema y recupéralo", "Conexiones: qué apps usan internet", "Permisos: quién usa el micrófono y la cámara", "Integridad: avisa si cambian un programa", "Accesos: quién entró a tu PC", "Se repara sola si no arranca", "Gaming a pantalla completa, con control"]
+    izquierda: Tarjeta { titulo: "Novedades de la 0.10"
+        Repeater { model: ["Menú de inicio a tu gusto, con carpetas", "Dock que crece, rebota y muestra tus ventanas", "Temas: vidrio líquido, clásico y minimalista", "Guarda tu propio tema", "Gaming a pantalla completa, con control", "Centro de seguridad y volver atrás"]
             Fila { required property string modelData; dice: modelData } } }
     derecha: [ Tarjeta { titulo: "Quién la hace"
         Fila { dice: "Creador"; valor: "Tomás Torres" }

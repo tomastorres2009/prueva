@@ -41,6 +41,22 @@ def kwin(bus, nombre, dueno):
     visto = True
 
 
+escritorio = {"visto": False, "caidas": []}
+def plasma(bus, nombre, dueno):
+    """El mismo cuidado con el escritorio: lo que Onda le agrega a la barra es lo primero que se apaga."""
+    if escritorio["visto"]:
+        c = escritorio["caidas"] = [t for t in escritorio["caidas"] if time.monotonic() - t < RATO] + [time.monotonic()]
+        if len(c) >= 2: c.clear(); GLib.timeout_add_seconds(12, lambda: sin_dock() and False)
+    escritorio["visto"] = True
+
+
+def sin_dock():
+    guion = "panels().forEach(function(p) { p.widgets('org.kde.plasma.icontasks').forEach(function(t) { t.currentConfigGroup = ['General']; ['ondaCrece', 'ondaRebota', 'showToolTips'].forEach(function(k) { t.writeConfig(k, false) }); t.reloadConfig() }) })"
+    try: pide("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", guion, espera=20)
+    except Fallo: return
+    dice("cuidado", "Apagué los efectos del dock", "El escritorio se estaba cerrando. Los prendes en Ajustes, Dock")
+
+
 def revisa():
     """Una vez por sesion: lo que cambio en el arranque y la grafica."""
     try:
@@ -64,5 +80,6 @@ def lee_todos(d, que, clase, empieza):
 
 if __name__ == "__main__":
     Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.KWin", Gio.BusNameWatcherFlags.NONE, kwin, None)
+    Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.plasmashell", Gio.BusNameWatcherFlags.NONE, plasma, None)
     GLib.timeout_add_seconds(int(os.environ.get("ONDA_CUIDA", "30")), revisa)
     GLib.MainLoop().run()
