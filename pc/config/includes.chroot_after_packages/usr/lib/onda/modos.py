@@ -26,7 +26,7 @@ DE_FABRICA = {
         "fijas": apps("com.microsoft.VSCode", "org.kde.konsole", "com.anthropic.Claude", "google-chrome", "org.kde.dolphin", "org.kde.kate", "onda-ajustes")}},
     "infraestructura": {"nombre": "Infraestructura", "dice": "Terminal, red y servicios primero", "glifo": "equipo", "tono": "#1787a8", "cambia": {
         "fondo": "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg", "color": "#2f83c4",
-        "fijas": apps("org.kde.konsole", "onda-internet", "onda-defensa", "org.kde.plasma-systemmonitor", "com.microsoft.VSCode", "google-chrome", "org.kde.dolphin", "onda-ajustes")}},
+        "fijas": apps("org.kde.konsole", "onda-internet", "onda-defensa", "onda-tareas", "com.microsoft.VSCode", "google-chrome", "org.kde.dolphin", "onda-ajustes")}},
     "seguridad": {"nombre": "Máxima seguridad", "dice": "Se bloquea rápido y apaga lo que no usas", "glifo": "escudo", "tono": "#1f8a66", "cambia": {
         "fondo": "file:///usr/share/wallpapers/Onda-Aurora/contents/images/2560x1440.jpg", "color": "#2b8570", "bloqueo": 2, "bluetooth": False, "llamado": False,
         "fijas": apps("onda-defensa", "google-chrome", "org.kde.dolphin", "org.kde.konsole", "onda-ajustes")}},

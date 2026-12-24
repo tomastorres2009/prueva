@@ -13,6 +13,7 @@ Hoja {
         Atajo { dice: "Bloquear"; teclas: "Windows + L" }
         Atajo { dice: "Capturar un pedazo"; teclas: "Windows + Shift + S" }
         Atajo { dice: "Archivos"; teclas: "Windows + E" }
+        Atajo { dice: "Tareas: ver y cerrar apps"; teclas: "Ctrl + Shift + Esc" }
         Atajo { dice: "Ver todas las ventanas"; teclas: "Windows + W" }
         Atajo { dice: "Ventana con una mano"; teclas: "Windows + Z" }
         Atajo { dice: "Cambiar de ventana"; teclas: "Alt + Tab" }

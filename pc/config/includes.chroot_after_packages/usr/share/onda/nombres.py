@@ -5,13 +5,13 @@ DE, A = "/usr/share/applications", "/usr/local/share/applications"
 NOMBRES = {
     "org.kde.discover": "Tienda", "org.kde.dolphin": "Archivos", "org.kde.konsole": "Terminal", "org.kde.spectacle": "Capturas",
     "org.kde.haruna": "Video", 
-    "org.kde.okular": "Lector PDF", "org.kde.plasma-systemmonitor": "Rendimiento", "org.kde.kate": "Notas", 
+    "org.kde.okular": "Lector PDF", "org.kde.kate": "Notas", 
     "org.kde.kcalc": "Calculadora", "org.kde.ark": "Comprimidos", "org.kde.kdeconnect.app": "Mi celular", "org.kde.partitionmanager": "Discos",
     "com.microsoft.VSCode": "VS Code", "steam": "Steam", "libreoffice-writer": "Writer", "libreoffice-calc": "Calc", "libreoffice-impress": "Impress",
     "google-chrome": "Chrome", "nvidia-settings": "NVIDIA", "system-config-printer": "Impresoras", "firefox-esr": "Firefox", "org.kde.plasma.emojier": "Emojis",
 }
 # Repetidas: la misma tarea ya tiene su lugar en Onda. Siguen instaladas y abren desde alli.
-OCULTAS = ["systemsettings", "org.kde.kinfocenter", "btop", "htop", "org.kde.kwrite", "org.kde.khelpcenter", "konqbrowser", "org.kde.konqueror", "org.kde.kfind", "kvantummanager", "org.kde.kwalletmanager", "org.kde.filelight",
+OCULTAS = ["systemsettings", "org.kde.plasma-systemmonitor", "org.kde.kinfocenter", "btop", "htop", "org.kde.kwrite", "org.kde.khelpcenter", "konqbrowser", "org.kde.konqueror", "org.kde.kfind", "kvantummanager", "org.kde.kwalletmanager", "org.kde.filelight",
     "libreoffice-startcenter", "libreoffice-draw", "libreoffice-math", "org.kde.drkonqi.coredump.gui", "org.rncbc.qsynth", "winetricks", "org.kde.kdeconnect.sms", "org.kde.kdeconnect.nonplasma", "onda-revisar",
     "debian-reference-common", "debian-uxterm", "debian-xterm", "vim", "org.kde.plasma-welcome", "org.kde.kmenuedit"]
 os.makedirs(A, exist_ok=True)

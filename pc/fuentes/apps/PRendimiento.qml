@@ -27,7 +27,7 @@ Hoja {
             Medidor { visible: "cpu" in h.ahora; dice: "Procesador"; parte: Number(h.ahora.cpu || 0) / 100; cifra: (h.ahora.cpu || "") + "°" }
             Medidor { dice: "Uso del procesador"; parte: Number(h.ahora.car || 0) / 100; cifra: (h.ahora.car || "0") + " %" }
             Medidor { dice: "Memoria"; parte: Number(h.ahora.mem || 0) / 100; cifra: (h.ahora.mem || "0") + " %" }
-            Fila { dice: "Ver todo en Rendimiento"; flecha: true; onToque: sis.abre(["plasma-systemmonitor"]) } }
+            Fila { dice: "Ver qué está abierto"; flecha: true; onToque: sis.abre(["onda-tareas"]) } }
     ]
     derecha: [
         Tarjeta { titulo: "Juegos"

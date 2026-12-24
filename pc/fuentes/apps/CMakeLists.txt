@@ -31,3 +31,4 @@ app(onda-bienvenida Bienvenida.qml "Bienvenida" onda-bienvenida org.onda.Bienven
 app(onda-gaming Gaming.qml "Gaming" onda-gaming org.onda.Gaming)
 app(onda-musica Musica.qml "Música" onda-musica org.onda.Musica)
 app(onda-galeria Galeria.qml "Galería" onda-galeria org.onda.Galeria)
+app(onda-tareas Tareas.qml "Tareas" onda-tareas org.onda.Tareas)

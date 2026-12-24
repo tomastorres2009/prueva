@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tareas
+Comment=Qué está abierto, cuánto gasta y cerrarlo
+Exec=onda-tareas
+Icon=onda-tareas
+Categories=System;Monitor;
+Keywords=administrador;tareas;procesos;rendimiento;cerrar;memoria;procesador;taskmgr;
+SingleMainWindow=true

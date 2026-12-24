@@ -27,7 +27,7 @@ PlasmoidItem {
             if (!Plasmoid.configuration.sembrado) {
                 favoritesModel.portOldFavorites(["onda-frecuencia.desktop", "google-chrome.desktop", "onda-whatsapp.desktop", "com.anthropic.Claude.desktop", "org.kde.discover.desktop", "org.kde.dolphin.desktop", "steam.desktop",
                     "onda-youtube.desktop", "onda-instagram.desktop", "onda-facebook.desktop", "onda-gmail.desktop", "com.microsoft.VSCode.desktop", "org.kde.konsole.desktop", "onda-musica.desktop",
-                    "net.lutris.Lutris.desktop", "libreoffice-writer.desktop", "org.kde.okular.desktop", "onda-galeria.desktop", "org.kde.spectacle.desktop", "org.kde.plasma-systemmonitor.desktop", "onda-ajustes.desktop"])
+                    "net.lutris.Lutris.desktop", "libreoffice-writer.desktop", "org.kde.okular.desktop", "onda-galeria.desktop", "org.kde.spectacle.desktop", "onda-tareas.desktop", "onda-ajustes.desktop"])
                 Plasmoid.configuration.sembrado = true
             }
             refresh()
