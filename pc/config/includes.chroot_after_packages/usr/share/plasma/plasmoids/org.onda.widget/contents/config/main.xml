@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General">
+<entry name="que" type="String"><default>musica</default></entry>
+<entry name="lista" type="String"><default>[]</default></entry>
+<entry name="nota" type="String"><default></default></entry>
+<entry name="ciudad" type="String"><default></default></entry>
+<entry name="lugar" type="String"><default></default></entry>
+</group></kcfg>

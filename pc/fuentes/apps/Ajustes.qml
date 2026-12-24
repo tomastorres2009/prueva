@@ -7,6 +7,7 @@ Ventana {
         { id: "red", dice: "Red y Bluetooth", glifo: "wifi", tono: "#2f73c4", sub: "Wifi, dispositivos, datos", busca: "internet wifi clave vpn avion compartir celular bluetooth auriculares proxy" },
         { id: "apariencia", dice: "Apariencia", glifo: "gota", tono: "#a8407f", sub: "Vidrio, colores, fondos", busca: "tema fondo video wallpaper color vidrio desenfoque esquinas transparencia" },
         { id: "dock", dice: "Dock", glifo: "apps", tono: "#2f6fc4", sub: "La barra de abajo y sus iconos", busca: "barra tareas dock iconos agrandar zoom rebote esconder ocultar vista previa avisos progreso tamaño forma lugar arriba" },
+        { id: "widgets", dice: "Widgets", glifo: "apps", tono: "#c23a58", sub: "Música, clima, pendientes", busca: "escritorio agregar reloj clima notas calendario pendientes bateria fotos temporizador" },
         { id: "isla", dice: "Isla flotante", glifo: "isla", tono: "#33303f", sub: "Qué muestra y cuándo", busca: "isla musica bateria temporizador tamaño" },
         { id: "cuenta", dice: "Usuario y contraseña", glifo: "persona", tono: "#b0394f", sub: "Tú, tu clave y otras personas", busca: "cuenta usuario nombre foto contraseña clave cambiar persona agregar administrador invitado copia respaldo backup llavero" },
         { id: "bloqueo", dice: "Bloqueo y seguridad", glifo: "candado", tono: "#1f8a66", sub: "Clave, permisos, protección", busca: "clave contraseña bloquear cortafuegos firewall permisos camara microfono disco cifrado" },

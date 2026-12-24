@@ -1,0 +1,1 @@
+{"KPackageStructure":"Plasma/Applet","KPlugin":{"Id":"org.onda.widget","Name":"Widget de Onda","Description":"Música, pendientes, interruptores, clima y más","Icon":"onda","Category":"System Information","License":"GPL-3.0","Version":"0.1","Authors":[{"Name":"Tomás Torres"}]},"X-Plasma-API-Minimum-Version":"6.0"}

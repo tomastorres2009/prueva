@@ -2,7 +2,7 @@
 
 Hecho (funciona y está probado, al menos en banco o máquina virtual):
 dock · inicio a tu gusto · temas · modos · Gaming y Gaming con control · barra de juego · acelerar · Defensa (resumen, conexiones, permisos, integridad, accesos, volver atrás) ·
-bienvenida, juegos, limpieza, privacidad, núcleo · compartir · internet y zona wifi · ventana con una mano · Esparki (voz, chat, modelos, puntero) · comando `onda` · Galería · Música · división de pantalla
+bienvenida, juegos, limpieza, privacidad, núcleo · compartir · internet y zona wifi · ventana con una mano · Esparki (voz, chat, modelos, puntero) · comando `onda` · Galería · Música · división de pantalla · repisa en la isla · widgets interactivos (faltan traductor y Frecuencia)
 
 A medias:
 - Galería: faltan personas, lugares, quitar el fondo, borrar algo
@@ -13,8 +13,6 @@ A medias:
 - Defensa: faltan dos pasos para entrar y copias de archivos
 
 Falta, en este orden:
-1. Repisa en la isla (arrastrar archivos entre ventanas)
-2. Widgets interactivos
 3. Archivos de Onda (doble panel, vista previa, qué ocupa espacio)
 4. Centro de tu PC (ventiladores, luces, sonido, teclas)
 5. Administrador de tareas
