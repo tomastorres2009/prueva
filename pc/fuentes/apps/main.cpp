@@ -18,6 +18,7 @@
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickImageProvider>
 #include <QQuickWindow>
 #include <QStandardPaths>
 
@@ -200,6 +201,20 @@ Q_SIGNALS:
     void pide(const QString &pagina);
 };
 
+// Los iconos del tema para las vistas que no usan Kirigami: image://icono/NOMBRE
+class Iconos : public QQuickImageProvider
+{
+public:
+    Iconos() : QQuickImageProvider(QQuickImageProvider::Pixmap) {}
+    QPixmap requestPixmap(const QString &id, QSize *t, const QSize &pedido) override
+    {
+        const int n = pedido.width() > 0 ? pedido.width() : 128;
+        const QPixmap p = QIcon::fromTheme(id, QIcon::fromTheme(u"applications-games"_s)).pixmap(n, n);
+        if (t) *t = p.size();
+        return p;
+    }
+};
+
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
@@ -219,6 +234,7 @@ int main(int argc, char **argv)
     bus.registerObject(u"/org/onda/Ajustes"_s, &puerta, QDBusConnection::ExportAllSlots | QDBusConnection::ExportScriptableSignals);
     QQuickWindow::setDefaultAlphaBuffer(true);
     QQmlApplicationEngine e;
+    e.addImageProvider(u"icono"_s, new Iconos);
     e.rootContext()->setContextProperty(u"sis"_s, new Sistema(&app));
     e.rootContext()->setContextProperty(u"puerta"_s, &puerta);
     e.rootContext()->setContextProperty(u"paginaInicial"_s, pagina);

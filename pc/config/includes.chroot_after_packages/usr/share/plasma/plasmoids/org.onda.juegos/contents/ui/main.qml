@@ -85,9 +85,10 @@ PlasmoidItem {
                         Letra { anchors.horizontalCenter: parent.horizontalCenter; text: "Los de Steam, Heroic, Lutris y la Tienda, todos juntos"; opacity: 0.9 }
                         Row { anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
                             Mando { width: 170; glifo: "juego"; dice: "Abrir Steam"; puesto: true; onToque: orden.corre("gtk-launch steam") } Mando { width: 190; glifo: "tienda"; dice: "Buscar juegos"; onToque: orden.corre("onda-bienvenida juegos") } } } } }
-            Tarjeta { visible: !todo.angosto; width: 290; height: 352
+            Tarjeta { visible: !todo.angosto; width: 290; height: 418
                 Row { x: 20; y: 17; spacing: 10; Loseta { lado: 28; glifo: "rayo"; tono: "#c98414" } Letra { text: "Potencia"; font.pixelSize: 17; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter } }
                 Column { x: 20; y: 62; width: parent.width - 40; spacing: 10
+                    Mando { glifo: "maxi"; dice: "Pantalla completa"; sub: "Con control o teclado"; onToque: orden.corre("setsid -f onda-gaming") }
                     Mando { glifo: "rayo"; dice: "Turbo"; sub: raiz.turbo ? "Encendido, sin avisos" : "Apagado"; puesto: raiz.turbo; onToque: { raiz.turbo = !raiz.turbo; orden.corre(raiz.py + "juego.py acelera " + (raiz.turbo ? "si" : "no")) } }
                     Mando { glifo: "camara"; dice: "Barra de juego"; sub: "Windows + G"; onToque: orden.corre("gdbus call --session -d org.onda.Isla -o /org/onda/Isla -m org.onda.Isla.Barra") }
                     Mando { glifo: "ajustes"; dice: "Ajustes de juego"; onToque: orden.corre("onda-ajustes rendimiento") }

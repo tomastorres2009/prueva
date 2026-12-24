@@ -227,8 +227,9 @@ def servicios(a):
 
 
 def juego(a):
-    """juego [NOMBRE | foto | graba | para | turbo si/no]|Abrir juegos, capturas y turbo"""
+    """juego [NOMBRE | grande | foto | graba | para | turbo si/no]|Abrir juegos, capturas y turbo"""
     if a and a[0] in ("foto", "graba", "para") and len(a) == 1: r = corre("/usr/bin/python3", "-I", f"{L}/juego.py", a[0], espera=60); return r.returncode
+    if a == ["grande"]: subprocess.Popen(["onda-gaming"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); return
     if a and a[0] == "turbo" and len(a) == 2: s = si_no(a[1]); corre("/usr/bin/python3", "-I", f"{L}/juego.py", "acelera", "si" if s else "no"); return print(verde("✓"), "Turbo", "prendido" if s else "apagado")
     v = pieza("juegos.py", "lista")
     if not a: return dame(v) or (tabla([(x["nombre"][:44], x["de"], f"{x['peso'] / 1e9:.0f} GB" if x["peso"] > 1e9 else "") for x in v]) if v else print("Todavía no tienes juegos. Prueba con: onda instala heroic"))

@@ -20,7 +20,7 @@ DE_FABRICA = {
     "dia": {"nombre": "Día a día", "dice": "Tu escritorio, como lo dejaste", "glifo": "casa", "tono": "#2f73c4", "cambia": {}},
     "gaming": {"nombre": "Gaming", "dice": "Neón, turbo y tus juegos a la vista", "glifo": "juego", "tono": "#d02a78", "cambia": {
         "fondo": V + "neon.mp4", "color": "#d02a78", "tarjeta": "org.onda.juegos", "turbo": True, "luces": 100, "ancho": 1060, "alto": 72,
-        "fijas": apps("steam", "com.heroicgameslauncher.hgl", "net.lutris.Lutris", "org.libretro.RetroArch", "com.discordapp.Discord", "com.obsproject.Studio", "com.spotify.Client", "google-chrome", "onda-ajustes")}},
+        "fijas": apps("onda-gaming", "steam", "com.heroicgameslauncher.hgl", "net.lutris.Lutris", "org.libretro.RetroArch", "com.discordapp.Discord", "com.obsproject.Studio", "com.spotify.Client", "google-chrome", "onda-ajustes")}},
     "programar": {"nombre": "Programar", "dice": "Código, terminal y Claude a mano", "glifo": "term", "tono": "#6b45a8", "cambia": {
         "fondo": V + "aurora.mp4", "color": "#7a55c0", "ancho": 1060,
         "fijas": apps("com.microsoft.VSCode", "org.kde.konsole", "com.anthropic.Claude", "google-chrome", "org.kde.dolphin", "org.kde.kate", "onda-ajustes")}},

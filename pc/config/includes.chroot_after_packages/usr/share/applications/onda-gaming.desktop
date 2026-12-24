@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Gaming
+Comment=Tus juegos a pantalla completa, con control
+Exec=onda-gaming
+Icon=onda-gaming
+Categories=Utility;
+Keywords=juegos;control;mando;consola;steam;biblioteca;
+SingleMainWindow=true
