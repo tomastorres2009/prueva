@@ -203,7 +203,7 @@ def _(m, f): return [("desinstalar", {"app": original(f, m[1])})]
 @regla(r"^" + ABRIR + r" (?:los |mis )?(?:ajustes|configuracion)(?: (?:de|del|de la) (.+))?$")
 def _(m, f):
     p = m[1] or ""
-    for clave, pag in (("wifi", "red"), ("red", "red"), ("bluetooth", "red"), ("fondo", "apariencia"), ("apariencia", "apariencia"), ("isla", "isla"), ("bloqueo", "bloqueo"), ("aviso", "avisos"), ("notifica", "avisos"), ("pantalla", "pantalla"), ("sonido", "pantalla"), ("bateria", "bateria"), ("juego", "rendimiento"), ("rendimiento", "rendimiento"), ("teclado", "teclado"), ("cuenta", "cuenta"), ("contrasena", "cuenta"), ("usuario", "cuenta"), ("actualiza", "actualizar"), ("idioma", "fecha"), ("hora", "fecha"), ("espacio", "espacio"), ("almacenamiento", "espacio"), ("impresora", "impresoras"), ("general", "general")):
+    for clave, pag in (("dock", "dock"), ("barra", "dock"), ("tema", "temas"), ("wifi", "red"), ("red", "red"), ("bluetooth", "red"), ("fondo", "apariencia"), ("apariencia", "apariencia"), ("isla", "isla"), ("bloqueo", "bloqueo"), ("aviso", "avisos"), ("notifica", "avisos"), ("pantalla", "pantalla"), ("sonido", "pantalla"), ("bateria", "bateria"), ("juego", "rendimiento"), ("rendimiento", "rendimiento"), ("teclado", "teclado"), ("cuenta", "cuenta"), ("contrasena", "cuenta"), ("usuario", "cuenta"), ("actualiza", "actualizar"), ("idioma", "fecha"), ("hora", "fecha"), ("espacio", "espacio"), ("almacenamiento", "espacio"), ("impresora", "impresoras"), ("general", "general")):
         if clave in p: return [("ajustes", {"pagina": pag})]
     return [("ajustes", {"pagina": ""})]
 @regla(r"^" + ABRIR + r" (?:la carpeta (?:de )?|mis |las |los )?(descargas|documentos|imagenes|fotos|videos|musica|escritorio|papelera)$")

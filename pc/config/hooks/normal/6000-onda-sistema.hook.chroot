@@ -99,3 +99,7 @@ if [ -f /usr/games/steam ]; then
   install -m 755 /usr/lib/onda/steam-en-espanol /usr/games/steam
   grep -q 'title="Steam installer"' /usr/games/steam.distrib || echo "aviso: Steam cambio su texto"
 fi
+
+# El dock: una copia de la barra de tareas con los cambios de Onda. Si el parche no calza, mejor que falle el armado.
+python3 -I /usr/lib/onda/dock.py pon || exit 1
+[ -f /usr/local/share/plasma/plasmoids/org.kde.plasma.taskmanager/contents/ui/OndaDock.qml ] || { echo "falta el dock"; exit 1; }

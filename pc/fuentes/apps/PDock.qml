@@ -1,0 +1,30 @@
+import QtQuick
+import QtQuick.Layouts
+Hoja { id: h
+    property var b: ({ lugar: "bottom", oculta: "none", alto: 64, ancho: "fill", crece: true, cuanto: 70, rebota: true, vista: true })
+    property bool avisos: String(sis.lee("plasmanotifyrc", "Badges", "InTaskManager", true)) === "true"
+    readonly property string busca: "var P = panels().filter(function(p) { return p.widgets('org.kde.plasma.icontasks').length })[0], T = P ? P.widgets('org.kde.plasma.icontasks')[0] : null; if (T) T.currentConfigGroup = ['General']; "
+    readonly property var claves: ({ crece: "ondaCrece", cuanto: "ondaCuanto", rebota: "ondaRebota", vista: "showToolTips" })
+    function anota(que, v) { const n = Object.assign({}, b); n[que] = v; b = n }
+    function icono(que, v) { anota(que, v); sis.plasma(busca + "if (T) { T.writeConfig('" + claves[que] + "', " + JSON.stringify(v) + "); T.reloadConfig() }") }
+    function panel(que, v) { anota(que, v); sis.plasma(busca + "if (P) P." + { lugar: "location", oculta: "hiding", alto: "height" }[que] + " = " + JSON.stringify(v)) }
+    function forma(v) { anota("ancho", v); sis.plasma(busca + "if (P) { " + (v === "fill" ? "P.lengthMode = 'fill'" : "P.lengthMode = 'custom'; P.alignment = 'center'; P.minimumLength = P.maximumLength = Math.min(1040, screenGeometry(P.screen).width)") + " }") }
+    function lee() { sis.plasma(busca + "if (T) print(JSON.stringify({ lugar: P.location, oculta: P.hiding, alto: P.height, ancho: P.lengthMode, crece: String(T.readConfig('ondaCrece', true)) === 'true', cuanto: Number(T.readConfig('ondaCuanto', 70)), rebota: String(T.readConfig('ondaRebota', true)) === 'true', vista: String(T.readConfig('showToolTips', true)) === 'true' }))", t => { try { h.b = JSON.parse(t) } catch (e) { console.warn("Plasma no respondió", t) } }) }
+    Component.onCompleted: lee()
+    izquierda: [
+        Tarjeta { titulo: "Iconos"
+            FilaSi { dice: "Agrandar al pasar"; puesto: h.b.crece; onCambia: v => h.icono("crece", v) }
+            Fila { visible: h.b.crece; dice: "Cuánto crece"; Deslizador { dice: "Cuánto crecen los iconos"; pasos: 10; valor: (h.b.cuanto - 20) / 100; onSuelta: v => h.icono("cuanto", Math.round(20 + v * 100)) } }
+            FilaSi { dice: "Rebote al abrir"; puesto: h.b.rebota; onCambia: v => h.icono("rebota", v) }
+            FilaSi { dice: "Ver la ventana antes de abrirla"; puesto: h.b.vista; onCambia: v => h.icono("vista", v) }
+            FilaSi { dice: "Avisos y progreso en el icono"; puesto: h.avisos; onCambia: v => { h.avisos = v; sis.pon("plasmanotifyrc", "Badges", "InTaskManager", v); sis.pon("plasmanotifyrc", "Jobs", "InTaskManager", v) } } } ]
+    derecha: [
+        Tarjeta { titulo: "Forma"
+            FilaMenu { dice: "Largo"; opciones: [{ id: "fill", dice: "De lado a lado" }, { id: "custom", dice: "Isla corta" }]; elegida: h.b.ancho; onElige: v => h.forma(v) }
+            Fila { dice: "Tamaño"; Deslizador { dice: "Tamaño del dock"; pasos: 10; valor: (h.b.alto - 44) / 40; onSuelta: v => h.panel("alto", Math.round(44 + v * 40)) } }
+            FilaMenu { dice: "Lugar"; opciones: [{ id: "bottom", dice: "Abajo" }, { id: "top", dice: "Arriba" }]; elegida: h.b.lugar; onElige: v => h.panel("lugar", v) }
+            FilaMenu { dice: "Esconderse"; opciones: [{ id: "none", dice: "Nunca" }, { id: "dodgewindows", dice: "Si una ventana lo tapa" }, { id: "autohide", dice: "Siempre" }]; elegida: h.b.oculta; onElige: v => h.panel("oculta", v) } },
+        Tarjeta { titulo: "Tus apps"
+            Fila { dice: "Fijar una app"; abajo: "Arrástrala desde el menú de inicio hasta el dock" }
+            Fila { dice: "Cambiar el orden"; abajo: "Arrastra un icono hacia los lados" } } ]
+}

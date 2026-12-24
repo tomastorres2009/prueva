@@ -36,12 +36,13 @@ Hoja { id: h
                     MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: t.va() }
                     Boton { visible: t.modelData.propio; anchors { right: parent.right; rightMargin: 11; bottom: parent.bottom; bottomMargin: 11 } dice: h.borra === t.modelData.id ? "Sí, borrar" : "Borrar"; onToque: if (h.borra === t.modelData.id) h.hace("borra", t.modelData.id); else h.borra = t.modelData.id } } } } ]
     izquierda: Tarjeta { titulo: "Guardar mi mezcla"
-        Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.9; text: "Mueve vidrio, esquinas y barra en Apariencia hasta que te guste, y guárdalo aquí." }
+        Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.9; text: "Mueve el vidrio, las esquinas y el dock hasta que te guste, y guárdalo aquí." }
         RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10
             Campo { id: n; Layout.fillWidth: true; pista: "Nombre del tema"; onAcepta: t => { if (t) { h.hace("guarda", t); text = "" } } }
             Boton { dice: "Guardar"; fuerte: true; enabled: n.text.trim() !== "" && !h.yendo; onToque: { h.hace("guarda", n.text.trim()); n.text = "" } } }
         Letra { visible: h.nota !== ""; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; text: h.nota; font.pixelSize: 14 } }
     derecha: Tarjeta { titulo: "Más a tu gusto"
-        Fila { dice: "Vidrio, esquinas y barra"; valor: "Apariencia"; flecha: true; onToque: ventana.pagina = "apariencia" }
+        Fila { dice: "Vidrio, esquinas y fondos"; valor: "Apariencia"; flecha: true; onToque: ventana.pagina = "apariencia" }
+        Fila { dice: "Forma y tamaño de la barra"; valor: "Dock"; flecha: true; onToque: ventana.pagina = "dock" }
         Fila { dice: "Apps y potencia según lo que haces"; valor: "Modos"; flecha: true; onToque: ventana.pagina = "modos" } }
 }
