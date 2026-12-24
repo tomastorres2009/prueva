@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       guion: { description: "Qué prueba correr", default: "mira" }
+      arreglos: { description: "Poner encima los arreglos de la receta (si o no)", default: "no" }
       armado: { description: "De qué armado sale la ISO", default: "51508065203" }
 permissions: { contents: read, actions: read }
 jobs:
@@ -11,7 +12,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with: { ref: onda, sparse-checkout: pc/pruebas }
+        with: { ref: onda, sparse-checkout: "pc/pruebas\npc/config/includes.chroot_after_packages" }
       - name: Preparar
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -22,6 +23,7 @@ jobs:
           mkdir -p "$T/live"; xorriso -osirrox on -indev "$T/onda.iso" -find /live -name 'vmlinuz*' -exec echo -- -find /live -name 'initrd*' -exec echo -- 2>/dev/null | tr -d "'" > "$T/l"; cat "$T/l"
           xorriso -osirrox on -indev "$T/onda.iso" -extract "$(grep vmlinuz "$T/l")" "$T/live/vmlinuz" -extract "$(grep initrd "$T/l")" "$T/live/initrd" 2>/dev/null; ls -l "$T/live"
       - name: Probar
+        env: { ARREGLOS: "${{ inputs.arreglos }}" }
         run: cd pc/pruebas && python3 -u ${{ inputs.guion }}.py
       - if: always()
         run: mkdir -p sale; cp -r "$TALLER"/fotos "$TALLER"/*serie.log sale/ || true
