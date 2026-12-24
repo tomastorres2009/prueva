@@ -41,6 +41,9 @@ Item {
     Timer { id: quitaUne; onTriggered: if (encima.hovered && raiz.estado === "enlace") restart(); else raiz.une = null }
     Connections { target: enlaces; function onEnlace(d) {
         if (d.tipo === "red" && d.fase === "fuera" && raiz.une && raiz.une.nombre !== d.nombre) return   // ya se esta uniendo a otra
+        // Los aparatos con modelo propio salen en su tarjeta; jugando, solo la isla.
+        if (d.tipo === "bt" && !d.si) aparato.suelta(d.nombre)
+        if (d.tipo === "bt" && d.si && gustos.tarjeta && !raiz.jugando && aparato.muestra(d)) return
         raiz.muestra(d, d.tipo === "red" && d.fase === "va" ? 25000 : d.tipo === "bt" && d.si ? 4600 : 3200) } }
 
     function reloj(s) { return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") }

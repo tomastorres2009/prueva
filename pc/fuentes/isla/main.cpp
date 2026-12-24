@@ -197,6 +197,7 @@ class Gustos : public QObject
     Q_PROPERTY(bool bateria MEMBER bateria NOTIFY cambio)
     Q_PROPERTY(QString reposo MEMBER reposo NOTIFY cambio)
     Q_PROPERTY(bool h24 MEMBER h24 NOTIFY cambio)
+    Q_PROPERTY(bool tarjeta MEMBER tarjeta NOTIFY cambio)
     Q_PROPERTY(double escala MEMBER escala NOTIFY cambio)
 public:
     explicit Gustos(QObject *p) : QObject(p)
@@ -215,13 +216,14 @@ private Q_SLOTS:
         bateria = a.value(u"Isla/bateria"_s, true).toBool();
         reposo = a.value(u"Isla/reposo"_s, u"fecha"_s).toString();
         h24 = a.value(u"Hora/h24"_s, false).toBool();
+        tarjeta = a.value(u"Isla/tarjeta"_s, true).toBool();
         escala = qBound(0.85, a.value(u"Isla/escala"_s, 1.0).toDouble(), 1.3);
         Q_EMIT cambio();
     }
 private:
     bool visible = true, musica = true, bateria = true;
     QString reposo;
-    bool h24 = false;
+    bool h24 = false, tarjeta = true;
     double escala = 1;
 };
 
@@ -577,6 +579,64 @@ public:
     }
 };
 
+// Tarjeta del aparato que se conecta, abajo al centro. No roba el teclado de lo que se este haciendo.
+class CapaAparato : public QQuickView
+{
+    Q_OBJECT
+    Q_PROPERTY(bool quieto MEMBER quieto NOTIFY cambio)
+public:
+    CapaAparato()
+    {
+        setColor(Qt::transparent);
+        setFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus | Qt::BypassWindowManagerHint);
+        setTitle(u"Aparato conectado"_s);
+        setResizeMode(SizeRootObjectToView);
+        const QRect p = QGuiApplication::primaryScreen()->geometry();
+        resize(460, 560);
+        setPosition(p.center().x() - 230, p.bottom() - 560 - 72);
+        if (QGuiApplication::platformName().startsWith("wayland"_L1)) {
+            auto *l = LayerShellQt::Window::get(this);
+            l->setLayer(LayerShellQt::Window::LayerOverlay);
+            l->setAnchors({LayerShellQt::Window::AnchorBottom});
+            l->setMargins({0, 0, 0, 72});
+            l->setExclusiveZone(-1);
+            l->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+            l->setScope(u"onda-aparato"_s);
+        }
+    }
+    // Contesta si se hace cargo: sin modelo parecido, lo cuenta la isla.
+    Q_INVOKABLE bool muestra(const QVariantMap &d)
+    {
+        QVariant hay;
+        const QSettings k(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s, QSettings::IniFormat);
+        quieto = k.value(u"KDE/AnimationDurationFactor"_s, 1).toDouble() == 0;
+        Q_EMIT cambio();
+        if (!rootObject()) return false;
+        rootObject()->setProperty("d", d);
+        if (rootObject()->property("modelo").toString().isEmpty()) return false;
+        if (!isVisible()) show();
+        return QMetaObject::invokeMethod(rootObject(), "llega", Q_ARG(QVariant, d));
+    }
+    Q_INVOKABLE void suelta(const QString &nombre)
+    {
+        if (isVisible() && rootObject()->property("d").toMap().value(u"nombre"_s) == nombre) QMetaObject::invokeMethod(rootObject(), "baja");
+    }
+    Q_INVOKABLE void abre(const QString &pagina) const { if (pagina == "pantalla"_L1) QProcess::startDetached(u"onda-ajustes"_s, {pagina}); }
+    Q_INVOKABLE void forma(qreal x, qreal y, qreal w, qreal h, qreal r)
+    {
+        QPainterPath p;
+        p.addRoundedRect(QRectF(x, y, w, h), r, r);
+        const QRegion z = QRegion(p.toFillPolygon().toPolygon()) & QRect(QPoint(), size());
+        // Fuera de la tarjeta los toques son de lo que haya detras.
+        setMask(z.isEmpty() ? QRegion(0, 0, 1, 1) : z);
+        KWindowEffects::enableBlurBehind(this, true, z.isEmpty() ? QRegion(0, 0, 1, 1) : z);
+    }
+Q_SIGNALS:
+    void cambio();
+private:
+    bool quieto = false;
+};
+
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
@@ -595,6 +655,10 @@ int main(int argc, char **argv)
     v.rootContext()->setContextProperty(u"alertas"_s, alertas);
     v.rootContext()->setContextProperty(u"enlaces"_s, new Enlaces(&app));
     v.rootContext()->setContextProperty(u"esparki"_s, new Asistente(&app));
+    CapaAparato aparato;
+    aparato.rootContext()->setContextProperty(u"capa"_s, &aparato);
+    aparato.setSource(QUrl(u"qrc:/Aparato.qml"_s));
+    v.rootContext()->setContextProperty(u"aparato"_s, &aparato);
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));
     if (v.status() == QQuickView::Error) return 1;

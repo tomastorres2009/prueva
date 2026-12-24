@@ -1,10 +1,11 @@
 import QtQuick
 import org.kde.bluezqt as BluezQt
+import "file:///usr/share/onda/aparatos/aparatos.js" as Cual
 Item { id: m; property var hoja; property var pares: ({})
     readonly property var radio: BluezQt.Manager.usableAdapter
     readonly property var glifos: ({ "audio-headset": ["audifono", "#6b45a8"], "audio-headphones": ["audifono", "#6b45a8"], "audio-card": ["bocina", "#6b45a8"], "phone": ["celular", "#d9432f"], "computer": ["equipo", "#1787a8"], "input-keyboard": ["teclado", "#50627e"], "input-mouse": ["raton", "#50627e"], "input-gaming": ["juego", "#d02a78"], "input-tablet": ["raton", "#50627e"], "printer": ["impresora", "#1787a8"] })
     // Los que no dicen su nombre son sensores y balizas del vecindario: solo estorban.
-    readonly property var equipos: BluezQt.Manager.devices.filter(d => !d.paired && d.name && d.name.replace(/[-:]/g, "") !== d.address.replace(/:/g, "")).sort((a, b) => (b.rssi || -200) - (a.rssi || -200)).slice(0, 8).map(d => ({ id: d.address, nombre: d.name, glifo: (glifos[d.icon] || ["bt", "#2f73c4"])[0], tono: (glifos[d.icon] || ["bt", "#2f73c4"])[1] }))
+    readonly property var equipos: BluezQt.Manager.devices.filter(d => !d.paired && d.name && d.name.replace(/[-:]/g, "") !== d.address.replace(/:/g, "")).sort((a, b) => (b.rssi || -200) - (a.rssi || -200)).slice(0, 8).map(d => ({ id: d.address, nombre: d.name, modelo: Cual.cual(d.icon, d.name), glifo: (glifos[d.icon] || ["bt", "#2f73c4"])[0], tono: (glifos[d.icon] || ["bt", "#2f73c4"])[1] }))
     function busca(si) { if (!radio) { hoja.nota = "Prende el Bluetooth primero"; return } if (si && !radio.discovering) radio.startDiscovery(); else if (!si && radio.discovering) radio.stopDiscovery() }
     onHojaChanged: busca(true)
     Component.onDestruction: if (radio && radio.discovering) radio.stopDiscovery()

@@ -33,7 +33,7 @@ Item {
                 text: n.nota || (motor.item && motor.item.equipos.length ? "Toca el que quieres conectar" : n.cel ? "Abre KDE Connect en el celular, en el mismo wifi" : "Prende el Bluetooth del aparato y déjalo en modo de emparejar") } }
         // unir
         Column { anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: 6; margins: 26 } spacing: 20; opacity: n.fase === "busca" ? 0 : 1; visible: opacity > 0.01; Behavior on opacity { NumberAnimation { duration: 260 } }
-            Enlace { width: parent.width; lado: 96; fase: n.fase === "busca" ? "uniendo" : n.fase; a: n.quien ? n.quien.glifo : "bt"; tonoA: n.quien ? n.quien.tono : "#2f73c4" }
+            Enlace { width: parent.width; lado: 96; fase: n.fase === "busca" ? "uniendo" : n.fase; a: n.quien ? n.quien.glifo : "bt"; modelo: n.quien && n.quien.modelo || ""; tonoA: n.quien ? n.quien.tono : "#2f73c4" }
             Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 21; font.weight: Font.DemiBold; text: n.quien ? n.quien.nombre : "" }
             Row { visible: n.clave !== "" && n.fase === "uniendo"; anchors.horizontalCenter: parent.horizontalCenter; spacing: 7
                 Repeater { model: n.clave.split(""); Rectangle { id: di; required property string modelData; required property int index; width: 36; height: 46; radius: 12; color: "#33ffffff"; border.width: 1; border.color: "#59ffffff"; Letra { anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 22; font.weight: Font.DemiBold }
