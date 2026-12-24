@@ -1,0 +1,11 @@
+[Unit]
+Description=Pantalla para los arranques de rescate
+ConditionKernelCommandLine=|onda.seguro=1
+ConditionKernelCommandLine=|onda.seguro=2
+Before=display-manager.service
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/onda/basico.sh
+[Install]
+WantedBy=graphical.target
