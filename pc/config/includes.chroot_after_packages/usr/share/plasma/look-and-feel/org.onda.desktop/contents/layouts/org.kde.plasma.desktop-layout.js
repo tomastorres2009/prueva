@@ -15,7 +15,11 @@ for (var i = 0; i < d.length; i++) {
     // Los iconos van a la derecha para dejarle el lado izquierdo a las tarjetas.
     d[i].currentConfigGroup = ["General"];
     d[i].writeConfig("arrangement", 1); d[i].writeConfig("alignment", 1);
-    d[i].addWidget("org.onda.equipo", 36, 78, 250, 344);
+    var w = d[i].addWidget("org.onda.equipo", 36, 78, 250, 344);
+    // En la primera sesion Plasma no guarda donde quedo: sin esto, al segundo encendido se va a la esquina.
+    // Va con el tamaño de la pantalla: la clave general la vacia Plasma al terminar este guion.
+    var g = screenGeometry(Math.max(0, d[i].screen));
+    d[i].currentConfigGroup = []; d[i].writeConfig("ItemGeometries-" + Math.round(g.width) + "x" + Math.round(g.height), "Applet-" + w.id + ":36,78,250,344,0;");
 }
 var b = new Panel;
 b.location = "bottom"; b.height = 64; b.floating = true; b.opacity = "translucent"; b.lengthMode = "fill"; b.hiding = "none";

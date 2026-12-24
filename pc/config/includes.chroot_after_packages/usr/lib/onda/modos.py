@@ -110,8 +110,11 @@ def aplica(meta, antes):
         g += f"desktops().forEach(function(d) {{ d.wallpaperPlugin = {q(VIDEO if v else 'org.kde.image')}; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; d.writeConfig({q('VideoUrls' if v else 'Image')}, {q(lista if v else u)}); d.reloadConfig() }}); "
     if "tarjeta" in dif:
         w = dif["tarjeta"]; g += "var D = " + VISTO + "; ['org.onda.equipo', 'org.onda.juegos'].forEach(function(t) { D.widgets(t).forEach(function(w) { w.remove() }) }); "
-        if w == "org.onda.juegos": g += "var S = screenGeometry(D.screen); D.addWidget('org.onda.juegos', 36, 78, Math.min(1480, S.width - 176), Math.min(560, S.height - 190)); "
-        elif w: g += "D.addWidget('org.onda.equipo', 36, 78, 250, 344); "
+        # En la primera sesion Plasma no guarda donde quedo la tarjeta: se deja escrito, para esta pantalla y para cualquier otra.
+        g += ("var S = screenGeometry(D.screen); function pone(t, an, al) { var w = D.addWidget(t, 36, 78, an, al); D.currentConfigGroup = []; "
+              "['ItemGeometriesHorizontal', 'ItemGeometries-' + S.width + 'x' + S.height].forEach(function(k) { D.writeConfig(k, 'Applet-' + w.id + ':36,78,' + an + ',' + al + ',0;') }) } ")
+        if w == "org.onda.juegos": g += "pone('org.onda.juegos', Math.min(1480, S.width - 176), Math.min(560, S.height - 190)); "
+        elif w: g += "pone('org.onda.equipo', 250, 344); "
     if {"ancho", "alto", "fijas"} & dif.keys():
         g += BARRA + "if (P) { "
         if "ancho" in dif: g += "P.lengthMode = 'fill'; " if dif["ancho"] == "fill" else f"P.lengthMode = 'custom'; P.alignment = 'center'; P.minimumLength = P.maximumLength = Math.min({int(dif['ancho'])}, screenGeometry(P.screen).width); "

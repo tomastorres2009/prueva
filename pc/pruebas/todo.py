@@ -7,3 +7,7 @@ for i in range(6): time.sleep(2.5); m.foto(f"enciende-{i}")
 time.sleep(25); m.foto("entrada"); m.sh("systemctl --failed --no-legend; systemctl is-active sddm; cat /proc/cmdline; grub-editenv list; timedatectl | head -5; id tomas; cat /etc/sddm.conf.d/* /etc/sddm.conf 2>/dev/null")
 m.escribe("mareazul72"); m.tecla("ret"); time.sleep(45); m.foto("adentro"); m.sh("grub-editenv list; systemctl status onda-llegue --no-pager | tail -4; df -h /; free -m; dpkg -l | grep -c calamares; ls /home/tomas/Escritorio; cat /home/tomas/.config/kxkbrc")
 m.apaga()
+# Segundo encendido: lo que se ve tiene que quedar donde estaba.
+m = Maquina(d, None, "todo"); m.n = 50; m.prende(); time.sleep(8); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 120); time.sleep(15); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 120); time.sleep(45); m.foto("segundo-dia")
+r = m.sh("grep ItemGeom /home/tomas/.config/plasma-org.kde.plasma.desktop-appletsrc; systemctl --failed --no-legend"); m.sh("sh -c 'command -v onda-gaming; ls -l /usr/games/steam*; dpkg --verify onda-ajustes steam-installer'"); m.apaga()
+if ":0,0," in r or "Applet-" not in r: raise SystemExit("las tarjetas se movieron al segundo encendido")

@@ -92,3 +92,10 @@ for g in 10_linux 30_os-prober 30_uefi-firmware; do
   dpkg-divert --local --rename --divert /usr/lib/onda/grub/$g.original --add /etc/grub.d/$g || exit 1
   install -m 755 /usr/lib/onda/grub/en-espanol /etc/grub.d/$g
 done
+
+# La primera pregunta de Steam, en español. El original se sigue actualizando aparte.
+if [ -f /usr/games/steam ]; then
+  [ -e /usr/games/steam.distrib ] || dpkg-divert --local --rename --divert /usr/games/steam.distrib --add /usr/games/steam || exit 1
+  install -m 755 /usr/lib/onda/steam-en-espanol /usr/games/steam
+  grep -q 'title="Steam installer"' /usr/games/steam.distrib || echo "aviso: Steam cambio su texto"
+fi
