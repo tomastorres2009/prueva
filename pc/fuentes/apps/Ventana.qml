@@ -21,6 +21,7 @@ Window {
     property Component pieLado: null
     property bool lado: true                     // sin barra lateral, para apps de una sola pagina
     property real altoFila: 39
+    readonly property bool angosta: width < 860   // en media pantalla o menos, la barra lateral queda en iconos
     readonly property var actual: secciones.find(s => s.id === pagina)
     function abreKde(m) { sis.abre(["kcmshell6", m]) }
     function despliega(quien, opciones, elegida, listo) { menu.abre(quien, opciones, elegida, listo) }
@@ -30,7 +31,7 @@ Window {
     function plano(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
 
     title: nombre; visible: true; color: "transparent"; flags: Qt.Window | Qt.FramelessWindowHint
-    width: Math.min(1220, Screen.desktopAvailableWidth - 60); height: Math.min(672, Screen.desktopAvailableHeight - 90); minimumWidth: 900; minimumHeight: 520
+    width: Math.min(1220, Screen.desktopAvailableWidth - 60); height: Math.min(672, Screen.desktopAvailableHeight - 90); minimumWidth: 580; minimumHeight: 380
     Component.onCompleted: { if (secciones.some(s => s.id === paginaInicial)) pagina = paginaInicial; entrada.start() }
     Connections { target: puerta; function onPide(p) { if (ventana.secciones.some(s => s.id === p)) ventana.pagina = p; ventana.raise(); ventana.requestActivate() } }
 
@@ -45,15 +46,15 @@ Window {
         RowLayout {
             id: cuerpo; anchors.fill: parent; spacing: 0; opacity: ventana.tapa ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 170 } }
             Rectangle { visible: ventana.lado // barra lateral
-                Layout.preferredWidth: 262; Layout.fillHeight: true; Layout.margins: 8; radius: 18; color: "#1fffffff"; border.width: 1; border.color: "#40ffffff"
-                Letra { id: rotulo; visible: ventana.buscador === ""; x: 19; y: 15; text: ventana.nombre; font.pixelSize: 19; font.weight: Font.DemiBold }
-                Rectangle { id: caja; visible: ventana.buscador !== ""; x: 10; y: 10; width: parent.width - 20; height: 38; radius: 19; color: "#24ffffff"; border.width: 1; border.color: busca.activeFocus ? "#b0ffffff" : "#40ffffff"; Behavior on border.color { ColorAnimation { duration: 140 } }
+                Layout.preferredWidth: ventana.angosta ? 62 : 262; Behavior on Layout.preferredWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } Layout.fillHeight: true; Layout.margins: 8; radius: 18; color: "#1fffffff"; border.width: 1; border.color: "#40ffffff"
+                Letra { id: rotulo; visible: ventana.buscador === "" && !ventana.angosta; x: 19; y: 15; text: ventana.nombre; font.pixelSize: 19; font.weight: Font.DemiBold }
+                Rectangle { id: caja; visible: ventana.buscador !== "" && !ventana.angosta; x: 10; y: 10; width: parent.width - 20; height: 38; radius: 19; color: "#24ffffff"; border.width: 1; border.color: busca.activeFocus ? "#b0ffffff" : "#40ffffff"; Behavior on border.color { ColorAnimation { duration: 140 } }
                     Glifo { x: 13; nombre: "lupa"; tam: 18; anchors.verticalCenter: parent.verticalCenter }
                     TextInput { id: busca; anchors { fill: parent; leftMargin: 41; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; color: "#fff"; font.family: "Onest"; font.pixelSize: 14; clip: true; selectionColor: ventana.acento
                         Accessible.name: ventana.buscador
                         onAccepted: { const s = lista.model[0]; if (s) { ventana.pagina = s.id; text = "" } } Keys.onEscapePressed: { text = ""; focus = false } }
                     Letra { visible: !busca.text; x: 41; anchors.verticalCenter: parent.verticalCenter; text: ventana.buscador; font.pixelSize: 14; opacity: 0.75 } }
-                ListView { id: lista; anchors { left: parent.left; right: parent.right; top: caja.bottom; bottom: parent.bottom; margins: 10; topMargin: 8 } clip: true; boundsBehavior: Flickable.StopAtBounds
+                ListView { id: lista; anchors { left: parent.left; right: parent.right; top: ventana.angosta ? parent.top : caja.bottom; bottom: parent.bottom; margins: 10; topMargin: 8 } clip: true; boundsBehavior: Flickable.StopAtBounds
                     readonly property var palabras: ventana.plano(busca.text).split(" ").filter(x => x)
                     // Las que viven dentro de otra (en) solo salen al buscar.
                     model: ventana.secciones.filter(s => (palabras.length || !s.en) && palabras.every(p => ventana.plano(s.dice + " " + s.sub + " " + s.busca).indexOf(p) >= 0))
@@ -64,10 +65,10 @@ Window {
                         Accessible.role: Accessible.PageTab; Accessible.name: modelData.dice; Accessible.selected: esta; Accessible.onPressAction: ventana.pagina = modelData.id
                         activeFocusOnTab: true; Keys.onReturnPressed: ventana.pagina = modelData.id; Keys.onSpacePressed: ventana.pagina = modelData.id
                         Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 2; border.color: "#c0ffffff"; visible: fila.activeFocus }
-                        Loseta { x: 9; glifo: fila.modelData.glifo; tono: fila.modelData.tono; anchors.verticalCenter: parent.verticalCenter; scale: z.pressed ? 0.88 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } } }
-                        Letra { x: 47; width: parent.width - 56; text: fila.modelData.dice; anchors.verticalCenter: parent.verticalCenter }
+                        Loseta { x: Math.min(9, (parent.width - width) / 2); glifo: fila.modelData.glifo; tono: fila.modelData.tono; anchors.verticalCenter: parent.verticalCenter; scale: z.pressed ? 0.88 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } } }
+                        Letra { visible: !ventana.angosta; x: 47; width: parent.width - 56; text: fila.modelData.dice; anchors.verticalCenter: parent.verticalCenter }
                         MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: ventana.pagina = fila.modelData.id } } }
-                Loader { sourceComponent: ventana.pieLado; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 } }
+                Loader { visible: !ventana.angosta; sourceComponent: ventana.pieLado; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 } }
                 Letra { visible: lista.count === 0; anchors.centerIn: parent; text: "No encontré nada con eso"; opacity: 0.8 }
             }
             ColumnLayout {

@@ -1,6 +1,7 @@
 [Plugins]
 onda-islaEnabled=true
 onda-manoEnabled=true
+onda-divisionEnabled=true
 blurEnabled=false
 forceblurEnabled=true
 kwin4_effect_shapecornersEnabled=true

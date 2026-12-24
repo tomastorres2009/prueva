@@ -18,6 +18,8 @@ Hoja {
         Atajo { dice: "Cambiar de ventana"; teclas: "Alt + Tab" }
         Fila { dice: "Cambiar o crear atajos"; flecha: true; onToque: ventana.abreKde("kcm_keys") } }
     derecha: [
+        Tarjeta { titulo: "División de pantalla"
+            FilaSi { dice: "Repartir ventanas al arrastrar"; abajo: "Lleva una ventana hacia arriba y suéltala en un cuadro"; puesto: String(sis.lee("kwinrc", "Plugins", "onda-divisionEnabled", true)) === "true"; onCambia: v => { sis.pon("kwinrc", "Plugins", "onda-divisionEnabled", v); sis.kwin() } } },
         Tarjeta { titulo: "Ventana con una mano"
             FilaMenu { dice: "Esquina para jalar"; property string cual: String(sis.lee("kwinrc", "Script-onda-mano", "Mano", "derecha")); elegida: cual; opciones: [{ id: "derecha", dice: "Derecha" }, { id: "izquierda", dice: "Izquierda" }]
                 onElige: v => { cual = v; sis.pon("kwinrc", "Script-onda-mano", "Mano", v); sis.kwin() } }

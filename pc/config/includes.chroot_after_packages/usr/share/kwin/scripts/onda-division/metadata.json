@@ -1,0 +1,1 @@
+{"KPlugin":{"Id":"onda-division","Name":"División de Onda","Description":"Al arrastrar una ventana hacia arriba, elige en qué parte de la pantalla va","License":"GPL-3.0","Version":"0.1","Authors":[{"Name":"Tomás Torres"}],"EnabledByDefault":true},"KPackageStructure":"KWin/Script","X-Plasma-API":"declarativescript","X-Plasma-MainScript":"ui/main.qml"}

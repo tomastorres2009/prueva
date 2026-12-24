@@ -15,7 +15,7 @@ Item { id: h
         activeFocusOnTab: true; Keys.onReturnPressed: toque(); Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque(); Signo { anchors.centerIn: parent; nombre: ll.signo; tam: ll.dib } MouseArea { id: lz; anchors.fill: parent; hoverEnabled: true; onClicked: ll.toque() } }
 
     RowLayout { anchors { left: parent.left; right: parent.right; top: parent.top; bottom: pie.top; bottomMargin: 12 } spacing: 20
-        ColumnLayout { Layout.preferredWidth: 270; Layout.maximumWidth: 270; Layout.fillHeight: true; spacing: 4
+        ColumnLayout { visible: h.width > 760; Layout.preferredWidth: 270; Layout.maximumWidth: 270; Layout.fillHeight: true; spacing: 4
             Portada { id: tapa; t: app.tema; radio: 22; Layout.preferredWidth: 270; Layout.preferredHeight: 270; scale: app.suena || !app.tema ? 1 : 0.94; Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } } }
             RowLayout { Layout.fillWidth: true; Layout.topMargin: 14; spacing: 8
                 ColumnLayout { Layout.fillWidth: true; spacing: 1; Letra { Layout.fillWidth: true; text: app.tema ? app.tema.titulo : "Nada sonando"; font.pixelSize: 21; font.weight: Font.DemiBold } Letra { Layout.fillWidth: true; text: app.tema ? app.tema.artista || "Artista desconocido" : "Elige una canción"; opacity: 0.92 } }
@@ -56,7 +56,7 @@ Item { id: h
                 Fila { dice: "Volumen"; Deslizador { dice: "Volumen de la música"; valor: app.volumen; onMueve: v => app.volumen = v } }
                 FilaMenu { dice: "Apagar en"; opciones: [{ id: "0", dice: "Nunca" }, { id: "15", dice: "15 min" }, { id: "30", dice: "30 min" }, { id: "60", dice: "1 hora" }]; elegida: String(app.minutos); valor: app.minutos ? "Faltan " + app.reloj(app.quedan) : "Nunca"; onElige: v => app.minutos = Number(v) } } } }
 
-    Item { id: pie; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 16 } height: 118
+    Item { id: pie; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 16 } height: h.height < 420 ? 104 : 118
         Letra { visible: app.nota !== ""; anchors.horizontalCenter: parent.horizontalCenter; y: -16; text: app.nota; font.pixelSize: 14; color: "#ffd0b8" }
         Letra { id: t0; width: 52; anchors.verticalCenter: on.verticalCenter; text: app.reloj(on.lleva >= 0 ? on.lleva * app.dura : app.va); font.pixelSize: 14 } Letra { id: t1; width: 52; horizontalAlignment: Text.AlignRight; anchors { right: parent.right; verticalCenter: on.verticalCenter } text: app.reloj(app.dura); font.pixelSize: 14 }
         Item { id: on; anchors { left: t0.right; right: t1.left } height: 44; property real lleva: -1; readonly property real f: lleva >= 0 ? lleva : app.dura > 0 ? app.va / app.dura : 0; readonly property int n: Math.max(20, Math.floor(width / 8))
