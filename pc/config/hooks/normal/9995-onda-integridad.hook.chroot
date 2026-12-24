@@ -1,0 +1,5 @@
+#!/bin/sh
+# Lo ultimo del armado: anota los pocos programas que Onda cambio a proposito, para que «Integridad» solo avise de lo ajeno.
+set -e
+/usr/lib/onda/centro.py anota
+[ -s /usr/share/onda/integridad.json ]

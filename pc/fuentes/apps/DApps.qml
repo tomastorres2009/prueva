@@ -4,7 +4,7 @@ Hoja { id: h
     izquierda: [
         Tarjeta { titulo: "De dónde vienen tus apps"
             Fila { dice: "Tienda de Onda"; valor: "Debian y Flathub" }
-            Fila { dice: "Permisos de cada app"; abajo: "Cámara, archivos, red"; flecha: true; onToque: sis.abre(["systemsettings", "kcm_app-permissions"]) }
+            Fila { dice: "Permisos de cada app"; abajo: "Cámara, archivos, red"; flecha: true; onToque: app.pagina = "permisos" }
             Fila { dice: "Programas de Windows (.exe)"; abajo: "Se analizan al bajarlos. Ábrelos solo si confías en quien los hizo"; valor: "Con cuidado" } },
         Tarjeta { titulo: "Descargas"
             Fila { dice: "Analizar mis descargas"; Boton { dice: "Analizar"; enabled: app.estado.motor; onToque: { app.analiza([sis.casa() + "/Descargas"]); app.pagina = "antivirus" } } } }

@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """Cambios de toda la PC que pide Ajustes, con clave (pkexec). Solo estas ordenes, y cada dato se revisa.
 
-  raiz.py nombre TEXTO | entrar USUARIO | entrar - | zona REGION/CIUDAD | hora si/no | idioma xx_XX
+  raiz.py nombre TEXTO | entrar USUARIO | entrar - | zona REGION/CIUDAD | hora si/no | idioma xx_XX | repara PAQUETE
 """
 import os, pwd, re, subprocess, sys, unicodedata
 ENTRAR = "/etc/sddm.conf.d/zz-onda-entrar.conf"
@@ -41,6 +41,12 @@ def zona(z):
     corre("timedatectl", "set-timezone", z)
 
 
+def repara(p):
+    """Vuelve a poner un programa como lo firmo Debian. Se baja de nuevo: no se confia en la copia que hay en el disco."""
+    if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]{1,80}", p) or subprocess.run(["dpkg-query", "-W", "-f=${db:Status-Status}", p], capture_output=True, text=True).stdout.split("installed")[0]: mal("paquete")
+    corre("apt-get", "clean"); corre("env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "-y", "--no-remove", "--reinstall", "-o", "Dpkg::Options::=--force-confold", "install", p)
+
+
 def idioma(l):
     if not re.fullmatch(r"[a-z]{2,3}_[A-Z]{2}", l): mal("idioma")
     with open("/usr/share/i18n/SUPPORTED") as f:
@@ -56,5 +62,5 @@ def idioma(l):
 a = sys.argv[1:]
 if len(a) != 2: mal("uso")
 if a[0] == "hora" and a[1] in ("si", "no"): corre("timedatectl", "set-ntp", "true" if a[1] == "si" else "false")
-elif a[0] in ("nombre", "entrar", "zona", "idioma"): {"nombre": nombre, "entrar": entrar, "zona": zona, "idioma": idioma}[a[0]](a[1])
+elif a[0] in ("nombre", "entrar", "zona", "idioma", "repara"): {"nombre": nombre, "entrar": entrar, "zona": zona, "idioma": idioma, "repara": repara}[a[0]](a[1])
 else: mal("uso")

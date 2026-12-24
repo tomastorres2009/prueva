@@ -8,7 +8,7 @@
 
 Corre como root; todo lo que llega por D-Bus se trata como desconfiable.
 """
-import json, os, pwd, re, secrets, shutil, signal, stat, subprocess, sys, threading, time
+import glob, grp, json, os, pwd, re, secrets, shutil, signal, stat, subprocess, sys, threading, time
 import dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
 from gi.repository import GLib
@@ -57,6 +57,17 @@ def firmas():
         except OSError:
             pass
     return int(t)
+
+
+def acceso(m):
+    """Traduce una linea del registro de accesos, o nada si no dice quien entro."""
+    if x := re.search(r"pam_unix\((sddm|kde|kscreenlocker\S*|login|sshd|sudo|su|su-l|polkit-1):auth\): authentication failure;.*?\buser=([\w.-]+)", m): return {"tipo": "fallo", "por": x[1], "quien": x[2], "nota": (y := re.search(r"rhost=(\S+)", m)) and y[1] or ""}
+    if x := re.search(r"pam_unix\((sddm|login|sshd|su|su-l):session\): session opened for user ([\w.-]+)", m): return {"tipo": "entro", "por": x[1], "quien": x[2], "nota": ""}
+    if x := re.match(r"\s*([\w.-]+) : .*COMMAND=(.{1,160})", m):
+        if "incorrect password" in m or "NOT in sudoers" in m: return None   # ya salio como fallo
+        return {"tipo": "orden", "por": "sudo", "quien": x[1], "nota": x[2]}
+    if x := re.match(r"Accepted (\w+) for ([\w.-]+) from (\S+)", m): return {"tipo": "entro", "por": "sshd", "quien": x[2], "nota": x[3]}
+    return None
 
 
 def sistema(*orden, espera=60):
@@ -242,6 +253,41 @@ class Guardia(dbus.service.Object):
         if not d:
             raise dbus.DBusException("Ya no está en cuarentena", name=NOMBRE + ".NoEsta")
         return d
+
+    # --- quien entro a la PC ---
+    @dbus.service.method(NOMBRE, in_signature="", out_signature="s", sender_keyword="quien")
+    def Accesos(self, quien=None):
+        """Entradas, intentos fallidos y ordenes de administrador de los ultimos 30 dias. Quien no administra la PC ve solo lo suyo."""
+        yo = pwd.getpwuid(self.uid(quien)).pw_name
+        todo = self.uid(quien) == 0 or yo in grp.getgrnam("sudo").gr_mem
+        r = []
+        for l in sistema("journalctl", "-q", "-o", "json", "--output-fields=MESSAGE,_COMM,SYSLOG_IDENTIFIER", "--since", "-30 days", "-n", "6000", "SYSLOG_FACILITY=4", "+", "SYSLOG_FACILITY=10", espera=25).stdout.splitlines():
+            try: d = json.loads(l); m = d["MESSAGE"]; h = int(d["__REALTIME_TIMESTAMP"]) // 1000000
+            except (ValueError, KeyError): continue
+            if not isinstance(m, str): continue
+            if x := acceso(m): r.append({"hora": h, **x})
+        r = [x for x in r if todo or x["quien"] == yo]
+        # Varios fallos seguidos por el mismo lado son uno solo con cuenta.
+        j = []
+        for x in sorted(r, key=lambda x: x["hora"]):
+            u = j[-1] if j else None
+            if u and all(u[k] == x[k] for k in ("tipo", "por", "quien", "nota")) and x["hora"] - u["hora"] < 300: u["veces"] += 1; u["hora"] = x["hora"]
+            else: j.append({**x, "veces": 1})
+        hace = time.time() - 86400
+        return json.dumps({"lista": j[::-1][:80], "fallos": sum(x["veces"] for x in j if x["tipo"] == "fallo" and x["hora"] > hace), "todo": todo}, ensure_ascii=False)
+
+    # --- puntos para volver atras (crearlos, borrarlos o volver va por puntos.py, con clave) ---
+    @dbus.service.method(NOMBRE, out_signature="s")
+    def Puntos(self):
+        r = []
+        for f in glob.glob("/timeshift/snapshots/*/info.json"):
+            d = lee_json(f, {}); n = f.split("/")[3]
+            try: h = int(time.mktime(time.strptime(n, "%Y-%m-%d_%H-%M-%S")))
+            except ValueError: continue
+            t = str(d.get("comments", ""))
+            r.append({"nombre": n, "hora": h, "solo": t == "Onda: solo", "nota": "" if t == "Onda: solo" else t.removeprefix("Onda: ")[:80]})
+        u = shutil.disk_usage("/")
+        return json.dumps({"puntos": sorted(r, key=lambda x: -x["hora"]), "libre": u.free, "puede": sistema("findmnt", "-no", "FSTYPE", "/").stdout.strip() in ("ext4", "xfs")}, ensure_ascii=False)
 
     # --- lo que usa la app ---
     @dbus.service.method(NOMBRE, out_signature="s")

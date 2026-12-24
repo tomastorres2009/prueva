@@ -89,7 +89,7 @@ class Maquina:
 
     def trae(self, *rutas):
         """Pone en la PC archivos de la receta mas nuevos que los de la ISO. El taller los sirve por la red de la maquina."""
-        if not getattr(Maquina, "sirve", None): Maquina.sirve = subprocess.Popen(["python3", "-m", "http.server", "8123", "-d", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/includes.chroot_after_packages")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
+        if not getattr(Maquina, "sirve", None): Maquina.sirve = subprocess.Popen(["python3", "-m", "http.server", "8123", "-d", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/includes.chroot_after_packages")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); subprocess.Popen(["python3", "-m", "http.server", "8124", "-d", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/packages.chroot")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
         for r in rutas: self.sh(f"curl -fsS --retry 5 --retry-connrefused http://10.0.2.2:8123/{r} -o /{r} && chmod 755 /{r} && md5sum /{r}", 60)
 
     def apaga(self, a_lo_bruto=False):
