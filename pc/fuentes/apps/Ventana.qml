@@ -10,7 +10,9 @@ Window {
     // Sin el efecto de KWin no hay desenfoque: el fondo pasa a ser solido para que se lea.
     property bool vidrio: String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"
     function ponVidrio(si) { vidrio = si; sis.abre(["/usr/lib/onda/vidrio.sh", si ? "si" : "no"]) }
-    property string pagina: ""
+    property bool tapa: false                    // algo ocupa toda la ventana: lo de abajo se va
+    property string inicio: ""                   // a donde lleva «Volver»; ahi no se muestra
+    property string pagina: inicio
     onPaginaChanged: { menu.cierra(); enlazar.cierra() }
     property var secciones: []
     property string nombre: "Ajustes"
@@ -34,14 +36,14 @@ Window {
 
     Rectangle {
         id: marco
-        anchors.fill: parent; radius: ventana.visibility === Window.Maximized ? 0 : 24; color: ventana.vidrio ? "#663a1545" : "#ff2a1634"; Behavior on color { ColorAnimation { duration: 220 } } border.width: 1; border.color: "#59ffffff"; clip: true
+        anchors.fill: parent; radius: ventana.visibility === Window.Maximized ? 0 : 24; color: ventana.tapa ? (ventana.vidrio ? "#a61c0f28" : "#ff1c0f28") : ventana.vidrio ? "#663a1545" : "#ff2a1634"; Behavior on color { ColorAnimation { duration: 220 } } border.width: 1; border.color: "#59ffffff"; clip: true
         ParallelAnimation { id: entrada; NumberAnimation { target: marco; property: "opacity"; from: 0; to: 1; duration: 180 } NumberAnimation { target: cuerpo; property: "scale"; from: 0.975; to: 1; duration: 320; easing.type: Easing.OutCubic } }
         // Mover la ventana desde cualquier zona libre; doble clic la agranda.
         DragHandler { target: null; onActiveChanged: if (active) ventana.startSystemMove() }
         TapHandler { gesturePolicy: TapHandler.ReleaseWithinBounds; onDoubleTapped: if (point.position.y < 64) botones.agranda() }
 
         RowLayout {
-            id: cuerpo; anchors.fill: parent; spacing: 0
+            id: cuerpo; anchors.fill: parent; spacing: 0; opacity: ventana.tapa ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 170 } }
             Rectangle { visible: ventana.lado // barra lateral
                 Layout.preferredWidth: 262; Layout.fillHeight: true; Layout.margins: 8; radius: 18; color: "#1fffffff"; border.width: 1; border.color: "#40ffffff"
                 Letra { id: rotulo; visible: ventana.buscador === ""; x: 19; y: 15; text: ventana.nombre; font.pixelSize: 19; font.weight: Font.DemiBold }
@@ -71,7 +73,7 @@ Window {
             ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: ventana.lado ? 16 : 24; Layout.rightMargin: ventana.lado ? 18 : 24; Layout.topMargin: 14; spacing: 14
                 RowLayout { Layout.fillWidth: true; Layout.preferredHeight: 36; spacing: 10
-                    Botoncito { visible: ventana.pagina !== ""; glifo: "atras"; dice: "Volver"; onToque: ventana.pagina = ventana.actual && ventana.actual.en || "" }
+                    Botoncito { visible: ventana.pagina !== ventana.inicio; glifo: "atras"; dice: "Volver"; onToque: ventana.pagina = ventana.actual && ventana.actual.en || ventana.inicio }
                     Letra { Layout.fillWidth: true; text: ventana.actual ? ventana.actual.dice : ventana.nombre; font.pixelSize: 26; font.weight: Font.DemiBold }
                     RowLayout { id: botones; spacing: 10
                         function agranda() { if (ventana.visibility === Window.Maximized) ventana.showNormal(); else ventana.showMaximized() }

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Música
+Comment=Tu música, con su letra
+Exec=onda-musica %F
+Icon=onda-musica
+Categories=AudioVideo;Audio;Player;
+MimeType=audio/mpeg;audio/mp4;audio/x-m4a;audio/aac;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/x-opus+ogg;audio/opus;audio/wav;audio/x-wav;audio/x-ms-wma;audio/x-aiff;
+Keywords=musica;cancion;reproductor;letra;mp3;audio;elisa;
+SingleMainWindow=true

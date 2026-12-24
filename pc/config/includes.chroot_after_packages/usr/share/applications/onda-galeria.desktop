@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Galería
+Comment=Tus fotos y videos, y editarlos
+Exec=onda-galeria %F
+Icon=onda-galeria
+Categories=Graphics;Photography;Viewer;
+MimeType=image/png;image/jpeg;image/webp;image/heif;image/heic;image/avif;image/gif;image/bmp;image/tiff;
+Keywords=fotos;imagenes;galeria;editar;recortar;videos;capturas;gwenview;
+SingleMainWindow=true

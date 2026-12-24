@@ -22,6 +22,8 @@
 #include <QQuickWindow>
 #include <QStandardPaths>
 
+#include "mpris.h"
+
 using namespace Qt::StringLiterals;
 
 class Sistema : public QObject
@@ -236,6 +238,7 @@ int main(int argc, char **argv)
     QQmlApplicationEngine e;
     e.addImageProvider(u"icono"_s, new Iconos);
     e.rootContext()->setContextProperty(u"sis"_s, new Sistema(&app));
+    e.rootContext()->setContextProperty(u"mpris"_s, new Mpris(&app));
     e.rootContext()->setContextProperty(u"puerta"_s, &puerta);
     e.rootContext()->setContextProperty(u"paginaInicial"_s, pagina);
     e.load(QUrl(QStringLiteral("qrc:/" APP_RAIZ)));

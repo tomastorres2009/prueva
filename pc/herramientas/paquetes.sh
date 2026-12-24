@@ -2,7 +2,7 @@
 # Compila los efectos y la isla y arma sus .deb: paquetes.sh RAIZ_DEBIAN
 # RAIZ_DEBIAN es un Debian 13 con build-essential, cmake, extra-cmake-modules, kwin-dev, liblayershellqtinterface-dev...
 set -e
-R=$1; D=$(cd "$(dirname "$0")/.." && pwd); S=$D/config/packages.chroot; mkdir -p "$S"; V=0.10
+R=$1; D=$(cd "$(dirname "$0")/.." && pwd); S=$D/config/packages.chroot; mkdir -p "$S"; V=0.11
 traer() { [ -d "$R/fx-$1" ] || git clone -q --branch "$3" --depth 1 "https://github.com/$2" "$R/fx-$1"; }
 traer vidrio taj-ny/kwin-effects-forceblur v1.3.6
 [ -e "$R/fx-vidrio/.onda" ] || { (cd "$R/fx-vidrio" && git apply "$D/fuentes/vidrio/onda-lente.patch"); touch "$R/fx-vidrio/.onda"; }
@@ -16,4 +16,4 @@ armar() { # nombre depende descripcion carpetas...
   dpkg-deb --root-owner-group -Zxz -b "$R/deb-$n" "$S/${n}_${V}_amd64.deb"; }
 armar onda-vidrio "kwin-common (>= 4:6.3), kwin-common (<< 4:6.4)" "Vidrio y esquinas redondas de Onda para KWin" vidrio esquinas
 armar onda-isla "libqt6quick6, libkf6windowsystem6, liblayershellqtinterface6, qml6-module-qtquick, qml6-module-qtquick-shapes, qml6-module-qtquick-effects" "Isla flotante de Onda" isla
-armar onda-ajustes "libqt6quick6, libkf6configcore6, libkf6windowsystem6, qml6-module-qtquick, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-effects, qml6-module-qtquick-dialogs, plasma-nm, plasma-pa, powerdevil, bluedevil, plasma-workspace, xdg-utils" "Ajustes, Defensa, Esparki, Compartir, Internet y Bienvenida de Onda" apps
+armar onda-ajustes "libqt6quick6, libkf6configcore6, libkf6windowsystem6, qml6-module-qtquick, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtquick-effects, qml6-module-qtquick-dialogs, qml6-module-qtmultimedia, plasma-nm, plasma-pa, powerdevil, bluedevil, plasma-workspace, xdg-utils" "Ajustes, Defensa, Esparki, Compartir, Internet y Bienvenida de Onda" apps

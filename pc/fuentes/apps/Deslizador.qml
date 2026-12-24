@@ -18,6 +18,6 @@ Item {
         anchors.verticalCenter: parent.verticalCenter; x: d.mio * (d.width - width); scale: r.pressed ? 1.22 : r.containsMouse ? 1.1 : 1
         Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
         Behavior on x { enabled: !r.pressed; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }
-    MouseArea { id: r; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true
+    MouseArea { id: r; anchors.fill: parent; preventStealing: true; anchors.margins: -4; hoverEnabled: true
         onPressed: m => d.va((m.x - 13) / (d.width - 18)); onPositionChanged: m => { if (pressed) d.va((m.x - 13) / (d.width - 18)) } onReleased: d.suelta(d.mio) }
 }
