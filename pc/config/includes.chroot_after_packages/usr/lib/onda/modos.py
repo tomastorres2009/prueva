@@ -110,7 +110,7 @@ def aplica(meta, antes):
         g += f"desktops().forEach(function(d) {{ d.wallpaperPlugin = {q(VIDEO if v else 'org.kde.image')}; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; d.writeConfig({q('VideoUrls' if v else 'Image')}, {q(lista if v else u)}); d.reloadConfig() }}); "
     if "tarjeta" in dif:
         w = dif["tarjeta"]; g += "var D = " + VISTO + "; ['org.onda.equipo', 'org.onda.juegos'].forEach(function(t) { D.widgets(t).forEach(function(w) { w.remove() }) }); "
-        if w == "org.onda.juegos": g += "var S = screenGeometry(D.screen); D.addWidget('org.onda.juegos', 36, 78, Math.min(1480, S.width - 72), Math.min(560, S.height - 190)); "
+        if w == "org.onda.juegos": g += "var S = screenGeometry(D.screen); D.addWidget('org.onda.juegos', 36, 78, Math.min(1480, S.width - 176), Math.min(560, S.height - 190)); "
         elif w: g += "D.addWidget('org.onda.equipo', 36, 78, 250, 344); "
     if {"ancho", "alto", "fijas"} & dif.keys():
         g += BARRA + "if (P) { "

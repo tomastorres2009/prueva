@@ -1,0 +1,13 @@
+#!/bin/sh
+# El menu de encendido en español. Corre el guion original de GRUB (guardado al lado) y solo cambia los nombres que se ven;
+# si el original falla, falla igual, para que un menu a medias nunca reemplace al que servia.
+t=$("/usr/lib/onda/grub/$(basename "$0").original") || exit $?
+[ -n "$t" ] || exit 0
+printf '%s\n' "$t" | sed -E "/^[[:space:]]*(menuentry|submenu) /{
+s#'Advanced options for Onda GNU/Linux'#'Más opciones de Onda'#
+s#'Onda GNU/Linux, with Linux ([^' ]+) \(recovery mode\)'#'Onda para reparar, núcleo \1'#
+s#'Onda GNU/Linux, with Linux ([^' ]+)'#'Onda, núcleo \1'#
+s#'Onda GNU/Linux'#'Onda'#
+s#'UEFI Firmware Settings'#'Ajustes de la placa (UEFI)'#
+s#'Windows Boot Manager \(on [^)]*\)'#'Windows'#
+}"

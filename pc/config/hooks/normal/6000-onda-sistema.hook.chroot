@@ -85,3 +85,10 @@ apt-get clean
 sed -i '/^  - hwclock$/d' /etc/calamares/settings.conf; ! grep -q '^  - hwclock' /etc/calamares/settings.conf || exit 1
 systemctl enable systemd-timesyncd || exit 1
 for p in systemd-timesyncd cryptsetup-initramfs rfkill; do dpkg-query -W -f='${db:Status-Status}' $p | grep -qx installed || { echo "falta $p"; exit 1; }; done
+
+# Nombres del menu de encendido en español. Con dpkg-divert, las actualizaciones de GRUB caen en el original y esto sigue puesto.
+for g in 10_linux 30_os-prober 30_uefi-firmware; do
+  [ -f /etc/grub.d/$g ] || { echo "falta $g"; exit 1; }
+  dpkg-divert --local --rename --divert /usr/lib/onda/grub/$g.original --add /etc/grub.d/$g || exit 1
+  install -m 755 /usr/lib/onda/grub/en-espanol /etc/grub.d/$g
+done
