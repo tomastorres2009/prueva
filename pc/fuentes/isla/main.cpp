@@ -4,13 +4,20 @@
 #include <QtDBus>
 #include <QDir>
 #include <QFile>
+#include <QDesktopServices>
 #include <QGuiApplication>
+#include <QIcon>
+#include <QJsonArray>
+#include <QMimeDatabase>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPainterPath>
 #include <QProcess>
 #include <QQmlContext>
+#include <QQmlEngine>
+#include <QQuickImageProvider>
 #include <QQuickItem>
+#include <QSaveFile>
 #include <QQuickView>
 #include <QScreen>
 #include <QSettings>
@@ -447,6 +454,56 @@ private:
     QString fase = u"nada"_s, texto;
 };
 
+// La repisa de la isla: que es cada cosa que se suelta, y lo guardado aunque se reinicie la PC.
+class Estante : public QObject
+{
+    Q_OBJECT
+public:
+    using QObject::QObject;
+    Q_INVOKABLE QVariantMap mira(const QUrl &u) const
+    {
+        const QFileInfo f(u.toLocalFile());
+        const QMimeType m = u.isLocalFile() ? QMimeDatabase().mimeTypeForFile(f) : QMimeType();
+        QString icono = u.isLocalFile() ? (QIcon::hasThemeIcon(m.iconName()) ? m.iconName() : m.genericIconName()) : u"text-html"_s;
+        const QString n = u.isLocalFile() ? f.fileName() : u.host() + u.path();
+        return {{u"u"_s, u.toString(QUrl::FullyEncoded)}, {u"nombre"_s, n.left(120)}, {u"icono"_s, icono}, {u"texto"_s, QString()},
+                {u"foto"_s, m.name().startsWith("image/"_L1) && f.size() < 60'000'000}};
+    }
+    // Lo que ya no existe se cae solo.
+    Q_INVOKABLE QVariantList lee() const
+    {
+        QFile f(archivo()); QVariantList l;
+        if (!f.open(QIODevice::ReadOnly)) return l;
+        for (const auto &x : QJsonDocument::fromJson(f.readAll()).array().toVariantList())
+            if (const QUrl u(x.toMap().value(u"u"_s).toString()); !u.isLocalFile() || QFileInfo::exists(u.toLocalFile())) l << x;
+        return l;
+    }
+    Q_INVOKABLE bool vive(const QString &u) const { const QUrl q(u); return !q.isLocalFile() || QFileInfo::exists(q.toLocalFile()); }
+    Q_INVOKABLE void guarda(const QVariantList &l) const
+    {
+        QDir().mkpath(QFileInfo(archivo()).path());
+        QSaveFile f(archivo());
+        if (f.open(QIODevice::WriteOnly)) { f.write(QJsonDocument(QJsonArray::fromVariantList(l)).toJson(QJsonDocument::Compact)); f.commit(); }
+    }
+    Q_INVOKABLE void abre(const QString &u) const { const QUrl q(u); if (q.isLocalFile() || q.scheme() == "https"_L1 || q.scheme() == "http"_L1) QDesktopServices::openUrl(q); }
+    Q_INVOKABLE void comparte(const QStringList &l) const { QStringList r; for (const QString &u : l) r << QUrl(u).toLocalFile(); if (!r.isEmpty()) QProcess::startDetached(u"onda-compartir"_s, r); }
+private:
+    static QString archivo() { return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + u"/onda/repisa.json"_s; }
+};
+
+class Iconos : public QQuickImageProvider
+{
+public:
+    Iconos() : QQuickImageProvider(Pixmap) {}
+    QPixmap requestPixmap(const QString &id, QSize *t, const QSize &pide) override
+    {
+        const QSize s = pide.isValid() ? pide : QSize(96, 96);
+        const QPixmap p = QIcon::fromTheme(id, QIcon::fromTheme(u"text-x-generic"_s)).pixmap(s);
+        if (t) *t = p.size();
+        return p;
+    }
+};
+
 class Ventana : public QQuickView
 {
     Q_OBJECT
@@ -481,7 +538,8 @@ public:
         const QRegion zona(p.toFillPolygon().toPolygon());
         if (zona == ultima) return;
         ultima = zona;
-        setMask(zona);
+        // Recibe el raton un poco mas alla de lo que se ve y hasta el borde de la pantalla: arrastrando algo se le atina sin mirar.
+        setMask(zona + QRect(caja.x() - 26, 0, caja.width() + 52, caja.bottom() + 9));
         KWindowEffects::enableBlurBehind(this, true, zona);
     }
     Q_INVOKABLE void mostrar(bool si) { setVisible(si); }
@@ -659,6 +717,8 @@ int main(int argc, char **argv)
     aparato.rootContext()->setContextProperty(u"capa"_s, &aparato);
     aparato.setSource(QUrl(u"qrc:/Aparato.qml"_s));
     v.rootContext()->setContextProperty(u"aparato"_s, &aparato);
+    v.rootContext()->setContextProperty(u"estante"_s, new Estante(&app));
+    v.engine()->addImageProvider(u"icono"_s, new Iconos);
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));
     if (v.status() == QQuickView::Error) return 1;

@@ -15,7 +15,9 @@ Item {
     readonly property bool mostrada: gustos.visible && (!jugando || hablando || (alerta !== null && alerta.tipo === "peligro"))
     onMostradaChanged: ventana.mostrar(mostrada)
     readonly property real k: abierta ? 1 : gustos.escala      // tamaño elegido en Ajustes; abierta mide siempre igual
-    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : abierta ? "abierta" : alerta ? "alerta" : une ? "enlace" : aviso !== "" ? "aviso" : resta > 0 ? "tiempo" : conMusica ? "musica" : "quieta"
+    readonly property bool conRepisa: repisa.llega || repisa.sale || repisaAbierta
+    property bool repisaAbierta: false
+    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : une ? "enlace" : aviso !== "" ? "aviso" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
 
     readonly property bool hablando: esparki.fase !== "nada"
     onHablandoChanged: if (hablando) abierta = false
@@ -144,13 +146,17 @@ Item {
     // Se cierra sola al sacar el raton: fuera de la pildora los toques son de las otras ventanas.
     Timer { interval: 700; running: raiz.abierta && !encima.hovered && entro; onTriggered: { raiz.abierta = false } property bool entro: false; id: cierra }
 
+    DropArea { x: pil.x - 26; y: 0; width: pil.width + 52; height: pil.y + pil.height + 8; enabled: !raiz.hablando
+        onEntered: d => { if (repisa.sale) return; if (!d.hasUrls && !d.hasText) { d.accepted = false; return } raiz.abierta = false; repisa.llega = true }
+        onExited: repisa.llega = false
+        onDropped: d => { repisa.llega = false; if (repisa.sale) return; d.accept(Qt.CopyAction); repisa.suma(d.urls, d.hasText ? d.text : ""); cierraR.entro = false; raiz.repisaAbierta = true; muestraR.restart() } }
     Rectangle {
         id: pil
         readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], enlace: [Math.min(430, 158 + Math.max(unT.implicitWidth, unX.implicitWidth)), 68], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32],
-            alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36] })[raiz.estado]
+            alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
-        readonly property bool grande: ["abierta", "esparki", "alerta", "enlace"].indexOf(raiz.estado) >= 0
+        readonly property bool grande: ["abierta", "esparki", "alerta", "enlace", "repisa"].indexOf(raiz.estado) >= 0
         width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
         color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? "#c0801a1e" : grande ? "#8c150b1d" : "#a6120819"
         border.width: 1; border.color: "#30ffffff"
@@ -163,11 +169,18 @@ Item {
         Component.onCompleted: avisaForma()
         function avisaForma() { ventana.forma(x, y, width, height, radius) }
 
-        HoverHandler { id: encima; onHoveredChanged: if (hovered) cierra.entro = true }
+        HoverHandler { id: encima; onHoveredChanged: if (hovered) { cierra.entro = true; cierraR.entro = true } }
         MouseArea { anchors.fill: parent; onClicked: { if (raiz.hablando) { if (esparki.fase !== "pregunta" && esparki.fase !== "piensa") esparki.escucha(); return }
             if (raiz.estado === "alerta") { raiz.sigue(); return }
             if (raiz.estado === "enlace") { raiz.une = null; return }
+            if (raiz.estado === "guarda") { cierraR.entro = encima.hovered; raiz.repisaAbierta = true; return }
+            if (raiz.estado === "repisa") return
             cierra.entro = encima.hovered; raiz.abierta = !raiz.abierta } }
+
+        // --- la repisa: lo que se suelta sobre la isla se queda ahi hasta llevarlo a otra ventana ---
+        Repisa { id: repisa; anchors.fill: parent; ve: raiz.estado === "repisa"; visible: opacity > 0.01; opacity: raiz.estado === "repisa" || raiz.estado === "guarda" ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 180 } } onListo: if (!n) raiz.repisaAbierta = false }
+        Timer { id: muestraR; interval: 2200; onTriggered: if (!encima.hovered) raiz.repisaAbierta = false; else cierraR.entro = true }
+        Timer { id: cierraR; property bool entro: false; interval: 900; running: raiz.repisaAbierta && !encima.hovered && entro && !repisa.sale && !repisa.llega; onTriggered: raiz.repisaAbierta = false }
 
         // --- pildora cerrada ---
         component Capa: Item {
