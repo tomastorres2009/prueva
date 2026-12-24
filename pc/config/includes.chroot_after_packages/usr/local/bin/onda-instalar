@@ -3,6 +3,8 @@
 # fstab de la USB confunde al particionador
 [ -e /etc/fstab ] && sudo mv /etc/fstab /etc/fstab.onda-usb
 xhost +si:localuser:root >/dev/null 2>&1
+# El instalador le pregunta el teclado a X, que en Wayland siempre contesta «inglés»
+( . /etc/default/keyboard; [ -n "$XKBLAYOUT" ] && setxkbmap -model "${XKBMODEL:-pc105}" -layout "$XKBLAYOUT" -variant "$XKBVARIANT" ) >/dev/null 2>&1
 sudo env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" QT_QPA_PLATFORM=xcb QT_STYLE_OVERRIDE=Breeze \
     XDG_CURRENT_DESKTOP=X-Onda-Instalador LANG="${LANG:-es_CO.UTF-8}" HOME=/root calamares
 r=$?
