@@ -33,7 +33,9 @@ Suelto { id: raiz
     property var lineas: []
     property var activa: Workspace.activeWindow   // la ultima ventana de verdad: al tocar el divisor, KWin se queda un instante sin ninguna
     property bool jala: false
-    onGrupoChanged: Qt.callLater(traza)
+    // En Wayland cada app tarda un instante en tomar su medida: se traza cuando dejan de moverse.
+    onGrupoChanged: asienta.restart()
+    Timer { id: asienta; interval: 220; onTriggered: raiz.traza() }
     readonly property bool conLineas: !llevada && !pregunta && grupo.length > 1 && !!de(activa) && grupo.every(g => !g.v.minimized && !g.v.fullScreen && (!g.v.desktops.length || g.v.desktops.indexOf(Workspace.currentDesktop) >= 0))
     function traza() {
         if (jala) return
@@ -96,7 +98,7 @@ Suelto { id: raiz
         Qt.callLater(() => v.frameGeometry = Qt.rect(n.x, n.y, n.x2 - n.x, n.y2 - n.y))
     }
     function sigueA(v) { if (!v || !v.normalWindow) return
-        v.interactiveMoveResizeStarted.connect(() => raiz.empieza(v)); v.interactiveMoveResizeStepped.connect(g => { if (v.move) raiz.mira(); else raiz.estira(v, g) }); v.interactiveMoveResizeFinished.connect(() => { if (raiz.llevada === v) raiz.suelta(v); else if (raiz.base) { raiz.estira(v, v.frameGeometry); raiz.ajusta(v) } raiz.base = null; Qt.callLater(raiz.traza) }) }
+        v.interactiveMoveResizeStarted.connect(() => raiz.empieza(v)); v.interactiveMoveResizeStepped.connect(g => { if (v.move) raiz.mira(); else raiz.estira(v, g) }); v.interactiveMoveResizeFinished.connect(() => { if (raiz.llevada === v) raiz.suelta(v); else if (raiz.base) { raiz.estira(v, v.frameGeometry); raiz.ajusta(v) } raiz.base = null; asienta.restart() }); v.frameGeometryChanged.connect(() => { if (!raiz.jala && raiz.de(v)) asienta.restart() }) }
     Component.onCompleted: Workspace.stackingOrder.forEach(sigueA)
     Connections { target: Workspace
         function onWindowAdded(v) { if (!v || !v.normalWindow) return; raiz.sigueA(v); if (raiz.pregunta && raiz.sirve(v) && !v.transient) Qt.callLater(() => { if (raiz.pregunta) raiz.elige(v) }) }   // una app recien abierta cae en el hueco
@@ -122,7 +124,7 @@ Suelto { id: raiz
             MouseArea { id: raya; anchors.fill: parent; hoverEnabled: true; cursorShape: li.ver ? Qt.SplitHCursor : Qt.SplitVCursor; property point p0; property var l: null
                 onPressed: { raiz.jala = true; p0 = Workspace.cursorPos; l = { ver: li.ver, g: li.modelData.an.map(v => ({ v: v, antes: true, r: raiz.copia(v.frameGeometry) })).concat(li.modelData.de.map(v => ({ v: v, antes: false, r: raiz.copia(v.frameGeometry) }))) } }
                 onPositionChanged: if (pressed && l) li.va = raiz.corre(l, li.ver ? Workspace.cursorPos.x - p0.x : Workspace.cursorPos.y - p0.y)
-                onReleased: { l = null; raiz.jala = false; Qt.callLater(raiz.traza) } onCanceled: { l = null; raiz.jala = false; Qt.callLater(raiz.traza) } } } }
+                onReleased: { l = null; raiz.jala = false; asienta.restart() } onCanceled: { l = null; raiz.jala = false; asienta.restart() } } } }
 
     Window { id: elegir; readonly property rect r: raiz.pregunta ? raiz.cuadro(raiz.libres[0]) : Qt.rect(0, 0, 400, 300)
         title: "Qué va aquí"; color: "transparent"; flags: Qt.X11BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus; visible: raiz.pregunta && raiz.opciones.length > 0; x: r.x; y: r.y; width: r.width; height: r.height
