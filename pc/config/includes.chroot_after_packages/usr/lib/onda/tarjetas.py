@@ -213,9 +213,17 @@ def servicio():
         def quien(self, de, dice): return quien(self.pid(de), dice)
         def ajena(self, de):
             """Las apps aisladas no se dan permiso solas ni miran los widgets de otras."""
-            try: os.stat(f"/proc/{self.pid(de)}/root/.flatpak-info"); return True
+            try: p = self.pid(de); os.stat(f"/proc/{p}/root/.flatpak-info"); return True
             except FileNotFoundError: return False
+            except PermissionError: return not self.del_escritorio(p)
             except (OSError, dbus.DBusException): return True   # si no se puede saber, no
+        def del_escritorio(self, p):
+            """La pantalla de bloqueo se cierra a las miradas de otros programas, y por eso no se ve si esta aislada.
+            Se le cree solo si su padre es KWin: una app aislada nunca nace de ahi."""
+            try:
+                with open(f"/proc/{p}/stat") as f: padre = int(f.read().rsplit(")", 1)[1].split()[1])
+                return padre > 1 and padre == self.pid("org.kde.KWin")
+            except (OSError, ValueError, IndexError, dbus.DBusException): return False
         def viva(self, app):
             """Una app puede hablar desde varios programas: basta con que quede uno para recibir el toque."""
             v = {d for d in self.duenos.get(app, ()) if self.bus.name_has_owner(d)}; self.duenos[app] = v; return bool(v)
