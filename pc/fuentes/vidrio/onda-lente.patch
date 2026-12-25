@@ -50,7 +50,7 @@ index 8373725..96e0169 100644
          m_roundedCorners.shader->setUniform(m_roundedCorners.regionSizeLocation, QVector2D(deviceBackgroundRect.width(), deviceBackgroundRect.height()));
          m_roundedCorners.shader->setUniform(m_roundedCorners.mvpMatrixLocation, projectionMatrix);
 diff --git a/src/shaders/roundedcorners.frag b/src/shaders/roundedcorners.frag
-index 58cfd26..76d193b 100644
+index 58cfd26..31a13ee 100644
 --- a/src/shaders/roundedcorners.frag
 +++ b/src/shaders/roundedcorners.frag
 @@ -5,8 +5,8 @@ uniform bool roundTopRightCorner;
@@ -64,7 +64,7 @@ index 58cfd26..76d193b 100644
  
  uniform float antialiasing;
  
-@@ -35,6 +35,53 @@ float udRoundBox(vec2 p, vec2 b, vec2 fragCoord)
+@@ -35,6 +35,55 @@ float udRoundBox(vec2 p, vec2 b, vec2 fragCoord)
      return length(max(abs(p) - (b + vec2(0.0, radius)) + radius, 0.0)) - radius;
  }
  
@@ -107,6 +107,8 @@ index 58cfd26..76d193b 100644
 +
 +    float gris = dot(c, vec3(0.2126, 0.7152, 0.0722));
 +    c = clamp(mix(vec3(gris), c, 1.28), 0.0, 1.0);
++    // Lo muy claro (una pagina en blanco detras) se baja de a poco: asi la letra blanca se lee siempre.
++    c *= gris > 0.58 ? (0.58 + (gris - 0.58) * 0.16) / gris : 1.0;
 +
 +    // Filo de luz: fuerte arriba a la izquierda y su reflejo abajo a la derecha.
 +    float filo = smoothstep(-2.2, -0.6, d);
@@ -118,7 +120,7 @@ index 58cfd26..76d193b 100644
  void main(void)
  {
      vec2 halfRegionSize = regionSize * 0.5;
-@@ -45,9 +92,10 @@ void main(void)
+@@ -45,9 +94,10 @@ void main(void)
      vec3 foreground = vec3(1.0, 1.0, 1.0);
      vec3 background = vec3(0.0, 0.0, 0.0);
      if (antialiasing > 0.0) {
@@ -133,7 +135,7 @@ index 58cfd26..76d193b 100644
 \ No newline at end of file
 +}
 diff --git a/src/shaders/roundedcorners_core.frag b/src/shaders/roundedcorners_core.frag
-index e0233d7..5b23f3e 100644
+index e0233d7..28cae7e 100644
 --- a/src/shaders/roundedcorners_core.frag
 +++ b/src/shaders/roundedcorners_core.frag
 @@ -7,8 +7,8 @@ uniform bool roundTopRightCorner;
@@ -147,7 +149,7 @@ index e0233d7..5b23f3e 100644
  
  uniform float antialiasing;
  
-@@ -39,6 +39,53 @@ float udRoundBox(vec2 p, vec2 b, vec2 fragCoord)
+@@ -39,6 +39,55 @@ float udRoundBox(vec2 p, vec2 b, vec2 fragCoord)
      return length(max(abs(p) - (b + vec2(0.0, radius)) + radius, 0.0)) - radius;
  }
  
@@ -190,6 +192,8 @@ index e0233d7..5b23f3e 100644
 +
 +    float gris = dot(c, vec3(0.2126, 0.7152, 0.0722));
 +    c = clamp(mix(vec3(gris), c, 1.28), 0.0, 1.0);
++    // Lo muy claro (una pagina en blanco detras) se baja de a poco: asi la letra blanca se lee siempre.
++    c *= gris > 0.58 ? (0.58 + (gris - 0.58) * 0.16) / gris : 1.0;
 +
 +    // Filo de luz: fuerte arriba a la izquierda y su reflejo abajo a la derecha.
 +    float filo = smoothstep(-2.2, -0.6, d);
@@ -201,7 +205,7 @@ index e0233d7..5b23f3e 100644
  void main(void)
  {
      vec2 halfRegionSize = regionSize * 0.5;
-@@ -49,7 +96,8 @@ void main(void)
+@@ -49,7 +98,8 @@ void main(void)
      vec3 foreground = vec3(1.0, 1.0, 1.0);
      vec3 background = vec3(0.0, 0.0, 0.0);
      if (antialiasing > 0.0) {

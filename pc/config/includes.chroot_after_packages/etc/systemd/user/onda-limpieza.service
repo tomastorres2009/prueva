@@ -1,0 +1,7 @@
+[Unit]
+Description=Limpieza del mes
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/limpia.py mes
+Nice=19
+IOSchedulingClass=idle

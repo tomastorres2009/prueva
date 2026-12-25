@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Video
+Comment=Recorta, junta y ponle texto y música
+Exec=onda-video %f
+Icon=onda-video
+Categories=AudioVideo;Video;
+Keywords=editar;video;recortar;cortar;juntar;titulo;musica;clip;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;
+SingleMainWindow=true

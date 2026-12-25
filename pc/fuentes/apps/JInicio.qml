@@ -1,10 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Dialogs
 Item { id: h
     property bool seguro: false; readonly property bool h24: String(sis.lee("ondarc", "Hora", "h24", false)) === "true"
     readonly property var muestra: { const p = app.plano(b.text).split(" ").filter(x => x); return (app.l || []).filter(x => { const t = app.plano(x.todo); return p.every(q => t.indexOf(q) >= 0) }) }
     function cuando(s) { const d = new Date(s * 1000), n = new Date(), ayer = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1); return d.toDateString() === n.toDateString() ? (h24 ? Qt.formatTime(d, "HH:mm") : (d.getHours() + 11) % 12 + 1 + Qt.formatTime(d, ":mm") + (d.getHours() < 12 ? " a. m." : " p. m.")) : d.toDateString() === ayer.toDateString() ? "Ayer" : Qt.formatDate(d, "dd/MM/yyyy") }
     Connections { target: app; function onEscribe() { te.forceActiveFocus() } function onCualChanged() { h.seguro = false } }
+    property var fotos: []; property bool dibuja: false; property string lienzo: ""
+    function album(a) { if (!app.cual) { fotos = []; return } const id = app.cual; app.manda(a || ["fotos", id], r => { if (r.fotos && id === app.cual) h.fotos = r.fotos }) }
+    Component.onCompleted: album(); Connections { target: app; function onCualChanged() { h.fotos = []; h.album() } }
+    FileDialog { id: elige; title: "Poner una foto"; nameFilters: ["Fotos (*.jpg *.jpeg *.png *.webp)"]; onAccepted: h.album(["suma", app.cual, sis.ruta(selectedFile)]) }
     RowLayout { anchors { fill: parent; bottomMargin: 22 } spacing: 16
         ColumnLayout { Layout.preferredWidth: 270; Layout.maximumWidth: 270; Layout.fillHeight: true; spacing: 10
             RowLayout { Layout.fillWidth: true; spacing: 8; Campo { id: b; Layout.fillWidth: true; implicitHeight: 38; pista: "Buscar" } Botoncito { implicitWidth: 38; implicitHeight: 38; radius: 19; glifo: "mas"; dice: "Nota nueva"; color: app.acento; tinta: "white"; onToque: app.nueva() } }
@@ -14,15 +19,22 @@ Item { id: h
                     Glifo { visible: app.pegadas.indexOf(f.modelData.id) >= 0; anchors { right: parent.right; rightMargin: 14 } y: 12; nombre: "pin"; tam: 15 } MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: { app.baja(); app.cual = f.modelData.id } onDoubleClicked: app.pega(f.modelData.id) } }
                 Letra { visible: !!app.l && !h.muestra.length; anchors.centerIn: parent; text: b.text ? "No encontré nada con eso" : "Aún no hay notas"; opacity: 0.85 } } }
         Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 22; color: "#1fffffff"; border.width: 1; border.color: te.activeFocus ? "#80ffffff" : "#38ffffff"
-            Flickable { id: fl; visible: !!app.esta; anchors { fill: parent; margins: 22; bottomMargin: 62 } clip: true; contentHeight: te.height; boundsBehavior: Flickable.StopAtBounds
+            Flickable { id: fl; visible: !!app.esta; anchors { fill: parent; margins: 22; bottomMargin: h.fotos.length ? 176 : 62 } clip: true; contentHeight: te.height; boundsBehavior: Flickable.StopAtBounds
                 TextEdit { id: te; width: fl.width; height: Math.max(implicitHeight, fl.height); wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText; color: "#fff"; font.family: "Onest"; font.pixelSize: 17; selectByMouse: true; selectionColor: app.acento; Accessible.name: "Texto de la nota"
                     property string de: ""; readonly property string fuera: app.esta ? app.esta.todo : ""; function pone() { if (de !== app.cual || fuera !== text) { const p = de === app.cual ? cursorPosition : 0; de = ""; text = fuera; de = app.cual; cursorPosition = Math.min(p || (activeFocus ? text.length : 0), text.length) } }
-                    onFueraChanged: pone(); Component.onCompleted: pone(); onTextChanged: if (de && de === app.cual && text !== fuera) app.cambia(de, text)
+                    readonly property string suya: app.cual; onSuyaChanged: pone(); onFueraChanged: pone(); Component.onCompleted: pone(); onTextChanged: if (de && de === app.cual && text !== fuera) app.cambia(de, text)
                     onCursorRectangleChanged: { if (cursorRectangle.y < fl.contentY) fl.contentY = cursorRectangle.y; else if (cursorRectangle.y + cursorRectangle.height > fl.contentY + fl.height) fl.contentY = cursorRectangle.y + cursorRectangle.height - fl.height } }
                 Letra { visible: !te.text; text: "Escribe aquí"; font.pixelSize: 17; opacity: 0.75 } }
+            DropArea { anchors.fill: parent; enabled: !!app.esta; onDropped: e => { if (e.hasUrls) { e.accept(); e.urls.forEach(u => h.album(["suma", app.cual, sis.ruta(u)])) } } }
+            ListView { visible: !!app.esta && h.fotos.length > 0; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 22; rightMargin: 22; bottomMargin: 62 } height: 104; orientation: ListView.Horizontal; spacing: 10; clip: true; model: h.fotos
+                delegate: Item { id: ft; required property string modelData; width: 140; height: 104; Redonda { anchors.fill: parent; radio: 14; fuente: "file://" + ft.modelData.split("/").map(encodeURIComponent).join("/") } Rectangle { anchors.fill: parent; radius: 14; color: "transparent"; border.width: 1; border.color: "#59ffffff" } MouseArea { id: fz2; anchors.fill: parent; hoverEnabled: true; onClicked: sis.abre(["xdg-open", ft.modelData]) } Botoncito { visible: fz2.containsMouse || hv.hovered; HoverHandler { id: hv } anchors { right: parent.right; top: parent.top; margins: 6 } glifo: "x"; dice: "Quitar de la nota"; onToque: h.album(["suelta", app.cual, ft.modelData]) } } }
             Column { visible: !!app.l && !app.esta; anchors.centerIn: parent; spacing: 12; Letra { anchors.horizontalCenter: parent.horizontalCenter; text: "Lo que quieras recordar"; font.pixelSize: 19; font.weight: Font.DemiBold } Boton { anchors.horizontalCenter: parent.horizontalCenter; dice: "Escribir la primera"; fuerte: true; onToque: app.nueva() } }
             RowLayout { visible: !!app.esta; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14 } spacing: 8
+                Botoncito { glifo: "camara"; dice: "Poner una foto"; onToque: elige.open() } Botoncito { glifo: "pincel"; dice: "Dibujar"; onToque: app.manda(["lienzo", app.cual], r => { if (r.lienzo) { h.lienzo = r.lienzo; h.dibuja = true } }) }
                 Letra { Layout.fillWidth: true; Layout.leftMargin: 8; text: app.error || "Se guarda sola"; font.pixelSize: 13; opacity: 0.85 }
                 Boton { visible: h.seguro; dice: "Dejarla"; onToque: h.seguro = false } Boton { dice: h.seguro ? "Sí, a la papelera" : "Eliminar"; fuerte: h.seguro; onToque: if (h.seguro || !app.esta.todo.trim()) { h.seguro = false; app.borra(app.cual) } else h.seguro = true }
                 Boton { dice: app.pegadas.indexOf(app.cual) >= 0 ? "Despegar" : "Pegar en la pantalla"; onToque: app.pegadas.indexOf(app.cual) >= 0 ? app.despega(app.cual) : app.pega(app.cual) } } } }
+    Loader { anchors { fill: parent; bottomMargin: 8 } active: h.dibuja; sourceComponent: Rectangle { radius: 22; color: "#f0241733"; MouseArea { anchors.fill: parent }
+        Botoncito { z: 2; anchors { right: parent.right; top: parent.top; margins: 22 } color: "#cc33244a"; glifo: "x"; dice: "Cerrar sin guardar"; onToque: h.dibuja = false }
+        OPizarra { anchors { fill: parent; margins: 14; bottomMargin: 0 } destino: h.lienzo; onGuardada: { h.dibuja = false; h.album() } } } }
 }

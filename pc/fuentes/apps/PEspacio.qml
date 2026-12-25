@@ -27,6 +27,9 @@ Hoja {
         Tarjeta { titulo: "Hacer espacio"
             Fila { dice: "Papelera"; abajo: h.segura === "papelera" ? "Se borra para siempre" : ""; Letra { text: h.gb(h.pesos.papelera || 0); font.pixelSize: 14; opacity: 0.85; anchors.verticalCenter: parent.verticalCenter }
                 Boton { dice: h.segura === "papelera" ? "Sí, vaciar" : "Vaciar"; fuerte: h.segura === "papelera"; enabled: (h.pesos.papelera || 0) > 0; onToque: { if (h.segura !== "papelera") h.segura = "papelera"; else { h.segura = ""; sis.sigue("vacia", ["gio", "trash", "--empty"]) } } } }
+            Fila { id: li; property var r: null; property bool anda: false; function va(a) { anda = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/limpia.py"].concat(a), t => { li.anda = false; try { li.r = Object.assign({}, li.r || {}, JSON.parse(t)) } catch (e) { } }) } Component.onCompleted: va(["mira"])
+                dice: "Limpieza rápida"; abajo: !r ? "Mirando" : r.hecho ? "Listo, liberé " + h.gb(r.total) : r.total > 5e6 ? h.gb(r.total) + " que ya no sirven" : "Todo limpio"; Boton { dice: li.anda && li.r ? "Un momento" : "Limpiar"; enabled: !li.anda && !!li.r && !li.r.hecho && li.r.total > 5e6; onToque: li.va(["ahora"]) } }
+            FilaSi { dice: "Limpiar cada mes"; abajo: "Solo cosas que se vuelven a crear, y la papelera de hace un mes"; puesto: !!li.r && li.r.cada === true; onCambia: v => li.va(["cada", v ? "si" : "no"]) }
             Fila { dice: "Quitar lo que no uses"; valor: "Limpieza"; flecha: true; onToque: sis.abre(["onda-bienvenida", "limpieza"]) }
             Fila { dice: "Quedarme solo con Onda"; valor: "Borrar Windows"; flecha: true; onToque: ventana.pagina = "solo" }
             Fila { dice: "Carpeta por carpeta, y repetidos"; flecha: true; onToque: sis.abre(["onda-archivos", "espacio"]) } },

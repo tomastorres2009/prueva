@@ -2,6 +2,7 @@
 """Notas: archivos de texto normales en Documentos/Notas, para que sigan siendo tuyas sin esta app.
 
 notas.py lista | lee ID | nueva | borra ID | agrega TEXTO         (guardar: el texto entra por la entrada: guarda ID)
+notas.py fotos ID | suma ID RUTA | recorta ID | lienzo ID | suelta ID FOTO      fotos y dibujos, en Documentos/Notas/Fotos/ID
 """
 import json, os, re, subprocess, sys, time
 sys.dont_write_bytecode = True
@@ -35,8 +36,37 @@ def borra(n):
     f = ruta(n)
     if not os.path.exists(f): raise Mal("Esa nota ya no está")
     if subprocess.run(["gio", "trash", f], stderr=subprocess.DEVNULL).returncode: raise Mal("No pude mandarla a la papelera")
+    if os.path.isdir(album(n)): subprocess.run(["gio", "trash", album(n)], stderr=subprocess.DEVNULL)
     return {"si": True}
+def album(n): ruta(n); return f"{D}/Fotos/{n[:-4]}"
+def fotos(n):
+    d = album(n); l = [f"{d}/{x}" for x in sorted(os.listdir(d)) if x.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))] if os.path.isdir(d) else []
+    return {"fotos": l}
+def hueco(n, e):
+    d = album(n); os.makedirs(d, exist_ok=True); k = 1
+    while os.path.exists(f"{d}/{k:03}{e}"): k += 1
+    return f"{d}/{k:03}{e}"
+def suma(n, r):
+    from PIL import Image, ImageOps
+    try:
+        with Image.open(r) as i: i = ImageOps.exif_transpose(i); i.thumbnail((2400, 2400)); f = hueco(n, ".png" if "A" in i.getbands() else ".jpg"); (i if f.endswith("png") else i.convert("RGB")).save(f, **({} if f.endswith("png") else {"quality": 90}))
+    except (OSError, ValueError): raise Mal("Ese archivo no es una foto") from None
+    return fotos(n)
+def recorta(n):
+    """La foto que este copiada."""
+    t = subprocess.run(["wl-paste", "-l"], capture_output=True, text=True, timeout=5).stdout
+    if "image/png" not in t: raise Mal("No hay una foto copiada")
+    f = hueco(n, ".png")
+    with open(f, "wb") as g: subprocess.run(["wl-paste", "-t", "image/png"], stdout=g, timeout=15)
+    return fotos(n)
+def suelta(n, f):
+    d = album(n); f = os.path.join(d, os.path.basename(f))
+    if os.path.isfile(f): subprocess.run(["gio", "trash", f], stderr=subprocess.DEVNULL)
+    return fotos(n)
 def main(a):
+    if len(a) == 2 and a[0] in ("fotos", "recorta"): return {"fotos": fotos, "recorta": recorta}[a[0]](a[1])
+    if len(a) == 2 and a[0] == "lienzo": return {"lienzo": hueco(a[1], ".png")}
+    if len(a) == 3 and a[0] in ("suma", "suelta"): return {"suma": suma, "suelta": suelta}[a[0]](a[1], a[2])
     if a == ["lista"]: return lista()
     if a == ["nueva"]: return nueva()
     if len(a) == 2 and a[0] == "agrega":

@@ -1,0 +1,8 @@
+[Unit]
+Description=Limpieza, una vez al mes
+[Timer]
+OnCalendar=monthly
+Persistent=true
+RandomizedDelaySec=1h
+[Install]
+WantedBy=timers.target
