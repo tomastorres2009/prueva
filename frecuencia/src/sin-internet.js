@@ -1,0 +1,1 @@
+document.getElementById('b').onclick = () => pc.reintenta(); window.addEventListener('online', () => setTimeout(pc.reintenta, 800)); setInterval(() => { if (navigator.onLine) pc.reintenta(); }, 15000);

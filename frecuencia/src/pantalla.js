@@ -1,0 +1,1 @@
+pc.alHaber(l => { for (const f of l) { const b = document.createElement('button'), i = document.createElement('img'), s = document.createElement('span'); i.src = f.foto; i.alt = ''; s.textContent = f.nombre; b.append(i, s); b.onclick = () => pc.elige(f.id); document.getElementById('g').append(b); } });
