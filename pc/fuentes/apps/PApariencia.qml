@@ -11,7 +11,8 @@ Hoja {
         { id: "file:///usr/share/wallpapers/Onda-Videos/neon.mp4", dice: "Neón en movimiento", foto: "file:///usr/share/wallpapers/Onda-Neon/contents/images/1920x1080.jpg" },
         { id: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg", dice: "Lago, foto fija", foto: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg" }]
     property string inicio: ""; property string bloqueo: ""; property bool pausaJuego: true; property bool pausaBateria: true
-    property string para: "inicio"
+    property string para: "inicio"; property var pantallas: []; property int pantalla: 0
+    function barra(a) { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/barra.py"].concat(a), t => { try { const o = JSON.parse(t.trim().split("\n").pop()); if (o.pantallas) { pantallas = o.pantallas; if (pantalla) inicio = o.pantallas[pantalla - 1].fondo } } catch (e) { } }) }
     function esVideo(u) { return /\.(mp4|webm|mkv|mov)$/i.test(u) }
     function lista(u) { return JSON.stringify([{ filename: u, enabled: true, duration: 0, customDuration: 0, playbackRate: 0, alternativePlaybackRate: 0, loop: true }]) }
     function primero(t) { try { return JSON.parse(t)[0].filename } catch (e) { return "" } }
@@ -20,7 +21,8 @@ Hoja {
     function pon(donde, u) {
         if (u === "+video" || u === "+foto") { para = donde; elegir.nameFilters = u === "+video" ? ["Videos (*.mp4 *.webm *.mkv *.mov)"] : ["Fotos (*.jpg *.jpeg *.png *.webp *.avif)"]; elegir.open(); return }
         const v = esVideo(u)
-        if (donde === "inicio") {
+        if (donde === "inicio" && pantalla) { inicio = u; barra(["fondo", String(pantalla), decodeURIComponent(u.replace("file://", ""))]) }
+        else if (donde === "inicio") {
             inicio = u
             sis.plasma("desktops().forEach(function(d) { d.wallpaperPlugin = " + JSON.stringify(v ? video : "org.kde.image") + "; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; d.writeConfig(" + JSON.stringify(v ? "VideoUrls" : "Image") + ", " + JSON.stringify(v ? lista(u) : u) + "); d.reloadConfig() })")
         } else {
@@ -30,7 +32,7 @@ Hoja {
         }
     }
     function videoOpcion(clave, v) { sis.plasma("desktops().forEach(function(d) { d.currentConfigGroup = ['Wallpaper', '" + video + "', 'General']; d.writeConfig('" + clave + "', " + JSON.stringify(v) + "); d.reloadConfig() })") }
-    Component.onCompleted: { aspecto(["estado"]);
+    Component.onCompleted: { aspecto(["estado"]); barra(["estado"]);
         const v = sis.lee("kscreenlockerrc", "Greeter", "WallpaperPlugin", "") === video
         bloqueo = v ? primero(sis.lee("kscreenlockerrc", grupoBloqueo, "VideoUrls", "[]")) : sis.lee("kscreenlockerrc", "Greeter>Wallpaper>org.kde.image>General", "Image", "")
         sis.plasma("var d = desktops()[0]; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; print(JSON.stringify({ v: String(d.readConfig('VideoUrls', '[]')), i: String(d.readConfig('Image', '')), p: String(d.readConfig('PauseMode', 0)), b: String(d.readConfig('BatteryPausesVideo', true)), plug: d.wallpaperPlugin}))", t => {
@@ -53,6 +55,7 @@ Hoja {
             FilaMenu { visible: h.asp.solo; dice: "Claro desde"; opciones: h.horas; elegida: h.asp.de; onElige: v => h.aspecto(["horas", v, h.asp.a]) }
             FilaMenu { visible: h.asp.solo; dice: "Oscuro desde"; opciones: h.horas; elegida: h.asp.a; onElige: v => h.aspecto(["horas", h.asp.de, v]) } },
         Tarjeta { titulo: "Fondos"
+            FilaMenu { visible: h.pantallas.length > 1; dice: "Dónde va"; opciones: [{ id: 0, dice: "En todas las pantallas" }].concat(h.pantallas.map(p => ({ id: p.n, dice: "Solo en la pantalla " + p.n }))); elegida: h.pantalla; onElige: v => { h.pantalla = v; const p = h.pantallas[Math.max(0, v - 1)]; if (p) h.inicio = p.fondo } }
             RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10; uniformCellSizes: true
                 Muestra { donde: "inicio"; dice: "Inicio"; cual: h.inicio }
                 Muestra { donde: "bloqueo"; dice: "Bloqueo"; cual: h.bloqueo } }

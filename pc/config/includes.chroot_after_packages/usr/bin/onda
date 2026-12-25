@@ -486,10 +486,10 @@ def convierte(a):
             if r.get("error"): raise Mal(r["error"])
             for f in r["hecho"]: print(verde("✓"), os.path.basename(f))
 def trabajo(a):
-    """trabajo [guarda NOMBRE | abre NOMBRE | borra NOMBRE]|Guarda y vuelve a abrir tus ventanas como estaban"""
+    """trabajo [guarda NOMBRE | abre NOMBRE | esconde NOMBRE | borra NOMBRE]|Guarda y vuelve a abrir tus ventanas como estaban"""
     if not a: l = pieza("ventanas.py", "lista"); return dame(l) or (tabla([(x["nombre"], ", ".join(x["apps"])) for x in l]) if l else print("Guarda el primero con: onda trabajo guarda Tareas"))
-    if len(a) < 2 or a[0] not in ("guarda", "abre", "borra"): raise Mal("Va: onda trabajo guarda Tareas")
-    r = pieza("ventanas.py", a[0], " ".join(a[1:]), espera=60); dame(r) or print(verde("✓"), {"guarda": "Guardado", "abre": "Abierto", "borra": "Borrado"}[a[0]], r.get("nombre", ""))
+    if len(a) < 2 or a[0] not in ("guarda", "abre", "esconde", "borra"): raise Mal("Va: onda trabajo guarda Tareas")
+    r = pieza("ventanas.py", a[0], " ".join(a[1:]), espera=60); dame(r) or print(verde("✓"), {"guarda": "Guardado", "abre": "Abierto", "esconde": "Escondido", "borra": "Borrado"}[a[0]], r.get("nombre", ""))
 def estudio(a):
     """estudio [empieza [MIN DESCANSO VUELTAS] | para]|Concentración por vueltas, sin avisos"""
     r = pieza("estudio.py", *(["concentra", *a[1:]] if a[:1] == ["empieza"] else ["para"] if a == ["para"] else ["estado"]))
@@ -530,6 +530,11 @@ def proyecto(a):
     """proyecto [TIPO NOMBRE]|Empieza un proyecto de programación"""
     if len(a) < 2: d = pieza("proyecto.py", "tipos"); return dame(d) or tabla([(x["id"], x["dice"], x["sub"]) for x in d["tipos"]])
     d = pieza("proyecto.py", "nuevo", a[0], " ".join(a[1:]), espera=200); dame(d) or print(verde("✓"), d["carpeta"], "\n  Para probarlo:", d["corre"])
+def barra(a):
+    """barra [pantallas si/no | carpeta RUTA | fondo N ARCHIVO]|La barra en cada pantalla, carpetas en ella y un fondo por pantalla"""
+    if a and (a[0] not in ("pantallas", "carpeta", "fondo") or len(a) != (3 if a[0] == "fondo" else 2)): raise Mal("Va: onda barra carpeta ~/Descargas")
+    r = pieza("barra.py", *(["estado"] if not a else ["todas", a[1]] if a[0] == "pantallas" else a), espera=90)
+    dame(r) or tabla([(f"Pantalla {p['n']}", f"{p['ancho']}x{p['alto']}, " + ("con barra" if p["barra"] else "sin barra")) for p in r["pantallas"]] + [("Carpetas", ", ".join(os.path.basename(c) for c in r["carpetas"]) or "ninguna")])
 def estilo(a):
     """estilo [iconos | puntero | sonidos NOMBRE]|Iconos, puntero y sonidos"""
     d = pieza("estilo.py", "estado")
@@ -637,7 +642,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, mira, limpia, proyecto, estilo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

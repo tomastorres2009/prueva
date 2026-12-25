@@ -112,6 +112,8 @@ def _(m, f): return [("sonido", {"cual": "normal" if m[2] else {"peliculas": "ci
 # --- pantalla de inicio y barra ---
 DONDE = r"(?:en |a |al |de |del |desde )?(?:la |el |mi )?(pantalla de inicio|pantalla principal|pantalla|inicio|escritorio|barra de tareas|barra)"
 def _donde(t): return "barra" if "barra" in t else "inicio"
+@regla(r"^(?:pon|agrega|quiero)(?:me)? (?:la carpeta (?:de )?|mis |las )?(descargas|documentos|fotos|imagenes) en (?:la barra|el dock)$")
+def _(m, f): return [("barra", {"que": "carpeta", "cual": m[1]})]
 @regla(r"^(?:añade|añademe|agrega|agregame|pon|ponme|fija|ancla|suma|mete|deja|coloca|lleva)(?: a)? (?:la app |el programa |el icono de |la aplicacion )?(?:de )?(.+?) " + DONDE + r"$")
 def _(m, f): return [("anclar", {"app": m[1], "donde": _donde(m[2])})]
 @regla(r"^(?:añade|agrega|pon|fija|ancla|coloca) (?:en|a) (?:la |el |mi )?(pantalla de inicio|pantalla principal|pantalla|inicio|escritorio|barra de tareas|barra) (?:a |la app |la aplicacion |el icono de |el programa )?(?:de )?(.+)$")
@@ -256,6 +258,10 @@ def _(m, f): return [("dictar", {})]
 def _(m, f): return [("trabajo", {"que": "guarda", "nombre": original(f, m[1])})]
 @regla(r"^(?:abre|vuelve a|trae) (?:mi |el )?trabajo (?:de )?(.+)$")
 def _(m, f): return [("trabajo", {"que": "abre", "nombre": original(f, m[1])})]
+@regla(r"^(?:esconde|guarda|minimiza|oculta) (?:las ventanas de(?:l)? |el trabajo |mi trabajo )(?:trabajo )?(?:de )?(.+)$")
+def _(m, f): return [("trabajo", {"que": "esconde", "nombre": original(f, m[1])})]
+@regla(r"^(?:pon|muestra|quiero) (?:la )?barra en (?:todas las|las dos|ambas|las otras|la otra) pantallas?$")
+def _(m, f): return [("barra", {"que": "pantallas"})]
 @regla(r"^(?:quiero |voy a |vamos a )?(?:concentrarme|concentrarnos|estudiar|modo estudio|modo concentracion|pomodoro)$")
 def _(m, f): return [("estudiar", {"si": True})]
 @regla(r"^(?:para|termina|deja|quita|apaga) (?:de estudiar|el estudio|la concentracion|el modo estudio|el pomodoro|el modo concentracion)$")

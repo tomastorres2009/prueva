@@ -7,7 +7,7 @@ Primero: 1, 2, 11, 31, 51, 57, 61, 91, 92.
 3. [x] Traer archivos desde Windows
 4. [x] Traer favoritos y claves del navegador — falta probar con tu Windows
 5. [x] Diagnóstico antes de instalar
-6. [ ] Encendido más rápido — en camino: midiendo qué demora
+6. [x] Encendido más rápido — lo que más demoraba quitado; falta medirlo en tu PC
 7. [ ] Reinstalar sin perder archivos — no: reinstalar conserva tus archivos solo si /home queda aparte; hay que diseñarlo con calma
 8. [x] Instalador explicado con dibujos
 9. [x] Revisar drivers del ASUS al primer encendido
@@ -22,13 +22,13 @@ Primero: 1, 2, 11, 31, 51, 57, 61, 91, 92.
 18. [x] Sonidos propios
 19. [x] Letra por aplicación
 20. [x] Editor de temas para compartir
-21. [ ] Grupos de ventanas — no
+21. [x] Grupos de ventanas — se guardan, se esconden y vuelven juntas (Ajustes, Modos)
 22. [x] Recordar el lugar de cada ventana
 23. [x] Vista previa en la barra
 24. [x] Esquinas activas
 25. [x] Pilas en el escritorio
-26. [ ] Carpetas en abanico en la barra — la repisa de la isla hace algo parecido
-27. [ ] Fondo y barra por monitor — necesito probarlo con un segundo monitor
+26. [x] Carpetas en abanico en la barra — Ajustes, Dock
+27. [x] Fondo y barra por monitor — probado con dos pantallas simuladas
 28. [x] Guardar una sesión de trabajo
 29. [x] Modo concentración
 30. [x] Video flotante de cualquier página
@@ -55,7 +55,7 @@ Primero: 1, 2, 11, 31, 51, 57, 61, 91, 92.
 51. [x] Celular dentro de la PC — falta tu celular
 52. [x] Celular como cámara — falta tu celular
 53. [x] Celular como micrófono — falta tu celular
-54. [ ] Contestar avisos desde la isla — los avisos del celular traen Responder; en la isla no
+54. [ ] Contestar avisos desde la isla — los avisos del celular traen Responder; en la isla sería repetirlo
 55. [x] Portapapeles compartido — falta tu celular
 56. [ ] Desbloquear con el celular — no
 57. [ ] Conectar la cuenta de Frecuencia (pedir permiso para el servidor) — necesito tu permiso para tocar el servidor de Frecuencia
@@ -92,13 +92,13 @@ Primero: 1, 2, 11, 31, 51, 57, 61, 91, 92.
 88. [x] Diccionario al tocar
 89. [x] Pizarra
 90. [x] Entornos de programación
-91. [ ] Menos memoria para 8 GB — en camino
+91. [x] Menos memoria para 8 GB — unos 180 MB menos al encender
 92. [ ] Pruebas en el ASUS real — eres tú: instalar en el ASUS
 93. [x] Batería por aplicación — falta la batería de tu PC
 94. [x] Limitar la carga — falta tu PC
 95. [x] Limpieza mensual
 96. [x] Lupa, contraste y lector
-97. [ ] Página web de Onda — en camino
+97. [x] Página web de Onda — hecha, privada hasta que quieras compartirla
 98. [x] Reporte con un toque
 99. [x] Tienda de temas de la comunidad — la tienda está lista, aún sin temas
 100. [ ] Onda en otros idiomas — no: son miles de textos

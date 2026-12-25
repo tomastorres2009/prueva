@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """Guarda un trabajo (que programas estan abiertos, donde y en que escritorio) y lo vuelve a abrir.
-ventanas.py lista | guarda NOMBRE | abre NOMBRE | borra NOMBRE | ahora       (JSON)"""
+ventanas.py lista | guarda NOMBRE | abre NOMBRE | esconde NOMBRE | borra NOMBRE | ahora       (JSON)"""
 import json, os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "esparki")); sys.dont_write_bytecode = True
 from recado import Fallo, pide
@@ -61,11 +61,17 @@ const mas = Math.max(1, ...q.map(v => v.d)); while (workspace.desktops.length < 
 for (const s of q) { const v = workspace.windowList().find(z => z.normalWindow && String(z.desktopFileName) === s.app && usadas.indexOf(z) < 0); if (!v) continue; usadas.push(v);
   if (s.d > 0) v.desktops = [workspace.desktops[s.d - 1]]; v.setMaximize(false, false); v.frameGeometry = { x: s.x, y: s.y, width: s.w, height: s.h }; if (s.m) v.setMaximize(true, true); v.minimized = s.min }""")
     return {"nombre": k, "faltan": falta}
+def esconde(n):
+    d = todos(); k = next((x for x in d if x.lower() == n.lower()), None)
+    if not k: raise Mal(f"No hay un trabajo «{n}»")
+    n = kwin("const q = " + json.dumps(sorted({v["app"] for v in d[k]["l"]})) + "; let c = 0; for (const v of workspace.windowList()) if (v.normalWindow && !v.minimized && q.indexOf(String(v.desktopFileName)) >= 0) { v.minimized = true; c++ } VUELVE(JSON.stringify(c));", True)
+    return {"nombre": k, "cuantas": int(n)}
 def main(a):
     if a == ["lista"]: return [{"nombre": k, "cuantas": len(v["l"]), "apps": sorted({x["app"] for x in v["l"]})} for k, v in sorted(todos().items(), key=lambda x: -x[1]["en"])]
     if a == ["ahora"]: return ahora()
     if len(a) == 2 and a[0] == "guarda": return guarda(a[1])
     if len(a) == 2 and a[0] == "abre": return abre(a[1])
+    if len(a) == 2 and a[0] == "esconde": return esconde(a[1])
     if len(a) == 2 and a[0] == "borra": d = todos(); d.pop(a[1], None); escribe(d); return {"borrado": a[1]}
     print(__doc__); sys.exit(2)
 if __name__ == "__main__":
