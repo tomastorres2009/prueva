@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Estudio
+Comment=Concentración, tarjetas, horario y pizarra
+Exec=onda-estudio
+Icon=onda-estudio
+Categories=Education;Utility;
+Keywords=pomodoro;clases;memorizar;flashcards;pizarra;dibujar;tarea;
+SingleMainWindow=true
+Actions=Pizarra;Horario;
+
+[Desktop Action Pizarra]
+Name=Pizarra
+Exec=onda-estudio pizarra
+
+[Desktop Action Horario]
+Name=Horario
+Exec=onda-estudio horario

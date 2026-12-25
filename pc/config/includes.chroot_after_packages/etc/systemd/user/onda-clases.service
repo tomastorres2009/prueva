@@ -1,0 +1,6 @@
+[Unit]
+Description=Avisa antes de cada clase
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/estudio.py avisa
