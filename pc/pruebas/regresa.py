@@ -2,7 +2,7 @@
 from pasos import *
 d = disco("regresa"); m = Maquina(d, f"{AQUI}/onda.iso", "regresa"); al_instalador(m); m.clic(641, 325); time.sleep(3); usuario_e_instala(m); deja_consola(m); m.apaga()
 def prende(k):
-    m = Maquina(d, None, "regresa"); m.n = 40 + 5 * k; m.prende(); return m
+    m = Maquina(d, None, "regresa"); m.n = 40 + 5 * k; m.prende(); time.sleep(25); return m   # lo que se escriba antes le llegaria al menu de encendido
 m = prende(0); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 200); time.sleep(12); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 180)
 m.sh("onda punto crea antes de la actualizacion mala", 1500); time.sleep(3)
 m.sh("echo mia > /home/tomas/nota.txt; chown 1000: /home/tomas/nota.txt; mv /usr/bin/plasmashell /usr/bin/plasmashell.roto; printf '#!/bin/sh\\nexit 1\\n' > /usr/bin/plasmashell; chmod 755 /usr/bin/plasmashell; touch /etc/onda-roto; apt-get -y install sl >/dev/null 2>&1; dpkg -l sl | tail -1; sync; grub-editenv /boot/grub/onda.env list", 200); m.apaga()
