@@ -5,7 +5,7 @@ limites.py cuida                cuenta el minuto de cada quien y cierra la sesio
 limites.py mira                 JSON con los limites y lo usado hoy
 limites.py pon USUARIO MIN DE A | quita USUARIO | regala USUARIO MIN     (0 minutos es sin limite de rato)
 """
-import datetime, json, os, pwd, re, subprocess, sys
+import datetime, fcntl, json, os, pwd, re, subprocess, sys
 C = "/etc/onda/limites.json"; V = "/var/lib/onda/limites-hoy.json"; AMB = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8"}
 def lee(f):
     try:
@@ -50,6 +50,8 @@ def main(a):
     if a == ["mira"]:
         c = lee(C); d = hoy(); print(json.dumps({"l": [{"usuario": u, **l, "uso": d["uso"].get(u, 0), "regalo": d["regalo"].get(u, 0), "queda": max(0, queda(u, l, d))} for u, l in c.items()]})); return
     if os.geteuid(): mal("Hace falta la clave de administrador")
+    # El reloj de cada minuto y quien regala tiempo escriben lo mismo: de a uno, para que ninguno pise al otro.
+    global CANDADO; CANDADO = open("/run/onda-limites.lock", "w"); fcntl.flock(CANDADO, fcntl.LOCK_EX)
     if a == ["cuida"]: return cuida()
     c = lee(C)
     if len(a) == 5 and a[0] == "pon":
