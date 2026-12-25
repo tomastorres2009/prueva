@@ -30,7 +30,7 @@ Item { id: h
             Orden { glifo: "lista"; dice: "Lista"; puesto: app.ver === "lista"; onToque: app.ver = app.ver === "lista" ? "cuadros" : "lista" } Orden { glifo: "doble"; dice: "Doble panel"; puesto: app.tab.doble; onToque: app.cambia({ doble: !app.tab.doble }) } Orden { glifo: "ojo"; dice: "Vista"; puesto: app.vista; onToque: app.vista = !app.vista } }
         RowLayout { visible: !h.espacio; Layout.fillWidth: true; Layout.fillHeight: true; spacing: 12
             APanel { lado: 0; Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100 } APanel { visible: app.tab.doble; lado: 1; Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 100 }
-            APrevia { visible: app.vista && h.width > 620; Layout.preferredWidth: 258; Layout.fillHeight: true } }
+            APrevia { visible: app.vista && h.width > 760; Layout.preferredWidth: 258; Layout.fillHeight: true } }
         Loader { active: h.espacio; visible: active; Layout.fillWidth: true; Layout.fillHeight: true; sourceComponent: AEspacio {} } }
     // Lo que se esta copiando, y el resultado de lo ultimo.
     Column { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 26 } spacing: 8; z: 5

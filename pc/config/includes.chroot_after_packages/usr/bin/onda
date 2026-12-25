@@ -322,6 +322,19 @@ def tareas(a):
     pieza("tareas.py", "mata" if a[0] == "corta" else "cierra", str(x["pid"]), str(x["inicio"])); print(verde("✓"), x["nombre"], "cortada" if a[0] == "corta" else "cerrada")
 
 
+def archivos(a):
+    """archivos [CARPETA | busca TEXTO | espacio | papelera | deshace]|Abre Archivos donde digas"""
+    import hace
+    if a == ["deshace"]: d = pieza("archivos.py", "deshace"); return dame(d) or print(verde("✓"), d["dice"])
+    if a and a[0] == "busca" and len(a) > 1: hace.suelta("onda-archivos", "busca", " ".join(a[1:]))
+    elif a and a[0] in ("espacio", "papelera", "recientes", "favoritos"): hace.suelta("onda-archivos", a[0])
+    else:
+        r = os.path.abspath(os.path.expanduser(a[0] if a else "."))
+        if not os.path.exists(r): raise Mal("Esa carpeta no existe")
+        hace.suelta("onda-archivos", *([r] if os.path.isdir(r) else ["elige", r]))
+    print(verde("✓"), "Archivos")
+
+
 def musica(a):
     """musica [ARCHIVO | sigue | antes | pausa | cual]|Tu música"""
     import hace
@@ -396,7 +409,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, musica, texto, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, musica, texto, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

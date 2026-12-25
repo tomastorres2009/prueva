@@ -103,6 +103,9 @@ def _(m, f): return [("mimusica", {})]
 @regla(r"^(?:que|cual)(?: app| programa)? (?:es la que |es el que )?(?:esta )?(?:gasta(?:ndo)?|consume|consumiendo|usa(?:ndo)?)(?: mas)?(?: (?:memoria|bateria|ram|recursos|procesador))?(?: mas)?$|^por que (?:esta|va) (?:tan )?lenta?(?: la pc| mi pc)?$")
 def _(m, f): return [("gasto", {})]
 
+@regla(r"^(?:que|quien) (?:esta )?(?:ocupa(?:ndo)?|llena(?:ndo)?) (?:mas |tanto )?(?:el |mi )?(?:espacio|disco)(?: en (?:mi|el|la) (?:pc|disco))?$|^(?:busca|encuentra|quita|borra) (?:los |mis )?(?:archivos |fotos )?(?:repetid[oa]s|duplicad[oa]s)$|^(?:libera|liberame|haz|hazme) espacio(?: en (?:el|mi) disco)?$")
+def _(m, f): return [("espacio", {})]
+
 # --- pantalla de inicio y barra ---
 DONDE = r"(?:en |a |al |de |del |desde )?(?:la |el |mi )?(pantalla de inicio|pantalla principal|pantalla|inicio|escritorio|barra de tareas|barra)"
 def _donde(t): return "barra" if "barra" in t else "inicio"

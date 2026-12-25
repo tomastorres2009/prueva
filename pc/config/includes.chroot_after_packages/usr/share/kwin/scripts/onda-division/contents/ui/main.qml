@@ -22,7 +22,16 @@ Suelto { id: raiz
     function saca(v) { if (de(v)) grupo = grupo.filter(g => g.v !== v) }
     function pon(v, p) {
         const ya = de(v), r = cuadro(p), antes = ya ? ya.antes : Qt.size(v.frameGeometry.width, v.frameGeometry.height)
-        saca(v); v.tile = null; if (v.maximizeMode) v.setMaximize(false, false); v.frameGeometry = r; grupo = grupo.concat([{ v: v, antes: antes }])
+        saca(v); v.tile = null; if (v.maximizeMode) v.setMaximize(false, false); v.frameGeometry = r; grupo = grupo.concat([{ v: v, antes: antes, p: p }])
+    }
+    // Windows + flecha, o llevarla a un borde: KWin la acomoda por su cuenta. Aca pasa a ser parte de la division: deja lugar a la isla y pregunta que va al lado.
+    function encaja(v) {
+        if (!v.tile || !sirve(v)) return
+        const t = v.tile.relativeGeometry, p = [t.x, t.y, t.width, t.height], choca = q => q[0] < p[0] + p[2] - .02 && p[0] < q[0] + q[2] - .02 && q[1] < p[1] + p[3] - .02 && p[1] < q[1] + q[3] - .02
+        if (p[2] > .98) return
+        lugar = Workspace.clientArea(KWin.MaximizeArea, v); libres = []; grupo = grupo.filter(g => g.v !== v && !choca(g.p)); pon(v, p)
+        grupo = grupo.map(g => g.v === v ? { v: v, p: p, antes: Qt.size(Math.round(lugar.width * .74), Math.round(lugar.height * .78)) } : g)
+        if (p[3] > .98 && Math.abs(p[2] - .5) < .02 && grupo.length === 1) { libres = [[p[0] < .1 ? .5 : 0, 0, .5, 1]]; sigue() }
     }
     function candidatas() { const l = [], w = Workspace.stackingOrder; for (let i = w.length - 1; i >= 0; i--) if (sirve(w[i]) && !de(w[i]) && w[i].output === Workspace.activeScreen && (!w[i].desktops.length || w[i].desktops.indexOf(Workspace.currentDesktop) >= 0)) l.push(w[i]); return l }
     property var opciones: []
@@ -112,6 +121,7 @@ Suelto { id: raiz
         Qt.callLater(() => v.frameGeometry = Qt.rect(n.x, n.y, n.x2 - n.x, n.y2 - n.y))
     }
     function sigueA(v) { if (!v || !v.normalWindow) return
+        v.tileChanged.connect(() => { if (v.tile) Qt.callLater(() => raiz.encaja(v)) })
         v.interactiveMoveResizeStarted.connect(() => raiz.empieza(v)); v.interactiveMoveResizeStepped.connect(g => { if (v.move) raiz.mira(); else raiz.estira(v, g) }); v.interactiveMoveResizeFinished.connect(() => { if (raiz.llevada === v) raiz.suelta(v); else if (raiz.base) { raiz.estira(v, v.frameGeometry); raiz.ajusta(v) } raiz.base = null; asienta.restart() }); v.frameGeometryChanged.connect(() => { if (!raiz.jala && raiz.de(v)) asienta.restart() }) }
     Component.onCompleted: Workspace.stackingOrder.forEach(sigueA)
     Connections { target: Workspace
