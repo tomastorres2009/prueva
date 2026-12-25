@@ -21,7 +21,7 @@
     "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "Frecuencia-Windows-${version}.${ext}" },
     "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "installerLanguages": ["es_ES"], "language": "3082", "shortcutName": "Frecuencia" },
     "linux": {
-      "target": ["deb", "AppImage"], "executableName": "frecuencia", "category": "Network", "maintainer": "Tomás Torres <soporte@frecuencia.org>", "synopsis": "Chat, notas de voz y llamadas",
+      "target": ["deb", "AppImage"], "executableName": "frecuencia", "executableArgs": ["--ozone-platform=x11"], "category": "Network", "maintainer": "Tomás Torres <soporte@frecuencia.org>", "synopsis": "Chat, notas de voz y llamadas",
       "artifactName": "Frecuencia-Linux-${version}.${ext}",
       "desktop": { "entry": { "Name": "Frecuencia", "GenericName": "Mensajes y llamadas", "Comment": "Chat, notas de voz y llamadas", "Categories": "Network;InstantMessaging;", "Keywords": "chat;mensajes;llamadas;", "StartupWMClass": "frecuencia" } }
     }

@@ -28,7 +28,7 @@ function ponArranque(si) {
   try {
     if (!si) return fs.rmSync(autoLinux(), { force: true });
     fs.mkdirSync(path.dirname(autoLinux()), { recursive: true });
-    fs.writeFileSync(autoLinux(), `[Desktop Entry]\nType=Application\nName=Frecuencia\nIcon=frecuencia\nExec="${programa()}" --oculta\nX-GNOME-Autostart-enabled=true\n`);
+    fs.writeFileSync(autoLinux(), `[Desktop Entry]\nType=Application\nName=Frecuencia\nIcon=frecuencia\nExec="${programa()}" --ozone-platform=x11 --oculta\nX-GNOME-Autostart-enabled=true\n`);
   } catch (e) { dialog.showErrorBox('Frecuencia', 'No pude cambiar el arranque: ' + e.message); }
 }
 
@@ -43,7 +43,7 @@ function abre(visible) {
   });
   ventana.setMenuBarVisibility(false); if (ajustes.maxima) ventana.maximize();
   const w = ventana.webContents;
-  ventana.once('ready-to-show', () => { if (visible) ventana.show(); });
+  if (visible) ventana.show();   // sin esperar a la pagina: en Linux la señal de «lista» puede no llegar nunca con la ventana escondida
   for (const e of ['resize', 'maximize', 'unmaximize']) ventana.on(e, () => { ajustes.maxima = ventana.isMaximized(); if (!ajustes.maxima && !ventana.isFullScreen()) [ajustes.ancho, ajustes.alto] = ventana.getSize(); });
   const cuenta = () => w.isDestroyed() || w.send('pc:vista', aLaVista());
   for (const e of ['show', 'hide', 'minimize', 'restore']) ventana.on(e, cuenta);
@@ -101,7 +101,7 @@ function suena(d) {
   cuelgaTimbre(); if (ventana?.isFocused()) return; const a = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea, an = 360, al = 176;
   timbre = new BrowserWindow({ width: an, height: al, x: a.x + a.width - an - 18, y: a.y + a.height - al - 18, frame: false, resizable: false, minimizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true, show: false, title: 'Llamada de Frecuencia', backgroundColor: '#0B0E14', webPreferences: { preload: path.join(__dirname, 'timbre-puente.js'), sandbox: true, contextIsolation: true, backgroundThrottling: false } });
   timbre.setAlwaysOnTop(true, 'screen-saver'); timbre.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); timbre.loadFile(path.join(__dirname, 'timbre.html'), { query: { nombre: String(d.nombre || 'Alguien').slice(0, 60), video: d.video ? '1' : '', grupo: d.grupo ? '1' : '' } });
-  const esta = timbre; esta.once('ready-to-show', () => { if (!esta.isDestroyed()) esta.showInactive(); }); esta.on('closed', () => { if (timbre === esta) timbre = null; }); ventana?.flashFrame(true);
+  const esta = timbre; esta.webContents.once('did-finish-load', () => { if (!esta.isDestroyed()) { esta.showInactive(); esta.moveTop(); } }); esta.on('closed', () => { if (timbre === esta) timbre = null; }); ventana?.flashFrame(true);
 }
 function cuelgaTimbre() { if (timbre && !timbre.isDestroyed()) timbre.close(); timbre = null; }
 
