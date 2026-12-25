@@ -26,15 +26,16 @@ Item { id: dock
     // Con la vista previa abierta los iconos se acomodan dentro de la barra, para no taparla.
     property real posa: conVista ? 1 : 0; Behavior on posa { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     readonly property bool hace: sobre || fuerza > 0.002 || saltos > 0 || cola.running
-    // El relevo, para que nunca se vean dos juegos de iconos: 1) la capa aparece con los iconos en reposo, justo encima de los de la barra;
-    // 2) cuando ya se pinto, la barra esconde los suyos; 3) cuando la barra ya se repinto sin ellos, recien ahi crecen. Al salir, lo mismo al reves.
-    property bool pintada: false; property bool limpia: false; property bool puesta: false
-    function barraPintada() { puesta = false; if (tapa) limpia = true; else if (!hace) capa.visible = false }
-    Connections { target: dock.Window.window; enabled: capa.visible && (dock.tapa ? !dock.limpia : !dock.hace)
-        function onAfterSynchronizing() { dock.puesta = true } function onFrameSwapped() { if (dock.puesta) dock.barraPintada() } }
-    Timer { interval: 200; running: capa.visible && (dock.tapa ? !dock.limpia : !dock.hace); onTriggered: dock.barraPintada() }   // por si la barra no llega a repintar
+    // El relevo, para que nunca se vean dos juegos de iconos ni la barra vacia. En reposo la capa calza justo encima de la barra, asi que
+    // tenerlas a la vez no se nota. Al entrar: la capa se pinta, la barra esconde los suyos, se repinta, y recien ahi crecen.
+    // Al salir: la barra muestra los suyos y la capa espera un rato encima antes de irse.
+    property bool pintada: false; property bool limpia: false; property bool puesta: false; property int cuadros: 0
+    Connections { target: dock.Window.window; enabled: dock.tapa && !dock.limpia
+        function onAfterSynchronizing() { dock.puesta = true } function onFrameSwapped() { if (dock.puesta && dock.tapa) dock.limpia = true } }
+    Timer { interval: 400; running: dock.tapa && !dock.limpia; onTriggered: dock.limpia = true }   // por si la barra no llega a repintar
+    Timer { id: retira; interval: 700; onTriggered: if (!dock.hace) capa.visible = false }
     readonly property bool tapa: hace && pintada
-    onHaceChanged: { puesta = false; if (hace) { capa.ubica(); if (capa.visible) pintada = true; else capa.visible = true } else { pintada = false; limpia = false } }
+    onHaceChanged: { puesta = false; cuadros = 0; if (hace) { retira.stop(); capa.ubica(); if (capa.visible) capa.update(); else capa.visible = true } else { pintada = false; limpia = false; retira.restart() } }
     onSaltosChanged: cola.restart()
     Timer { id: cola; interval: 620 }   // que el ultimo rebote termine de caer
     HoverHandler { id: rh; parent: dock.tareas; property real px: dock.tareas.mapToItem(dock.fila, point.position.x, 0).x }
@@ -65,7 +66,7 @@ Item { id: dock
             pie = dock.abajo ? w.height - p.y - dock.fila.height : p.y
             x0 = p.x + (x11 ? w.x - dock.Screen.virtualX : Math.max(0, (dock.Screen.width - w.width) / 2)) }
         Item { id: tela; anchors.fill: parent
-            Connections { target: tela.Window.window; enabled: dock.hace && !dock.pintada; function onFrameSwapped() { dock.pintada = true } }
+            Connections { target: tela.Window.window; enabled: dock.hace && !dock.pintada; function onFrameSwapped() { if (++dock.cuadros > 2) dock.pintada = true; else capa.update() } }   // el primer cuadro puede salir antes que los iconos
             property var sitio: capa.visible ? dock.reparte(rh.px, dock.fuerza, rep.count) : []
             readonly property int bajo: { if (!dock.sobre) return -1; for (let i = 0; i < rep.count; i++) { const q = dock.lista.itemAt(i); if (q && rh.px >= q.x && rh.px <= q.x + q.width) return i } return -1 }
             // El nombre de la app, encima de su icono. Si hay ventana abierta, despues sale la vista previa y este se va.
@@ -74,7 +75,7 @@ Item { id: dock
                 width: ct.implicitWidth + 26; height: 30; radius: 15; color: "#e62a1634"; border.width: 1; border.color: "#66ffffff"; x: ult ? Math.max(2, Math.min(tela.width - width - 2, ult.x + ult.width / 2 - width / 2)) : 0; y: ult ? (dock.abajo ? ult.y - height - 8 : ult.y + ult.height + 8) : 0
                 Text { id: ct; anchors.centerIn: parent; text: cartel.ult && cartel.ult.t ? cartel.ult.t.model.IsLauncher ? cartel.ult.t.model.display : cartel.ult.t.model.AppName : ""; color: "#fff"; font.family: "Onest"; font.pixelSize: 14; font.weight: Font.Medium; textFormat: Text.PlainText } }
             // El ratón quieto fuera de la fila deja el ultimo punto: asi se encoge donde estaba y no salta.
-            Repeater { id: rep; model: capa.visible ? dock.lista.count : 0
+            Repeater { id: rep; model: dock.lista.count
                 Item { id: ic; required property int index
                     readonly property Item t: dock.lista.itemAt(index); readonly property Item o: t ? t.ondaIcono : null; readonly property var q: tela.sitio[index] || ({ s: 1, x: 0 })
                     readonly property real base: o ? Math.max(o.paintedWidth, 16) : 16; readonly property real alto: dock.fila.height
