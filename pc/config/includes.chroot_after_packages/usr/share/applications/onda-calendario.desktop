@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Calendario
+Comment=Lo que tienes y los festivos
+Exec=onda-calendario
+Icon=onda-calendario
+Categories=Utility;
+Keywords=agenda;cita;evento;festivos;recordatorio;fecha;
+SingleMainWindow=true
+Actions=Nuevo;
+
+[Desktop Action Nuevo]
+Name=Agregar algo
+Exec=onda-calendario nuevo

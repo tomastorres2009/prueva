@@ -37,4 +37,7 @@ app(onda-portapapeles Portapapeles.qml "Portapapeles" onda-portapapeles org.onda
 app(onda-calculadora Calculadora.qml "Calculadora" onda-calculadora org.onda.Calculadora)
 app(onda-alarmas Alarmas.qml "Alarmas" onda-alarmas org.onda.Alarmas)
 app(onda-notas Notas.qml "Notas" onda-notas org.onda.Notas)
+app(onda-clima Clima.qml "Clima" onda-clima org.onda.Clima)
+app(onda-calendario Calendario.qml "Calendario" onda-calendario org.onda.Calendario)
+app(onda-grabadora Grabadora.qml "Grabadora" onda-grabadora org.onda.Grabadora)
 app(onda-tareas Tareas.qml "Tareas" onda-tareas org.onda.Tareas)

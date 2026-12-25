@@ -346,6 +346,35 @@ def alarmas():
     suelta("onda-alarmas"); return "Estas son tus alarmas"
 
 
+def clima(cuando="hoy"):
+    d = _pieza("clima.py", "trae")
+    if d.get("sin"): suelta("onda-clima"); return "Dime primero tu ciudad, en Clima"
+    c = lambda n: "despejado" if n == 0 else "con algo de nubes" if n <= 2 else "nublado" if n == 3 else "con neblina" if n <= 48 else "con llovizna" if n <= 57 else "con lluvia" if n <= 67 or 80 <= n <= 82 else "con nieve" if n <= 86 else "con tormenta"
+    x, i = d["dias"], int(cuando != "hoy"); ll = x["precipitation_probability_max"][i] or 0
+    t = f"Mañana en {d['ciudad']} estará {c(x['weather_code'][1])}" if i else f"En {d['ciudad']} hay {round(d['ahora']['temperature_2m'])} grados y está {c(d['ahora']['weather_code'])}"
+    return f"{t}, entre {round(x['temperature_2m_min'][i])} y {round(x['temperature_2m_max'][i])} grados. " + (f"Hay {ll} por ciento de probabilidad de lluvia" if ll >= 20 else "No se espera lluvia")
+
+
+def _dice_hora(t): h = int(t[:2]); return f"a la{'s' * (h % 12 != 1)} {(h - 1) % 12 + 1}" + (f":{t[3:]}" if t[3:] != "00" else "") + (" de la mañana" if h < 12 else " de la tarde" if h < 19 else " de la noche")
+def agenda(cuando="viene"):
+    h = datetime.date.today(); d = {"hoy": 0, "mañana": 1}.get(cuando)
+    if cuando == "festivo":
+        e = next((e for e in _pieza("calendario.py", "viene", "90")["l"] if e.get("festivo") and e["cae"] > h.isoformat()), None)
+        if not e: return "No veo festivos en los próximos dos meses"
+        c = datetime.date.fromisoformat(e["cae"]); return f"El {'lunes martes miércoles jueves viernes sábado domingo'.split()[c.weekday()]} {c.day} de {MESES[c.month - 1]}, {e['que']}"
+    l = _pieza("calendario.py", "viene", "3")["l"] if d is None else _pieza("calendario.py", "entre", *[(h + datetime.timedelta(days=d)).isoformat()] * 2)["l"]
+    if not l: return {"hoy": "Hoy no tienes nada", "mañana": "Mañana no tienes nada"}.get(cuando, "No tienes nada en los próximos días")
+    def f(e):
+        c = datetime.date.fromisoformat(e["cae"]); n = (c - h).days
+        return ("" if d is not None else "hoy " if n == 0 else "mañana " if n == 1 else f"el {c.day} de {MESES[c.month - 1]} ") + ("es festivo, " if e.get("festivo") else "") + e["que"] + (" " + _dice_hora(e["hora"]) if e["hora"] else "")
+    t = "; ".join(map(f, l)); return (cuando.capitalize() + ": " if d is not None else "Lo que viene: ") + t
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+def agendar(que, dia, hora=""):
+    _pieza("calendario.py", "pon", json.dumps({"que": que[:1].upper() + que[1:], "dia": dia, "hora": hora, "avisa": 60 if hora else 0})); c = datetime.date.fromisoformat(dia)
+    return f"Listo, {que}, el {'lunes martes miércoles jueves viernes sábado domingo'.split()[c.weekday()]} {c.day} de {MESES[c.month - 1]}" + (" " + _dice_hora(hora) + ". Te aviso una hora antes" if hora else "")
+def grabar(): suelta("onda-grabadora", "graba"); return "Grabando"
+
+
 MONEDAS = {"USD": ("dólar", "dólares"), "COP": ("peso", "pesos"), "EUR": ("euro", "euros"), "MXN": ("peso mexicano", "pesos mexicanos"), "ARS": ("peso argentino", "pesos argentinos"), "CLP": ("peso chileno", "pesos chilenos"), "PEN": ("sol", "soles"), "BRL": ("real", "reales"), "VES": ("bolívar", "bolívares"), "GBP": ("libra esterlina", "libras esterlinas")}
 def moneda(n, de, a):
     t = _pieza("monedas.py")["t"]
@@ -528,7 +557,7 @@ FORMA = {
     "juntar": {"app": texto, "otra": texto}, "widget": {"que": uno(*WIDGETS), "si?": si_no}, "animaciones": {"cual": uno("todo", "medio", "poco", "nada")}, "repisa": {"que?": uno("vacia")}, "mimusica": {}, "copiado": {"que": uno("abre", "vacia", "recoge")}, "espacio": {}, "sonido": {"cual": uno("auto", "musica", "cine", "juegos", "voz", "normal")}, "gasto": {},
     "captura": {}, "energia": {"que": uno("bloquear", "suspender", "apagar", "reiniciar", "salir")}, "virus": {"donde?": uno("rapido", "descargas")}, "actualiza": {}, "papelera": {},
     "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
-    "alarma": {"h": entero(0, 23), "m": entero(0, 59), "dias?": lambda x: isinstance(x, list) and len(x) <= 7 and all(isinstance(d, int) and 0 <= d < 7 for d in x)}, "alarmas": {}, "moneda": {"n": entero(0, 1e13), "de": uno(*MONEDAS), "a": uno(*MONEDAS)},
+    "alarma": {"h": entero(0, 23), "m": entero(0, 59), "dias?": lambda x: isinstance(x, list) and len(x) <= 7 and all(isinstance(d, int) and 0 <= d < 7 for d in x)}, "alarmas": {}, "clima": {"cuando?": uno("hoy", "mañana")}, "agenda": {"cuando?": uno("hoy", "mañana", "viene", "festivo")}, "agendar": {"que": texto, "dia": lambda x: isinstance(x, str) and bool(re.fullmatch(r"\d{4}-\d\d-\d\d", x)), "hora?": lambda x: isinstance(x, str) and bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", x))}, "grabar": {}, "moneda": {"n": entero(0, 1e13), "de": uno(*MONEDAS), "a": uno(*MONEDAS)},
     "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},
 }
 

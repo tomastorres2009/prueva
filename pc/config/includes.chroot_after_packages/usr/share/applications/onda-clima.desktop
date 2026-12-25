@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clima
+Comment=El tiempo de tu ciudad
+Exec=onda-clima
+Icon=onda-clima
+Categories=Utility;
+Keywords=tiempo;lluvia;temperatura;pronóstico;
+SingleMainWindow=true

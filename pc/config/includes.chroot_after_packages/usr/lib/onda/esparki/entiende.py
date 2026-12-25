@@ -178,7 +178,7 @@ def hora_dicha(t, temprano):
 def _(m, f):
     if re.search(r"\b(?:quita|borra|elimina|cancela|apaga)\b", m.string): return [("alarmas", {})]
     t = f"{m[2]} {m[3]}"; dias = list(range(7)) if re.search(r"\b(?:todos los dias|cada dia|diario|a diario)\b", t) else [0, 1, 2, 3, 4] if re.search(r"\b(?:de )?lunes a viernes\b|\bentre semana\b", t) else [5, 6] if re.search(r"\bfin(?:es)? de semana\b", t) else sorted({DIAS[d] for d in re.findall(r"\w+", t) if d in DIAS})
-    h = hora_dicha(m[3], bool(dias) or m[1] != "alarma")
+    h = hora_dicha(m[3], bool(dias) or m[1] != "alarma" or "mañana" in m[2])
     if h: return [("alarma", {"h": h[0], "m": h[1], **({"dias": dias} if dias else {})})]
 @regla(r"^(?:(?:abre|muestra|muestrame|ver|quita|borra|cancela|que) )?(?:las |mis |la |mi )?alarmas?(?: tengo)?$")
 def _(m, f): return [("alarmas", {})]
@@ -207,6 +207,39 @@ def _(m, f): return [("dato", {"que": "espacio"})]
 def _(m, f): return [("dato", {"que": "temperatura"})]
 @regla(r"\b(?:cuanta (?:ram|memoria)|uso de (?:ram|memoria)|como va la pc|como esta la pc|esta lenta|va lenta)\b")
 def _(m, f): return [("dato", {"que": "estado"})]
+MES = {n: i + 1 for i, n in enumerate("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split())}
+CUANDO = r"pasado mañana|mañana|hoy|(?:el |este |proximo |el proximo )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|(?:el )?\d{1,2} de (?:" + "|".join(MES) + r")|el \d{1,2}\b"
+def fecha_dicha(t):
+    h = datetime.date.today(); u = lambda n: h + datetime.timedelta(days=n)
+    if "pasado" in t: return u(2)
+    if "mañana" in t: return u(1)
+    if "hoy" in t: return h
+    for d, n in DIAS.items():
+        if re.search(rf"\b{d}\b", t): return u((n - h.weekday() - 1) % 7 + 1)
+    m = re.search(r"(\d{1,2})(?: de (\w+))?", t)
+    try:
+        if m[2]: x = h.replace(month=MES[m[2]], day=int(m[1])); return x if x >= h else x.replace(year=h.year + 1)
+        x = h.replace(day=int(m[1])); return x if x >= h else (h.replace(day=1) + datetime.timedelta(days=32)).replace(day=int(m[1]))
+    except ValueError: return None
+@regla(r"^(?:agenda|agendame|agrega|anota|pon|ponme|apunta|recuerdame)(?: (?:al|en el|en mi) calendario| en la agenda| en mi agenda)? (.+)$")
+def _(m, f):
+    cal = re.search(r"\bcalendario\b|\bagenda", m.string); d = re.search(rf"\b({CUANDO})\b", m[1])
+    if not d or not (cal or m.string.startswith("recuerdame")): return None
+    r = m[1][:d.start()] + " " + m[1][d.end():]; hm = re.search(r"\ba las? (.+)$", r); h = hora_dicha(hm[1], False) if hm else None; dia = fecha_dicha(d[1])
+    if h and not re.search(r"mañana|tarde|noche|\b[ap] ?m\b", hm[1]) and 1 <= h[0] % 12 <= 6: h = (h[0] % 12 + 12, h[1])   # una cita «a las 3» es de la tarde
+    if hm: r = r[:hm.start()]
+    r = re.sub(r"^(?:que|de que)\b|\b(?:para|el|en|al|a)\s*$|(?:al|en el|en mi|en la) (?:calendario|agenda)", "", re.sub(r"\s+", " ", r).strip()).strip(); r = re.sub(r"\s*\b(?:para|el|en|al|a)$", "", r)
+    if dia and r: return [("agendar", {"que": original(f, r), "dia": dia.isoformat(), **({"hora": f"{h[0]:02}:{h[1]:02}"} if h else {})})]
+@regla(r"^(?:que tengo(?: que hacer)?|que hay|tengo algo|mi agenda)(?: para| en la agenda)? ?(hoy|mañana)?(?: en (?:el|mi) (?:calendario|agenda))?$")
+def _(m, f): return [("agenda", {"cuando": m[1] or "viene"})]
+@regla(r"^(?:que viene|que es lo que viene)$")
+def _(m, f): return [("agenda", {"cuando": "viene"})]
+@regla(r"^cuando (?:es|cae) el (?:proximo|siguiente) (?:dia )?(?:festivo|puente|feriado)$")
+def _(m, f): return [("agenda", {"cuando": "festivo"})]
+@regla(r"^(?:como (?:esta|va a estar|estara) el (?:clima|tiempo)|que (?:clima|tiempo) (?:hace|hara|va a hacer|hay)|(?:va a|ira a) llover|llueve|llovera|el clima|clima|dime el clima|hace frio|que temperatura hace)(?: (?:para |de )?(hoy|mañana))?(?: afuera)?$")
+def _(m, f): return [("clima", {"cuando": m[1] or "hoy"})]
+@regla(r"^(?:graba|grabame|empieza a grabar)(?: (?:la |una )?(?:voz|audio|nota de voz|clase|reunion|esto))?$")
+def _(m, f): return [("grabar", {})]
 DINERO = {"dolar": "USD", "euro": "EUR", "peso colombiano": "COP", "peso mexicano": "MXN", "peso argentino": "ARS", "peso chileno": "CLP", "peso": "COP", "sol": "PEN", "real": "BRL", "bolivar": "VES", "libra esterlina": "GBP"}
 def dinero(t): return next((v for k, v in DINERO.items() if re.fullmatch(" ".join(p + "(?:e?s)?" for p in k.split()), t.strip())), None)
 def monto(t):

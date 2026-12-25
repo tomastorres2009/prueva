@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Grabadora
+Comment=Graba y escribe lo que se dijo
+Exec=onda-grabadora
+Icon=onda-grabadora
+Categories=Utility;
+Keywords=audio;voz;micrófono;transcribir;texto;grabar;
+SingleMainWindow=true
+Actions=Graba;
+
+[Desktop Action Graba]
+Name=Grabar ya
+Exec=onda-grabadora graba

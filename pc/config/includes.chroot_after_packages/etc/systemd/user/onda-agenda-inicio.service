@@ -1,0 +1,8 @@
+[Unit]
+Description=Avisos del calendario de Onda
+After=graphical-session.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/calendario.py avisa
+[Install]
+WantedBy=graphical-session.target

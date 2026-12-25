@@ -1,0 +1,6 @@
+import QtQuick
+// Dibujos propios del clima: sol, luna, nube y lo que cae.
+Item { id: ci; property int c: 0; property bool dia: true; property real lado: 40; width: lado; height: lado
+        Rectangle { visible: ci.c <= 2; width: ci.lado * (ci.c === 0 ? 0.62 : 0.5); height: width; radius: width / 2; color: ci.dia ? "#ffd166" : "#e8e6ff"; x: ci.c === 0 ? ci.lado * 0.19 : ci.lado * 0.42; y: ci.c === 0 ? ci.lado * 0.19 : ci.lado * 0.08 }
+        Item { visible: ci.c > 0; y: ci.lado * (ci.c > 48 ? 0.08 : 0.26); width: ci.lado; height: ci.lado * 0.5; Rectangle { x: ci.lado * 0.06; y: ci.lado * 0.2; width: ci.lado * 0.86; height: ci.lado * 0.3; radius: height / 2; color: "#fff" } Rectangle { x: ci.lado * 0.24; y: 0; width: ci.lado * 0.42; height: width; radius: width / 2; color: "#fff" } }
+        Repeater { model: ci.c > 48 ? 3 : 0; Rectangle { required property int index; readonly property bool nieve: ci.c >= 71 && ci.c <= 77 || ci.c === 85 || ci.c === 86; x: ci.lado * (0.24 + index * 0.22); y: ci.lado * 0.68; width: nieve ? ci.lado * 0.1 : ci.lado * 0.06; height: nieve ? width : ci.lado * 0.22; radius: width / 2; rotation: nieve ? 0 : 14; color: ci.c >= 95 && index === 1 ? "#ffd166" : nieve ? "#fff" : "#8fd0ff" } } }

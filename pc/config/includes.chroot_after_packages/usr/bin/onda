@@ -400,6 +400,27 @@ def alarma(a):
     if dame(l): return
     if not l: return print("No tienes alarmas")
     tabla([(str(i + 1), f"{x['h']:02}:{x['m']:02}   " + ", ".join(filter(None, [x["nombre"], "todos los días" if len(x["dias"]) == 7 else " ".join("lun mar mié jue vie sáb dom".split()[d] for d in x["dias"]) or "una vez"])), "" if x["si"] else "apagada") for i, x in enumerate(l)])
+def clima(a):
+    """clima [mañana | CIUDAD]|El tiempo; con una ciudad, la deja puesta"""
+    import hace
+    if a and a != ["mañana"]:
+        l = pieza("clima.py", "busca", " ".join(a))["l"]
+        if not l: raise Mal("No encontré esa ciudad")
+        pieza("clima.py", "pon", str(l[0]["la"]), str(l[0]["lo"]), l[0]["n"])
+    d = pieza("clima.py", "trae"); dame(d) or print("Di tu ciudad: onda clima Bogotá" if d.get("sin") else hace.clima("mañana" if a == ["mañana"] else "hoy"))
+def agenda(a):
+    """agenda [AAAA-MM-DD [HH:MM] QUE | quita N]|Lo que viene en tu calendario"""
+    if len(a) >= 2 and re.fullmatch(r"\d{4}-\d\d-\d\d", a[0]):
+        h = a[1] if re.fullmatch(r"\d\d:\d\d", a[1]) else ""; r = pieza("calendario.py", "pon", json.dumps({"que": " ".join(a[2 if h else 1:]), "dia": a[0], "hora": h, "avisa": 60 if h else 0})); return dame(r) or print(verde("✓"), "Agendado")
+    l = pieza("calendario.py", "viene", "12")["l"]
+    if len(a) == 2 and a[0] == "quita":
+        x = l[numero(a[1], 1, len(l) or 1) - 1] if l else {}
+        if not x.get("id"): raise Mal("Eso no se puede quitar")
+        r = pieza("calendario.py", "quita", x["id"]); return dame(r) or print(verde("✓"), "Eliminado")
+    if a: raise Mal("Va: onda agenda 2027-01-15 15:30 Cita médica")
+    if dame(l): return
+    if not l: return print("No tienes nada en los próximos días")
+    tabla([(str(i + 1), f"{x['cae']}  {x['hora'] or '     '}  {x['que']}", "festivo" if x.get("festivo") else "") for i, x in enumerate(l)])
 def nota(a):
     """nota [TEXTO]|Anota algo, o mira tus notas"""
     if a: r = pieza("notas.py", "agrega", " ".join(a)); return dame(r) or print(verde("✓"), "Anotado")
@@ -483,7 +504,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":
