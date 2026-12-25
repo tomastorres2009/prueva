@@ -3,6 +3,7 @@
 #include <LayerShellQt/Window>
 #include <QtDBus>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QDesktopServices>
 #include <QGuiApplication>
@@ -205,6 +206,7 @@ class Gustos : public QObject
     Q_PROPERTY(QString reposo MEMBER reposo NOTIFY cambio)
     Q_PROPERTY(bool h24 MEMBER h24 NOTIFY cambio)
     Q_PROPERTY(bool tarjeta MEMBER tarjeta NOTIFY cambio)
+    Q_PROPERTY(bool mensajes MEMBER mensajes NOTIFY cambio)
     Q_PROPERTY(double escala MEMBER escala NOTIFY cambio)
 public:
     explicit Gustos(QObject *p) : QObject(p)
@@ -224,21 +226,23 @@ private Q_SLOTS:
         reposo = a.value(u"Isla/reposo"_s, u"fecha"_s).toString();
         h24 = a.value(u"Hora/h24"_s, false).toBool();
         tarjeta = a.value(u"Isla/tarjeta"_s, true).toBool();
+        mensajes = a.value(u"Isla/mensajes"_s, true).toBool();
         escala = qBound(0.85, a.value(u"Isla/escala"_s, 1.0).toDouble(), 1.3);
         Q_EMIT cambio();
     }
 private:
     bool visible = true, musica = true, bateria = true;
     QString reposo;
-    bool h24 = false, tarjeta = true;
+    bool h24 = false, tarjeta = true, mensajes = true;
     double escala = 1;
 };
 
 // Todo lo que la isla cuenta sin que se lo pidan. Cualquier app de la sesion puede mandar una alerta por D-Bus:
 //   org.onda.Isla /org/onda/Isla Alerta '{"tipo":"bien|info|cuidado|peligro|reloj","titulo":"...","texto":"..."}'
-class Alertas : public QObject
+class Alertas : public QObject, protected QDBusContext
 {
     Q_OBJECT
+    Q_PROPERTY(bool acepta MEMBER acepta)
     Q_CLASSINFO("D-Bus Interface", "org.onda.Isla")
 public:
     explicit Alertas(QObject *p) : QObject(p)
@@ -252,6 +256,15 @@ public:
         auto *t = new QTimer(this);
         connect(t, &QTimer::timeout, this, &Alertas::vigila);
         t->start(10000);
+        // Antes de que la llamada venza se devuelve vacia; quien espera vuelve a llamar.
+        larga.setSingleShot(true); larga.setInterval(18000);
+        connect(&larga, &QTimer::timeout, this, [this] { suelta(desde.isValid() && desde.elapsed() < 600000 ? QString() : u"fin"_s); });
+    }
+    Q_INVOKABLE void responde(uint id, const QString &texto)
+    {
+        if (texto.trimmed().isEmpty()) return;
+        sale = QString::fromUtf8(QJsonDocument(QJsonObject{{u"id"_s, double(id)}, {u"texto"_s, texto.trimmed().left(2000)}}).toJson(QJsonDocument::Compact));
+        suelta(QString());
     }
     Q_INVOKABLE void abre(const QString &que) const
     {
@@ -266,6 +279,32 @@ public Q_SLOTS:
         const QJsonObject o = QJsonDocument::fromJson(json.left(4000).toUtf8()).object();
         if (const QString t = o.value(u"titulo"_s).toString().left(80); !t.isEmpty())
             Q_EMIT llega(o.value(u"tipo"_s).toString(), t, o.value(u"texto"_s).toString().left(120), QString(), QString());
+    }
+    // Un mensaje que se puede contestar. Lo trae la pieza del panel (Mensajes.qml); aca se ve y se escribe la respuesta.
+    Q_SCRIPTABLE bool Mensaje(const QString &json)
+    {
+        const QJsonObject o = QJsonDocument::fromJson(json.left(8000).toUtf8()).object();
+        if (!acepta || !o.contains("id"_L1)) return false;
+        if (o.value("contesta"_L1).toBool()) { ultimo = uint(o.value("id"_L1).toDouble()); quien = o.value("titulo"_L1).toString().left(80); desde.start(); }
+        Q_EMIT mensaje(o.toVariantMap());
+        return true;
+    }
+    Q_SCRIPTABLE QString Espera()
+    {
+        if (!calledFromDBus()) return {};
+        if (espera.type() != QDBusMessage::InvalidMessage) suelta(QString(), true);   // la anterior ya no la escucha nadie
+        setDelayedReply(true); espera = message(); larga.start();
+        if (!sale.isEmpty()) suelta(QString());
+        return {};
+    }
+    Q_SCRIPTABLE void Contestado(bool si) { Q_EMIT contestado(si); }
+    // Por voz o con «onda responde»: contesta el ultimo mensaje si llego hace menos de diez minutos. Devuelve a quien, o vacio.
+    Q_SCRIPTABLE QString Contesta(const QString &texto)
+    {
+        if (!ultimo || !desde.isValid() || desde.elapsed() > 600000 || texto.trimmed().isEmpty()) return {};
+        Q_EMIT quitalo(ultimo);
+        responde(ultimo, texto);
+        return quien.isEmpty() ? u"ese mensaje"_s : quien;
     }
     // El guion de KWin cuenta donde esta la ventana activa; Esparki manda el punto medido desde ella.
     Q_SCRIPTABLE void Ventana(int x, int y) { origen = QPoint(x, y); }
@@ -309,6 +348,9 @@ public Q_SLOTS:
 Q_SIGNALS:
     void juego(bool si);
     void barra();
+    void mensaje(const QVariantMap &d);
+    void contestado(bool si);
+    void quitalo(uint id);
     void mira();
     void repisa(const QVariantList &urls);
     void puntero(int x, int y, const QString &texto);
@@ -339,6 +381,20 @@ private:
         }
     }
     static void modos(QStringList a) { a.prepend(u"/usr/lib/onda/modos.py"_s); a.prepend(u"-I"_s); QProcess::startDetached(u"/usr/bin/python3"_s, a); }
+    void suelta(const QString &t, bool vieja = false)
+    {
+        if (espera.type() == QDBusMessage::InvalidMessage) return;
+        larga.stop();
+        QDBusConnection::sessionBus().send(espera.createReply(vieja || sale.isEmpty() ? t : sale));
+        if (!vieja) sale.clear();
+        espera = QDBusMessage();
+    }
+    bool acepta = false;
+    uint ultimo = 0;
+    QString quien, sale;
+    QElapsedTimer desde;
+    QDBusMessage espera;
+    QTimer larga;
     QPoint origen;
     QTimer vuelve;
     bool cambiado = false;
@@ -553,6 +609,16 @@ public:
     Q_INVOKABLE void mostrar(bool si) { setVisible(si); }
     // Con subtitulos la isla se ve tambien sobre un video a pantalla completa; sin ellos vuelve a su capa.
     Q_INVOKABLE void encima(bool si) { if (QGuiApplication::platformName().startsWith("wayland"_L1)) { LayerShellQt::Window::get(this)->setLayer(si ? LayerShellQt::Window::LayerOverlay : LayerShellQt::Window::LayerTop); requestUpdate(); } }
+    // Solo mientras se escribe una respuesta la isla recibe el teclado; al terminar vuelve a quien lo tenia.
+    Q_INVOKABLE void teclea(bool si)
+    {
+        setFlag(Qt::WindowDoesNotAcceptFocus, !si);
+        if (QGuiApplication::platformName().startsWith("wayland"_L1)) {
+            LayerShellQt::Window::get(this)->setKeyboardInteractivity(si ? LayerShellQt::Window::KeyboardInteractivityExclusive : LayerShellQt::Window::KeyboardInteractivityNone);
+            requestUpdate();
+        }
+        if (si) requestActivate();
+    }
     static constexpr int ANCHO = 740, ALTO = 330;
 private:
     QRegion ultima;

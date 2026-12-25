@@ -83,5 +83,21 @@ def bateria():
         m = re.search(r"^app-(?:flatpak-|dbus-:\S*?-)?(.+?)(?:-\d+|@.*)?\.(?:scope|service)$", n); k = m[1].encode().decode("unicode_escape", "replace") if m else {"plasma-plasmashell.service": "Escritorio", "plasma-kwin_wayland.service": "Ventanas"}.get(n, "Onda y sistema"); s[k] = s.get(k, 0) + x
     with open(f"{RUN}/onda-gasto.json.n", "w") as f: json.dump({"desde": gasto["desde"], "carga": gasto["carga"], "ahora": int(lee(b + "/capacity") or 0), "l": s}, f)
     os.replace(f"{RUN}/onda-gasto.json.n", f"{RUN}/onda-gasto.json"); return True
+# --- cuando se escribio la contraseña por ultima vez: con eso desbloquea.py sabe si el celular todavia puede abrir
+def toca():
+    with open(f"{RUN}/onda-clave", "w"): pass
+def candado(_c, _s, _r, _i, _m, p):
+    d = p.unpack()[1]
+    if d.get("LockedHint") is not False: return
+    try: celular = time.time() - os.stat(f"{RUN}/onda-desbloqueo").st_mtime < 15
+    except OSError: celular = False
+    if not celular: toca()
+def cuida_clave():
+    from gi.repository import Gio
+    if not os.path.exists(f"{RUN}/onda-clave"): toca()     # recien entro: para llegar aca puso su contraseña
+    try:
+        b = Gio.bus_get_sync(Gio.BusType.SYSTEM, None); s = b.call_sync("org.freedesktop.login1", "/org/freedesktop/login1/user/self", "org.freedesktop.DBus.Properties", "Get", GLib.Variant("(ss)", ("org.freedesktop.login1.User", "Display")), None, 0, 5000, None).unpack()[0][1]
+        b.signal_subscribe("org.freedesktop.login1", "org.freedesktop.DBus.Properties", "PropertiesChanged", s, None, 0, candado); cuida_clave.bus = b
+    except GLib.Error as e: print("candado:", e.message, flush=True)
 if __name__ == "__main__":
-    micro(); avisado.clear(); abre(); GLib.timeout_add_seconds(4, camara); bateria(); GLib.timeout_add_seconds(120, bateria); GLib.MainLoop().run()
+    cuida_clave(); micro(); avisado.clear(); abre(); GLib.timeout_add_seconds(4, camara); bateria(); GLib.timeout_add_seconds(120, bateria); GLib.MainLoop().run()

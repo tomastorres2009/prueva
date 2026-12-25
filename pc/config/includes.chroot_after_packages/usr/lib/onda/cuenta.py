@@ -7,7 +7,7 @@ cuenta.py guarda RUTA | trae RUTA                                            tus
 import json, os, re, socket, subprocess, sys, time, uuid
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import modos, temas
-from conector import Conector, Falla, NoConectada, datos
+from conector import Cerrada, Conector, Falla, NoConectada, Rechazo, datos
 MIO = os.path.expanduser("~/.config/onda-cuenta.json")
 GUSTOS = {"aspecto": True, "isla": True, "apps": True}
 ONDARC = os.path.expanduser("~/.config/ondarc")
@@ -108,20 +108,34 @@ def modelo():
 
 def main(a):
     d = lee(); c = Conector(sesion() if datos()["conectada"] else {})
-    def cierra(r):
+    # Pase lo que pase, el pase nuevo se guarda: Frecuencia lo cambia en cada renovacion y el viejo ya no sirve.
+    try: return orden(a, d, c)
+    finally:
         if c.cambio: pon_sesion(c.s)
+
+
+def orden(a, d, c):
+    def cierra(r):
+        if c.cambio: pon_sesion(c.s); c.cambio = False
         deja(d); return r
     if a == ["mira"]:
         r = {"conectada": c.d["conectada"], "entro": bool(c.s.get("acceso")), "gustos": d["gustos"], "ultima": d.get("ultima", 0), "perfil": d.get("perfil", {}), "equipo": d["equipo"], "nombre": nombre(), "modelo": modelo(), "crear": c.d["crear"], "equipos": []}
         if r["entro"]:
-            try: r["equipos"] = c.equipos()
+            try:
+                l = c.equipos()
+                if not any(x.get("fingerprint") == d["equipo"] for x in l): c.olvida(); raise Cerrada("Esta PC se quitó de tu cuenta. Entra otra vez si quieres")
+                r["equipos"] = [{"id": d["equipo"] if x.get("fingerprint") == d["equipo"] else str(x["id"]), "nombre": str(x.get("nombre") or x.get("descripcion") or "Dispositivo")[:80], "modelo": str(x.get("descripcion") or "")[:80] if x.get("nombre") else ""} for x in l]
+            except Cerrada as e: r["entro"] = False; r["aviso"] = str(e)
             except Falla as e: r["aviso"] = str(e)
         return cierra(r)
     if a == ["entra"]:
         x = json.loads(sys.stdin.read(5000)); c.entra(str(x.get("quien", "")), str(x.get("clave", "")))
         p = c.perfil(); d["perfil"] = {k: str(p.get(k) or "")[:200] for k in ("nombre", "usuario", "foto")}
-        c.anota({"id": d["equipo"], "nombre": nombre(), "modelo": modelo(), "tipo": "pc"}); return cierra({"bien": True})
-    if a == ["sal"]: c.sal(); d.pop("perfil", None); d.pop("ultima", None); return cierra({"bien": True})
+        if not p.get("activa"): c.sal(); raise Falla("Esa cuenta está suspendida. Mira el motivo en Frecuencia")
+        try: c.anota(d["equipo"], nombre(), modelo())
+        except Rechazo: d["equipo"] = str(uuid.uuid4()); c.anota(d["equipo"], nombre(), modelo())   # quedo anotada con una sesion que ya no existe: se anota de nuevo
+        return cierra({"bien": True})
+    if a == ["sal"]: c.sal(d["equipo"]); d.pop("perfil", None); d.pop("ultima", None); return cierra({"bien": True})
     if len(a) == 3 and a[0] == "gusto" and a[1] in GUSTOS and a[2] in ("si", "no"): d["gustos"][a[1]] = a[2] == "si"; return cierra({"bien": True})
     if a == ["sube"]: c.sube(paquete(d["gustos"])); d["ultima"] = int(time.time()); return cierra({"bien": True})
     if a == ["baja"]:

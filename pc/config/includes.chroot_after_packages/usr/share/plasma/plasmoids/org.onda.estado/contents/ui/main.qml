@@ -39,6 +39,8 @@ PlasmoidItem {
     Brillo.NightLightControl { id: noche }
     Avisos.Settings { id: avisos }
     readonly property bool callado: !isNaN(avisos.notificationsInhibitedUntil.getTime()) && avisos.notificationsInhibitedUntil > new Date()
+    // Que apps ya salen en la isla: se guarda para devolverles su aviso de esquina si la isla se apaga.
+    Mensajes { ajustes: avisos; callado: raiz.callado || avisos.notificationsInhibitedByApplication; suyas: JSON.parse(String(plasmoid.configuration.enIsla || "[]")); onGuarda: l => plasmoid.configuration.enIsla = JSON.stringify(l) }
     readonly property bool bt: BluezQt.Manager.bluetoothOperational
     P5.DataSource { id: orden; engine: "executable"; onNewData: s => disconnectSource(s); function corre(c) { connectSource(c) } }
 

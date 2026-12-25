@@ -19,7 +19,20 @@ P("traductor portugues", "$Y/traductor.py baja pt | tail -1 | head -c 200; echo 
 P("calendario de afuera", "$Y/calendario.py suma https://calendars.icloud.com/holidays/co_es.ics; $Y/calendario.py entre 2026-12-20 2027-01-15 | head -c 700; $Y/calendario.py cuentas", r'"nombre": "[^"]+".*"afuera"', 60)
 P("rutinas", """$Y/rutinas.py pon '{"nombre":"probando","pasos":["modo claro","volumen al 30"],"hora":"07:15","dias":[0,1]}'; systemctl --user list-timers --no-pager | grep rutina; onda rutina probando; sleep 9; onda aspecto | head -3; $Y/aspecto.py estado; onda aspecto oscuro""", r'onda-rutina.*"claro": true', 60)
 P("fotos por contenido", "cp /usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg ~/Imágenes/a1.jpg; cp /usr/share/wallpapers/Onda-Neon/contents/images/1920x1080.jpg ~/Imágenes/a2.jpg; $Y/fotos_busca.py prepara | tail -1; $Y/fotos_busca.py indexa | tail -1; onda fotos un lago con montañas; $Y/fotos_busca.py grupos | head -c 200", r'"listas": \d.*a1\.jpg', 400)
+P("cuenta de Frecuencia", "$Y/cuenta.py mira | cut -c1-200; echo '{\"quien\": \"nadie-de-prueba\", \"clave\": \"falsa\"}' | $Y/cuenta.py entra", r'"conectada": true, "entro": false.*no coinciden', 60)
+P("desbloquear con el celular", "D=$Y/desbloquea.py; R=$XDG_RUNTIME_DIR; S=$(loginctl show-user $(id -u) -p Display --value); echo '{\"cel1\": \"Redmi\"}' > ~/.config/onda-desbloqueo.json; h() { loginctl show-session $S -p LockedHint --value; }; ls $R/onda-clave; $D cierra cel1; sleep 6; h; $D abre otro; $D abre cel1; sleep 3; echo tras=$(h); touch -d '2 days ago' $R/onda-clave; rm -f $R/onda-desbloqueo; $D cierra cel1; sleep 6; $D abre cel1; echo vieja=$(h); touch $R/onda-clave; $D abre cel1; sleep 2; echo fin=$(h)", r'yes.*no puede desbloquear.*"bien": true.*tras=no.*Hace más de un día.*vieja=yes.*fin=no', 90)
 P("antivirus dormido", "D='busctl --system call org.onda.Defensa /org/onda/Defensa org.onda.Defensa Estado'; $D | cut -c1-400; systemctl is-active clamav-daemon.service; printf '%s%s' 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$' 'EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > ~/Descargas/prueba.com; for i in $(seq 90); do [ -e ~/Descargas/prueba.com ] || break; sleep 1; done; ls ~/Descargas/prueba.com; $D | cut -c1-400; systemctl is-active clamav-daemon.service", r'dormido..: true.*inactive.*(?:No such|No existe|no se puede).*cuarentena..: 1.*\bactive', 130)
+m.sh("""cat > /tmp/app.py <<'F'
+import sys
+from gi.repository import Gio, GLib
+b = Gio.bus_get_sync(Gio.BusType.SESSION, None); L = GLib.MainLoop()
+b.signal_subscribe(None, "org.freedesktop.Notifications", None, None, None, 0, lambda c, s, p, i, n, a: print("LLEGA", n, a.unpack(), flush=True))
+b.call_sync("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications", "Notify", GLib.Variant("(susssasa{sv}i)", ("WhatsApp", 0, "whatsapp", "Laura", "Vienes hoy a comer?", ["inline-reply", "Responder"], {}, 0)), None, 0, 9000, None)
+GLib.timeout_add_seconds(int(sys.argv[1]), L.quit); L.run()
+F
+true""")
+P("contestar desde la isla por orden", "(python3 /tmp/app.py 12 > /tmp/a1.log 2>&1 &); sleep 5; onda responde ya voy; sleep 9; cat /tmp/a1.log", r"Enviado a Laura.*NotificationReplied.*ya voy", 60)
+m.abre("python3", "/tmp/app.py", "40", ">", "/tmp/a2.log"); time.sleep(5); m.foto("mensaje"); m.clic(1130, 44); time.sleep(2); m.foto("mensaje-abierto"); m.escribe("salgo ya"); time.sleep(1); m.foto("mensaje-escrito"); m.tecla("ret"); time.sleep(3); m.foto("mensaje-enviado")
 P("carpeta en la barra", "onda barra carpeta ~/Descargas; sleep 3; onda barra; grep AppletOrder ~/.config/plasma-org.kde.plasma.desktop-appletsrc", r"Carpetas +Descargas", 90)
 P("grupo de ventanas", "(onda-notas &); (onda-calculadora &); sleep 7; onda trabajo guarda Tareas; onda trabajo esconde Tareas; sleep 1; $Y/ventanas.py ahora | head -c 700; onda trabajo abre Tareas; sleep 1; $Y/ventanas.py ahora | head -c 700; pkill onda-notas; pkill onda-calculadora", r'"min": true.*"min": false', 90)
 P("proyectos", "$Y/proyecto.py nuevo python 'Hola mundo'; cd ~/Proyectos/hola-mundo 2>/dev/null || cd ~/Proyectos/hola; .venv/bin/python main.py", r"Hola desde", 60)

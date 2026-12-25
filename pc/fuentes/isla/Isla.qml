@@ -17,7 +17,7 @@ Item {
     readonly property real k: abierta ? 1 : gustos.escala      // tamaño elegido en Ajustes; abierta mide siempre igual
     readonly property bool conRepisa: repisa.llega || repisa.sale || repisaAbierta
     property bool repisaAbierta: false
-    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : une ? "enlace" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
+    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : mensaje ? "mensaje" : une ? "enlace" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
 
     readonly property bool hablando: esparki.fase !== "nada"
     onHablandoChanged: if (hablando) abierta = false
@@ -47,6 +47,26 @@ Item {
         function onSubtitulo(json) { subs.pon(json) }
         function onRepisa(l) { if (!l.length) { repisa.cosas = []; raiz.repisaAbierta = false } else { repisa.suma(l, ""); cierraR.entro = false; raiz.repisaAbierta = true; muestraR.restart() } }
         function onJuego(si) { raiz.jugando = si } }
+
+    // Un mensaje que se puede contestar: se ve unos segundos, y con «Contestar» se queda hasta enviarlo.
+    property var mensaje: null
+    property var esperan: []
+    property bool escribiendo: false
+    onEscribiendoChanged: { ventana.teclea(escribiendo); if (escribiendo) { quitaM.stop(); escribe.text = ""; escribe.forceActiveFocus() } else quitaM.restart() }
+    onEstadoChanged: if (estado !== "mensaje" && escribiendo) escribiendo = false
+    Binding { target: alertas; property: "acepta"; value: gustos.mensajes && raiz.mostrada && !raiz.jugando }
+    function llegaMensaje(d) {
+        if (mensaje && mensaje.id === d.id) { mensaje = d; if (!escribiendo) quitaM.restart(); return }   // sigue la misma conversacion
+        if (mensaje && escribiendo || esperan.length) { esperan = esperan.filter(x => x.id !== d.id).concat([d]).slice(-6); return }
+        mensaje = d; quitaM.restart()
+    }
+    function otroMensaje() { escribiendo = false; mensaje = esperan.length ? esperan[0] : null; esperan = esperan.slice(1); if (mensaje) quitaM.restart() }
+    function envia() { const t = escribe.text.trim(); if (!t || !mensaje) return; alertas.responde(mensaje.id, t); otroMensaje() }
+    Timer { id: quitaM; interval: 9000; onTriggered: if (encima.hovered) restart(); else if (!raiz.escribiendo) raiz.otroMensaje() }
+    Connections { target: alertas
+        function onMensaje(d) { raiz.llegaMensaje(d) }
+        function onQuitalo(id) { raiz.esperan = raiz.esperan.filter(x => x.id != id); if (raiz.mensaje && raiz.mensaje.id == id) raiz.otroMensaje() }
+        function onContestado(si) { raiz.avisar(si ? "Enviado" : "Ya no se puede contestar", si ? "#8be0a4" : "#ffb3a6") } }
 
     // Algo se conecto: { tipo: bt | red | carga, ... }. Se muestra unos segundos y se guarda solo.
     property var une: null
@@ -164,10 +184,11 @@ Item {
     Rectangle {
         id: pil
         readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], enlace: [Math.min(430, 158 + Math.max(unT.implicitWidth, unX.implicitWidth)), 68], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32],
+            mensaje: [430, raiz.escribiendo ? Math.min(meX.implicitHeight, 72) + 104 : 64],
             alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], subtitulos: [subs.nota ? suT.implicitWidth + 60 : subs.ancha ? 700 : 400, Math.max(42, suT.height + 22)], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
-        readonly property bool grande: ["abierta", "esparki", "alerta", "enlace", "repisa", "subtitulos"].indexOf(raiz.estado) >= 0
+        readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos"].indexOf(raiz.estado) >= 0
         width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
         color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? "#c0801a1e" : grande ? "#8c150b1d" : "#a6120819"
         border.width: 1; border.color: "#30ffffff"
@@ -183,6 +204,7 @@ Item {
         HoverHandler { id: encima; onHoveredChanged: if (hovered) { cierra.entro = true; cierraR.entro = true } }
         MouseArea { anchors.fill: parent; onClicked: { if (raiz.hablando) { if (esparki.fase !== "pregunta" && esparki.fase !== "piensa") esparki.escucha(); return }
             if (raiz.estado === "alerta") { raiz.sigue(); return }
+            if (raiz.estado === "mensaje") { if (raiz.escribiendo) escribe.forceActiveFocus(); else if (raiz.mensaje.contesta) raiz.escribiendo = true; else raiz.otroMensaje(); return }
             if (raiz.estado === "enlace") { raiz.une = null; return }
             if (raiz.estado === "guarda") { cierraR.entro = encima.hovered; raiz.repisaAbierta = true; return }
             if (raiz.estado === "repisa") return
@@ -273,6 +295,19 @@ Item {
                 Letra { id: alT; width: Math.min(implicitWidth, parent.width); text: raiz.alerta ? raiz.alerta.titulo : ""; font.weight: Font.DemiBold; font.pixelSize: 15 }
                 Letra { id: alX; width: Math.min(implicitWidth, parent.width); visible: text !== ""; text: raiz.alerta ? raiz.alerta.texto : ""; font.pixelSize: 13; color: "#ecdce4" } }
             Boton { id: alB; visible: raiz.alerta !== null && raiz.alerta.boton !== ""; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } dice: raiz.alerta ? raiz.alerta.boton : ""; onToque: { alertas.abre(raiz.alerta.orden); raiz.sigue() } }
+        }
+        Capa {
+            id: capaM; de: "mensaje"
+            Image { id: meI; x: 12; y: 13; width: 38; height: 38; sourceSize: Qt.size(76, 76); source: !raiz.mensaje ? "" : /^\//.test(raiz.mensaje.icono) ? "file://" + raiz.mensaje.icono : "image://icono/" + (raiz.mensaje.icono || "dialog-messages") }
+            Column { id: meC; y: raiz.escribiendo ? 12 : (64 - height) / 2; spacing: 1; anchors { left: parent.left; leftMargin: 62; right: parent.right; rightMargin: meB.visible ? meB.width + 24 : 18 }
+                Letra { width: parent.width; text: raiz.mensaje ? raiz.mensaje.titulo || raiz.mensaje.app : ""; font.weight: Font.DemiBold; font.pixelSize: 15 }
+                Letra { id: meX; width: parent.width; height: raiz.escribiendo ? Math.min(implicitHeight, 72) : implicitHeight; text: raiz.mensaje ? raiz.mensaje.texto : ""; textFormat: Text.PlainText; font.pixelSize: 13; color: "#ecdce4"; wrapMode: Text.Wrap; maximumLineCount: raiz.escribiendo ? 4 : 1; clip: true } }
+            Boton { id: meB; visible: !raiz.escribiendo && raiz.mensaje !== null && !!raiz.mensaje.contesta; y: 14; anchors { right: parent.right; rightMargin: 12 } dice: "Contestar"; onToque: raiz.escribiendo = true }
+            Rectangle { visible: raiz.escribiendo; anchors { left: parent.left; leftMargin: 14; right: meE.left; rightMargin: 8; bottom: parent.bottom; bottomMargin: 14 } height: 38; radius: 19; color: "#2affffff"; border.width: 1; border.color: escribe.activeFocus ? "#80ffffff" : "#40ffffff"; clip: true
+                TextInput { id: escribe; anchors { fill: parent; leftMargin: 16; rightMargin: 16 } verticalAlignment: TextInput.AlignVCenter; color: "#fdf0ea"; selectionColor: "#e2503a"; font.family: "Onest"; font.pixelSize: 14; maximumLength: 2000; selectByMouse: true; Accessible.name: "Tu respuesta"
+                    onAccepted: raiz.envia(); Keys.onEscapePressed: raiz.otroMensaje() }
+                Letra { visible: escribe.text === ""; x: 16; anchors.verticalCenter: parent.verticalCenter; text: raiz.mensaje && raiz.mensaje.pista || "Escribe tu respuesta"; opacity: 0.8 } }
+            Boton { id: meE; visible: raiz.escribiendo; fuerte: true; height: 38; anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 14 } dice: "Enviar"; enabled: escribe.text.trim() !== ""; opacity: enabled ? 1 : 0.55; onToque: raiz.envia() }
         }
         Capa {
             de: "piensa"

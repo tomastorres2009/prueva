@@ -1,6 +1,6 @@
 {
-  "conectada": false,
-  "servidor": "",
-  "clave_publica": "",
+  "conectada": true,
+  "servidor": "https://doafmymvoiaeddddoqtm.supabase.co",
+  "clave_publica": "sb_publishable__kkhOXXfpm_AfxFnItyy1g_5SxDuHv6",
   "crear": "https://frecuencia.org"
 }

@@ -131,6 +131,7 @@ def pregunta(que, d):
             raise NoPude(f"{a['nombre']} viene con el sistema. Se quita desde la tienda")
         d["id"], d["nombre"] = a["id"], a["nombre"]
         return f"¿Quito {a['nombre']} de tu PC?"
+    if que == "responde": return f"¿Contesto «{d['texto']}»?"
     if que == "papelera":
         return "¿Vacío la papelera? Lo que hay ahí se borra para siempre"
     if que == "energia" and d["que"] in ("apagar", "reiniciar", "salir"):
@@ -399,6 +400,10 @@ def estudiar(si): _pieza("estudio.py", "concentra" if si else "para"); return "V
 def abrir_en(app): suelta(*{"horario": ("onda-estudio", "horario"), "pizarra": ("onda-estudio", "pizarra"), "escanear": ("onda-camara", "hoja"), "firmar": ("onda-pdf",), "video": ("onda-video",), "equipo": ("onda-bienvenida", "equipo")}[app]); return {"firmar": "Elige el PDF", "video": "Elige los videos", "equipo": "Ya lo miro", "horario": "Tu horario", "pizarra": "Pizarra lista", "escanear": "Muéstrame la hoja"}[app]
 def fotos(que): suelta("onda-galeria", "busca:" + que); return "Busco en tus fotos"
 def celular(como): _pieza("celcam.py", "micro") if como == "micro" else _pieza("celcam.py", "camara", "frente"); return "Listo. En la llamada elige " + ("«Micrófono del celular»" if como == "micro" else "«Cámara del celular»")
+def responde(texto):
+    q = pide("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Contesta", texto)
+    if not q: raise NoPude("No tengo un mensaje reciente para contestar")
+    return f"Listo, le contesté a {q}"
 def mira(): pide("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Mira"); return ""
 def barra(que, cual=""):
     if que == "pantallas": _pieza("barra.py", "todas", "si"); return "Listo, la barra sale en todas las pantallas"
@@ -589,7 +594,7 @@ FORMA = {
     "volumen": {"a?": entero(0, 100), "mas?": entero(-100, 100), "mudo?": si_no}, "brillo": {"a?": entero(0, 100), "mas?": entero(-100, 100)},
     "interruptor": {"que": uno("wifi", "bluetooth", "avion", "luz nocturna", "no molestar", "vidrio", "luces del teclado"), "si": si_no},
     "modo": {"cual": uno("power-saver", "balanced", "performance")}, "medios": {"que": uno("Play", "Pause", "Next", "Previous", "cual")},
-    "corre_juego": {"juego": texto}, "fotos": {"que": texto}, "celular": {"como": uno("camara", "micro")}, "mira": {}, "limpia": {}, "ordena": {"cual": uno("escritorio", "descargas")}, "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
+    "corre_juego": {"juego": texto}, "fotos": {"que": texto}, "celular": {"como": uno("camara", "micro")}, "responde": {"texto": texto}, "mira": {}, "limpia": {}, "ordena": {"cual": uno("escritorio", "descargas")}, "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
     "buscar": {"que": texto, "sitio?": uno(*BUSCAR, "archivos", "tienda")}, "poner": {"que": texto, "sitio?": uno("youtube", "spotify")}, "web": {"url": texto},
     "carpeta": {"cual": uno("descargas", "documentos", "imagenes", "fotos", "videos", "musica", "escritorio", "papelera")}, "nota": {"texto": texto},
     "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos", "widgets", "animaciones", "frecuencia", "gestos")},

@@ -523,6 +523,16 @@ def celular(a):
 def mira(a):
     """mira|Pone o quita la mira en el centro de la pantalla"""
     corre("gdbus", "call", "--session", "-d", "org.onda.Isla", "-o", "/org/onda/Isla", "-m", "org.onda.Isla.Mira")
+def responde(a):
+    """responde TEXTO|Contesta el último mensaje que llegó a la isla"""
+    if not a: raise Mal("Va: onda responde ya voy")
+    r = corre("gdbus", "call", "--session", "-d", "org.onda.Isla", "-o", "/org/onda/Isla", "-m", "org.onda.Isla.Contesta", " ".join(a)).stdout.strip()
+    if r in ("", "('',)"): raise Mal("No hay un mensaje reciente para contestar")
+    print(verde("✓"), "Enviado a", r[2:-3])
+def desbloqueo(a):
+    """desbloqueo [si|no]|Desbloquear la PC con tu celular emparejado"""
+    if a not in ([], ["si"], ["no"]): raise Mal("Va: onda desbloqueo si")
+    d = pieza("desbloquea.py", *(["todos", a[0]] if a else ["estado"]), espera=60); dame(d) or (tabla([(x["nombre"], "puede desbloquear" if x["si"] else "no puede") for x in d["equipos"]]) if d["equipos"] else print("No hay un celular emparejado"))
 def limpia(a):
     """limpia [ya]|Quita lo que ya no sirve, sin tocar lo tuyo"""
     d = pieza("limpia.py", "ahora" if a == ["ya"] else "mira", espera=400); dame(d) or (tabla([(x["dice"], f"{x['pesa'] / 1e6:.0f} MB") for x in d["l"]]), print(("Liberé" if a == ["ya"] else "Se pueden liberar"), f"{d['total'] / 1e6:.0f} MB" + ("" if a == ["ya"] else ". Hazlo con: onda limpia ya")))
@@ -642,7 +652,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

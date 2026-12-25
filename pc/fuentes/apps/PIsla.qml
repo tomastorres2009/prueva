@@ -15,6 +15,7 @@ Hoja {
     izquierda: Tarjeta { titulo: "Qué puede mostrar"
         FilaSi { dice: "Mostrar la isla"; puesto: h.visibles; onCambia: v => { h.visibles = v; sis.ponOnda("Isla", "visible", v) } }
         FilaSi { dice: "Música y video"; puesto: h.musica; onCambia: v => { h.musica = v; sis.ponOnda("Isla", "musica", v) } }
+        FilaSi { dice: "Contestar mensajes"; abajo: "Llegan a la isla y respondes ahí mismo"; puesto: String(sis.lee("ondarc", "Isla", "mensajes", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Isla", "mensajes", v) } }
         FilaSi { dice: "Aparatos en 3D"; abajo: "Sube una tarjeta al conectar audífonos o controles"; puesto: String(sis.lee("ondarc", "Isla", "tarjeta", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Isla", "tarjeta", v) } }
         FilaSi { dice: "Cargador y batería"; abajo: "Al enchufar o desenchufar"; puesto: h.bateria; onCambia: v => { h.bateria = v; sis.ponOnda("Isla", "bateria", v) } } }
     derecha: Tarjeta { titulo: "Comportamiento"

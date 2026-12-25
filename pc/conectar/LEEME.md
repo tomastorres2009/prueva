@@ -1,14 +1,14 @@
-# Conectar la cuenta de Frecuencia
+# La cuenta de Frecuencia en Onda (conectada desde la 0.15)
 
-Todo lo de la PC está hecho. Para enchufarla faltan cuatro pasos, y tres son del servidor (con permiso de Tomás):
+Onda usa lo que Frecuencia ya tenía y agrega solo dos cosas propias.
 
-1. Revisar y correr `frecuencia.sql`: dos tablas nuevas y una función. No cambia nada de lo que ya hay.
-2. Publicar una función de borde `onda_entra` que reciba `{quien, clave}` (usuario o número de 9 cifras), busque el correo y devuelva la sesión.
-   Debe usar los mismos límites de intentos y suspensiones que ya tiene la app, y contestar igual si el usuario no existe que si la clave está mal.
-3. En `/etc/onda/cuenta.json` poner `servidor`, `clave_publica` (la publicable, nunca la de servicio) y `"conectada": true`.
-4. Correr `python3 pc/conectar/prueba.py`: hace el recorrido completo contra un servidor de mentira.
+- **Entrar:** la función `comunidad-entrar` (usuario, número o correo), con su tope de intentos. Nunca devuelve el correo ni dice si una cuenta existe.
+- **Equipos:** la tabla `known_devices`. La PC sale en Ajustes, Dispositivos vinculados, Frecuencia manda su aviso de sesión nueva y desde ahí se le puede cerrar la sesión.
+- **Propio:** la tabla `onda_ajustes` y la función `onda_perfil`, en `frecuencia.sql` (migración `onda_ajustes_de_la_cuenta`, ya aplicada).
 
 Qué viaja: colores, forma de la barra, isla y nombres de apps. Nunca archivos, fotos ni claves. La sesión queda en el llavero del sistema.
+Para apagarla en una PC: `"conectada": false` en `/etc/onda/cuenta.json`. Para probar el conector sin internet: `python3 pc/conectar/prueba.py`.
 
-Para más adelante, cada una con su propio conector: chats abiertos solos, desbloquear con el celular, encontrar o bloquear la PC a distancia,
-recuperar la PC con la cuenta, claves del wifi (tendrían que ir cifradas de punta a punta).
+Para volver atrás en el servidor:
+
+    drop function public.onda_perfil(); drop table public.onda_ajustes; drop function public.tg_onda_ajustes_cambio();

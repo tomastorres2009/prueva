@@ -55,13 +55,13 @@ Primero: 1, 2, 11, 31, 51, 57, 61, 91, 92.
 51. [x] Celular dentro de la PC — falta tu celular
 52. [x] Celular como cámara — falta tu celular
 53. [x] Celular como micrófono — falta tu celular
-54. [ ] Contestar avisos desde la isla — los avisos del celular traen Responder; en la isla sería repetirlo
+54. [x] Contestar avisos desde la isla — probado; WhatsApp del celular, Telegram y toda app que deje responder
 55. [x] Portapapeles compartido — falta tu celular
-56. [ ] Desbloquear con el celular — no
-57. [ ] Conectar la cuenta de Frecuencia (pedir permiso para el servidor) — necesito tu permiso para tocar el servidor de Frecuencia
-58. [ ] Responder Frecuencia desde el aviso — va con la 57
+56. [x] Desbloquear con el celular — Ajustes, Bloqueo y seguridad; probado con dos KDE Connect, falta tu celular
+57. [x] Conectar la cuenta de Frecuencia (pedir permiso para el servidor) — entras con usuario, número o correo; tu PC sale en Dispositivos vinculados
+58. [ ] Responder Frecuencia desde el aviso — ya hay cuenta; falta una parte en Frecuencia
 59. [ ] Compartir pantalla en llamada — falta probarlo en una llamada real
-60. [ ] Pasar llamadas a la PC — va con la 57
+60. [ ] Pasar llamadas a la PC — ya hay cuenta; falta una parte en Frecuencia
 61. [x] Copias automáticas de archivos
 62. [ ] Entrar con dos pasos — no: si falla te deja afuera de tu PC
 63. [ ] Entrar con la cara — no: tu cámara no tiene infrarrojo y una foto la engaña

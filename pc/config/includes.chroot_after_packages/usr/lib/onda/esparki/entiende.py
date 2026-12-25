@@ -230,6 +230,8 @@ def _(m, f): return [("abrir_en", {"app": "video"})]
 def _(m, f): return [("fotos", {"que": original(f, m[1])})]
 @regla(r"^(?:usa|pon|prende|activa)(?: (?:el|mi))? celular (?:como|de) (camara|microfono|webcam)$")
 def _(m, f): return [("celular", {"como": "micro" if m[1] == "microfono" else "camara"})]
+@regla(r"^(?:(?:responde|contesta)(?: (?:al|ese|este|el) (?:ultimo )?mensaje)? (?:que|con)|(?:respondele|contestale)(?: que| con)?) (.+)$")
+def _(m, f): return [("responde", {"texto": original(f, m[1])})]
 @regla(r"^(?:pon|quita|activa|prende|apaga)(?: la| una)? mira(?: en (?:la pantalla|el centro|el juego))?$")
 def _(m, f): return [("mira", {})]
 @regla(r"^(?:ordena|organiza|acomoda)(?:me)? (?:el |mi |la |mis |las )?(escritorio|descargas)$")

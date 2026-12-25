@@ -4,7 +4,9 @@ Hoja {
     id: h
     property bool muro: false; property string cifrado: "…"
     function leeMuro() { h.muro = /^ENABLED=yes/m.test(sis.archivo("/etc/ufw/ufw.conf")) }
-    Component.onCompleted: { leeMuro(); sis.corre("lsblk -no TYPE | grep -q crypt && echo si || echo no", t => h.cifrado = t === "si" ? "Activado" : "Sin cifrar") }
+    property var cel: ({ equipos: [] }); property string notaC: ""
+    function celular(a) { notaC = ""; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/desbloquea.py"].concat(a), t => { try { const o = JSON.parse(t.trim().split("\n").pop()); if (o.error) { notaC = o.error; celular(["estado"]) } else cel = o } catch (e) { } }) }
+    Component.onCompleted: { celular(["estado"]); leeMuro(); sis.corre("lsblk -no TYPE | grep -q crypt && echo si || echo no", t => h.cifrado = t === "si" ? "Activado" : "Sin cifrar") }
     izquierda: [
         Tarjeta { titulo: "Entrar"
             Fila { dice: "Contraseña"; valor: "Usuario y contraseña"; flecha: true; onToque: ventana.pagina = "cuenta" }
@@ -14,6 +16,10 @@ Hoja {
                 onElige: v => { elegida = v; sis.pon("kscreenlockerrc", "Daemon", "Autolock", v !== "0"); if (v !== "0") sis.pon("kscreenlockerrc", "Daemon", "Timeout", Number(v)); h.avisaBloqueo() } }
             FilaMenu { dice: "Pedir la clave"; opciones: [{ id: "0", dice: "Al momento" }, { id: "5", dice: "Después de 5 segundos" }, { id: "60", dice: "Después de 1 minuto" }, { id: "300", dice: "Después de 5 minutos" }]; elegida: String(sis.lee("kscreenlockerrc", "Daemon", "LockGrace", 5)); onElige: v => { elegida = v; sis.pon("kscreenlockerrc", "Daemon", "LockGrace", Number(v)); h.avisaBloqueo() } }
             FilaSi { dice: "Pedir clave al despertar"; archivo: "kscreenlockerrc"; grupo: "Daemon"; clave: "LockOnResume"; defecto: true; onCambia: h.avisaBloqueo() } },
+        Tarjeta { titulo: "Desbloquear con el celular"
+            Repeater { model: h.cel.equipos; FilaSi { required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre; puesto: modelData.si; onCambia: v => { puesto = v; h.celular(["pon", modelData.id, v ? "si" : "no"]) } } }
+            Fila { visible: !h.cel.equipos.length; linea: false; dice: "Empareja tu celular"; abajo: "En Red y Bluetooth, con KDE Connect"; flecha: true; onToque: ventana.pagina = "red" }
+            Letra { Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: h.notaC || "En KDE Connect toca «Ejecutar orden» y «Desbloquear la PC». Quien tenga tu celular abierto podrá hacerlo. Al encender, y una vez al día, se pide tu contraseña." } },
         Tarjeta { titulo: "Pantalla de bloqueo"
             Fila { dice: "Fondo"; valor: "En Apariencia"; flecha: true; onToque: ventana.pagina = "apariencia" }
             FilaTexto { dice: "Mensaje"; abajo: "Un teléfono, por si la pierdes"; texto: String(sis.lee(sis.casa() + "/.config/ondarc", "Bloqueo", "mensaje", "")); largo: 90; vacio: true; pista: "Si la encuentras, llama al…"; onGuarda: t => { texto = t; sis.ponOnda("Bloqueo", "mensaje", t) } }

@@ -7,10 +7,10 @@ dpkg-divert --quiet --local --no-rename --divert /usr/lib/os-release.debian --ad
 [ -f /usr/lib/os-release.debian ] || cp /usr/lib/os-release /usr/lib/os-release.debian
 ln -sf ../usr/lib/os-release /etc/os-release
 cat > /usr/lib/os-release <<'O'
-PRETTY_NAME="Onda 0.14 (basado en Debian 13)"
+PRETTY_NAME="Onda 0.15 (basado en Debian 13)"
 NAME="Onda"
 VERSION_ID="13"
-VERSION="0.14 (trixie)"
+VERSION="0.15 (trixie)"
 VERSION_CODENAME=trixie
 DEBIAN_VERSION_FULL=13
 ID=debian
