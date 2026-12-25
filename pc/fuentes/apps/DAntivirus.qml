@@ -29,11 +29,12 @@ Hoja { id: h
                 Boton { dice: "Completo"; enabled: app.estado.motor; onToque: app.analiza(["completo"]) }
                 Boton { dice: "Elegir carpeta"; enabled: app.estado.motor; onToque: carpeta.open() } } } }
     izquierda: Tarjeta { titulo: "Vigilancia"
-        FilaSi { dice: "Vigilar en vivo"; abajo: app.estado.memoria < 7 ? "Usa cerca de 1 GB de memoria y esta PC tiene poca" : "Bloquea antes de abrir. Usa cerca de 1 GB de memoria"; puesto: app.estado.vivo; onCambia: v => app.pide("Opcion", ["vivo", v], () => app.refresca()) }
+        FilaSi { dice: "Vigilar en vivo"; abajo: app.estado.siempre ? "Bloquea antes de abrir" : "Revisa cada archivo apenas llega"; puesto: app.estado.vivo; onCambia: v => app.pide("Opcion", ["vivo", v], () => app.refresca()) }
+        FilaSi { visible: app.estado.vivo; dice: "Motor siempre despierto"; abajo: "Bloquea antes de abrir, pero ocupa 1 GB de memoria"; puesto: !!app.estado.siempre; onCambia: v => app.pide("Opcion", ["siempre", v], () => app.refresca()) }
         FilaSi { dice: "Revisar las USB al conectarlas"; puesto: app.estado.usb; onCambia: v => app.pide("Opcion", ["usb", v], () => app.refresca()) }
         Fila { dice: "Qué vigila"; valor: "Descargas, escritorio e inicio" } }
     derecha: Tarjeta { titulo: "Firmas de virus"
         Fila { dice: "Última actualización"; valor: app.estado.bajando ? "Bajando…" : app.cuando(app.estado.firmas) }
         Fila { dice: "Se actualizan solas"; valor: "Todos los días" }
-        Fila { dice: "Motor"; valor: app.estado.motor ? "ClamAV, encendido" : "ClamAV, despertando" } }
+        Fila { dice: "Motor"; valor: app.estado.dormido ? "ClamAV, durmiendo" : app.estado.motor ? "ClamAV, encendido" : "ClamAV, despertando" } }
 }

@@ -3,6 +3,7 @@
 
 - Baja las firmas la primera vez y prende el motor (clamd) cuando estan listas.
 - Vigila en vivo las carpetas por donde entran cosas (clamonacc, con bloqueo).
+- Con menos de 11 GB de memoria el motor duerme (ocupa 1 GB): despierta solo cuando llega un archivo o alguien analiza, y se vuelve a dormir.
 - Revisa cada USB al conectarla.
 - Aparta lo infectado en una cuarentena que solo root puede leer y avisa a la isla.
 
@@ -11,7 +12,7 @@ Corre como root; todo lo que llega por D-Bus se trata como desconfiable.
 import glob, grp, json, os, pwd, re, secrets, shutil, signal, stat, subprocess, sys, threading, time
 import dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
-from gi.repository import GLib
+from gi.repository import Gio, GLib
 
 NOMBRE, RUTA = "org.onda.Defensa", "/org/onda/Defensa"
 BASE = "/var/lib/onda-defensa"
@@ -74,14 +75,76 @@ def sistema(*orden, espera=60):
     return subprocess.run(orden, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=espera)
 
 
+# Fotos, musica y texto no se ejecutan: por ellos no vale la pena despertar al motor. Lo que aun se esta bajando se mira al terminar.
+NO_MIRA = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".gif", ".mp4", ".mkv", ".webm", ".mov", ".mp3", ".m4a", ".ogg", ".flac", ".wav", ".txt", ".md", ".crdownload", ".part", ".partial", ".tmp")
+
+
+class Llegadas:
+    """La vigilancia liviana: el nucleo avisa cuando algo queda escrito en las carpetas de entrada y ahi se revisa. Se maneja igual que el proceso de clamonacc."""
+    def __init__(self, g, carpetas):
+        self.g, self.vivo, self.m, self.cola, self.candado, self.va = g, True, {}, {}, threading.Lock(), False
+        GLib.idle_add(self.empieza, carpetas)
+    def poll(self): return None if self.vivo else 0
+    def terminate(self):
+        self.vivo = False
+        for m in self.m.values(): m.cancel()
+        self.m = {}
+    def empieza(self, carpetas):
+        for c in carpetas: self.mira(c, 2)
+        GLib.timeout_add_seconds(2, self.vuelta); return False
+    def mira(self, c, hondo):
+        """La carpeta y lo de adentro hasta dos niveles; con un tope, para no quedarse sin avisos del nucleo."""
+        if c in self.m or len(self.m) >= 600 or os.path.islink(c) or not os.path.isdir(c): return
+        try: m = Gio.File.new_for_path(c).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        except GLib.Error: return
+        m.connect("changed", self.paso, hondo); self.m[c] = m
+        if hondo:
+            try:
+                with os.scandir(c) as l: hijas = [x.path for x in l if x.is_dir(follow_symlinks=False) and x.name not in ("node_modules", ".git", ".venv")]
+            except OSError: hijas = []
+            for x in hijas: self.mira(x, hondo - 1)
+    def paso(self, _m, f, otro, que, hondo):
+        E = Gio.FileMonitorEvent
+        if que in (E.DELETED, E.MOVED_OUT): m = self.m.pop(f.get_path() or "", None); m and m.cancel(); return
+        r = (otro if que == E.RENAMED else f).get_path() if que in (E.CREATED, E.CHANGES_DONE_HINT, E.MOVED_IN, E.RENAMED) else None
+        if not r: return
+        if os.path.isdir(r) and not os.path.islink(r):
+            if hondo: self.mira(r, hondo - 1)
+            if que in (E.CREATED, E.MOVED_IN, E.RENAMED): self.encola(r)
+        elif que != E.CREATED and not r.lower().endswith(NO_MIRA): self.encola(r)
+    def encola(self, r):
+        with self.candado: self.cola[r] = time.time()
+    def vuelta(self):
+        if not self.vivo: return False
+        if not self.va and self.cola: self.va = True; threading.Thread(target=self.revisa, daemon=True).start()
+        return True
+    def revisa(self):
+        try:
+            with self.candado: l = [r for r, t in self.cola.items() if time.time() - t > 1.5][:300]; [self.cola.pop(r) for r in l]
+            v = []
+            for r in l:
+                try: s = os.lstat(r)
+                except OSError: continue
+                if stat.S_ISDIR(s.st_mode) or stat.S_ISREG(s.st_mode) and 0 < s.st_size <= 200 << 20: v.append(r)
+            if not v: return
+            self.g.uso = time.time()
+            p = subprocess.run(["clamdscan", "--fdpass", "--infected", "--no-summary", "--", *v], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace", timeout=900)
+            for x in p.stdout.splitlines():
+                m = re.match(r"^(/.+): (\S+) FOUND$", x.strip())
+                if m: self.g.aparta(m[1], m[2])
+            if p.returncode == 2: print("llegadas: el motor no pudo mirar todo", flush=True)
+        except (OSError, subprocess.SubprocessError) as e: print("llegadas:", e, flush=True)
+        finally: self.va = False
+
+
 class Guardia(dbus.service.Object):
     def __init__(self, bus):
         super().__init__(dbus.service.BusName(NOMBRE, bus), RUTA)
         self.bus = bus
         os.makedirs(CUARENTENA, mode=0o700, exist_ok=True)
         os.chmod(CUARENTENA, 0o700)
-        # Con poca memoria el motor siempre encendido (cerca de 1 GB) molesta mas de lo que ayuda: queda a pedido.
-        self.op = {"vivo": memoria_gb() >= 7, "usb": True, **lee_json(OPCIONES, {})}
+        # Con poca memoria el motor siempre encendido (cerca de 1 GB) molesta mas de lo que ayuda: duerme y despierta solo.
+        self.op = {"vivo": True, "usb": True, "siempre": memoria_gb() >= 11, **lee_json(OPCIONES, {})}; self.uso = 0
         self.indice = lee_json(INDICE, [])
         self.candado = threading.Lock()
         self.ojo = None
@@ -107,7 +170,16 @@ class Guardia(dbus.service.Object):
 
     # --- motor ---
     def motor(self):
-        return os.path.exists(SOCKET) and sistema("systemctl", "is-active", "--quiet", "clamav-daemon").returncode == 0
+        # Dormido cuenta como listo: el primero que le hable por su enchufe lo despierta.
+        return os.path.exists(SOCKET) and sistema("systemctl", "is-active", "--quiet", "clamav-daemon.service" if self.op["siempre"] else "clamav-daemon.socket").returncode == 0
+
+    def despierto(self): return sistema("systemctl", "is-active", "--quiet", "clamav-daemon.service").returncode == 0
+
+    def duerme(self):
+        """Seis minutos sin trabajo y el motor devuelve su memoria."""
+        if self.op["siempre"] or not self.despierto(): self.uso = 0; return
+        if not self.uso or sistema("pgrep", "-f", "clamdscan|/usr/lib/onda/analiza.py").returncode == 0: self.uso = time.time(); return
+        if time.time() - self.uso > 360: self.uso = 0; sistema("systemctl", "stop", "clamav-daemon.service", espera=90)
 
     def ronda(self):
         """Una vuelta por minuto: que haya firmas, que el motor ande y que la vigilancia siga viva."""
@@ -125,9 +197,10 @@ class Guardia(dbus.service.Object):
                         self.bajando = False
                         self.avisa("bien", "Protección lista", "El antivirus ya está cuidando tu PC")
                     if (self.op["vivo"] or self.op["usb"]) and not self.motor():
-                        sistema("systemctl", "reset-failed", "clamav-daemon"); sistema("systemctl", "start", "clamav-daemon", espera=180)
+                        u = "clamav-daemon.service" if self.op["siempre"] else "clamav-daemon.socket"; sistema("systemctl", "reset-failed", "clamav-daemon.service", "clamav-daemon.socket"); sistema("systemctl", "start", u, espera=180)
                     if self.op["vivo"] and self.motor() and (self.ojo is None or self.ojo.poll() is not None):
                         self.prende_ojo()
+                    self.duerme()
             except Exception as e:  # la guardia no se cae por una vuelta mala
                 print("ronda:", repr(e), flush=True)
             time.sleep(15 if self.bajando or (self.op["vivo"] and self.ojo is None) else 60)
@@ -146,6 +219,7 @@ class Guardia(dbus.service.Object):
         l = self.carpetas()
         if not l:
             return
+        if not self.op["siempre"]: self.ojo = Llegadas(self, l); return
         os.makedirs(os.path.dirname(CONF), exist_ok=True)
         with open(CONF, "w") as f:
             f.write(f"LocalSocket {SOCKET}\nOnAccessPrevention yes\nOnAccessExtraScanning yes\nOnAccessExcludeUname clamav\nOnAccessExcludeRootUID yes\nOnAccessMaxFileSize 200M\nOnAccessMaxThreads 4\nOnAccessCurlTimeout 8000\n")
@@ -292,7 +366,7 @@ class Guardia(dbus.service.Object):
     # --- lo que usa la app ---
     @dbus.service.method(NOMBRE, out_signature="s")
     def Estado(self):
-        return json.dumps({"motor": self.motor(), "firmas": firmas(), "bajando": not firmas(), "vivo": self.op["vivo"], "vigilando": bool(self.ojo and self.ojo.poll() is None), "usb": self.op["usb"], "cuarentena": len(self.indice), "memoria": round(memoria_gb(), 1)})
+        return json.dumps({"motor": self.motor(), "firmas": firmas(), "bajando": not firmas(), "vivo": self.op["vivo"], "siempre": self.op["siempre"], "dormido": not self.op["siempre"] and not self.despierto(), "vigilando": bool(self.ojo and self.ojo.poll() is None), "usb": self.op["usb"], "cuarentena": len(self.indice), "memoria": round(memoria_gb(), 1)})
 
     @dbus.service.method(NOMBRE, out_signature="s")
     def Cuarentena(self):
@@ -336,15 +410,16 @@ class Guardia(dbus.service.Object):
     @dbus.service.method(NOMBRE, in_signature="sb", out_signature="s", sender_keyword="quien")
     def Opcion(self, clave, valor, quien=None):
         clave = str(clave)
-        if clave not in ("vivo", "usb"):
+        if clave not in ("vivo", "usb", "siempre"):
             raise dbus.DBusException("Opción desconocida", name=NOMBRE + ".Fallo")
         if not valor:
             self.exige(quien)  # apagar la proteccion pide clave; prenderla no
         self.op[clave] = bool(valor); escribe_json(OPCIONES, self.op)
         if clave == "vivo" and not valor:
             self.apaga_ojo()
-        elif clave == "vivo":
-            threading.Thread(target=lambda: self.motor() and self.ojo is None and self.prende_ojo(), daemon=True).start()
+        else:
+            if clave == "siempre": self.apaga_ojo()   # la vigilancia cambia de forma: con bloqueo o al llegar
+            if self.op["vivo"]: threading.Thread(target=lambda: self.motor() and self.ojo is None and self.prende_ojo(), daemon=True).start()
         return "ok"
 
 

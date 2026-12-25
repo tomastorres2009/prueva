@@ -5,7 +5,7 @@ calendario.py entre AAAA-MM-DD AAAA-MM-DD | viene [N] | pon JSON | quita ID | av
 calendario.py cuentas | suma ENLACE | resta ID | trae       calendarios de Google, Outlook o el que sea, por su direccion secreta (.ics)
 JSON: {id?, que, dia, hora ("" es todo el dia), repite: "" semana mes año, avisa: minutos antes o null, nota}
 """
-import datetime as D, json, os, re, subprocess, sys
+import datetime as D, json, os, re, subprocess, sys, zlib
 B = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")); F = f"{B}/onda/calendario.json"; V = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "onda/calendario-avisado")
 class Mal(Exception): pass
 def lee():
