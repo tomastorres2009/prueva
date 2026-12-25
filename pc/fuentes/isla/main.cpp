@@ -256,6 +256,7 @@ public:
     Q_INVOKABLE void abre(const QString &que) const
     {
         static const QStringList validas{u"onda-defensa"_s, u"onda-esparki"_s, u"onda-ajustes"_s, u"spectacle"_s, u"onda-archivos"_s};
+        if (que == "subtitulos"_L1) { QProcess::startDetached(u"/usr/bin/python3"_s, {u"-I"_s, u"/usr/lib/onda/subtitulos.py"_s, u"alterna"_s}); return; }
         const QStringList p = que.split(u' ');
         if (validas.contains(p.first())) QProcess::startDetached(p.first(), p.mid(1));
     }
@@ -548,7 +549,9 @@ public:
         KWindowEffects::enableBlurBehind(this, true, zona);
     }
     Q_INVOKABLE void mostrar(bool si) { setVisible(si); }
-    static constexpr int ANCHO = 560, ALTO = 330;
+    // Con subtitulos la isla se ve tambien sobre un video a pantalla completa; sin ellos vuelve a su capa.
+    Q_INVOKABLE void encima(bool si) { if (QGuiApplication::platformName().startsWith("wayland"_L1)) { LayerShellQt::Window::get(this)->setLayer(si ? LayerShellQt::Window::LayerOverlay : LayerShellQt::Window::LayerTop); requestUpdate(); } }
+    static constexpr int ANCHO = 740, ALTO = 330;
 private:
     QRegion ultima;
 };
@@ -639,44 +642,6 @@ public:
             KWindowEffects::enableBlurBehind(this, true, QRegion(0, 0, 1, 1));
         }
         QMetaObject::invokeMethod(rootObject(), "va", Q_ARG(QVariant, x), Q_ARG(QVariant, y), Q_ARG(QVariant, t));
-    }
-};
-
-// Subtitulos en vivo: encima de todo (tambien de un video a pantalla completa) y sin recibir clics.
-class CapaSubtitulos : public QQuickView
-{
-    Q_OBJECT
-public:
-    CapaSubtitulos()
-    {
-        setColor(Qt::transparent);
-        setFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput | Qt::BypassWindowManagerHint);
-        setTitle(u"Subtítulos"_s);
-        setResizeMode(SizeRootObjectToView);
-        const QRect p = QGuiApplication::primaryScreen()->geometry();
-        const int ancho = qMin(1100, p.width() - 80), alto = 230;
-        resize(ancho, alto);
-        setPosition(p.center().x() - ancho / 2, p.bottom() - alto - 96);
-        if (QGuiApplication::platformName().startsWith("wayland"_L1)) {
-            auto *l = LayerShellQt::Window::get(this);
-            l->setLayer(LayerShellQt::Window::LayerOverlay);
-            l->setAnchors({LayerShellQt::Window::AnchorBottom});
-            l->setMargins({0, 0, 0, 96});
-            l->setExclusiveZone(-1);
-            l->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
-            l->setScope(u"onda-subtitulos"_s);
-        }
-    }
-    Q_INVOKABLE void guarda() { hide(); }
-    void pon(const QString &json)
-    {
-        const bool algo = !QJsonDocument::fromJson(json.toUtf8()).object().value(u"t"_s).toString().isEmpty();
-        if (!isVisible()) {
-            if (!algo) return;
-            show();
-            KWindowEffects::enableBlurBehind(this, true, QRegion(0, 0, 1, 1));   // sin esto el vidrio desenfocaria toda la franja
-        }
-        QMetaObject::invokeMethod(rootObject(), "pon", Q_ARG(QVariant, json));
     }
 };
 
@@ -771,10 +736,6 @@ int main(int argc, char **argv)
     CapaPuntero punta;
     punta.rootContext()->setContextProperty(u"capa"_s, &punta);
     punta.setSource(QUrl(u"qrc:/Puntero.qml"_s));
-    CapaSubtitulos subtitulos;
-    subtitulos.rootContext()->setContextProperty(u"capa"_s, &subtitulos);
-    subtitulos.setSource(QUrl(u"qrc:/Subtitulos.qml"_s));
-    QObject::connect(alertas, &Alertas::subtitulo, &subtitulos, &CapaSubtitulos::pon);
     QObject::connect(alertas, &Alertas::puntero, &punta, &CapaPuntero::va);
     QObject::connect(alertas, &Alertas::barra, &barra, &BarraJuego::alterna);
     if (v.rootObject()->property("mostrada").toBool()) v.show(); // quedar delante de la barra es tarea del guion de KWin «onda-isla»

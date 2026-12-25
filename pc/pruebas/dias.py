@@ -1,7 +1,7 @@
 """Lo nuevo de la 0.13 en la ISO armada: portapapeles, texto de la pantalla, gestos y las apps de todos los días."""
 from pasos import *
 import base64
-m = Maquina(disco("dias"), f"{AQUI}/onda.iso", "dias"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(35); m.sh("pkill onda-bienvenida")
+m = Maquina(disco("dias"), f"{AQUI}/onda.iso", "dias"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(60); m.sh("pkill onda-bienvenida")
 def V(o): return m.abre("bash", "-c", f"'echo {base64.b64encode(o.encode()).decode()} | base64 -d | bash'")
 def P(o, espera=60):
     m.sh("rm -f /tmp/sal /tmp/fin; true"); V(f"export NO_COLOR=1; ( {o} ) >/tmp/sal 2>&1; touch /tmp/fin"); return m.sh(f"for i in $(seq {espera}); do [ -e /tmp/fin ] && break; sleep 1; done; cat /tmp/sal", espera + 15)
@@ -11,7 +11,7 @@ def pide(dice, r, que):
 # Portapapeles
 P("systemctl --user is-active onda-portapapeles; echo -n 'https://frecuencia.org' | wl-copy; sleep 1; echo -n 'Hola desde la prueba' | wl-copy; sleep 1; echo -n 'clave' | wl-copy -t x-kde-passwordManagerHint; sleep 1"); pide("guarda lo copiado", P("onda portapapeles"), "Hola desde la prueba")
 m.tecla("meta_l", "v"); time.sleep(5); m.foto("portapapeles"); m.tecla("esc"); time.sleep(1)
-V("kdialog --title Letrero --msgbox 'Factura 4821 de la panaderia'"); time.sleep(4); m.tecla("meta_l", "shift", "t"); time.sleep(4); m.foto("recoge"); m.tecla("esc"); m.sh("pkill spectacle; pkill kdialog; true")
+V("kdialog --title Letrero --msgbox 'Factura 4821 de la panaderia'"); time.sleep(4); m.tecla("meta_l", "shift", "t"); time.sleep(8); m.foto("recoge"); m.tecla("esc"); m.sh("pkill spectacle; pkill kdialog; true")
 # Alarma: la despierta systemd
 pide("alarma", P("onda alarma $(date -d '2 minutes' +%H:%M) Prueba; systemctl --user list-timers --no-pager | grep onda"), "onda-alarma"); time.sleep(125); m.foto("alarma"); m.sh("pgrep -af 'alarmas.py suena'; pactl list short sink-inputs 2>/dev/null; true"); m.tecla("ret"); time.sleep(3)
 pide("apaga la alarma", m.sh("pgrep -f 'alarmas.py suena' >/dev/null && echo sigue || echo callada"), "callada"); m.foto("apagada"); m.sh("pkill onda-alarmas")
@@ -26,7 +26,9 @@ pide("traductor", P("onda traduce 'Buenos días, ¿cómo estás?'"), "Good morni
 m.sh("modprobe vivid n_devs=1 node_types=0x1; sleep 2; ls -l /dev/video*; usermod -aG video user 2>/dev/null; chmod a+rw /dev/video* /dev/media* 2>/dev/null; true"); V("onda-camara"); time.sleep(10); m.foto("camara"); m.tecla("spc"); time.sleep(3); m.foto("camara-foto"); m.sh("ls -la /home/*/*/C*mara/ 2>&1 | tail -4; pkill onda-camara")
 m.sh("mkdir -p /var/lib/onda; echo '{\"version\":\"9.9\",\"nota\":\"Prueba del aviso\",\"partes\":[],\"bajada\":true,\"vista\":1}' > /var/lib/onda/nueva.json; chmod a+r /var/lib/onda/nueva.json"); time.sleep(5); m.foto("version-nueva"); V("onda-ajustes actualizar"); time.sleep(8); m.foto("actualizar"); m.sh("pkill onda-ajustes")
 # Panel de la hora con «Lo que viene»
-m.clic(1255, 775); time.sleep(3); m.foto("lo-que-viene"); m.tecla("esc")
+m.clic(ANCHO - 62, ALTO - 28); time.sleep(3); m.foto("lo-que-viene"); m.tecla("esc")
+# Subtitulos: Esparki habla y la isla lo escribe
+P("onda subtitulos si; sleep 25; onda esparki 'cuánto es 25 por 4'", 60); time.sleep(5); m.foto("subtitulos"); P("onda subtitulos no"); V("onda-defensa copias"); time.sleep(8); m.foto("copias"); m.sh("pkill onda-defensa")
 # Gestos, con un panel tactil de mentira
 V("onda-notas"); V("onda-calculadora"); time.sleep(8)
 c = base64.b64encode(open(f"{AQUI}/panelvirtual.py" if os.path.exists(f"{AQUI}/panelvirtual.py") else os.path.join(os.path.dirname(os.path.abspath(__file__)), "panelvirtual.py"), "rb").read()).decode()

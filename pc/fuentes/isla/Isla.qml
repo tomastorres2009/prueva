@@ -12,15 +12,24 @@ Item {
 
     readonly property bool conMusica: medios.suena && gustos.musica
     property bool jugando: false
-    readonly property bool mostrada: gustos.visible && (!jugando || hablando || (alerta !== null && alerta.tipo === "peligro"))
+    readonly property bool mostrada: gustos.visible && (!jugando || hablando || subs.vive || (alerta !== null && alerta.tipo === "peligro"))
     onMostradaChanged: ventana.mostrar(mostrada)
     readonly property real k: abierta ? 1 : gustos.escala      // tamaño elegido en Ajustes; abierta mide siempre igual
     readonly property bool conRepisa: repisa.llega || repisa.sale || repisaAbierta
     property bool repisaAbierta: false
-    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : une ? "enlace" : aviso !== "" ? "aviso" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
+    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : une ? "enlace" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
 
     readonly property bool hablando: esparki.fase !== "nada"
     onHablandoChanged: if (hablando) abierta = false
+    // Subtitulos en vivo: la isla se estira con lo que suena y se recoge cuando hay silencio.
+    QtObject { id: subs; property bool vive: false; property string t: ""; property bool nota: false; property bool ancha: false; onViveChanged: ventana.encima(vive)
+        function pon(json) { let d; try { d = JSON.parse(json) } catch (e) { return }
+            if (d.vive !== undefined) vive = d.vive
+            if (!d.t) { t = ""; callaS.stop(); return }
+            let x = d.t; if (x.length > 128) x = "… " + x.slice(-124).replace(/^\S*\s/, "")       // de lo largo se ve el final, que es lo que se esta diciendo
+            nota = !!d.nota; ancha = x.length > 44 || ancha && !nuevo; nuevo = !!d.ya; t = x; callaS.interval = d.nota ? 2500 : 5000; callaS.restart() }
+        property bool nuevo: true }
+    Timer { id: callaS; onTriggered: { subs.t = ""; subs.ancha = false; subs.nuevo = true } }
     // Alertas: de a una, y las de peligro pasan primero.
     property var alerta: null
     property var cola: []
@@ -35,6 +44,7 @@ Item {
     Connections { target: alertas
         function onLlega(t, a, b, c, d) { raiz.sumaAlerta(t, a, b, c, d) }
         function onTiempo(m) { cuenta.pon(m) }
+        function onSubtitulo(json) { subs.pon(json) }
         function onRepisa(l) { if (!l.length) { repisa.cosas = []; raiz.repisaAbierta = false } else { repisa.suma(l, ""); cierraR.entro = false; raiz.repisaAbierta = true; muestraR.restart() } }
         function onJuego(si) { raiz.jugando = si } }
 
@@ -154,10 +164,10 @@ Item {
     Rectangle {
         id: pil
         readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], enlace: [Math.min(430, 158 + Math.max(unT.implicitWidth, unX.implicitWidth)), 68], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32],
-            alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
+            alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], subtitulos: [subs.nota ? suT.implicitWidth + 60 : subs.ancha ? 700 : 400, Math.max(42, suT.height + 22)], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
-        readonly property bool grande: ["abierta", "esparki", "alerta", "enlace", "repisa"].indexOf(raiz.estado) >= 0
+        readonly property bool grande: ["abierta", "esparki", "alerta", "enlace", "repisa", "subtitulos"].indexOf(raiz.estado) >= 0
         width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
         color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? "#c0801a1e" : grande ? "#8c150b1d" : "#a6120819"
         border.width: 1; border.color: "#30ffffff"
@@ -218,6 +228,11 @@ Item {
                 Letra { id: avisoT; text: raiz.aviso } }
         }
 
+        Capa {
+            de: "subtitulos"
+            Letra { id: suT; property string ult: ""; Binding on ult { when: subs.t !== ""; value: subs.t; restoreMode: Binding.RestoreNone }
+                anchors.centerIn: parent; width: subs.nota ? implicitWidth : (subs.ancha ? 700 : 400) - 44; horizontalAlignment: Text.AlignHCenter; wrapMode: subs.nota ? Text.NoWrap : Text.Wrap; maximumLineCount: 2; text: ult; font.pixelSize: subs.nota ? 14 : 18; font.weight: Font.DemiBold; Accessible.role: Accessible.StaticText; Accessible.name: text }
+        }
         Capa { id: capaU
             de: "enlace"
             property real va: 0; property real t: 0; property real salto: 1
@@ -308,6 +323,7 @@ Item {
             Row { spacing: 8
                 Boton { dice: "Hablar con Esparki"; letrero: " "; width: 260; Esfera { x: 6; lado: 24; anchors.verticalCenter: parent.verticalCenter } Letra { x: 40; text: "Hablar con Esparki"; anchors.verticalCenter: parent.verticalCenter } onToque: { raiz.abierta = false; esparki.escucha() } }
                 Boton { dice: "Captura"; onToque: { raiz.abierta = false; alertas.abre("spectacle -r") } } }
+            Boton { visible: subs.vive; width: 408; dice: "Quitar los subtítulos"; onToque: { raiz.abierta = false; alertas.abre("subtitulos") } }
             Row { spacing: 8; visible: energia.modos.length > 0
                 Letra { text: "Modo"; color: "#d8c4cf"; width: 64; anchors.verticalCenter: parent.verticalCenter }
                 Repeater { model: energia.modos

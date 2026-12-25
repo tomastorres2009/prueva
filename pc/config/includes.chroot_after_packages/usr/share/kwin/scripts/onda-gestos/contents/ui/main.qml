@@ -4,13 +4,16 @@ import org.kde.kwin
 Item { id: raiz
     // Se lee en cada gesto: el cambio en Ajustes vale enseguida
     function cual(gesto, defecto) { return KWin.readConfig(gesto, defecto) }
-    function atajo(parte, nombre) { KWin.callDBus("org.kde.kglobalaccel", "/component/" + parte, "org.kde.kglobalaccel.Component", "invokeShortcut", nombre) }
+    // En los guiones con dibujo, KWin no trae callDBus: las llamadas van con esta pieza.
+    DBusCall { id: bus }
+    function llama(s, r, i, m, a) { bus.service = s; bus.path = r; bus.dbusInterface = i; bus.method = m; bus.arguments = a || []; bus.call() }
+    function atajo(parte, nombre) { llama("org.kde.kglobalaccel", "/component/" + parte, "org.kde.kglobalaccel.Component", "invokeShortcut", [nombre]) }
     function programa(id) { atajo(id + "_desktop", "_launch") }
     readonly property var cosas: ({
         ventanas: () => atajo("kwin", "Overview"), escritorio: () => atajo("kwin", "Show Desktop"), inicio: () => atajo("plasmashell", "activate application launcher"),
-        esparki: () => KWin.callDBus("org.onda.Esparki", "/org/onda/Esparki", "org.onda.Esparki", "Escucha"),
+        esparki: () => llama("org.onda.Esparki", "/org/onda/Esparki", "org.onda.Esparki", "Escucha"),
         portapapeles: () => programa("onda_portapapeles_atajo"), recoge: () => programa("onda_recoge_atajo"), captura: () => programa("org_kde_spectacle"),
-        repartir: () => atajo("kwin", "Repartir ventanas"), mano: () => atajo("kwin", "Ventana con una mano"), bloquear: () => KWin.callDBus("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver", "Lock"),
+        repartir: () => atajo("kwin", "Repartir ventanas"), mano: () => atajo("kwin", "Ventana con una mano"), bloquear: () => llama("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver", "Lock"),
         pausa: () => atajo("mediacontrol", "playpausemedia"), siguiente: () => atajo("mediacontrol", "nextmedia"), nada: () => {} })
     function hace(gesto, defecto) { const f = cosas[cual(gesto, defecto)]; if (f) f() }
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Up; fingerCount: 3; onActivated: raiz.hace("TresArriba", "ventanas") }

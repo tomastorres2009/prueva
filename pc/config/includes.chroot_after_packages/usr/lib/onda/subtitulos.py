@@ -22,7 +22,7 @@ def corre():
     if not voz.hay(): isla("Alerta", {"tipo": "cuidado", "titulo": "Falta la voz de Esparki", "texto": "Los subtítulos la necesitan"}); return 1
     with open(PID, "w") as f: f.write(str(os.getpid()))
     fin = threading.Event(); [signal.signal(s, lambda *_: fin.set()) for s in (signal.SIGTERM, signal.SIGINT)]; pasa = gusto() == "es"
-    isla("Subtitulo", {"t": "Preparando los subtítulos", "nota": True}); o = voz.Oido(); o.calienta(); v = o.detector(0.65, 10)
+    isla("Subtitulo", {"t": "Preparando los subtítulos", "nota": True, "vive": True}); o = voz.Oido(); o.calienta(); v = o.detector(0.65, 10)
     if pasa:
         try: import traductor; traductor.motor("en", "es")
         except Exception: pasa = False       # sin traductor quedan en su idioma
@@ -71,7 +71,7 @@ def corre():
                     while len(cola) > 3: cola.popleft()      # si la PC no alcanza, se salta lo viejo
     finally:
         if p: p.kill(); p.wait()
-        fin.set(); h.join(8); isla("Subtitulo", {"t": ""})
+        fin.set(); h.join(8); isla("Subtitulo", {"t": "", "vive": False})
         if vivo() == os.getpid(): os.unlink(PID)
     return 0
 def prende():
