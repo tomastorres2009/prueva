@@ -14,7 +14,7 @@ jobs:
         shell: pwsh
         run: |
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /out:PrepararOnda.exe /win32manifest:windows\app.manifest /win32icon:windows\onda.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll windows\Preparar.cs
+          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /out:PrepararOnda.exe /win32manifest:windows\app.manifest /win32icon:windows\onda.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll windows\Preparar.cs windows\SinUsb.cs
           if ($LASTEXITCODE) { exit 1 }
       - name: Fotos de la ventana
         shell: pwsh

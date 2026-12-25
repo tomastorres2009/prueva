@@ -1,0 +1,80 @@
+# «Preparar Onda» sin USB, de punta a punta: un Windows de verdad reparte un disco virtual y despues una PC virtual arranca de ahi e instala.
+name: Preparar Onda sin USB
+on:
+  workflow_dispatch:
+    inputs:
+      armado: { description: "De qué armado sale la ISO", default: "51698255224" }
+permissions: { contents: read, actions: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env: { ONDA_PRUEBA_DISCO: "" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda, sparse-checkout: windows }
+      - name: Compilar
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /codepage:65001 /target:winexe /optimize+ /out:PrepararOnda.exe /win32manifest:windows\app.manifest /win32icon:windows\onda.ico /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Management.dll windows\Preparar.cs windows\SinUsb.cs
+          if ($LASTEXITCODE) { exit 1 }
+          mkdir fotos | Out-Null; Start-Process .\PrepararOnda.exe -ArgumentList '--fotos',"$pwd\fotos" -Wait; dir fotos; Get-PSDrive -PSProvider FileSystem | ft Name,Used,Free
+      - uses: actions/upload-artifact@v4
+        with: { name: PrepararOnda, path: "PrepararOnda.exe\nfotos/" }
+      - name: La lista de arranque de esta PC
+        shell: pwsh
+        run: |
+          Remove-Item prueba.txt -ea 0; $p = Start-Process .\PrepararOnda.exe -ArgumentList '--prueba-placa' -Wait -PassThru; Get-Content prueba.txt; exit $p.ExitCode
+      - name: Bajar la imagen, tal como la baja una persona
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          A=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ inputs.armado }}/artifacts" --jq '.artifacts[]|select(.name|test("iso"))|.id' | head -1); gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$A/zip" > onda-iso.zip; ls -la onda-iso.zip
+      - name: Repartir el disco
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'; $v = "$pwd\d.vhdx"
+          "create vdisk file=$v maximum=476160 type=expandable`nselect vdisk file=$v`nattach vdisk" | diskpart
+          Start-Sleep 3; $d = Get-Disk | ? BusType -eq 'File Backed Virtual'; $n = $d.Number
+          "select disk $n`nclean`nconvert gpt`nselect partition 1`ndelete partition override`ncreate partition efi size=260`nformat quick fs=fat32 label=SYSTEM`ncreate partition msr size=16`ncreate partition primary size=474800`nformat quick fs=ntfs label=Windows`nassign`ncreate partition primary`nformat quick fs=ntfs label=WinRE`nset id=de94bba4-06d1-4d40-a16a-bfd50179d6ac" | diskpart
+          Start-Sleep 2; function Mapa { Get-Partition -DiskNumber $n | sort Offset | ft PartitionNumber,Offset,Size,Type,GptType,DriveLetter,Guid -auto | Out-String -Width 220 | Write-Host }
+          Mapa; $w = Get-Partition -DiskNumber $n | ? Size -gt 100GB; $l = $w.DriveLetter; mkdir "${l}:\Users\Tomas","${l}:\Windows\System32" | Out-Null; 'mi archivo' | Out-File "${l}:\Users\Tomas\nota.txt" -Encoding ascii; 'x' | Out-File "${l}:\Windows\System32\winload.efi"; fsutil file createnew "${l}:\pesado.bin" 42949672960
+          $antes = $w.Size; $env:ONDA_PRUEBA_DISCO = "$n"
+          function Va { Remove-Item prueba.txt -ea 0; $p = Start-Process .\PrepararOnda.exe -ArgumentList $args -Wait -PassThru; Write-Host "sale $($p.ExitCode)"; Get-Content prueba.txt | Write-Host; $p.ExitCode }
+          function Igual($que) { $s = (Get-Partition -DiskNumber $n | ? Size -gt 100GB).Size; Write-Host "$que : $antes -> $s"; Mapa; if ($s -ne $antes -or (Get-Partition -DiskNumber $n).Count -ne 4) { Write-Host 'no quedo como estaba'; exit 1 } }
+          # 1. Se detiene a la mitad: todo vuelve
+          if ((Va '--prueba-sin' "$pwd\onda-iso.zip" 150 '"Copiando Onda al disco"') -ne 3) { exit 1 }; Igual 'detenido'
+          # 2. Pedir mas de lo que cabe: no toca nada
+          if ((Va '--prueba-sin' "$pwd\onda-iso.zip" 460) -ne 3) { exit 1 }; Igual 'pide de mas'
+          # 3. Completo
+          if ((Va '--prueba-sin' "$pwd\onda-iso.zip" 150) -ne 0) { exit 1 }; Mapa; Get-Volume | ft DriveLetter,FileSystemLabel,FileSystem,Size
+          if ((Get-Content "${l}:\Users\Tomas\nota.txt") -ne 'mi archivo') { exit 1 }
+          "select vdisk file=$v`ndetach vdisk" | diskpart; Start-Sleep 3; mkdir sale | Out-Null; cmd /c mklink /H sale\d.vhdx d.vhdx; copy entrada.bin sale\; dir sale
+      - uses: actions/upload-artifact@v4
+        with: { name: disco-sin-usb, path: sale/, compression-level: 1, retention-days: 1 }
+      - name: Quitar la copia
+        shell: pwsh
+        run: |
+          "select vdisk file=$pwd\d.vhdx`nattach vdisk" | diskpart; Start-Sleep 4; $n = (Get-Disk | ? BusType -eq 'File Backed Virtual').Number; $env:ONDA_PRUEBA_DISCO = "$n"
+          Remove-Item prueba.txt -ea 0; $p = Start-Process .\PrepararOnda.exe -ArgumentList '--prueba-sin','quita' -Wait -PassThru; Get-Content prueba.txt; Get-Partition -DiskNumber $n | sort Offset | ft PartitionNumber,Offset,Size,Type; if ($p.ExitCode -or (Get-Partition -DiskNumber $n).Count -ne 4 -or (Get-Partition -DiskNumber $n | ? Size -gt 100GB).Size -lt 474799MB) { exit 1 }
+  arranca:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda, sparse-checkout: pc/pruebas }
+      - uses: actions/download-artifact@v4
+        with: { name: disco-sin-usb, path: d }
+      - name: Preparar
+        run: |
+          sudo chmod 666 /dev/kvm; sudo apt-get update -qq; sudo apt-get install -y -qq qemu-system-x86 qemu-utils ovmf imagemagick gdisk dosfstools exfatprogs >/dev/null; pip install -q --break-system-packages virt-firmware; echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          mkdir -p "$HOME/t"; echo "TALLER=$HOME/t" >> "$GITHUB_ENV"; cp d/entrada.bin "$HOME/t/"; qemu-img convert -O qcow2 d/d.vhdx "$HOME/t/sinusb.qcow2"; rm d/d.vhdx; qemu-img info "$HOME/t/sinusb.qcow2"; df -h /
+      - name: Probar
+        run: cd pc/pruebas && python3 -u sinusb.py
+      - if: always()
+        run: mkdir -p sale; cp -r "$TALLER"/fotos "$TALLER"/*serie.log sale/ || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: fotos-sinusb, path: sale, retention-days: 7 }
