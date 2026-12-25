@@ -454,6 +454,10 @@ def sonido(cual):
 def espacio(): suelta("onda-archivos", "espacio"); return "Mira en qué se va tu disco"
 def animaciones(cual): return "Animaciones " + _pieza("animaciones.py", "pon", cual)["nombre"]
 def repisa(que="vacia"): llama("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Repisa", []); return "Repisa vacía"
+def copiado(que):
+    if que == "abre": suelta("onda-portapapeles"); return "Esto es lo que copiaste"
+    if que == "recoge": suelta("/usr/bin/python3", "-I", "/usr/lib/onda/portapapeles.py", "recoge"); return "Marca la zona con el texto"
+    _pieza("portapapeles.py", "vacia"); return "Vacié el portapapeles"
 def mimusica():
     if not _pieza("musica.py", "lista").get("temas"): suelta("onda-musica"); raise NoPude("Todavía no tienes canciones. Cópialas en tu carpeta Música")
     suelta("onda-musica")
@@ -487,7 +491,7 @@ def escribir(texto, donde=""): return _manos("escribe", texto, *([donde] if dond
 
 
 def ayuda():
-    return "Puedo abrir, cerrar e instalar apps, buscar, poner música, cambiar el volumen y el brillo, prender el wifi, tomar capturas, poner temporizadores, dividir la pantalla, poner widgets, anotar cosas y buscar virus"
+    return "Puedo abrir, cerrar e instalar apps, buscar, poner música, cambiar el volumen y el brillo, prender el wifi, tomar capturas, poner temporizadores, dividir la pantalla, poner widgets, copiar el texto de la pantalla, anotar cosas y buscar virus"
 
 
 # --- revision de lo que llega: nombre -> {dato: comprobacion} ---
@@ -505,8 +509,8 @@ FORMA = {
     "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
     "buscar": {"que": texto, "sitio?": uno(*BUSCAR, "archivos", "tienda")}, "poner": {"que": texto, "sitio?": uno("youtube", "spotify")}, "web": {"url": texto},
     "carpeta": {"cual": uno("descargas", "documentos", "imagenes", "fotos", "videos", "musica", "escritorio", "papelera")}, "nota": {"texto": texto},
-    "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos", "widgets", "animaciones", "frecuencia")},
-    "juntar": {"app": texto, "otra": texto}, "widget": {"que": uno(*WIDGETS), "si?": si_no}, "animaciones": {"cual": uno("todo", "medio", "poco", "nada")}, "repisa": {"que?": uno("vacia")}, "mimusica": {}, "espacio": {}, "sonido": {"cual": uno("auto", "musica", "cine", "juegos", "voz", "normal")}, "gasto": {},
+    "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos", "widgets", "animaciones", "frecuencia", "gestos")},
+    "juntar": {"app": texto, "otra": texto}, "widget": {"que": uno(*WIDGETS), "si?": si_no}, "animaciones": {"cual": uno("todo", "medio", "poco", "nada")}, "repisa": {"que?": uno("vacia")}, "mimusica": {}, "copiado": {"que": uno("abre", "vacia", "recoge")}, "espacio": {}, "sonido": {"cual": uno("auto", "musica", "cine", "juegos", "voz", "normal")}, "gasto": {},
     "captura": {}, "energia": {"que": uno("bloquear", "suspender", "apagar", "reiniciar", "salir")}, "virus": {"donde?": uno("rapido", "descargas")}, "actualiza": {}, "papelera": {},
     "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
     "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},

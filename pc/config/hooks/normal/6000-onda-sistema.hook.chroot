@@ -47,6 +47,8 @@ K=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreen
 cp /usr/share/onda/bloqueo/*.qml "${K%/*}/"
 # Nombres claros, como en el diseño. La copia va en /usr/local, así las actualizaciones no la pisan;
 # el nombre original queda como palabra de búsqueda.
+# Lo copiado lo maneja el Portapapeles de Onda; el de KDE haría lo mismo dos veces (y con el mismo atajo).
+[ -e /usr/share/plasma/plasmoids/org.kde.plasma.clipboard/metadata.json ] && dpkg-divert --quiet --local --rename --divert /usr/share/onda/clipboard.json.kde --add /usr/share/plasma/plasmoids/org.kde.plasma.clipboard/metadata.json
 # Frecuencia viene como app propia. Su acceso es onda-frecuencia.desktop (barra, menú y Esparki lo llaman así); el que trae el paquete se aparta para que no salga dos veces.
 [ -x /opt/Frecuencia/frecuencia ] && [ -e /usr/share/icons/hicolor/512x512/apps/frecuencia.png ] || { echo "falta Frecuencia"; exit 1; }
 dpkg-divert --quiet --local --rename --divert /usr/share/onda/frecuencia.desktop.paquete --add /usr/share/applications/frecuencia.desktop

@@ -12,6 +12,8 @@ Hoja {
         Atajo { dice: "Buscar"; teclas: "Alt + Espacio" }
         Atajo { dice: "Bloquear"; teclas: "Windows + L" }
         Atajo { dice: "Capturar un pedazo"; teclas: "Windows + Shift + S" }
+        Atajo { dice: "Pegar algo que copiaste antes"; teclas: "Windows + V" }
+        Atajo { dice: "Recoger texto de la pantalla"; teclas: "Windows + Shift + T" }
         Atajo { dice: "Archivos"; teclas: "Windows + E" }
         Atajo { dice: "Tareas: ver y cerrar apps"; teclas: "Ctrl + Shift + Esc" }
         Atajo { dice: "Ver todas las ventanas"; teclas: "Windows + W" }
@@ -33,6 +35,7 @@ Hoja {
             Fila { visible: !!h.panel.ruta; dice: "Velocidad"; Deslizador { dice: "Velocidad del panel"; valor: (Number(h.panel.pointerAcceleration || 0) + 1) / 2; onSuelta: v => h.pon("pointerAcceleration", v * 2 - 1) } }
             FilaSi { visible: !!h.panel.ruta; dice: "Desplazar al revés"; abajo: "Como en el celular"; puesto: !!h.panel.naturalScroll; onCambia: v => h.pon("naturalScroll", v) }
             FilaSi { visible: !!h.panel.ruta; dice: "Apagar mientras escribes"; puesto: !!h.panel.disableWhileTyping; onCambia: v => h.pon("disableWhileTyping", v) }
+            Fila { dice: "Gestos con tres y cuatro dedos"; flecha: true; onToque: ventana.pagina = "gestos" }
             Fila { dice: "Ratón"; flecha: true; onToque: ventana.abreKde("kcm_mouse") } },
         Tarjeta { titulo: "Teclado"
             FilaMenu { dice: "Distribución"; elegida: h.distribucion; opciones: [{ id: "latam", dice: "Español latino" }, { id: "es", dice: "Español de España" }, { id: "us", dice: "Inglés de Estados Unidos" }]

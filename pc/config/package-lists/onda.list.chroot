@@ -9,7 +9,7 @@ network-manager wpasupplicant bluez pipewire-audio libspa-0.2-bluetooth
 power-profiles-daemon fwupd steam-devices ntfs-3g exfatprogs dosfstools btrfs-progs cryptsetup cups printer-driver-all system-config-printer
 # Escritorio
 kde-plasma-desktop kwin-wayland qml6-module-org-kde-layershell sddm sddm-theme-breeze plasma-nm plasma-pa bluedevil powerdevil kscreen kde-config-gtk-style kde-config-sddm kde-config-plymouth breeze-gtk-theme xdg-desktop-portal-kde kwalletmanager
-dolphin dolphin-plugins kio-extras konsole ark kde-spectacle kate tesseract-ocr tesseract-ocr-spa python3-pil python3-mutagen gir1.2-secret-1 qml6-module-qtmultimedia okular kcalc plasma-systemmonitor filelight partitionmanager kfind haruna kdeconnect print-manager
+dolphin dolphin-plugins kio-extras konsole ark kde-spectacle kate tesseract-ocr tesseract-ocr-spa wl-clipboard python3-pil python3-mutagen gir1.2-secret-1 qml6-module-qtmultimedia okular kcalc plasma-systemmonitor filelight partitionmanager kfind haruna kdeconnect print-manager
 plasma-discover plasma-discover-backend-flatpak flatpak papirus-icon-theme fonts-noto fonts-noto-color-emoji fonts-jetbrains-mono
 # Defensa
 clamav clamav-daemon clamav-freshclam clamdscan unattended-upgrades python3-dbus python3-gi apparmor apparmor-profiles pciutils

@@ -1,0 +1,1 @@
+{"KPlugin":{"Id":"onda-gestos","Name":"Gestos del panel táctil","Description":"Lo que hace cada gesto con tres y cuatro dedos","License":"GPL-3.0","Version":"0.1","Authors":[{"Name":"Tomás Torres"}],"EnabledByDefault":true},"KPackageStructure":"KWin/Script","X-Plasma-API":"declarativescript","X-Plasma-MainScript":"ui/main.qml"}

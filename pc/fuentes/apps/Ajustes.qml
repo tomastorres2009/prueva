@@ -19,6 +19,7 @@ Ventana {
         { id: "bateria", dice: "Batería", glifo: "pila", tono: "#4b8f2f", sub: "Ahorro, límite de carga", busca: "energia carga limite suspender tapa ahorro" },
         { id: "apps", dice: "Apps", glifo: "apps", tono: "#1787a8", sub: "Predeterminadas, al encender", busca: "aplicaciones navegador predeterminado inicio espacio instalar" },
         { id: "teclado", dice: "Teclado y panel", glifo: "teclado", tono: "#6c6a7c", sub: "Atajos, gestos, idioma", busca: "una mano ventana flotante burbuja atajos distribucion español touchpad tocar mouse raton idioma" },
+        { id: "gestos", en: "teclado", dice: "Gestos del panel táctil", glifo: "mano", tono: "#1787a8", sub: "Tres y cuatro dedos", busca: "touchpad deslizar pellizcar dedos trackpad" },
         { id: "acceso", dice: "Accesibilidad", glifo: "acceso", tono: "#2370a0", sub: "Letra, movimiento, puntero", busca: "letra tamaño zoom contraste movimiento daltonismo puntero animaciones teclas" },
         { id: "general", dice: "General", glifo: "ajustes", tono: "#6c6a7c", sub: "Esta PC, espacio, hora, idioma", busca: "general" },
         { id: "actualizar", en: "general", dice: "Actualizaciones", glifo: "vuelta", tono: "#d9432f", sub: "Versiones y seguridad", busca: "actualizar version nueva seguridad errores" },

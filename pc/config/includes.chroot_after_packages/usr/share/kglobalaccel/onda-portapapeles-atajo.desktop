@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Portapapeles
+Exec=onda-portapapeles
+NoDisplay=true
+X-KDE-Shortcuts=Meta+V

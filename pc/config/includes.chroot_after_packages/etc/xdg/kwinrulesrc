@@ -1,6 +1,6 @@
 [General]
-count=2
-rules=onda-vidrio,onda-menu
+count=3
+rules=onda-vidrio,onda-menu,onda-hoja
 
 [onda-vidrio]
 Description=Vidrio para programas que no traen transparencia
@@ -23,3 +23,19 @@ titlematch=1
 types=1
 wmclass=plasmashell
 wmclassmatch=2
+
+[onda-hoja]
+Description=El portapapeles sale donde esta el puntero, encima y sin ocupar la barra
+above=true
+aboverule=2
+placement=6
+placementrule=2
+skippager=true
+skippagerrule=2
+skipswitcher=true
+skipswitcherrule=2
+skiptaskbar=true
+skiptaskbarrule=2
+types=1
+wmclass=onda-portapapeles
+wmclassmatch=1

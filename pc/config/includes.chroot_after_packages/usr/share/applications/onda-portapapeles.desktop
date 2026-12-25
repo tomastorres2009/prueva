@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Portapapeles
+Comment=Lo que copiaste, para volver a pegarlo
+Exec=onda-portapapeles
+Icon=onda-portapapeles
+Categories=Utility;
+Keywords=copiar;pegar;copiado;historial;klipper;texto;pantalla;ocr;
+SingleMainWindow=true
+Actions=Recoge;
+
+[Desktop Action Recoge]
+Name=Recoger texto de la pantalla
+Exec=/usr/bin/python3 -I /usr/lib/onda/portapapeles.py recoge

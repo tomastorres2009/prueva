@@ -1,0 +1,12 @@
+[Unit]
+Description=Guarda lo que se copia para volver a pegarlo
+PartOf=graphical-session.target
+After=graphical-session.target
+[Service]
+ExecStart=/usr/bin/wl-paste --watch /usr/bin/python3 -I /usr/lib/onda/portapapeles.py llego
+KillMode=process
+Restart=on-failure
+RestartSec=3
+Slice=background.slice
+[Install]
+WantedBy=graphical-session.target

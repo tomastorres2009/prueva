@@ -376,6 +376,24 @@ def texto(a):
     d = pieza("galeria.py", "texto", os.path.abspath(os.path.expanduser(a[0]))); dame(d) or print(d.get("texto") or "No encontré texto")
 
 
+def portapapeles(a):
+    """portapapeles [N | texto | fija N | vacia | guarda si/no]|Lo que copiaste, o el texto de la pantalla"""
+    if a == ["texto"]:
+        r = pieza("portapapeles.py", "recoge", espera=240)
+        return dame(r) or (print(r["t"]) if r.get("t") else print("No copié nada"))
+    if a == ["vacia"]: r = pieza("portapapeles.py", "vacia"); return dame(r) or print(verde("✓"), "Vacié el portapapeles. Lo fijado sigue ahí")
+    if len(a) == 2 and a[0] == "guarda": s = si_no(a[1]); r = pieza("portapapeles.py", "guarda", "si" if s else "no"); return dame(r) or print(verde("✓"), "Guardo lo que copies" if s else "Ya no guardo lo que copies")
+    d = pieza("portapapeles.py", "lista"); l = d["l"]
+    if a:
+        x = l[numero(a[-1], 1, len(l) or 1) - 1] if l else None
+        if not x: raise Mal("No hay nada copiado")
+        if a[0] == "fija": r = pieza("portapapeles.py", "fija", x["id"], "si"); return dame(r) or print(verde("✓"), "Fijado")
+        r = pieza("portapapeles.py", "pon", x["id"]); return dame(r) or print(verde("✓"), "Copiado. Pégalo con Ctrl + V")
+    if dame(d): return
+    if not l: return print("No hay nada copiado" if d["guarda"] else "No estoy guardando lo que copias")
+    tabla([(str(i + 1), " ".join((x.get("t") or f"Imagen de {x['an']} × {x['al']}").split())[:90], "fijado" if x.get("fijo") else "") for i, x in enumerate(l[:20])])
+
+
 def ajustes(a):
     """ajustes [guarda ARCHIVO | trae ARCHIVO]|Lleva tu Onda a otra PC en un archivo"""
     if len(a) != 2 or a[0] not in ("guarda", "trae"): raise Mal("Va: onda ajustes guarda mi-onda.onda")
@@ -432,7 +450,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

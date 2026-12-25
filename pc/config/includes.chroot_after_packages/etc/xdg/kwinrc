@@ -1,6 +1,7 @@
 [Plugins]
 onda-islaEnabled=true
 onda-manoEnabled=true
+onda-gestosEnabled=true
 onda-divisionEnabled=true
 blurEnabled=false
 forceblurEnabled=true
