@@ -39,7 +39,11 @@ Item { id: dock
         for (let i = 0; i < n; i++) { const q = lista.itemAt(i); if (q) t.push({ x: q.x, w: q.width }) }
         for (const q of t) { const d = Math.min(1, Math.abs(q.x + q.w / 2 - px) / (q.w * 2.7)), s = 1 + cuanto * f * Math.pow(Math.cos(d * Math.PI / 2), 2); const e = 1 + (s - 1) * 0.22; v.push({ s: s, e: e, ini: suma }); suma += q.w * e }   // entre iconos sobra aire: el lugar crece menos que el dibujo
         for (let i = 0; i < t.length && ancla === null; i++) if (px <= t[i].x + t[i].w || i === t.length - 1) ancla = px - (v[i].ini + Math.max(0, Math.min(1, (px - t[i].x) / t[i].w)) * t[i].w * v[i].e)
-        return v.map((q, i) => ({ s: q.s, x: f > 0 ? q.ini + (ancla || 0) + t[i].w * q.e / 2 : t[i].x + t[i].w / 2 })) }
+        return v.map((q, i) => ({ s: q.s, e: q.e, x: f > 0 ? q.ini + (ancla || 0) + t[i].w * q.e / 2 : t[i].x + t[i].w / 2 })) }
+
+    // El recuadro de la app abierta lo pinta Plasma en su lugar de siempre: esto lo lleva debajo de su icono y le da el mismo ancho.
+    function lleva(i, w) { const q = tapa ? tela.sitio[i] : null, t = q ? lista.itemAt(i) : null
+        return t ? Qt.matrix4x4(q.e, 0, 0, q.x - t.x - t.width / 2 + w / 2 * (1 - q.e), 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) : Qt.matrix4x4() }
 
     // Una franja de lado a lado pegada al borde. No recibe el raton ni el teclado, y no aparta ventanas.
     Window { id: capa; visible: false; color: "transparent"; title: "Dock de Onda"; screen: dock.Screen
