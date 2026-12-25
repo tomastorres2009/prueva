@@ -18,7 +18,7 @@ def pesa(*rutas):
         for e in l:
             try: s = e.stat(follow_symlinks=False)
             except OSError: continue
-            if s.st_dev not in DISCOS or (s.st_nlink > 1 and not stat.S_ISDIR(s.st_mode) and (s.st_ino, s.st_dev) in VISTOS): continue
+            if stat.S_ISDIR(s.st_mode) and s.st_dev not in DISCOS and os.path.ismount(e.path) or (s.st_nlink > 1 and not stat.S_ISDIR(s.st_mode) and (s.st_ino, s.st_dev) in VISTOS): continue
             if s.st_nlink > 1 and not stat.S_ISDIR(s.st_mode): VISTOS.add((s.st_ino, s.st_dev))
             t += s.st_blocks * 512
             if stat.S_ISDIR(s.st_mode): cola.append(e.path)

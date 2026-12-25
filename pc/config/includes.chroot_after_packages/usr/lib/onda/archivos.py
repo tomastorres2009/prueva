@@ -8,6 +8,7 @@ archivos.py crea CARPETA carpeta|texto NOMBRE | renombra RUTA NOMBRE | deshace
 archivos.py comprime DESTINO zip|7z|tar.gz RUTA... | extrae RUTA DESTINO   (la clave, si lleva, entra por stdin)
 archivos.py previa RUTA | pesa RUTA... | minis RUTA... | busca CARPETA TEXTO
 archivos.py especial recientes|favoritos|papelera | lugares | monta NODO | expulsa NODO | favorito RUTA si|no | etiqueta COLOR|nada RUTA...
+archivos.py ejecuta RUTA.AppImage
 archivos.py con RUTA | abrecon APP RUTA... | siempre APP RUTA
 archivos.py espacio CARPETA | repetidos CARPETA | viejas
 """
@@ -453,7 +454,7 @@ def busca(d, q):
 # --- que ocupa espacio
 def espacio(d):
     """Las carpetas mas pesadas: un nivel, y las grandes se abren un poco mas."""
-    os.nice(5); f = os.statvfs(d); dice(total=f.f_blocks * f.f_frsize, libre=f.f_bavail * f.f_frsize); aca = os.stat(d).st_dev
+    os.nice(5); f = os.statvfs(d); dice(total=f.f_blocks * f.f_frsize, libre=f.f_bavail * f.f_frsize)
     def suma(r):
         t = 0; cola = [r]
         while cola:
@@ -462,8 +463,8 @@ def espacio(d):
             for e in l:
                 try: s = e.stat(follow_symlinks=False)
                 except OSError: continue
-                if s.st_dev != aca: continue
-                if stat.S_ISDIR(s.st_mode): cola.append(e.path)
+                # Desde la USB cada archivo dice ser de otro disco: lo que cuenta es si ahi hay algo montado.
+                if stat.S_ISDIR(s.st_mode): cola.append(e.path) if not os.path.ismount(e.path) else None
                 else: t += s.st_blocks * 512
         return t
     for e in sorted(os.scandir(d), key=lambda e: e.name):
@@ -581,6 +582,9 @@ def main():
             if q == "siempre": x.set_as_default_for_type(tipo(r[1]))
             else: subprocess.Popen(["gtk-launch", r[0], *r[1:]], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             dice(listo=True)
+        elif q == "ejecuta" and len(r) == 1:
+            if not r[0].lower().endswith(".appimage") or not os.path.isfile(r[0]): raise Mal("Eso no es un programa que pueda abrir")
+            os.chmod(r[0], os.stat(r[0]).st_mode | 0o100); subprocess.Popen([os.path.abspath(r[0])], cwd=CASA, start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); dice(listo=True)
         elif q == "espacio" and len(r) == 1: espacio(r[0]); dice(listo=True)
         elif q == "repetidos" and len(r) == 1: repetidos(r[0]); dice(listo=True)
         elif q == "viejas": dice(l=viejas())
