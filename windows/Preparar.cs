@@ -20,7 +20,7 @@ using Microsoft.Win32.SafeHandles;
 [assembly: AssemblyTitle("Preparar Onda")]
 [assembly: AssemblyProduct("Onda")]
 [assembly: AssemblyCompany("Tomás Torres")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 class Aviso : Exception { public Aviso(string t) : base(t) { } }
 
@@ -146,8 +146,8 @@ static class Trabajo
             Thread.Sleep(700);
         }
     }
-    static int Llena(Stream f, byte[] b, int n) { int t = 0, k; while (t < n && (k = f.Read(b, t, n - t)) > 0) t += k; if (t < n) throw new Aviso("El archivo se cortó."); return t; }
-    static string Suma(Stream f, long desde, long largo, Action<double> va, Func<bool> sigue)
+    public static int Llena(Stream f, byte[] b, int n) { int t = 0, k; while (t < n && (k = f.Read(b, t, n - t)) > 0) t += k; if (t < n) throw new Aviso("El archivo se cortó."); return t; }
+    public static string Suma(Stream f, long desde, long largo, Action<double> va, Func<bool> sigue)
     {
         using (var s = SHA256.Create())
         {
@@ -175,8 +175,30 @@ class Boton : Control
     }
 }
 
+// La barra para repartir el disco entre Windows y Onda
+class Barra : Control
+{
+    public int Tope = 1, Paso = 5, Minimo = 60; int v; bool lleva; public event EventHandler Cambia;
+    // 0 es «solo probar»; de ahi salta al minimo que Onda necesita para instalarse
+    public int Valor { get { return v; } set { int n = value < Minimo / 2 ? 0 : Math.Max(Minimo, value / Paso * Paso); if (n > Tope) n = Tope < Minimo ? 0 : Tope / Paso * Paso; if (n == v) return; v = n; Invalidate(); AccessibilityNotifyClients(AccessibleEvents.ValueChange, -1); if (Cambia != null) Cambia(this, EventArgs.Empty); } }
+    public Barra() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true); BackColor = Color.Transparent; Cursor = Cursors.Hand; TabStop = true; AccessibleRole = AccessibleRole.Slider; AccessibleName = "Espacio para Onda"; }
+    void Lleva(int x) { Valor = (int)((long)(x - Height / 2) * Tope / Math.Max(1, Width - Height)); }
+    protected override void OnMouseDown(MouseEventArgs e) { Focus(); lleva = true; Lleva(e.X); } protected override void OnMouseMove(MouseEventArgs e) { if (lleva) Lleva(e.X); } protected override void OnMouseUp(MouseEventArgs e) { lleva = false; }
+    protected override bool IsInputKey(Keys k) { return k == Keys.Left || k == Keys.Right || base.IsInputKey(k); }
+    protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Right) Valor = v == 0 ? Minimo : v + Paso; if (e.KeyCode == Keys.Left) Valor = v <= Minimo ? 0 : v - Paso; }
+    protected override void OnGotFocus(EventArgs e) { Invalidate(); } protected override void OnLostFocus(EventArgs e) { Invalidate(); }
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; float k = Height / 2f, x = k + (Width - Height) * (float)v / Math.Max(1, Tope), h = Height * .3f; var r = new RectangleF(k - h / 2, k - h / 2, Width - Height + h, h);
+        using (var p = Ventana.Redondo(r, h / 2)) using (var b = new SolidBrush(Color.FromArgb(70, 255, 255, 255))) g.FillPath(b, p);
+        if (x - k > 1) using (var p = Ventana.Redondo(new RectangleF(r.X, r.Y, x - k + h, h), h / 2)) using (var b = new SolidBrush(Color.FromArgb(255, 122, 92))) g.FillPath(b, p);
+        g.FillEllipse(Brushes.White, x - k * .78f, k * .22f, k * 1.56f, k * 1.56f); if (Focused) using (var l = new Pen(Color.FromArgb(255, 122, 92), 2)) g.DrawEllipse(l, x - k * .78f, k * .22f, k * 1.56f, k * 1.56f);
+    }
+}
+
 class Ventana : Form
 {
+    bool sin; SinUsb disco; readonly Barra barra = new Barra(); readonly Boton bModo = new Boton(), bQuita = new Boton();
     Imagen im; List<Usb> usbs = new List<Usb>(); string paso = ""; double parte, vista; volatile bool andando, corta; bool listo; float t;
     readonly Boton bIso = new Boton(), bHaz = new Boton { Fuerte = true }, bOtro = new Boton(); readonly ComboBox cual = new ComboBox(); readonly CheckBox si = new CheckBox();
     readonly System.Windows.Forms.Timer reloj = new System.Windows.Forms.Timer { Interval = 33 }, mira = new System.Windows.Forms.Timer { Interval = 2500 };
@@ -191,11 +213,14 @@ class Ventana : Form
         Pon(bIso, 510, 142, 130, 38, "Buscar"); bIso.AccessibleName = "Buscar el archivo de Onda"; bIso.Click += (o, e) => Elige();
         cual.DropDownStyle = ComboBoxStyle.DropDownList; cual.FlatStyle = FlatStyle.Flat; cual.BackColor = Color.FromArgb(70, 46, 92); cual.ForeColor = Color.White; cual.SetBounds(E(104), E(250), E(536), E(34)); cual.AccessibleName = "Elegir la USB"; cual.SelectedIndexChanged += (o, e) => { si.Checked = false; Al(); }; Controls.Add(cual);
         si.SetBounds(E(104), E(326), E(536), E(46)); si.BackColor = Color.Transparent; si.CheckedChanged += (o, e) => Al(); Controls.Add(si);
-        Pon(bHaz, 470, 452, 170, 44, "Crear la USB"); bHaz.Click += (o, e) => { if (listo) Reinicia(); else if (andando) corta = true; else Empieza(); };
+        Pon(bHaz, 470, 452, 170, 44, "Crear la USB"); bHaz.Click += (o, e) => { if (listo) Reinicia(); else if (andando) corta = true; else if (sin && disco.Hecho) Reinicia(); else Empieza(); };
         Pon(bOtro, 326, 452, 130, 44, "Cerrar"); bOtro.Visible = false; bOtro.Click += (o, e) => Close();
+        Pon(bModo, 40, 452, 190, 44, "No tengo USB"); bModo.Click += (o, e) => { sin = !sin; nota = ""; si.Checked = false; if (sin) MiraDisco(); Al(); };
+        Pon(bQuita, 326, 452, 130, 44, "Quitar copia"); bQuita.Click += (o, e) => Quita();
+        barra.SetBounds(E(100), E(268), E(544), E(30)); barra.Cambia += (o, e) => { si.Checked = false; Al(); }; Controls.Add(barra);
         reloj.Tick += (o, e) => { t += 0.033f; vista += (parte - vista) * 0.16; if (andando || listo) Invalidate(new Rectangle(0, E(100), Width, E(340))); }; reloj.Start();
-        mira.Tick += (o, e) => { if (!andando && !listo) Usbs(); }; mira.Start();
-        Load += (o, e) => { Encuentra(); Usbs(); }; FormClosing += (o, e) => { if (andando) { e.Cancel = true; corta = MessageBox.Show(this, "Todavía estoy trabajando en la USB. ¿Lo detengo?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; } };
+        mira.Tick += (o, e) => { if (!andando && !listo && !sin) Usbs(); }; mira.Start();
+        Load += (o, e) => { Encuentra(); Usbs(); }; FormClosing += (o, e) => { if (andando) { e.Cancel = true; corta = MessageBox.Show(this, sin ? "Todavía estoy trabajando en el disco. ¿Lo detengo y dejo todo como estaba?" : "Todavía estoy trabajando en la USB. ¿Lo detengo?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes; } };
     }
     void Pon(Boton b, int x, int y, int w, int h, string s) { b.SetBounds(E(x), E(y), E(w), E(h)); b.Text = s; b.AccessibleName = s; Controls.Add(b); }
     // Si ya esta en Descargas o al lado del programa, no hay que buscar nada.
@@ -209,7 +234,7 @@ class Ventana : Form
         catch (UnauthorizedAccessException) { }
         Al();
     }
-    void Elige() { using (var d = new OpenFileDialog { Title = "Elige el archivo de Onda", Filter = "Onda (*.iso;*.zip)|*.iso;*.zip" }) if (d.ShowDialog(this) == DialogResult.OK) { try { im = Imagen.Abre(d.FileName); nota = ""; } catch (Aviso e) { im = null; nota = e.Message; } catch (IOException) { im = null; nota = "No pude abrir ese archivo."; } Al(); } }
+    void Elige() { using (var d = new OpenFileDialog { Title = "Elige el archivo de Onda", Filter = "Onda (*.iso;*.zip)|*.iso;*.zip" }) if (d.ShowDialog(this) == DialogResult.OK) { try { im = Imagen.Abre(d.FileName); nota = ""; } catch (Aviso e) { im = null; nota = e.Message; } catch (IOException) { im = null; nota = "No pude abrir ese archivo."; } if (sin) MiraDisco(); Al(); } }
     void Usbs()
     {
         List<Usb> l; try { l = Usb.Todas(); } catch (ManagementException) { return; }
@@ -217,25 +242,50 @@ class Ventana : Form
         string antes = cual.SelectedIndex >= 0 ? usbs[cual.SelectedIndex].Id : null; usbs = l; cual.Items.Clear(); foreach (var u in l) cual.Items.Add(u.ToString());
         int i = l.FindIndex(u => u.Id == antes); cual.SelectedIndex = i >= 0 ? i : l.Count == 1 && !l[0].Grande ? 0 : -1; if (i < 0) si.Checked = false; Al();
     }
+    void MiraDisco()
+    {
+        Cursor = Cursors.WaitCursor; try { disco = SinUsb.Mira(im == null ? 5800000000L : im.Largo); } catch (Aviso e) { disco = new SinUsb { No = e.Message }; } catch (ManagementException) { disco = new SinUsb { No = "Windows no me dejó mirar el disco." }; } Cursor = Cursors.Default;
+        // De entrada, la mitad de lo que cabe, sin pasar de 200 GB
+        int cabe = (int)(Math.Max(0, disco.Cabe) >> 30); barra.Tope = Math.Max(1, cabe); barra.Valor = cabe < barra.Minimo ? 0 : Math.Min(200, Math.Max(barra.Minimo, cabe / 2));
+    }
+    void AlSin()
+    {
+        bool hay = disco.Hecho, puede = disco.No == null && !hay && !andando && !listo; cual.Visible = false; bIso.Visible = !andando && !listo && !hay; barra.Visible = puede && barra.Tope >= barra.Minimo; si.Visible = puede; si.ForeColor = Color.White;
+        si.Text = "Entiendo que se le quitan " + (barra.Valor + (SinUsb.Copia(im == null ? 5800000000L : im.Largo) >> 30) + 1) + " GB a Windows" + (disco.Cifrado ? ", y ya tengo guardada mi clave de recuperación de BitLocker" : ". Mis archivos no se borran");
+        bHaz.Enabled = andando || listo || hay || (puede && im != null && si.Checked); bHaz.Text = listo || hay ? "Reiniciar en Onda" : andando ? "Detener" : "Preparar"; bHaz.Fuerte = !andando; bOtro.Visible = false; bQuita.Visible = (listo || hay) && !andando; Invalidate();
+    }
+    void Quita()
+    {
+        if (MessageBox.Show(this, "Se borra la copia para arrancar sin USB y Windows recupera ese espacio.\n\nSi ya instalaste Onda, ella no se toca.", "Quitar copia", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+        Cursor = Cursors.WaitCursor; try { SinUsb.Quita(); nota = "Listo, se quitó la copia."; } catch (Aviso e) { nota = e.Message; } catch (ManagementException) { nota = "Windows no me dejó quitarla."; } listo = false; MiraDisco(); si.Checked = false; Al();
+    }
     void Al()
     {
+        bModo.Visible = !andando && !listo; bModo.Text = sin ? "Tengo una USB" : "No tengo USB"; if (sin && disco != null) { AlSin(); return; } barra.Visible = bQuita.Visible = false;
         var u = cual.SelectedIndex >= 0 ? usbs[cual.SelectedIndex] : null; si.Visible = u != null && !andando && !listo; cual.Visible = usbs.Count > 0 && !andando && !listo; bIso.Visible = !andando && !listo;
         si.Text = u == null ? "" : "Entiendo que se borra todo lo que hay en " + u.Nombre + (u.Grande ? ". ¡Ojo! Parece un disco con archivos, no una USB" : ""); si.ForeColor = u != null && u.Grande ? Color.FromArgb(255, 200, 97) : Color.White;
         bHaz.Enabled = andando || listo || (im != null && u != null && si.Checked); bHaz.Text = listo ? "Reiniciar ahora" : andando ? "Detener" : "Crear la USB"; bHaz.Fuerte = !andando; bOtro.Visible = listo; Invalidate();
     }
     void Empieza()
     {
-        var u = usbs[cual.SelectedIndex]; andando = true; corta = false; nota = ""; parte = vista = 0; paso = "Empezando"; Al();
+        var u = sin ? null : usbs[cual.SelectedIndex]; long gb = barra.Valor; andando = true; corta = false; nota = ""; parte = vista = 0; paso = "Empezando"; Al();
         new Thread(() =>
         {
             string mal = null;
-            try { Trabajo.Haz(im, u, (p, k) => { if (p != paso) vista = 0; paso = p; parte = k; }, () => !corta); }
-            catch (Aviso e) { mal = e.Message; } catch (IOException) { mal = "Se perdió la conexión con la USB. Conéctala bien y vuelve a empezar."; } catch (UnauthorizedAccessException) { mal = "Windows no me dejó escribir en la USB."; } catch (ManagementException) { mal = "Windows no pudo preparar la USB."; }
-            BeginInvoke((Action)(() => { andando = false; listo = mal == null; nota = mal ?? ""; Al(); if (listo) { Activate(); System.Media.SystemSounds.Asterisk.Play(); } }));
+            Action<string, double> dice = (p, k) => { if (p != paso) vista = 0; paso = p; parte = k; };
+            try { if (sin) SinUsb.Pon(im, gb << 30, dice, () => !corta); else Trabajo.Haz(im, u, dice, () => !corta); }
+            catch (Aviso e) { mal = e.Message; } catch (IOException) { mal = sin ? "Windows no pudo leer o copiar el archivo." : "Se perdió la conexión con la USB. Conéctala bien y vuelve a empezar."; } catch (UnauthorizedAccessException) { mal = "Windows no me dejó escribir."; } catch (ManagementException) { mal = sin ? "Windows no pudo preparar el disco." : "Windows no pudo preparar la USB."; }
+            BeginInvoke((Action)(() => { andando = false; listo = mal == null; nota = mal ?? ""; if (sin && !listo) { MiraDisco(); si.Checked = false; } Al(); if (listo) { Activate(); System.Media.SystemSounds.Asterisk.Play(); } }));
         }) { IsBackground = true }.Start();
     }
     void Reinicia()
     {
+        if (sin)
+        {
+            if (MessageBox.Show(this, "Guarda lo que tengas abierto. La PC se reinicia y abre Onda una sola vez.\n\nPara volver a Windows, reinicia desde Onda. Si la pantalla se queda negra, mantén presionado el botón de encendido 10 segundos y prende otra vez: vuelve Windows.", "Reiniciar en Onda", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            try { Placa.Proxima(); } catch (Aviso e) { nota = e.Message; listo = false; MiraDisco(); Al(); return; }
+            Process.Start(new ProcessStartInfo("shutdown", "/r /t 0") { UseShellExecute = false, CreateNoWindow = true }); return;
+        }
         if (MessageBox.Show(this, "Guarda lo que tengas abierto. Windows se reinicia y muestra un menú azul:\n\n1. Toca «Usar un dispositivo».\n2. Elige tu USB.\n\nOnda abre sin instalar nada ni tocar Windows.", "Reiniciar en Onda", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
         Process.Start(new ProcessStartInfo("shutdown", "/r /o /t 0") { UseShellExecute = false, CreateNoWindow = true });
     }
@@ -244,14 +294,26 @@ class Ventana : Form
     {
         var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; var claro = Color.FromArgb(222, 208, 226);
         using (var b = new LinearGradientBrush(ClientRectangle, Color.FromArgb(74, 40, 104), Color.FromArgb(122, 48, 84), 62f)) g.FillRectangle(b, ClientRectangle);
-        Letra(g, listo ? "Tu USB está lista" : "Preparar Onda", 20, FontStyle.Bold, 38, 26, 600, 44, Color.White); Letra(g, listo ? "Ya puedes probar Onda sin instalarla." : "Pasa Onda a una USB para probarla o instalarla.", 11, FontStyle.Regular, 40, 66, 600, 26, claro);
+        Letra(g, listo ? (sin ? "Onda está lista" : "Tu USB está lista") : sin ? "Onda sin USB" : "Preparar Onda", 20, FontStyle.Bold, 38, 26, 600, 44, Color.White); Letra(g, listo ? "Ya puedes probar Onda sin instalarla." : sin ? "Arranca Onda desde tu propio disco, al lado de Windows." : "Pasa Onda a una USB para probarla o instalarla.", 11, FontStyle.Regular, 40, 66, 600, 26, claro);
         if (andando || listo) { Anillo(g); return; }
+        if (sin && disco != null) { PintaSin(g, claro); return; }
         Caja(g, 112, 98); Caja(g, 222, 160);
         Paso(g, 128, "1", im != null); Letra(g, im != null ? im.Nombre : "El archivo de Onda", 12, FontStyle.Bold, 104, 130, 390, 26, Color.White); Letra(g, im != null ? "Listo, " + (im.Largo / 1e9).ToString("0.0") + " GB" + (im.Huella != null ? ". Se revisa antes de empezar" : "") : "Búscalo donde lo descargaste (.zip o .iso)", 10, FontStyle.Regular, 104, 157, 390, 42, claro);
         Paso(g, 238, "2", cual.SelectedIndex >= 0 && si.Checked);
         if (usbs.Count == 0) { Letra(g, "Conecta una USB de 8 GB o más", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, "Aparece sola aquí. Usa una que puedas borrar.", 10, FontStyle.Regular, 104, 267, 520, 30, claro); }
         else Letra(g, "Se comprueba al terminar. Tus otros discos no se tocan.", 10, FontStyle.Regular, 104, 292, 520, 26, claro);
         Letra(g, nota != "" ? nota : "Antes de instalar, guarda una copia de tus archivos y tu clave de BitLocker.", 10, FontStyle.Regular, 40, 392, 600, 46, nota != "" ? Color.FromArgb(255, 200, 97) : claro);
+    }
+    void PintaSin(Graphics g, Color claro)
+    {
+        if (disco.Hecho) { Caja(g, 112, 150); Paso(g, 128, "1", true); Letra(g, "La copia ya está en tu disco", 12, FontStyle.Bold, 104, 130, 520, 26, Color.White); Letra(g, "Toca «Reiniciar en Onda» para abrirla una vez. Windows sigue siendo lo que prende siempre. Cuando no la necesites, toca «Quitar copia» y Windows recupera ese espacio.", 10, FontStyle.Regular, 104, 157, 520, 90, claro); }
+        else
+        {
+            Caja(g, 112, 98); Caja(g, 222, 160); Paso(g, 128, "1", im != null); Letra(g, im != null ? im.Nombre : "El archivo de Onda", 12, FontStyle.Bold, 104, 130, 390, 26, Color.White); Letra(g, im != null ? "Listo, " + (im.Largo / 1e9).ToString("0.0") + " GB" + (im.Huella != null ? ". Se revisa antes de empezar" : "") : "Búscalo donde lo descargaste (.zip o .iso)", 10, FontStyle.Regular, 104, 157, 390, 42, claro);
+            Paso(g, 238, "2", si.Checked); if (disco.No != null) { Letra(g, "No se puede en este disco", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, disco.No, 10, FontStyle.Regular, 104, 267, 520, 60, Color.FromArgb(255, 200, 97)); }
+            else { Letra(g, barra.Valor == 0 ? "Solo para probar, sin instalar" : barra.Valor + " GB para instalar Onda", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, barra.Tope < barra.Minimo ? "Para instalarla hacen falta 60 GB más. Libera espacio en Windows si quieres." : "A Windows le quedan " + ((disco.Libre - SinUsb.Copia(im == null ? 5800000000L : im.Largo) >> 30) - barra.Valor) + " GB libres", 10, FontStyle.Regular, 104, 299, 520, 26, claro); }
+        }
+        Letra(g, nota != "" ? nota : disco.Cifrado ? "Tu disco tiene BitLocker. Busca tu clave de recuperación en aka.ms/myrecoverykey antes de seguir." : "Si no se completa, todo vuelve a como estaba. Aun así, guarda antes una copia de lo importante.", 10, FontStyle.Regular, 40, 392, 600, 46, nota != "" || disco.Cifrado ? Color.FromArgb(255, 200, 97) : claro);
     }
     void Caja(Graphics g, int y, int h) { using (var p = Redondo(new RectangleF(E(28), E(y), E(624), E(h)), E(20))) using (var b = new SolidBrush(Color.FromArgb(34, 255, 255, 255))) using (var l = new Pen(Color.FromArgb(60, 255, 255, 255))) { g.FillPath(b, p); g.DrawPath(l, p); } }
     void Paso(Graphics g, int y, string n, bool ya) { var r = new RectangleF(E(46), E(y), E(40), E(40)); using (var b = new SolidBrush(ya ? Color.FromArgb(47, 174, 125) : Color.FromArgb(70, 255, 255, 255))) g.FillEllipse(b, r); if (ya) Visto(g, r, 1); else Letra(g, n, 13, FontStyle.Bold, 46, y, 40, 40, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); }
@@ -260,11 +322,11 @@ class Ventana : Form
     {
         var r = new RectangleF(E(250), E(118), E(180), E(180));
         using (var a = new Pen(Color.FromArgb(48, 255, 255, 255), E(13))) g.DrawEllipse(a, r);
-        if (listo) { using (var b = new SolidBrush(Color.FromArgb(47, 174, 125))) g.FillEllipse(b, r); Visto(g, r, 1); Letra(g, "Reinicia y elige la USB en el menú azul. Adentro, prueba todo con calma: Windows no se toca hasta que tú decidas instalar.", 11, FontStyle.Regular, 90, 330, 500, 90, Color.White, TextFormatFlags.HorizontalCenter); return; }
+        if (listo) { using (var b = new SolidBrush(Color.FromArgb(47, 174, 125))) g.FillEllipse(b, r); Visto(g, r, 1); Letra(g, sin ? "Al reiniciar se abre Onda una sola vez. Adentro, prueba todo con calma: Windows sigue ahí y vuelve en el siguiente reinicio." : "Reinicia y elige la USB en el menú azul. Adentro, prueba todo con calma: Windows no se toca hasta que tú decidas instalar.", 11, FontStyle.Regular, 90, 330, 500, 90, Color.White, TextFormatFlags.HorizontalCenter); return; }
         using (var c = new Pen(Color.FromArgb(255, 122, 92), E(13)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(c, r, -90, Math.Max(2f, (float)(360 * vista)));
         double an = t * 2.4; float ox = r.X + r.Width / 2 + (float)Math.Cos(an) * r.Width / 2, oy = r.Y + r.Height / 2 + (float)Math.Sin(an) * r.Height / 2; using (var b = new SolidBrush(Color.FromArgb(210, 255, 255, 255))) g.FillEllipse(b, ox - E(4), oy - E(4), E(8), E(8));
         Letra(g, (int)Math.Round(vista * 100) + " %", 24, FontStyle.Bold, 250, 118, 180, 180, Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        Letra(g, paso, 14, FontStyle.Bold, 90, 322, 500, 32, Color.White, TextFormatFlags.HorizontalCenter); Letra(g, "No desconectes la USB. Puedes seguir usando la PC.", 10.5f, FontStyle.Regular, 90, 356, 500, 30, claroC, TextFormatFlags.HorizontalCenter);
+        Letra(g, paso, 14, FontStyle.Bold, 90, 322, 500, 32, Color.White, TextFormatFlags.HorizontalCenter); Letra(g, sin ? "No apagues la PC ni le quites el cargador." : "No desconectes la USB. Puedes seguir usando la PC.", 10.5f, FontStyle.Regular, 90, 356, 500, 30, claroC, TextFormatFlags.HorizontalCenter);
     }
     static readonly Color claroC = Color.FromArgb(222, 208, 226);
     // Para revisar el diseño: dibuja cada momento en una foto.
@@ -273,6 +335,7 @@ class Ventana : Form
         ShowInTaskbar = false; Show(); Application.DoEvents(); mira.Stop(); Action<string> toma = n => { Al(); Refresh(); Application.DoEvents(); using (var b = new Bitmap(Width, Height)) { DrawToBitmap(b, new Rectangle(0, 0, Width, Height)); b.Save(Path.Combine(a, n + ".png")); } };
         usbs.Clear(); cual.Items.Clear(); im = null; toma("1"); im = new Imagen { Nombre = "onda-0.8.iso", Largo = 5711104000, Huella = "x" }; usbs = new List<Usb> { new Usb { Nombre = "Kingston DataTraveler 3.0", Id = "a", Pesa = 31000000000 } }; cual.Items.Add(usbs[0].ToString()); cual.SelectedIndex = 0; si.Checked = true; toma("2");
         andando = true; paso = "Pasando Onda a la USB"; parte = vista = 0.46; toma("3"); andando = false; listo = true; toma("4"); listo = false;
+        sin = true; disco = new SinUsb { Cabe = 330L << 30, Libre = 400L << 30 }; barra.Tope = 330; barra.Valor = 165; si.Checked = true; toma("5-sin-usb"); disco.Cifrado = true; toma("6-bitlocker"); disco.No = "No hay espacio: libera unos 12 GB en Windows y vuelve."; toma("7-no-cabe"); disco = new SinUsb { Hecho = true }; toma("8-ya-esta"); andando = true; paso = "Copiando Onda al disco"; toma("9-copia"); andando = false; listo = true; toma("10-lista");
     }
 }
 
@@ -286,6 +349,24 @@ static class Programa
         if (a.Length == 3 && a[0] == "--prueba")
         {
             try { var im = Imagen.Abre(a[1]); var u = Usb.Todas().FirstOrDefault(x => x.Numero.ToString() == a[2]); if (u == null) throw new Aviso("Ese disco no está en la lista"); string p = ""; Trabajo.Haz(im, u, (q, k) => { if (q != p) { p = q; File.AppendAllText("prueba.txt", q + "\r\n"); } }, () => true); File.AppendAllText("prueba.txt", "BIEN\r\n"); return 0; }
+            catch (Aviso e) { File.AppendAllText("prueba.txt", "NO: " + e.Message + "\r\n"); return 3; }
+        }
+        // Lo mismo sin USB, sobre un disco virtual repartido como el de Windows
+        if (a.Length >= 2 && a[0] == "--prueba-sin" && SinUsb.Prueba != null)
+        {
+            Action<string> anota = s => File.AppendAllText("prueba.txt", s + "\r\n");
+            try
+            {
+                if (a[1] == "quita") { SinUsb.Quita(); anota("BIEN quitada"); return 0; }
+                var im = Imagen.Abre(a[1]); var m = SinUsb.Mira(im.Largo); anota("cabe " + (m.Cabe >> 30) + " GB, no=" + m.No + ", hecho=" + m.Hecho); string p = ""; bool corta = false; string donde = a.Length > 3 ? a[3] : null;
+                SinUsb.Pon(im, long.Parse(a[2]) << 30, (q, k) => { if (q != p) { p = q; anota(q); } if (q == donde && k > 0.3) corta = true; }, () => !corta); File.WriteAllBytes("entrada.bin", SinUsb.Ultima); anota("BIEN"); return 0;
+            }
+            catch (Exception e) { anota("NO: " + (e is Aviso ? e.Message : e.ToString())); return 3; }
+        }
+        // Prueba de la lista de arranque en una PC de verdad con UEFI: agrega, pide y quita
+        if (a.Length == 1 && a[0] == "--prueba-placa")
+        {
+            try { File.AppendAllText("prueba.txt", "moderna " + Placa.Moderna + "\r\n"); if (!Placa.Moderna) return 0; Placa.Agrega(Placa.Entrada(5, 2048, 4096, Guid.NewGuid())); bool si = Placa.Lista(); Placa.Proxima(); Placa.Quita(); File.AppendAllText("prueba.txt", "agrega " + si + ", queda " + Placa.Lista() + "\r\n"); return si && !Placa.Lista() ? 0 : 3; }
             catch (Aviso e) { File.AppendAllText("prueba.txt", "NO: " + e.Message + "\r\n"); return 3; }
         }
         bool nueva; using (new Mutex(true, "PrepararOnda", out nueva)) { if (!nueva) return 0; SetProcessDPIAware(); Application.EnableVisualStyles(); Application.SetCompatibleTextRenderingDefault(false); Application.Run(new Ventana()); }

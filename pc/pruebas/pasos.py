@@ -9,8 +9,9 @@ def disco(nombre, listo=None):
     return d
 
 
-def al_instalador(m):
-    m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio"); m.hasta("pgrep -x onda-bienvenida", "bienvenida"); time.sleep(20); m.sh("pkill onda-bienvenida; systemctl stop packagekit")
+def al_instalador(m, prende=True):
+    if prende: m.prende(vivo=True)
+    m.hasta("pgrep -x plasmashell", "escritorio"); m.hasta("pgrep -x onda-bienvenida", "bienvenida"); time.sleep(20); m.sh("pkill onda-bienvenida; systemctl stop packagekit")
     m.como("cat .config/kxkbrc /home/onda/.config/kxkbrc 2>/dev/null; cat /etc/default/keyboard | grep LAYOUT")
     m.abre("onda-instalar"); m.hasta("pgrep -x calamares", "instalador", 90); time.sleep(12)
     m.tecla("alt", "s"); time.sleep(3); m.tecla("alt", "s"); time.sleep(3); m.foto("teclado"); m.tecla("alt", "s"); time.sleep(6); m.foto("particiones")
