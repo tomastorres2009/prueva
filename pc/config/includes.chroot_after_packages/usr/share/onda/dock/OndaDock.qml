@@ -22,13 +22,19 @@ Item { id: dock
     property int menus: 0; property int saltos: 0
     readonly property bool sobre: cuanto > 0 && rh.hovered && rh.px > -6 && rh.px < fila.width + 6 && !tareas.dragSource && !tareas.groupDialog && !menus
     readonly property bool conVista: !!tareas.toolTipAreaItem && tareas.toolTipAreaItem.toolTipOpen
-    property real fuerza: sobre ? 1 : 0; Behavior on fuerza { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+    property real fuerza: sobre && limpia ? 1 : 0; Behavior on fuerza { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
     // Con la vista previa abierta los iconos se acomodan dentro de la barra, para no taparla.
     property real posa: conVista ? 1 : 0; Behavior on posa { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-    readonly property bool hace: fuerza > 0.002 || saltos > 0 || cola.running
-    property bool pintada: false
+    readonly property bool hace: sobre || fuerza > 0.002 || saltos > 0 || cola.running
+    // El relevo, para que nunca se vean dos juegos de iconos: 1) la capa aparece con los iconos en reposo, justo encima de los de la barra;
+    // 2) cuando ya se pinto, la barra esconde los suyos; 3) cuando la barra ya se repinto sin ellos, recien ahi crecen. Al salir, lo mismo al reves.
+    property bool pintada: false; property bool limpia: false; property bool puesta: false
+    function barraPintada() { puesta = false; if (tapa) limpia = true; else if (!hace) capa.visible = false }
+    Connections { target: dock.Window.window; enabled: capa.visible && (dock.tapa ? !dock.limpia : !dock.hace)
+        function onAfterSynchronizing() { dock.puesta = true } function onFrameSwapped() { if (dock.puesta) dock.barraPintada() } }
+    Timer { interval: 200; running: capa.visible && (dock.tapa ? !dock.limpia : !dock.hace); onTriggered: dock.barraPintada() }   // por si la barra no llega a repintar
     readonly property bool tapa: hace && pintada
-    onHaceChanged: if (hace) { capa.ubica(); capa.visible = true } else { capa.visible = false; pintada = false }
+    onHaceChanged: { puesta = false; if (hace) { capa.ubica(); if (capa.visible) pintada = true; else capa.visible = true } else { pintada = false; limpia = false } }
     onSaltosChanged: cola.restart()
     Timer { id: cola; interval: 620 }   // que el ultimo rebote termine de caer
     HoverHandler { id: rh; parent: dock.tareas; property real px: dock.tareas.mapToItem(dock.fila, point.position.x, 0).x }
@@ -75,7 +81,7 @@ Item { id: dock
                     readonly property real tope: Math.min(q.s, (alto - 8) / base); readonly property real s: q.s + (Math.max(1, tope) - q.s) * dock.posa
                     readonly property real tam: base * s; readonly property real suelo: (alto - base) / 2 * (1 - dock.posa) + (alto - tam) / 2 * dock.posa   // crece desde su apoyo
                     property real brinco: 0; readonly property bool va: !!t && t.ondaArranca
-                    visible: !!o; width: tam; height: tam; x: capa.x0 + q.x - tam / 2; y: dock.abajo ? tela.height - capa.pie - suelo - tam - brinco : capa.pie + suelo + brinco
+                    visible: !!o; width: tam; height: tam; x: capa.x0 + q.x - tam / 2; y: dock.abajo ? tela.height - capa.pie - suelo - tam - (dock.limpia ? brinco : 0) : capa.pie + suelo + (dock.limpia ? brinco : 0)
                     Kirigami.Icon { readonly property real lleno: ic.base * (1 + Math.max(dock.cuanto, 0.01)); width: lleno; height: lleno; roundToIconSize: false; animated: false; source: ic.t ? ic.t.model.decoration : ""; scale: ic.tam / lleno; transformOrigin: Item.TopLeft; smooth: true; opacity: ic.o && ic.t.model.IsMinimized ? 0.86 : 1 }
                     SequentialAnimation { id: bote; loops: Animation.Infinite; running: false
                         NumberAnimation { target: ic; property: "brinco"; to: 26; duration: 270; easing.type: Easing.OutQuad } NumberAnimation { target: ic; property: "brinco"; to: 0; duration: 270; easing.type: Easing.InQuad } PauseAnimation { duration: 60 } }
