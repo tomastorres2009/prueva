@@ -3,39 +3,111 @@
   "productName": "Mi Doble",
   "version": "0.42.0",
   "description": "Mi Doble: una IA que contesta tu WhatsApp como vos, en tu computadora",
-  "author": { "name": "Tomás Torres", "email": "soporte@frecuencia.org" },
+  "author": {
+    "name": "Tomás Torres",
+    "email": "soporte@frecuencia.org"
+  },
   "homepage": "https://mi-doble.vercel.app",
   "license": "UNLICENSED",
   "private": true,
   "main": "src/main.js",
   "desktopName": "mi-doble.desktop",
-  "scripts": { "prueba": "node prueba/prueba.js", "armar": "electron-builder --publish never" },
-  "dependencies": { "ffmpeg-static": "5.2.0", "ffprobe-static": "3.1.0" },
-  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0", "playwright-core": "^1.55.0" },
+  "scripts": {
+    "prueba": "node prueba/prueba.js",
+    "armar": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "ffmpeg-static": "5.2.0",
+    "ffprobe-static": "3.1.0"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "^1.55.0"
+  },
   "build": {
     "appId": "org.frecuencia.midoble",
     "copyright": "Tomás Torres",
-    "files": ["src/**", "package.json", "node_modules/ffmpeg-static/**", "node_modules/ffprobe-static/package.json", "node_modules/ffprobe-static/index.js", "!node_modules/ffmpeg-static/{README.md,*.d.ts,install.js}"],
-    "asarUnpack": ["node_modules/ffmpeg-static/ffmpeg*", "node_modules/ffprobe-static/bin/**"],
-    "extraResources": [{ "from": "motor", "to": "motor" }, { "from": "iconos", "to": "iconos" }],
-    "directories": { "output": "sale", "buildResources": "iconos" },
-    "electronLanguages": ["es", "es-419", "en-US"],
+    "files": [
+      "src/**",
+      "package.json",
+      "!node_modules/ffmpeg-static/{README.md,*.d.ts,install.js,example.js}",
+      "!node_modules/ffprobe-static/bin/darwin/**"
+    ],
+    "asarUnpack": [
+      "node_modules/ffmpeg-static/ffmpeg*",
+      "node_modules/ffprobe-static/bin/**"
+    ],
+    "extraResources": [
+      {
+        "from": "motor",
+        "to": "motor"
+      },
+      {
+        "from": "iconos",
+        "to": "iconos"
+      }
+    ],
+    "directories": {
+      "output": "sale",
+      "buildResources": "iconos"
+    },
+    "electronLanguages": [
+      "es",
+      "es-419",
+      "en-US"
+    ],
     "icon": "iconos/icono.png",
     "win": {
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "Mi-Doble-Windows.${ext}",
-      "files": ["node_modules/ffprobe-static/bin/win32/x64/**"]
+      "files": [
+        "!node_modules/ffprobe-static/bin/linux/**",
+        "!node_modules/ffprobe-static/bin/win32/ia32/**"
+      ]
     },
-    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "installerLanguages": ["es_ES"], "language": "3082", "shortcutName": "Mi Doble", "deleteAppDataOnUninstall": false },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "3082",
+      "shortcutName": "Mi Doble",
+      "deleteAppDataOnUninstall": false
+    },
     "linux": {
-      "target": ["deb", "AppImage"],
-      "files": ["node_modules/ffprobe-static/bin/linux/x64/**"],
+      "target": [
+        "deb",
+        "AppImage"
+      ],
+      "files": [
+        "!node_modules/ffprobe-static/bin/win32/**",
+        "!node_modules/ffprobe-static/bin/linux/ia32/**"
+      ],
       "executableName": "mi-doble",
       "category": "Network",
       "maintainer": "Tomás Torres <soporte@frecuencia.org>",
       "synopsis": "Una IA que contesta tu WhatsApp como vos",
       "artifactName": "Mi-Doble-Linux.${ext}",
-      "desktop": { "entry": { "Name": "Mi Doble", "GenericName": "Contestador de WhatsApp", "Comment": "Una IA que contesta tu WhatsApp como vos", "Categories": "Network;InstantMessaging;", "Keywords": "whatsapp;ia;mensajes;", "StartupWMClass": "mi-doble" } }
+      "desktop": {
+        "entry": {
+          "Name": "Mi Doble",
+          "GenericName": "Contestador de WhatsApp",
+          "Comment": "Una IA que contesta tu WhatsApp como vos",
+          "Categories": "Network;InstantMessaging;",
+          "Keywords": "whatsapp;ia;mensajes;",
+          "StartupWMClass": "mi-doble"
+        }
+      }
     }
   }
 }
