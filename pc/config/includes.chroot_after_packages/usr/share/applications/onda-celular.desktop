@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Pantalla del celular
-Comment=Ver y usar el celular en la PC por cable
-Exec=scrcpy --stay-awake --turn-screen-off --window-title "Mi celular"
+Name=Mi celular
+Comment=Su pantalla, su cámara y su micrófono, en la PC
+Exec=onda-ajustes celular
 Icon=smartphone
 Categories=Utility;

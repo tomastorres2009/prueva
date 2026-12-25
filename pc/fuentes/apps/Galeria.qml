@@ -19,8 +19,9 @@ Ventana { id: app
     function ve(l, i) { if (l[i].que === "video") sis.abre(["xdg-open", l[i].ruta]); else visor.abre(l, i) }
     Connections { target: sis; function onLinea(id, t) { if (id !== "minis") return; const r = app.json(t, {}); if (r.ruta) { app.listas[r.ruta] = true; pinta.restart() } } }
     Timer { id: pinta; interval: 160; onTriggered: app.vuelta++ }
-    Connections { target: puerta; function onPide(p) { if (p && !app.secciones.some(s => s.id === p)) app.abre(p.split("\n")) } }
+    Connections { target: puerta; function onPide(p) { if (app.pide_(p)) return; if (p && !app.secciones.some(s => s.id === p)) app.abre(p.split("\n")) } }
     property bool sali: false; onActiveChanged: if (!active) sali = true; else if (sali) { sali = false; mira() }
-    Component.onCompleted: { mira(); ve_mira(); if (paginaInicial && !secciones.some(s => s.id === paginaInicial)) abre(paginaInicial.split("\n")) }
+    signal buscaEsto(string q); property string porBuscar: ""; function pide_(p) { if (!p.startsWith("busca:")) return false; pagina = "fotos"; porBuscar = p.slice(6); buscaEsto(porBuscar); return true }
+    Component.onCompleted: { mira(); ve_mira(); if (pide_(paginaInicial)) return; if (paginaInicial && !secciones.some(s => s.id === paginaInicial)) abre(paginaInicial.split("\n")) }
     Visor { id: visor; anchors.fill: parent; anchors.margins: 5; z: 20 }
 }

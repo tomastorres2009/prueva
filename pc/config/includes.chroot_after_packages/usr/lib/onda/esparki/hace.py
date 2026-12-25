@@ -396,7 +396,11 @@ def dictar(): suelta("/usr/bin/python3", "-I", "/usr/lib/onda/lector.py", "dicta
 def trabajo(que, nombre):
     r = _pieza("ventanas.py", que, nombre, espera=60); return f"Guardé {r['cuantas']} ventanas como {r['nombre']}" if que == "guarda" else f"Listo, {r['nombre']}"
 def estudiar(si): _pieza("estudio.py", "concentra" if si else "para"); return "Veinticinco minutos sin avisos. Dale" if si else "Descansa"
-def abrir_en(app): suelta(*{"horario": ("onda-estudio", "horario"), "pizarra": ("onda-estudio", "pizarra"), "escanear": ("onda-camara", "hoja")}[app]); return {"horario": "Tu horario", "pizarra": "Pizarra lista", "escanear": "Muéstrame la hoja"}[app]
+def abrir_en(app): suelta(*{"horario": ("onda-estudio", "horario"), "pizarra": ("onda-estudio", "pizarra"), "escanear": ("onda-camara", "hoja"), "firmar": ("onda-pdf",), "video": ("onda-video",), "equipo": ("onda-bienvenida", "equipo")}[app]); return {"firmar": "Elige el PDF", "video": "Elige los videos", "equipo": "Ya lo miro", "horario": "Tu horario", "pizarra": "Pizarra lista", "escanear": "Muéstrame la hoja"}[app]
+def fotos(que): suelta("onda-galeria", "busca:" + que); return "Busco en tus fotos"
+def celular(como): _pieza("celcam.py", "micro") if como == "micro" else _pieza("celcam.py", "camara", "frente"); return "Listo. En la llamada elige " + ("«Micrófono del celular»" if como == "micro" else "«Cámara del celular»")
+def mira(): pide("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Mira"); return ""
+def limpia(): t = _pieza("limpia.py", "ahora")["total"]; return "Ya estaba limpia" if t < 5e6 else f"Listo, liberé {t / 1e9:.1f} gigas".replace(".", ",") if t > 1e8 else "Listo, limpié un poco"
 def android(que):
     if que == "apaga": _pieza("android.py", "apaga"); return "Android apagado"
     suelta("/usr/bin/python3", "-I", "/usr/lib/onda/android.py", "completo"); return "Despertando Android"
@@ -578,7 +582,7 @@ FORMA = {
     "volumen": {"a?": entero(0, 100), "mas?": entero(-100, 100), "mudo?": si_no}, "brillo": {"a?": entero(0, 100), "mas?": entero(-100, 100)},
     "interruptor": {"que": uno("wifi", "bluetooth", "avion", "luz nocturna", "no molestar", "vidrio", "luces del teclado"), "si": si_no},
     "modo": {"cual": uno("power-saver", "balanced", "performance")}, "medios": {"que": uno("Play", "Pause", "Next", "Previous", "cual")},
-    "corre": {"juego": texto}, "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
+    "corre_juego": {"juego": texto}, "fotos": {"que": texto}, "celular": {"como": uno("camara", "micro")}, "mira": {}, "limpia": {}, "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
     "buscar": {"que": texto, "sitio?": uno(*BUSCAR, "archivos", "tienda")}, "poner": {"que": texto, "sitio?": uno("youtube", "spotify")}, "web": {"url": texto},
     "carpeta": {"cual": uno("descargas", "documentos", "imagenes", "fotos", "videos", "musica", "escritorio", "papelera")}, "nota": {"texto": texto},
     "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos", "widgets", "animaciones", "frecuencia", "gestos")},

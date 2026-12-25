@@ -50,6 +50,7 @@ Hoja {
         Tarjeta { titulo: "Internet y archivos"
             Fila { dice: "Internet"; valor: "Velocidad, datos y zona wifi"; flecha: true; onToque: sis.abre(["onda-internet"]) }
             Fila { dice: "Conectar tu celular"; abajo: "Por el wifi de la casa"; Boton { dice: "Buscar"; onToque: ventana.enlaza("celular") } }
+            Fila { dice: "Mi celular por cable"; abajo: "Su pantalla, su cámara y su micrófono"; flecha: true; onToque: ventana.pagina = "celular" }
             Fila { dice: "Compartir archivos"; valor: "Celular, memoria o código QR"; flecha: true; onToque: sis.abre(["onda-compartir"]) } }
     ]
     derecha: [

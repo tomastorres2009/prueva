@@ -220,8 +220,22 @@ def _(m, f): return [("aspecto", {"cual": m[1]})]
 def _(m, f): return [("aspecto", {"cual": "claro" if m[1] == "oscuro" else "oscuro"})]
 @regla(r"^(?:pon|activa)?(?: el)? ?(?:modo )?claro (?:u|y|o) oscuro (?:segun|con|por) la hora$")
 def _(m, f): return [("aspecto", {"cual": "hora"})]
-@regla(r"^(?:(?:puedo|se puede|voy a poder) jugar|(?:corre|funciona|anda|sirve|jala)) (?:el juego )?(?:el |al |a )?(.+?)(?: (?:en|aqui en) (?:onda|esta pc|mi pc|linux)| aqui)?$")
-def _(m, f): return [("corre", {"juego": original(f, m[1])})]
+@regla(r"^(?:quiero |ayudame a )?(firma|firmar|llena|llenar|rellena|rellenar)(?: (?:un|el|este|mi))? (?:pdf|contrato|formulario|documento)$")
+def _(m, f): return [("abrir_en", {"app": "firmar"})]
+@regla(r"^(?:quiero |ayudame a )?(?:edita|editar|recorta|recortar|junta|juntar|corta|cortar)(?: (?:un|el|mi|este|unos|mis|los))? videos?$")
+def _(m, f): return [("abrir_en", {"app": "video"})]
+@regla(r"^(?:busca|muestrame|ensename|encuentra)(?:me)?(?: (?:las|mis|una|unas|la))? (?:fotos?|imagen(?:es)?) (?:de|con|donde (?:sale|hay|estoy)|en) (.+)$")
+def _(m, f): return [("fotos", {"que": original(f, m[1])})]
+@regla(r"^(?:usa|pon|prende|activa)(?: (?:el|mi))? celular (?:como|de) (camara|microfono|webcam)$")
+def _(m, f): return [("celular", {"como": "micro" if m[1] == "microfono" else "camara"})]
+@regla(r"^(?:pon|quita|activa|prende|apaga)(?: la| una)? mira(?: en (?:la pantalla|el centro|el juego))?$")
+def _(m, f): return [("mira", {})]
+@regla(r"^(?:limpia|limpiame)(?: (?:la|mi))? pc$|^haz(?:me)? (?:una )?limpieza$|^libera espacio$")
+def _(m, f): return [("limpia", {})]
+@regla(r"^(?:revisa|chequea)(?: (?:mi|el|la))? (?:equipo|pc|computador|notebook)$")
+def _(m, f): return [("abrir_en", {"app": "equipo"})]
+@regla(r"^(?:puedo|se puede|voy a poder) jugar (?:el juego )?(?:el |al |a )?(.+?)(?: (?:en|aqui en) (?:onda|esta pc|mi pc|linux)| aqui)?$|^(?:corre|funciona|anda|sirve|jala) (?:el juego )?(?:el )?(.+?) (?:(?:en|aqui en) (?:onda|esta pc|mi pc|linux)|aqui)$")
+def _(m, f): return [("corre_juego", {"juego": original(f, m[1] or m[2])})]
 @regla(r"^(resume|resumeme|corrige|corrigeme)(?: (?:esto|este texto|lo marcado|lo que marque|la pagina|este parrafo))?$")
 def _(m, f): return [("pensar", {"que": "resume" if m[1].startswith("resume") else "corrige"})]
 @regla(r"^(?:que significa (?:esto|esta palabra)|busca (?:esto|esta palabra) en el diccionario|diccionario)$")

@@ -6,6 +6,8 @@ Item { id: h
     // Lo escrito busca al instante por fecha y carpeta; con Enter, por lo que se ve en la foto
     property var vistas: null; property bool mirando: false; property var soloEstas: null
     function mira() { const q = b.text.trim(); if (!q) return; if (!app.ve_hay) { app.pagina = "personas"; return } mirando = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/fotos_busca.py", "busca", q], t => { h.mirando = false; const r = app.json(t, {}); if (r.error) { app.nota = r.error; return } h.vistas = r.l || [] }) }
+    function buscaEsto() { if (que !== "fotos" || soloEstas || !app.porBuscar || !app.ve_hay || app.todo === null) return; b.text = app.porBuscar; app.porBuscar = ""; mira() }
+    Connections { target: app; function onBuscaEsto() { h.buscaEsto() } function onVe_hayChanged() { h.buscaEsto() } function onTodoChanged() { h.buscaEsto() } } Component.onCompleted: buscaEsto()
     readonly property var fotos: { const e = vistas || soloEstas; if (e) { const t = {}; (app.todo || []).forEach(x => t[x.ruta] = x); return e.map(r => t[r]).filter(x => x) } const p = app.plano(b.text).split(" ").filter(x => x), l = app.solo(que); return p.length ? l.filter(x => { const t = app.plano(mes(x.cuando) + " " + new Date(x.cuando * 1000).toLocaleDateString(Qt.locale("es_CO"), "dddd d") + " " + x.ruta.split("/").slice(-2).join(" ")); return p.every(q => t.indexOf(q) >= 0) }) : l }
     function mes(s) { const t = new Date(s * 1000).toLocaleDateString(Qt.locale("es_CO"), "MMMM 'de' yyyy"); return t.charAt(0).toUpperCase() + t.slice(1) }
     readonly property int alto: 168; readonly property real an: li.width - 12

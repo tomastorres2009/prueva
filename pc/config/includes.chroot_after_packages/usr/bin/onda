@@ -505,6 +505,30 @@ def rutina(a):
     r = pieza("rutinas.py", "texto", " ".join(a))
     if not r: raise Mal("No hay una rutina con ese nombre")
     pieza("rutinas.py", "corre", r["id"]); print(verde("✓"), r["nombre"])
+def firma(a):
+    """firma ARCHIVO.pdf|Firma o llena un PDF"""
+    if not a: raise Mal("Va: onda firma contrato.pdf")
+    subprocess.Popen(["onda-pdf", os.path.abspath(os.path.expanduser(" ".join(a)))], start_new_session=True, stderr=subprocess.DEVNULL)
+def video(a):
+    """video ARCHIVO...|Recorta y junta videos"""
+    subprocess.Popen(["onda-video", *(["\n".join(os.path.abspath(os.path.expanduser(x)) for x in a)] if a else [])], start_new_session=True, stderr=subprocess.DEVNULL)
+def fotos(a):
+    """fotos QUE|Busca fotos por lo que se ve en ellas"""
+    if not a: raise Mal("Va: onda fotos perro en la playa")
+    d = pieza("fotos_busca.py", "busca", " ".join(a)); dame(d) or print("\n".join(d["l"]) or "No encontré ninguna")
+def celular(a):
+    """celular [camara frente/atras | micro | pantalla | para camara/micro]|El celular como cámara o micrófono, por cable"""
+    d = pieza("celcam.py", *(a or ["estado"])); dame(d) or print((d["nombre"] + (", cámara puesta" if d["camara"] else "") + (", micrófono puesto" if d["micro"] else "")) if d["permiso"] else "Falta aceptar en el celular" if d["hay"] else "No hay un celular conectado por cable")
+def mira(a):
+    """mira|Pone o quita la mira en el centro de la pantalla"""
+    corre("gdbus", "call", "--session", "-d", "org.onda.Isla", "-o", "/org/onda/Isla", "-m", "org.onda.Isla.Mira")
+def limpia(a):
+    """limpia [ya]|Quita lo que ya no sirve, sin tocar lo tuyo"""
+    d = pieza("limpia.py", "ahora" if a == ["ya"] else "mira", espera=400); dame(d) or (tabla([(x["dice"], f"{x['pesa'] / 1e6:.0f} MB") for x in d["l"]]), print(("Liberé" if a == ["ya"] else "Se pueden liberar"), f"{d['total'] / 1e6:.0f} MB" + ("" if a == ["ya"] else ". Hazlo con: onda limpia ya")))
+def proyecto(a):
+    """proyecto [TIPO NOMBRE]|Empieza un proyecto de programación"""
+    if len(a) < 2: d = pieza("proyecto.py", "tipos"); return dame(d) or tabla([(x["id"], x["dice"], x["sub"]) for x in d["tipos"]])
+    d = pieza("proyecto.py", "nuevo", a[0], " ".join(a[1:]), espera=200); dame(d) or print(verde("✓"), d["carpeta"], "\n  Para probarlo:", d["corre"])
 def estilo(a):
     """estilo [iconos | puntero | sonidos NOMBRE]|Iconos, puntero y sonidos"""
     d = pieza("estilo.py", "estado")
@@ -612,7 +636,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, estilo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, mira, limpia, proyecto, estilo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

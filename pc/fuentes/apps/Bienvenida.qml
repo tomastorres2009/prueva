@@ -16,6 +16,7 @@ Ventana {
         function onLinea(id, t) { if (!id.startsWith("ca:")) return; const m = /^(fase|listo|error): (.*)$/.exec(t); if (!m) return; if (m[1] === "fase") app.marca(id.slice(3), m[2]); else app.nota = m[2] }
         function onTermino(id, c) { const k = id.slice(3); if (id.startsWith("fp:")) { app.marca(k, ""); if (c) app.nota = "No se pudo instalar. Revisa el internet" } else if (id.startsWith("ca:")) { app.marca(k, ""); if (c && !app.nota) app.nota = "No cambié nada" } app.mira() } }
     secciones: [
+        { id: "equipo", dice: "Mi equipo", glifo: "equipo", tono: "#2370a0", sub: "Qué anda y qué falta", busca: "" },
         { id: "juegos", dice: "Juegos", glifo: "juego", tono: "#8a2850", sub: "Steam, Heroic, Proton", busca: "" },
         { id: "corre", dice: "¿Corre en Onda?", glifo: "lupa", tono: "#c98414", sub: "Averigua antes de instalar", busca: "" },
         { id: "apps", dice: "Apps", glifo: "apps", tono: "#2f73c4", sub: "Las más pedidas", busca: "" },

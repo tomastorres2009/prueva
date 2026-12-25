@@ -2,6 +2,6 @@
 Type=Application
 Name=Revisar mi equipo
 Comment=Comprueba gráfica, wifi, sonido y lo demás
-Exec=konsole --hold -e onda-revisar
+Exec=onda-bienvenida equipo
 Icon=onda-revisar
 Categories=System;
