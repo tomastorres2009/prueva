@@ -19,12 +19,18 @@ Window {
     property string prefijo: "P"                 // los archivos de pagina se llaman prefijo + Pagina.qml
     property string buscador: "Buscar un ajuste" // vacio: sin buscador
     property Component pieLado: null
+    property Component cabeza: null              // en vez del titulo (pestanas, por ejemplo)
+    property string hojaFija: ""                 // la app maneja sola lo del centro
+    property var acepta: null                    // (seccion) => si se puede soltar algo encima
+    function vaA(id) { pagina = id }
+    function suelta(id, d) { }
     property bool lado: true                     // sin barra lateral, para apps de una sola pagina
     property real altoFila: 39
     readonly property bool angosta: width < 860   // en media pantalla o menos, la barra lateral queda en iconos
     readonly property var actual: secciones.find(s => s.id === pagina)
     function abreKde(m) { sis.abre(["kcmshell6", m]) }
     function despliega(quien, opciones, elegida, listo) { menu.abre(quien, opciones, elegida, listo) }
+    function menuea(quien, x, y, l, cb) { menu.abreEn(quien, x, y, l, cb) }
     function enlaza(clase) { enlazar.abre(clase) }
     // Con «Reducir movimiento» nada da vueltas ni salta.
     property bool quieto: Number(sis.lee("kdeglobals", "KDE", "AnimationDurationFactor", 1)) === 0
@@ -62,27 +68,30 @@ Window {
                         required property var modelData; readonly property bool esta: ventana.pagina === modelData.id || !!ventana.actual && ventana.actual.en === modelData.id
                         width: lista.width; height: ventana.altoFila; radius: 12; color: esta ? "#59ffffff" : z.containsMouse ? "#1fffffff" : "transparent"; border.width: esta ? 1 : 0; border.color: "#73ffffff"
                         Behavior on color { ColorAnimation { duration: 150 } }
-                        Accessible.role: Accessible.PageTab; Accessible.name: modelData.dice; Accessible.selected: esta; Accessible.onPressAction: ventana.pagina = modelData.id
-                        activeFocusOnTab: true; Keys.onReturnPressed: ventana.pagina = modelData.id; Keys.onSpacePressed: ventana.pagina = modelData.id
-                        Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 2; border.color: "#c0ffffff"; visible: fila.activeFocus }
+                        Accessible.role: Accessible.PageTab; Accessible.name: modelData.dice; Accessible.selected: esta; Accessible.onPressAction: ventana.vaA(modelData.id)
+                        activeFocusOnTab: true; Keys.onReturnPressed: ventana.vaA(modelData.id); Keys.onSpacePressed: ventana.vaA(modelData.id)
+                        Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 2; border.color: "#c0ffffff"; visible: fila.activeFocus || cae.containsDrag }
                         Loseta { x: Math.min(9, (parent.width - width) / 2); glifo: fila.modelData.glifo; tono: fila.modelData.tono; anchors.verticalCenter: parent.verticalCenter; scale: z.pressed ? 0.88 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } } }
                         Letra { visible: !ventana.angosta; x: 47; width: parent.width - 56; text: fila.modelData.dice; anchors.verticalCenter: parent.verticalCenter }
-                        MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: ventana.pagina = fila.modelData.id } } }
+                        MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => ventana.vaA(fila.modelData.id, m.button === Qt.MiddleButton) }
+                        Glifo { visible: !!fila.modelData.expulsa && !ventana.angosta; nombre: "expulsar"; tam: 16; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: fila.modelData.expulsa() } }
+                        DropArea { id: cae; anchors.fill: parent; enabled: !!ventana.acepta && ventana.acepta(fila.modelData.id); onDropped: d => ventana.suelta(fila.modelData.id, d) } } }
                 Loader { visible: !ventana.angosta; sourceComponent: ventana.pieLado; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 } }
                 Letra { visible: lista.count === 0; anchors.centerIn: parent; text: "No encontré nada con eso"; opacity: 0.8 }
             }
             ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: ventana.lado ? 16 : 24; Layout.rightMargin: ventana.lado ? 18 : 24; Layout.topMargin: 14; spacing: 14
                 RowLayout { Layout.fillWidth: true; Layout.preferredHeight: 36; spacing: 10
-                    Botoncito { visible: ventana.pagina !== ventana.inicio; glifo: "atras"; dice: "Volver"; onToque: ventana.pagina = ventana.actual && ventana.actual.en || ventana.inicio }
-                    Letra { Layout.fillWidth: true; text: ventana.actual ? ventana.actual.dice : ventana.nombre; font.pixelSize: 26; font.weight: Font.DemiBold }
+                    Botoncito { visible: !ventana.cabeza && ventana.pagina !== ventana.inicio; glifo: "atras"; dice: "Volver"; onToque: ventana.pagina = ventana.actual && ventana.actual.en || ventana.inicio }
+                    Loader { visible: !!ventana.cabeza; Layout.fillWidth: true; Layout.preferredHeight: 36; sourceComponent: ventana.cabeza }
+                    Letra { visible: !ventana.cabeza; Layout.fillWidth: true; text: ventana.actual ? ventana.actual.dice : ventana.nombre; font.pixelSize: 26; font.weight: Font.DemiBold }
                     RowLayout { id: botones; spacing: 10
                         function agranda() { if (ventana.visibility === Window.Maximized) ventana.showNormal(); else ventana.showMaximized() }
                         Botoncito { glifo: "mini"; dice: "Minimizar"; onToque: ventana.showMinimized() }
                         Botoncito { glifo: "maxi"; dice: "Agrandar"; onToque: botones.agranda() }
                         Botoncito { glifo: "x"; dice: "Cerrar"; onToque: ventana.close() } } }
                 Loader { id: hoja; Layout.fillWidth: true; Layout.fillHeight: true
-                    source: ventana.pagina === "" ? ventana.prefijo + "Inicio.qml" : ventana.prefijo + ventana.pagina.charAt(0).toUpperCase() + ventana.pagina.slice(1) + ".qml"
+                    source: ventana.hojaFija ? ventana.hojaFija : ventana.pagina === "" ? ventana.prefijo + "Inicio.qml" : ventana.prefijo + ventana.pagina.charAt(0).toUpperCase() + ventana.pagina.slice(1) + ".qml"
                     onLoaded: cambioHoja.restart()
                     transform: Translate { id: corre }
                     ParallelAnimation { id: cambioHoja; NumberAnimation { target: hoja; property: "opacity"; from: 0; to: 1; duration: 200 } NumberAnimation { target: corre; property: "y"; from: 16; to: 0; duration: 280; easing.type: Easing.OutCubic } } }
@@ -99,5 +108,5 @@ Window {
             cursorShape: modelData[2] === 1 ? Qt.SizeHorCursor : modelData[1] === 1 ? Qt.SizeVerCursor : modelData[1] === modelData[2] ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
             onPressed: ventana.startSystemResize(modelData[0]) } }
     Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: ventana.close() }
-    Shortcut { sequence: StandardKey.Find; onActivated: busca.forceActiveFocus() }
+    Shortcut { enabled: ventana.buscador !== ""; sequence: StandardKey.Find; onActivated: busca.forceActiveFocus() }
 }

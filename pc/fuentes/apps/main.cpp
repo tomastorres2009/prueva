@@ -3,6 +3,7 @@
 #include <KConfig>
 #include <KConfigGroup>
 #include <KWindowSystem>
+#include <QClipboard>
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusMessage>
@@ -12,15 +13,22 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QIcon>
 #include <QGuiApplication>
 #include <QJSValue>
+#include <QMimeData>
+#include <QPointer>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickImageProvider>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QStorageInfo>
+#include <QThreadPool>
+#include <QUrl>
+#include <sys/xattr.h>
 
 #include "mpris.h"
 
@@ -56,6 +64,60 @@ public:
         connect(p, &QProcess::errorOccurred, p, [p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) p->deleteLater(); });
         p->start(u"/bin/sh"_s, {u"-c"_s, orden});
     }
+    // Un programa con sus datos por separado: sirve para rutas y textos de la persona, porque no pasa por la consola.
+    Q_INVOKABLE void ejecuta(const QStringList &que, const QJSValue &listo = {})
+    {
+        auto *p = new QProcess(this);
+        connect(p, &QProcess::finished, this, [p, listo](int salida, QProcess::ExitStatus) mutable {
+            if (listo.isCallable()) listo.call({QString::fromUtf8(p->readAllStandardOutput()).trimmed(), salida});
+            p->deleteLater();
+        });
+        connect(p, &QProcess::errorOccurred, p, [p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) p->deleteLater(); });
+        p->setStandardInputFile(QProcess::nullDevice());
+        p->start(que.first(), que.mid(1));
+    }
+    // Lo que hay en una carpeta. Se lee aparte: un disco lento o de red no congela la ventana.
+    Q_INVOKABLE void carpeta(const QString &ruta, bool ocultos, const QJSValue &listo)
+    {
+        QPointer<Sistema> yo(this);
+        QThreadPool::globalInstance()->start([yo, ruta, ocultos, listo] {
+            QVariantList v; const QDir d(ruta); const bool hay = d.exists(), lee = QFileInfo(ruta).isReadable() && QFileInfo(ruta).isExecutable();
+            if (hay && lee)
+                for (const QFileInfo &f : d.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::System | (ocultos ? QDir::Hidden : QDir::Filter(0)), QDir::Name | QDir::IgnoreCase | QDir::LocaleAware)) {
+                    if (f.fileName().startsWith(u".onda-parte-")) continue;     // una copia a medias
+                    char q[64]; const auto n = getxattr(QFile::encodeName(f.filePath()).constData(), "user.xdg.tags", q, sizeof q);
+                    v << QVariantMap{{u"n"_s, f.fileName()}, {u"r"_s, f.filePath()}, {u"d"_s, f.isDir()}, {u"t"_s, f.isDir() ? 0 : double(f.size())}, {u"c"_s, double(f.lastModified().toSecsSinceEpoch())}, {u"o"_s, f.isHidden()}, {u"e"_s, f.isSymLink()}, {u"q"_s, n > 0 ? QString::fromUtf8(q, n).section(u',', 0, 0) : QString()}};
+                }
+            const QString mal = !hay ? u"Esa carpeta ya no está"_s : !lee ? u"No tienes permiso para ver esta carpeta"_s : QString();
+            const bool escribe = QFileInfo(ruta).isWritable();
+            QMetaObject::invokeMethod(qApp, [yo, v, mal, escribe, listo]() mutable { if (yo && listo.isCallable()) { auto *e = qjsEngine(yo); listo.call({e ? e->toScriptValue(v) : QJSValue(), mal, escribe}); } }, Qt::QueuedConnection);
+        });
+    }
+    Q_INVOKABLE void vigila(const QStringList &rutas)
+    {
+        if (!ojo) { ojo = new QFileSystemWatcher(this); connect(ojo, &QFileSystemWatcher::directoryChanged, this, &Sistema::cambio); }
+        if (const auto v = ojo->directories(); !v.isEmpty()) ojo->removePaths(v);
+        for (const QString &r : rutas) if (QFileInfo(r).isDir()) ojo->addPath(r);
+    }
+    Q_INVOKABLE bool mismoDisco(const QString &a, const QString &b) const { return QStorageInfo(QFileInfo(a).path()).device() == QStorageInfo(b).device(); }
+    Q_INVOKABLE QVariantMap disco(const QString &r) const { const QStorageInfo s(r); return {{u"libre"_s, double(s.bytesAvailable())}, {u"total"_s, double(s.bytesTotal())}}; }
+    // Copiar y cortar se entienden con las demas apps (KDE, GNOME, Chrome).
+    Q_INVOKABLE void ponRutas(const QStringList &rutas, bool corta) const
+    {
+        auto *m = new QMimeData; QList<QUrl> u; QByteArray g = corta ? "cut" : "copy";
+        for (const QString &r : rutas) { u << QUrl::fromLocalFile(r); g += '\n' + u.last().toEncoded(); }
+        m->setUrls(u); m->setText(rutas.join(u'\n')); m->setData(u"application/x-kde-cutselection"_s, corta ? "1" : "0"); m->setData(u"x-special/gnome-copied-files"_s, g);
+        QGuiApplication::clipboard()->setMimeData(m);
+    }
+    Q_INVOKABLE void ponTexto(const QString &t) const { QGuiApplication::clipboard()->setText(t); }
+    Q_INVOKABLE QVariantMap rutasCopiadas() const
+    {
+        const auto *m = QGuiApplication::clipboard()->mimeData(); QStringList v;
+        if (m) for (const QUrl &u : m->urls()) if (u.isLocalFile()) v << u.toLocalFile();
+        return {{u"rutas"_s, v}, {u"corta"_s, m && (m->data(u"application/x-kde-cutselection"_s) == "1" || m->data(u"x-special/gnome-copied-files"_s).startsWith("cut"))}};
+    }
+    Q_INVOKABLE QString ruta(const QUrl &u) const { return u.isLocalFile() ? u.toLocalFile() : QString(); }
+    Q_INVOKABLE QString direccion(const QString &r) const { return QString::fromLatin1(QUrl::fromLocalFile(r).toEncoded()); }
     Q_INVOKABLE bool abre(const QStringList &que) const { return !que.isEmpty() && QProcess::startDetached(que.first(), que.mid(1)); }
     Q_INVOKABLE QString archivo(const QString &ruta) const
     {
@@ -161,6 +223,7 @@ public:
     }
 Q_SIGNALS:
     void aviso(const QString &datos);
+    void cambio(const QString &ruta);
     void suceso(const QString &nombre, const QString &datos);
     void linea(const QString &id, const QString &texto);
     void termino(const QString &id, int codigo);
@@ -180,6 +243,7 @@ private:
         });
     }
     QHash<QString, QProcess *> largos;
+    QFileSystemWatcher *ojo = nullptr;
     static KConfigGroup camino(KConfig &c, const QString &g)
     {
         const QStringList p = g.split(u'>');

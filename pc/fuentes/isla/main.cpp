@@ -255,7 +255,7 @@ public:
     }
     Q_INVOKABLE void abre(const QString &que) const
     {
-        static const QStringList validas{u"onda-defensa"_s, u"onda-esparki"_s, u"onda-ajustes"_s, u"spectacle"_s, u"filelight"_s};
+        static const QStringList validas{u"onda-defensa"_s, u"onda-esparki"_s, u"onda-ajustes"_s, u"spectacle"_s, u"onda-archivos"_s};
         const QStringList p = que.split(u' ');
         if (validas.contains(p.first())) QProcess::startDetached(p.first(), p.mid(1));
     }
@@ -329,7 +329,7 @@ private:
         if (vueltas++ % 60 == 0) {
             const QStorageInfo d(QDir::homePath());
             const bool poco = d.isValid() && d.bytesAvailable() < 5'000'000'000LL && !d.isReadOnly() && d.fileSystemType() != "overlay";
-            if (poco && !lleno) Q_EMIT llega(u"cuidado"_s, u"Queda poco espacio"_s, u"%1 GB libres"_s.arg(d.bytesAvailable() / 1'000'000'000), u"Ver"_s, u"filelight"_s);
+            if (poco && !lleno) Q_EMIT llega(u"cuidado"_s, u"Queda poco espacio"_s, u"%1 GB libres"_s.arg(d.bytesAvailable() / 1'000'000'000), u"Ver"_s, u"onda-archivos espacio"_s);
             lleno = poco;
         }
     }
@@ -591,7 +591,7 @@ public:
         // Con la barra cerrandose, la captura espera a que salga de la pantalla.
         QTimer::singleShot(cierra ? 450 : 0, this, [a] { QProcess::startDetached(u"/usr/bin/python3"_s, QStringList{u"-I"_s, GUION} + a); });
     }
-    Q_INVOKABLE void abre(const QStringList &a) { static const QStringList v{u"onda-esparki"_s, u"onda-ajustes"_s, u"dolphin"_s, u"gtk-launch"_s}; if (!a.isEmpty() && v.contains(a.first())) { hide(); QProcess::startDetached(a.first(), a.mid(1)); } }
+    Q_INVOKABLE void abre(const QStringList &a) { static const QStringList v{u"onda-esparki"_s, u"onda-ajustes"_s, u"onda-archivos"_s, u"gtk-launch"_s}; if (!a.isEmpty() && v.contains(a.first())) { hide(); QProcess::startDetached(a.first(), a.mid(1)); } }
     Q_INVOKABLE QString capturas() const { return QStandardPaths::writableLocation(QStandardPaths::MoviesLocation) + u"/Capturas"_s; }
     Q_INVOKABLE void vidrio(const QVariantList &cajas)
     {

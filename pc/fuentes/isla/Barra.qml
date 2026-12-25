@@ -42,7 +42,7 @@ Item { id: r
         Row { Tecla { g: "camara"; t: "Foto"; onToque: barra.orden(["foto"], true) }
             Tecla { g: "circulo"; t: r.d.graba ? "Parar" : "Grabar"; viva: r.d.graba === true; onToque: barra.orden([r.d.graba ? "para" : "graba"], true) }
             Tecla { g: "reloj"; t: "30 s atrás"; opacity: r.d.repite ? 1 : 0.5; onToque: barra.orden(["rescata"], true) }
-            Tecla { g: "carpeta"; t: "Mis videos"; onToque: barra.abre(["dolphin", barra.capturas()]) } }
+            Tecla { g: "carpeta"; t: "Mis videos"; onToque: barra.abre(["onda-archivos", barra.capturas()]) } }
         Renglon { visible: r.d.tiene === true; t: "Guardar lo que acaba de pasar"; Interruptor { puesto: r.d.repite === true; onToque: v => barra.orden(["repite", v ? "si" : "no"], v) } }
         Renglon { visible: r.d.tiene === false; t: "Para grabar falta una pieza"
             Rectangle { width: 84; height: 32; radius: 12; color: "#e2503a"; Letra { anchors.centerIn: parent; text: "Instalar"; font.pixelSize: 14 } MouseArea { anchors.fill: parent; onClicked: barra.orden(["instala"]) } } } }

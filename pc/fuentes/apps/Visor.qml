@@ -68,7 +68,7 @@ Rectangle { id: v
             Orden { glifo: "nota"; dice: v.leyendo ? "Leyendo…" : "Leer el texto"; enabled: !v.leyendo; onToque: v.lee() }
             Orden { glifo: "enviar"; dice: "Compartir"; onToque: sis.abre(["onda-compartir", v.f.ruta]) }
             Orden { glifo: "pantalla"; dice: "Poner de fondo"; onToque: v.fondo() }
-            Orden { glifo: "carpeta"; dice: "Ver en su carpeta"; onToque: sis.abre(["dolphin", "--select", v.f.ruta]) }
+            Orden { glifo: "carpeta"; dice: "Ver en su carpeta"; onToque: sis.abre(["onda-archivos", "elige", v.f.ruta]) }
             Orden { glifo: "papelera"; dice: "A la papelera"; onToque: v.bota() }
             Letra { visible: !!v.f; Layout.leftMargin: 12; Layout.topMargin: 10; Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.88; text: v.f ? v.f.ruta.split("/").pop() : "" }
             Letra { visible: !!v.f; Layout.leftMargin: 12; font.pixelSize: 13; opacity: 0.88; text: v.f ? v.f.an + " × " + v.f.al : "" } }

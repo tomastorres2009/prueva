@@ -28,7 +28,7 @@ Hoja {
             Fila { dice: "Papelera"; abajo: h.segura === "papelera" ? "Se borra para siempre" : ""; Letra { text: h.gb(h.pesos.papelera || 0); font.pixelSize: 14; opacity: 0.85; anchors.verticalCenter: parent.verticalCenter }
                 Boton { dice: h.segura === "papelera" ? "Sí, vaciar" : "Vaciar"; fuerte: h.segura === "papelera"; enabled: (h.pesos.papelera || 0) > 0; onToque: { if (h.segura !== "papelera") h.segura = "papelera"; else { h.segura = ""; sis.sigue("vacia", ["gio", "trash", "--empty"]) } } } }
             Fila { dice: "Quitar lo que no uses"; valor: "Limpieza"; flecha: true; onToque: sis.abre(["onda-bienvenida", "limpieza"]) }
-            Fila { dice: "Ver carpeta por carpeta"; flecha: true; onToque: sis.abre(["filelight"]) } },
+            Fila { dice: "Carpeta por carpeta, y repetidos"; flecha: true; onToque: sis.abre(["onda-archivos", "espacio"]) } },
         Tarjeta { visible: h.discos.length > 0; titulo: "Otros discos"
             Repeater { model: h.discos; Fila { required property var modelData; dice: modelData.label || modelData.name; abajo: h.gb(Number(modelData.fssize) - Number(modelData.fsused)) + " libres de " + h.gb(Number(modelData.fssize)); flecha: true; onToque: Qt.openUrlExternally("file://" + modelData.mountpoint) } } }
     ]

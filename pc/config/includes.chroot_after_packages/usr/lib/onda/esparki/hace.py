@@ -299,7 +299,7 @@ def cuenta(que):
 # --- buscar, abrir y anotar ---
 def buscar(que, sitio="google"):
     if sitio == "archivos":
-        suelta("dolphin", "--new-window", f"baloosearch:/?query={urllib.parse.quote(que)}"); return f"Buscando {que} en tus archivos"
+        suelta("onda-archivos", "busca", que); return f"Buscando {que} en tus archivos"
     if sitio == "tienda":
         suelta("plasma-discover", "--search", que); return f"Buscando {que} en la tienda"
     abre_web(BUSCAR.get(sitio, BUSCAR["google"]) + urllib.parse.quote(que)); return f"Buscando {que}" + ("" if sitio == "google" else f" en {sitio.capitalize()}")

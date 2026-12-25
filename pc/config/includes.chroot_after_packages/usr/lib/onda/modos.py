@@ -23,13 +23,13 @@ DE_FABRICA = {
         "fijas": apps("onda-gaming", "steam", "com.heroicgameslauncher.hgl", "net.lutris.Lutris", "org.libretro.RetroArch", "com.discordapp.Discord", "com.obsproject.Studio", "com.spotify.Client", "google-chrome", "onda-ajustes")}},
     "programar": {"nombre": "Programar", "dice": "Código, terminal y Claude a mano", "glifo": "term", "tono": "#6b45a8", "cambia": {
         "fondo": V + "aurora.mp4", "color": "#7a55c0", "ancho": 1060,
-        "fijas": apps("com.microsoft.VSCode", "org.kde.konsole", "com.anthropic.Claude", "google-chrome", "org.kde.dolphin", "org.kde.kate", "onda-ajustes")}},
+        "fijas": apps("com.microsoft.VSCode", "org.kde.konsole", "com.anthropic.Claude", "google-chrome", "onda-archivos", "org.kde.kate", "onda-ajustes")}},
     "infraestructura": {"nombre": "Infraestructura", "dice": "Terminal, red y servicios primero", "glifo": "equipo", "tono": "#1787a8", "cambia": {
         "fondo": "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg", "color": "#2f83c4",
-        "fijas": apps("org.kde.konsole", "onda-internet", "onda-defensa", "onda-tareas", "com.microsoft.VSCode", "google-chrome", "org.kde.dolphin", "onda-ajustes")}},
+        "fijas": apps("org.kde.konsole", "onda-internet", "onda-defensa", "onda-tareas", "com.microsoft.VSCode", "google-chrome", "onda-archivos", "onda-ajustes")}},
     "seguridad": {"nombre": "Máxima seguridad", "dice": "Se bloquea rápido y apaga lo que no usas", "glifo": "escudo", "tono": "#1f8a66", "cambia": {
         "fondo": "file:///usr/share/wallpapers/Onda-Aurora/contents/images/2560x1440.jpg", "color": "#2b8570", "bloqueo": 2, "bluetooth": False, "llamado": False,
-        "fijas": apps("onda-defensa", "google-chrome", "org.kde.dolphin", "org.kde.konsole", "onda-ajustes")}},
+        "fijas": apps("onda-defensa", "google-chrome", "onda-archivos", "org.kde.konsole", "onda-ajustes")}},
 }
 
 
