@@ -1,0 +1,12 @@
+[Unit]
+Description=Actualiza las apps de la Tienda
+ConditionPathExists=!/run/live
+ConditionACPower=true
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flatpak update --system --noninteractive -y
+ExecStart=-/usr/bin/flatpak uninstall --system --unused --noninteractive -y
+SuccessExitStatus=1
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=2h

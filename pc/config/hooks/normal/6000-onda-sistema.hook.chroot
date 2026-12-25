@@ -21,7 +21,7 @@ O
 plymouth-set-default-theme onda
 echo 'options nvidia-drm modeset=1 fbdev=1' > /etc/modprobe.d/onda-nvidia.conf
 # Defensa: la guardia prende el motor cuando ya hay firmas. Si la ISO se arma con internet, salen de fabrica.
-systemctl enable onda-guardia clamav-freshclam unattended-upgrades onda-llegue onda-arregla onda-basico onda-regresa onda-puntos.timer onda-nueva.timer onda-notebook earlyoom || exit 1
+systemctl enable onda-guardia clamav-freshclam unattended-upgrades onda-llegue onda-arregla onda-basico onda-regresa onda-puntos.timer onda-nueva.timer onda-notebook onda-tienda.timer earlyoom || exit 1
 systemctl disable clamav-freshclam-once.timer clamav-freshclam-once.service || true   # sobra: ya corre el servicio
 grep -q '^LocalSocketMode 666' /etc/clamav/clamd.conf || exit 1
 timeout 300 freshclam --quiet || echo "Las firmas de virus se bajan en el primer encendido"
@@ -47,6 +47,11 @@ PY
 sh /usr/lib/onda/asienta.sh
 # Docker arranca cuando se usa; el sintetizador MIDI no hace falta encendido siempre
 systemctl disable docker.service || true
+# Docker trae a containerd consigo cuando se usa; Android pone su propia red. Nadie los necesita en cada encendido.
+systemctl disable containerd.service lxc.service lxc-net.service lxc-monitord.service NetworkManager-wait-online.service 2>/dev/null || true
+# El avisador de la Tienda ocupaba 175 MB todo el tiempo: lo reemplaza onda-tienda.timer, que actualiza y se va.
+f=/etc/xdg/autostart/org.kde.discover.notifier.desktop
+if [ -e $f ]; then dpkg-divert --local --rename --divert $f.distrib --add $f || exit 1; fi
 systemctl --global disable fluidsynth.service || true
 # Los efectos de vidrio tienen que haber entrado, y con todas sus librerías
 for f in forceblur kwin4_effect_shapecorners; do ldd /usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/$f.so | grep 'not found' && exit 1; done

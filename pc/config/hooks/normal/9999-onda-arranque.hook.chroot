@@ -1,0 +1,3 @@
+#!/bin/sh
+# Las librerias ya quedaron ordenadas al armar: sin esta marca, el primer encendido (y cada vez que se prueba sin instalar) las rehace, casi nueve segundos.
+ldconfig && /usr/lib/systemd/systemd-update-done
