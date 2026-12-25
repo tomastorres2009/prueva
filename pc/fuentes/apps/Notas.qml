@@ -26,7 +26,7 @@ Ventana { id: app
         title: n ? n.titulo : "Nota"; visible: true; width: 290; height: 260; minimumWidth: 200; minimumHeight: 150; color: "transparent"; flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
         Rectangle { anchors.fill: parent; radius: 22; color: app.vidrio ? "#b38a6a14" : "#ff7a5e14"; border.width: 1; border.color: "#73ffffff"
             DragHandler { target: null; onActiveChanged: if (active) w.startSystemMove() }
-            Letra { x: 18; y: 15; width: parent.width - 100; text: w.title; font.pixelSize: 15; font.weight: Font.DemiBold }
+            Glifo { x: 18; y: 17; nombre: "pin"; tam: 16 }
             Row { anchors { right: parent.right; top: parent.top; margins: 9 } spacing: 6; Botoncito { glifo: "nota"; dice: "Abrir en Notas"; onToque: { app.cual = w.modelData; app.show(); app.raise(); app.requestActivate() } } Botoncito { glifo: "x"; dice: "Despegar"; onToque: { app.baja(); app.despega(w.modelData) } } }
             Flickable { id: pf; anchors { fill: parent; margins: 18; topMargin: 50 } clip: true; contentHeight: pt.height; boundsBehavior: Flickable.StopAtBounds
                 TextEdit { id: pt; width: pf.width; height: Math.max(implicitHeight, pf.height); wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText; color: "#fff"; font.family: "Onest"; font.pixelSize: 15; selectByMouse: true; selectionColor: app.acento; Accessible.name: "Nota pegada"; readonly property string fuera: w.n ? w.n.todo : ""; onFueraChanged: if (fuera !== text) text = fuera; Component.onCompleted: text = fuera; onTextChanged: if (activeFocus && w.n && text !== fuera) app.cambia(w.modelData, text)

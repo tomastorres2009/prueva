@@ -15,7 +15,8 @@ Item { id: h
     property string de: ""; property string a: ""
     function recuerda() { const p = String(sis.lee("ondarc", "Calculadora", clase, clase === "moneda" ? "USD COP" : "")).split(" "); de = p[0] || medidas[clase].l[0][0]; a = p[1] || medidas[clase].l[1][0] }
     function anota() { sis.pon("ondarc", "Calculadora", clase, de + " " + a) }
-    Component.onCompleted: recuerda()
+    Component.onCompleted: { recuerda(); forceActiveFocus() }
+    Connections { target: app; function onActiveChanged() { if (app.active) h.forceActiveFocus() } }
     readonly property var u1: unidades.find(x => x[0] === de); readonly property var u2: unidades.find(x => x[0] === a)
     readonly property real sale: { if (!u1 || !u2) return NaN; const n = app.vale; if (clase !== "calor") return n * u1[2] / u2[2]; const c = de === "f" ? (n - 32) / 1.8 : de === "k" ? n - 273.15 : n; return a === "f" ? c * 1.8 + 32 : a === "k" ? c + 273.15 : c }
     function corto(n) { if (!isFinite(n)) return ""; const v = clase === "moneda" ? Number(n.toFixed(Math.abs(n) >= 1 ? 2 : 6)) : Number(n.toPrecision(8)); return app.dice(v) }
@@ -23,7 +24,7 @@ Item { id: h
     focus: true
     Keys.onPressed: e => { const m = { "*": "×", "x": "×", "X": "×", "/": "÷", "-": "−", ".": ",", "r": "√", "p": "π" }; const c = m[e.text] || e.text
         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || c === "=") app.toca("="); else if (e.key === Qt.Key_Backspace) app.toca("⌫"); else if (e.key === Qt.Key_Escape || e.key === Qt.Key_Delete) app.toca("C")
-        else if (e.matches(StandardKey.Copy)) sis.ponTexto(app.dice(app.vale)); else if (e.matches(StandardKey.Paste)) pega.leeAhora(); else if (c === "(" || c === ")") app.cuenta += c; else if (/^[0-9,+×÷−^%√π]$/.test(c)) app.toca(c); else return
+        else if (e.matches(StandardKey.Copy)) sis.ponTexto(app.dice(app.vale)); else if (e.matches(StandardKey.Paste)) pega.leeAhora(); else if (c === "(" || c === ")") { if (app.recien) { app.recien = false; app.cuenta = "" } app.cuenta += c } else if (/^[0-9,+×÷−^%√π]$/.test(c)) app.toca(c); else return
         e.accepted = true; const t = teclas.itemDe(c); if (t) t.late() }
     TextEdit { id: pega; visible: false; textFormat: TextEdit.PlainText; function leeAhora() { text = ""; paste(); let t = text.trim(); text = ""; t = /,\d+$/.test(t) || /^\d{1,3}(\.\d{3})+$/.test(t) ? t.replace(/\./g, "") : t.replace(/,(?=\d{3}\b)/g, "").replace(/\./g, ","); app.pon((app.recien ? "" : app.cuenta) + t.replace(/[^\d,+\-*\/×÷−^()%√π]/g, "")) } }
     component Tecla: Rectangle { id: t; property string c; property string voz: c; property int peso: 0; readonly property bool es: m.pressed
@@ -51,14 +52,14 @@ Item { id: h
                 component Elige: Rectangle { id: el; property string rot; property string que; signal toque(); Layout.fillWidth: true; implicitHeight: 34; radius: 12; color: ez.containsMouse ? "#40ffffff" : "#26ffffff"; border.width: activeFocus ? 2 : 1; border.color: activeFocus ? "#ffffff" : "#33ffffff"; activeFocusOnTab: true; Keys.onSpacePressed: toque(); Accessible.role: Accessible.ComboBox; Accessible.name: rot + ": " + que; Accessible.onPressAction: toque()
                     Letra { x: 13; width: parent.width - 38; text: el.que; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter } Glifo { anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } nombre: "adelante"; tam: 13; rotation: 90 } MouseArea { id: ez; anchors.fill: parent; hoverEnabled: true; onClicked: el.toque() } }
                 ColumnLayout { id: co; x: 16; y: 16; width: parent.width - 32; spacing: 8
-                    Elige { id: ec; rot: "Convertir"; que: h.clase === "moneda" ? "Monedas" : h.medidas[h.clase].dice; onToque: app.despliega(ec, [{ id: "moneda", dice: "Monedas" }].concat(Object.keys(h.medidas).map(k => ({ id: k, dice: h.medidas[k].dice }))), h.clase, id => { h.clase = id; sis.pon("ondarc", "Calculadora", "clase", id); h.recuerda() }) }
+                    Elige { id: ec; rot: "Convertir"; que: h.clase === "moneda" ? "Monedas" : h.medidas[h.clase].dice; onToque: app.despliega(ec, [{ id: "moneda", dice: "Monedas" }].concat(Object.keys(h.medidas).map(k => ({ id: k, dice: h.medidas[k].dice }))), h.clase, id => { h.clase = id; sis.pon("ondarc", "Calculadora", "clase", id); h.recuerda(); h.forceActiveFocus() }) }
                     Letra { visible: h.clase === "moneda" && !app.tasas; Layout.fillWidth: true; wrapMode: Text.Wrap; text: app.sinTasas || "Trayendo las tasas de hoy"; font.pixelSize: 14; opacity: 0.88 }
                     RowLayout { visible: !!h.u1 && !!h.u2; Layout.fillWidth: true; Layout.topMargin: 4; spacing: 10
                         ColumnLayout { Layout.fillWidth: true; Layout.preferredWidth: 10; spacing: 6
-                            Letra { Layout.fillWidth: true; text: app.dice(app.vale); font.pixelSize: 21; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.weight: Font.DemiBold } Elige { id: e1; rot: "De"; que: h.u1 ? h.u1[1] : ""; onToque: app.despliega(e1, h.unidades.map(x => ({ id: x[0], dice: x[1] })), h.de, id => { if (id === h.a) h.a = h.de; h.de = id; h.anota() }) } }
+                            Letra { Layout.fillWidth: true; text: app.dice(app.vale); font.pixelSize: 21; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.weight: Font.DemiBold } Elige { id: e1; rot: "De"; que: h.u1 ? h.u1[1] : ""; onToque: app.despliega(e1, h.unidades.map(x => ({ id: x[0], dice: x[1] })), h.de, id => { if (id === h.a) h.a = h.de; h.de = id; h.anota(); h.forceActiveFocus() }) } }
                         Botoncito { glifo: "vuelta"; dice: "Al revés"; Layout.alignment: Qt.AlignBottom; Layout.bottomMargin: 1; onToque: { const x = h.de; h.de = h.a; h.a = x; h.anota() } }
                         ColumnLayout { Layout.fillWidth: true; Layout.preferredWidth: 10; spacing: 6
-                            Letra { Layout.fillWidth: true; text: h.corto(h.sale); font.pixelSize: 21; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.weight: Font.DemiBold } Elige { id: e2; rot: "A"; que: h.u2 ? h.u2[1] : ""; onToque: app.despliega(e2, h.unidades.map(x => ({ id: x[0], dice: x[1] })), h.a, id => { if (id === h.de) h.de = h.a; h.a = id; h.anota() }) } } }
+                            Letra { Layout.fillWidth: true; text: h.corto(h.sale); font.pixelSize: 21; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 12; font.weight: Font.DemiBold } Elige { id: e2; rot: "A"; que: h.u2 ? h.u2[1] : ""; onToque: app.despliega(e2, h.unidades.map(x => ({ id: x[0], dice: x[1] })), h.a, id => { if (id === h.de) h.de = h.a; h.a = id; h.anota(); h.forceActiveFocus() }) } } }
                     Letra { visible: h.clase === "moneda" && !!app.tasas; Layout.fillWidth: true; wrapMode: Text.Wrap; text: h.cuando + ". El banco cobra algo distinto"; font.pixelSize: 12; opacity: 0.8 } } }
             RowLayout { Layout.fillWidth: true; Letra { Layout.fillWidth: true; text: "Lo que calculaste"; font.pixelSize: 15; font.weight: Font.DemiBold } Boton { visible: app.pasado.length > 0; dice: "Vaciar"; onToque: { app.pasado = []; app.guarda() } } }
             ListView { id: li; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 6; model: app.pasado; boundsBehavior: Flickable.StopAtBounds
