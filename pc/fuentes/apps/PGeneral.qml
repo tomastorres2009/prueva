@@ -14,5 +14,5 @@ Hoja {
         Glifo { id: f; nombre: "adelante"; tam: 14; grosor: 2.4; opacity: 0.8; anchors { right: parent.right; verticalCenter: parent.verticalCenter } }
         MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: ventana.pagina = v.va } }
     izquierda: [ Tarjeta { Va { va: "acerca"; linea: false } Va { va: "actualizar" } Va { va: "espacio" } } ]
-    derecha: [ Tarjeta { Va { va: "fecha"; linea: false } Va { va: "impresoras" } } ]
+    derecha: [ Tarjeta { Va { va: "fecha"; linea: false } Va { va: "impresoras" } Va { va: "windows" } Va { va: "nube" } } ]
 }

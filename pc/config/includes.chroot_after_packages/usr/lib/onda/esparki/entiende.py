@@ -220,6 +220,34 @@ def _(m, f): return [("aspecto", {"cual": m[1]})]
 def _(m, f): return [("aspecto", {"cual": "claro" if m[1] == "oscuro" else "oscuro"})]
 @regla(r"^(?:pon|activa)?(?: el)? ?(?:modo )?claro (?:u|y|o) oscuro (?:segun|con|por) la hora$")
 def _(m, f): return [("aspecto", {"cual": "hora"})]
+@regla(r"^(resume|resumeme|corrige|corrigeme)(?: (?:esto|este texto|lo marcado|lo que marque|la pagina|este parrafo))?$")
+def _(m, f): return [("pensar", {"que": "resume" if m[1].startswith("resume") else "corrige"})]
+@regla(r"^(?:que significa (?:esto|esta palabra)|busca (?:esto|esta palabra) en el diccionario|diccionario)$")
+def _(m, f): return [("pensar", {"que": "significa"})]
+@regla(r"^(?:busca en el diccionario|definicion de|define) (.+)$")
+def _(m, f): return [("pensar", {"que": "significa", "dato": original(f, m[1])})]
+@regla(r"^(?:mira la pantalla|que (?:hay|dice|ves|veo) en (?:la|mi) pantalla|ayudame con (?:esto|la pantalla|lo que (?:hay|tengo) en la pantalla)|explicame (?:esto|la pantalla|lo que (?:hay|tengo) en la pantalla))(?: y (.+))?$")
+def _(m, f): return [("pensar", {"que": "pantalla", **({"dato": original(f, m[1])} if m[1] else {})})]
+@regla(r"^(?:pregunta(?:le)? a|busca en|que dicen) mis (?:archivos|documentos|apuntes)(?: (?:sobre|de|por))? (.+)$")
+def _(m, f): return [("pensar", {"que": "pregunta", "dato": original(f, m[1])})]
+@regla(r"^(?:lee|leeme)(?: en voz alta)? (?:esto|lo marcado|lo que marque|el texto|este texto)$")
+def _(m, f): return [("leer", {})]
+@regla(r"^(?:dicta|dictado|voy a dictar|escribe lo que (?:diga|digo)|quiero dictar)$")
+def _(m, f): return [("dictar", {})]
+@regla(r"^(?:guarda|guardame) (?:mi |este |el )?(?:trabajo|escritorio|sesion)(?: (?:como|con el nombre(?: de)?) (.+))$")
+def _(m, f): return [("trabajo", {"que": "guarda", "nombre": original(f, m[1])})]
+@regla(r"^(?:abre|vuelve a|trae) (?:mi |el )?trabajo (?:de )?(.+)$")
+def _(m, f): return [("trabajo", {"que": "abre", "nombre": original(f, m[1])})]
+@regla(r"^(?:quiero |voy a |vamos a )?(?:concentrarme|concentrarnos|estudiar|modo estudio|modo concentracion|pomodoro)$")
+def _(m, f): return [("estudiar", {"si": True})]
+@regla(r"^(?:para|termina|deja|quita|apaga) (?:de estudiar|el estudio|la concentracion|el modo estudio|el pomodoro|el modo concentracion)$")
+def _(m, f): return [("estudiar", {"si": False})]
+@regla(r"^(?:abre |mira |cual es )?mi horario(?: de clases)?$")
+def _(m, f): return [("abrir_en", {"app": "horario"})]
+@regla(r"^(?:abre |quiero |ponme )?(?:la |una )?pizarra$")
+def _(m, f): return [("abrir_en", {"app": "pizarra"})]
+@regla(r"^escanea(?:r|me)? (?:un |una |el |la |esta |este )?(?:documento|hoja|papel|tarea|recibo)$")
+def _(m, f): return [("abrir_en", {"app": "escanear"})]
 @regla(r"^(?:apaga|cierra|duerme) (?:el )?android$")
 def _(m, f): return [("android", {"que": "apaga"})]
 @regla(r"^(?:abre|prende|pon|enciende) (?:el )?android(?: completo| en pantalla completa)$")

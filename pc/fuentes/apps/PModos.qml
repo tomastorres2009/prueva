@@ -30,12 +30,19 @@ Hoja { id: h
         FilaSi { dice: "Pasar a Gaming al abrir un juego"; abajo: "Y volver solo cuando lo cierras"; puesto: String(sis.lee(sis.casa() + "/.config/ondarc", "Juegos", "modo", false)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Juegos", "modo", v) } }
         Fila { dice: "Cambiar por voz"; valor: "«Oye Esparki, modo gaming»" }
         Fila { dice: "En la terminal"; valor: "onda modo gaming" } }
-    derecha: Tarjeta { titulo: "Tu propio modo"
+    derecha: [ Tarjeta { titulo: "Tu propio modo"
         Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Deja el escritorio a tu gusto y guárdalo con un nombre. Lo que cambies estando en un modo queda en ese modo." }
         RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10
             Campo { id: n; Layout.fillWidth: true; pista: "Nombre del modo"; onAcepta: t => { if (t) { h.hace("guarda", t); text = "" } } }
             Boton { dice: "Guardar"; fuerte: true; enabled: n.text.trim() !== "" && !h.yendo; onToque: { h.hace("guarda", n.text.trim()); n.text = "" } } }
         Fila { visible: !!h.actual.propio; dice: "Borrar " + h.actual.nombre; Boton { dice: "Borrar"; onToque: h.hace("borra", h.d.modo) } }
         Fila { visible: !!h.actual.tocado && !h.actual.propio; dice: h.actual.nombre + " tiene cambios tuyos"; Boton { dice: "Dejar como venía"; onToque: h.hace("fabrica", h.d.modo) } }
-        Letra { visible: h.nota !== ""; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; text: h.nota; font.pixelSize: 14 } }
+        Letra { visible: h.nota !== ""; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; text: h.nota; font.pixelSize: 14 } },
+        Tarjeta { id: tt; titulo: "Trabajos guardados"; property var l: []; property string nota: ""; property bool anda: false
+            function manda(a) { anda = true; nota = ""; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/ventanas.py"].concat(a), t => { anda = false; let r = {}; try { r = JSON.parse(t.trim().split("\n").pop()) } catch (e) { } if (Array.isArray(r)) { l = r; return } nota = r.error || ""; manda(["lista"]) }) }
+            Component.onCompleted: manda(["lista"])
+            Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; opacity: 0.88; text: "Guarda los programas abiertos, con su lugar y tamaño, y vuelve a abrirlos todos de una vez." }
+            RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10; Campo { id: nt; Layout.fillWidth: true; pista: "Nombre, por ejemplo Tareas" } Boton { dice: "Guardar"; fuerte: true; enabled: nt.text.trim() !== "" && !tt.anda; onToque: { tt.manda(["guarda", nt.text.trim()]); nt.text = "" } } }
+            Repeater { model: tt.l; Fila { required property var modelData; dice: modelData.nombre; abajo: modelData.cuantas + (modelData.cuantas === 1 ? " ventana" : " ventanas"); Botoncito { glifo: "papelera"; dice: "Borrar"; onToque: tt.manda(["borra", modelData.nombre]) } Boton { dice: "Abrir"; enabled: !tt.anda; onToque: tt.manda(["abre", modelData.nombre]) } } }
+            Letra { visible: tt.nota !== ""; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; text: tt.nota; font.pixelSize: 14 } } ]
 }

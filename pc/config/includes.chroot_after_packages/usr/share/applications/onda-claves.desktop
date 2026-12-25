@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Claves
+Comment=Tus contraseñas, cifradas en esta PC
+Exec=onda-claves %f
+Icon=onda-claves
+Categories=Utility;Security;
+Keywords=contraseñas;clave;password;bitwarden;llave;
+SingleMainWindow=true

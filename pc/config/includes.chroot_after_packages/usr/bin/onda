@@ -466,6 +466,43 @@ def android(a):
     if not x: raise Mal("No tienes esa app de Android")
     if q and not pregunta(f"¿Quito {x['nombre']}?"): return
     r = pieza("android.py", "quita" if q else "abre", x["id"], espera=240); dame(r) or print(verde("✓"), "Quitada" if q else "Abierta", x["nombre"])
+def piensa(a):
+    """piensa [resume ARCHIVO | corrige | significa PALABRA | pregunta "TEXTO" CARPETA]|Resumir, corregir y buscar en tus archivos"""
+    if not a or a[0] not in ("resume", "corrige", "significa", "pregunta", "pantalla"): raise Mal("Va: onda piensa resume tarea.pdf")
+    if a[0] in ("resume", "pregunta") and len(a) > 1 and not a[-1].startswith("http"): a = [*a[:-1], os.path.abspath(os.path.expanduser(a[-1]))]
+    r = pieza("pensar.py", *a, espera=400); dame(r) or print(fuerte(r["titulo"]) + "\n" + r["texto"] + ("\n" + tenue("De " + ", ".join(map(os.path.basename, r["de"]))) if r.get("de") else ""))
+def lee(a):
+    """lee [TEXTO]|Lee en voz alta lo marcado o un texto"""
+    r = pieza("lector.py", "lee", *a, espera=1800); dame(r)
+def dicta(a):
+    """dicta|Escribe lo que digas, donde esté el cursor"""
+    r = pieza("lector.py", "dicta", espera=3600); dame(r)
+def convierte(a):
+    """convierte FORMATO ARCHIVO...|Pasa fotos, videos, música y documentos a otro formato"""
+    if len(a) < 2: raise Mal("Va: onda convierte pdf tarea.docx")
+    for r in renglones("convertir.py", "a", a[0].lower(), *map(os.path.abspath, a[1:])):
+        if "hecho" in r:
+            if r.get("error"): raise Mal(r["error"])
+            for f in r["hecho"]: print(verde("✓"), os.path.basename(f))
+def trabajo(a):
+    """trabajo [guarda NOMBRE | abre NOMBRE | borra NOMBRE]|Guarda y vuelve a abrir tus ventanas como estaban"""
+    if not a: l = pieza("ventanas.py", "lista"); return dame(l) or (tabla([(x["nombre"], ", ".join(x["apps"])) for x in l]) if l else print("Guarda el primero con: onda trabajo guarda Tareas"))
+    if len(a) < 2 or a[0] not in ("guarda", "abre", "borra"): raise Mal("Va: onda trabajo guarda Tareas")
+    r = pieza("ventanas.py", a[0], " ".join(a[1:]), espera=60); dame(r) or print(verde("✓"), {"guarda": "Guardado", "abre": "Abierto", "borra": "Borrado"}[a[0]], r.get("nombre", ""))
+def estudio(a):
+    """estudio [empieza [MIN DESCANSO VUELTAS] | para]|Concentración por vueltas, sin avisos"""
+    r = pieza("estudio.py", *(["concentra", *a[1:]] if a[:1] == ["empieza"] else ["para"] if a == ["para"] else ["estado"]))
+    dame(r) or print((f"Vuelta {r['va']['vuelta']} de {r['va']['de']}, {r['va']['fase']}" if r["va"] else "Sin concentración en marcha") + f". Hoy: {r['semana'][-1]['min']} minutos")
+def privada(a):
+    """privada [abre | cierra]|Tu carpeta cifrada"""
+    import getpass
+    d = pieza("privada.py", "estado")
+    if not a: return dame(d) or print("Abierta en " + d["carpeta"] if d["abierta"] else "Cerrada" if d["hay"] else "Aún no la creas. Hazlo en Defensa, Carpeta privada")
+    if a == ["cierra"]: d = pieza("privada.py", "cierra"); return dame(d) or print(verde("✓"), "Cerrada")
+    if a != ["abre"]: raise Mal("Va: onda privada abre")
+    r = subprocess.run(["/usr/bin/python3", "-I", f"{L}/privada.py", "abre"], input=getpass.getpass("Clave: ") + "\n", capture_output=True, text=True); d = json.loads(r.stdout)
+    if d.get("error"): raise Mal(d["error"])
+    dame(d) or print(verde("✓"), "Abierta en", d["carpeta"])
 def nota(a):
     """nota [TEXTO]|Anota algo, o mira tus notas"""
     if a: r = pieza("notas.py", "agrega", " ".join(a)); return dame(r) or print(verde("✓"), "Anotado")
@@ -556,7 +593,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [android, modo, aspecto, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

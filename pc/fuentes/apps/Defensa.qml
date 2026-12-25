@@ -43,6 +43,7 @@ Ventana {
         { id: "accesos", dice: "Accesos", glifo: "candado", tono: "#7a5cc0", sub: "Quién entró a la PC", busca: "" },
         { id: "volver", dice: "Volver atrás", glifo: "vuelta", tono: "#2a7fa8", sub: "Puntos guardados", busca: "" },
         { id: "copias", dice: "Copias de tus archivos", glifo: "disco", tono: "#1f8a66", sub: "En otro disco", busca: "respaldo backup guardar" },
+        { id: "privada", dice: "Carpeta privada", glifo: "candado", tono: "#7a5cc0", sub: "", busca: "" },
         { id: "apps", dice: "Apps y navegador", glifo: "globo", tono: "#2f73c4", sub: "Origen y descargas", busca: "" },
         { id: "equipo", dice: "Seguridad del equipo", glifo: "equipo", tono: "#6b45a8", sub: "Arranque, disco, clave", busca: "" },
         { id: "historial", dice: "Historial", glifo: "reloj", tono: "#6c6a7c", sub: "Todo lo que pasó", busca: "" },

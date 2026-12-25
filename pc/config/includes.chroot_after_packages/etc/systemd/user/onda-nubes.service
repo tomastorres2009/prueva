@@ -1,0 +1,9 @@
+[Unit]
+Description=Abre tus nubes al entrar
+ConditionPathExists=%h/.config/rclone/rclone.conf
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 12
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/nube.py todas

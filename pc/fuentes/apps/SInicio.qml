@@ -1,0 +1,31 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Dialogs
+Item { id: h
+    property var l: null; property var mal: ({}); property string error: ""; property string nota: ""; property var ed: null; property bool revisa: false; property bool ve: false
+    readonly property var ver: { const q = app.plano(b.text); return (l || []).filter(x => app.plano(x.sitio + " " + x.usuario).indexOf(q) >= 0) }
+    function manda(a, cb) { sis.ejecuta(app.py.concat(a), t => { let r = {}; try { r = JSON.parse(t.trim().split("\n").pop()) } catch (e) { r = { error: "Esa parte de Onda no contestó" } } error = r.error || ""; if (cb && !r.error) cb(r) }) }
+    function lee() { manda(["lista"], r => l = r) } function di(t) { nota = t; quita.restart() } Timer { id: quita; interval: 4000; onTriggered: h.nota = "" }
+    Component.onCompleted: { lee(); if (paginaInicial.endsWith(".csv")) importa(paginaInicial) } Connections { target: app; function onTrae(f) { h.importa(f) } }
+    function importa(f) { manda(["trae", f], r => { di(r.traidas + " claves guardadas. Ya puedes borrar ese archivo: ahí se leen"); lee() }) }
+    function filtradas() { revisa = true; manda(["filtradas"], r => { revisa = false; const m = {}; r.forEach(x => { if (x.veces || x.repetida || x.corta) m[x.id] = x }); mal = m; const n = Object.keys(m).length; di(n ? n + (n === 1 ? " clave por cambiar" : " claves por cambiar") : "Ninguna se ha filtrado") }) }
+    onErrorChanged: if (error) revisa = false
+    FileDialog { id: elige; title: "Archivo CSV con tus claves"; nameFilters: ["CSV (*.csv)"]; onAccepted: h.importa(sis.ruta(selectedFile)) }
+    Connections { target: sis; function onLinea(id, t) { if (id !== "clave") return; let r = {}; try { r = JSON.parse(t) } catch (e) { } h.error = r.error || ""; if (!r.error) { h.ed = null; h.di("Guardada"); h.lee() } } }
+    ColumnLayout { visible: !h.ed; anchors { fill: parent; bottomMargin: 18 } spacing: 12
+        RowLayout { Layout.fillWidth: true; spacing: 10; Campo { id: b; Layout.fillWidth: true; pista: "Buscar" } Boton { dice: h.revisa ? "Revisando" : "¿Se filtraron?"; enabled: !h.revisa && !!h.l && h.l.length > 0; onToque: h.filtradas() } Boton { dice: "Importar"; onToque: elige.open() } Boton { dice: "Nueva"; fuerte: true; onToque: { h.ed = { id: "", sitio: "", usuario: "" }; cs.text = cu.text = cc.text = ""; h.ve = false; cs.enfoca() } } }
+        ListView { id: li; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 8; model: h.ver; boundsBehavior: Flickable.StopAtBounds
+            delegate: Rectangle { id: f; required property var modelData; readonly property var m: h.mal[modelData.id] || null; property bool seguro: false; width: li.width; height: 70; radius: 18; color: "#1affffff"; border.width: 1; border.color: m && m.veces ? "#ff8a6b" : "#38ffffff"
+                Rectangle { id: ini; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 42; height: 42; radius: 13; color: ["#2f73c4", "#c23a58", "#1f8a66", "#7a55c0", "#c98414", "#1787a8"][f.modelData.sitio.charCodeAt(0) % 6]; Letra { anchors.centerIn: parent; color: "white"; text: f.modelData.sitio.charAt(0).toUpperCase(); font.pixelSize: 19; font.weight: Font.DemiBold } }
+                Column { anchors { left: ini.right; leftMargin: 14; right: bs.left; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 2; Letra { width: parent.width; text: f.modelData.sitio; font.pixelSize: 16; font.weight: Font.DemiBold } Letra { width: parent.width; font.pixelSize: 14; opacity: 0.9; text: f.m && f.m.veces ? "Salió en una filtración: cámbiala ya" : f.m && f.m.repetida ? "La usas en más de un sitio" : f.m ? "Es muy corta" : f.modelData.usuario || "Sin usuario" } }
+                Row { id: bs; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } spacing: 8
+                    Boton { visible: f.seguro; dice: "Sí, quitar"; onToque: h.manda(["quita", f.modelData.id], () => h.lee()) } Boton { visible: f.seguro; dice: "Cancelar"; onToque: f.seguro = false } Botoncito { visible: !f.seguro; glifo: "papelera"; dice: "Quitar"; onToque: f.seguro = true } Botoncito { visible: !f.seguro; glifo: "lapiz"; dice: "Cambiar"; onToque: { h.ed = f.modelData; cs.text = f.modelData.sitio; cu.text = f.modelData.usuario; cc.text = ""; h.ve = false } }
+                    Boton { visible: !f.seguro && f.modelData.usuario !== ""; dice: "Usuario"; onToque: h.manda(["copiausuario", f.modelData.id], () => h.di("Usuario copiado")) } Boton { visible: !f.seguro; dice: "Copiar clave"; fuerte: true; onToque: h.manda(["copia", f.modelData.id], () => h.di("Copiada. Se borra sola en 40 segundos")) } } }
+            Letra { visible: !!h.l && h.l.length === 0; anchors.centerIn: parent; width: Math.min(420, parent.width - 40); horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; text: "Guarda aquí tus claves. Quedan cifradas en esta PC y no salen por internet." } }
+        Letra { Layout.fillWidth: true; font.pixelSize: 14; color: h.error ? "#ffd0c8" : "#ffffff"; text: h.error || h.nota } }
+    Column { visible: !!h.ed; anchors.centerIn: parent; anchors.verticalCenterOffset: -14; width: Math.min(420, parent.width); spacing: 12
+        Letra { text: h.ed && h.ed.id ? "Cambiar la clave" : "Clave nueva"; font.pixelSize: 20; font.weight: Font.DemiBold } Campo { id: cs; width: parent.width; pista: "Sitio o app" } Campo { id: cu; width: parent.width; pista: "Usuario o correo" }
+        RowLayout { width: parent.width; spacing: 8; Campo { id: cc; Layout.fillWidth: true; tapado: !h.ve; pista: h.ed && h.ed.id ? "La misma" : "Clave" } Botoncito { implicitWidth: 40; implicitHeight: 40; radius: 20; glifo: "ojo"; dice: "Ver la clave"; onToque: h.ve = !h.ve } Boton { implicitHeight: 40; dice: "Inventar"; onToque: h.manda(["inventa"], r => { cc.text = r.clave; h.ve = true }) } }
+        Letra { visible: h.error !== ""; width: parent.width; wrapMode: Text.WordWrap; font.pixelSize: 14; color: "#ffd0c8"; text: h.error }
+        Row { spacing: 8; Boton { dice: "Cancelar"; onToque: { h.ed = null; h.error = "" } } Boton { dice: "Guardar"; fuerte: true; enabled: cs.text.trim() !== "" && (cc.text !== "" || !!h.ed && h.ed.id !== ""); onToque: sis.entrega("clave", app.py.concat(["pon"]), JSON.stringify({ id: h.ed.id, sitio: cs.text, usuario: cu.text, clave: cc.text })) } } }
+}

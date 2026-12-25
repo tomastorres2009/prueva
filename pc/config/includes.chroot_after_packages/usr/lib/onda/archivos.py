@@ -12,7 +12,7 @@ archivos.py ejecuta RUTA.AppImage
 archivos.py con RUTA | abrecon APP RUTA... | siempre APP RUTA
 archivos.py espacio CARPETA | repetidos CARPETA | viejas
 """
-import configparser, errno, json, mimetypes, os, re, secrets, shutil, signal, stat, subprocess, sys, time, urllib.parse
+import configparser, errno, glob, json, mimetypes, os, re, secrets, shutil, signal, stat, subprocess, sys, time, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 CASA = os.path.expanduser("~"); BASURA = f"{CASA}/.local/share/Trash"; DIARIO = f"{CASA}/.local/state/onda/archivos-deshacer.json"; MIO = f"{CASA}/.config/onda-archivos.json"
 COMPRIMIDO = (".zip", ".rar", ".7z", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar.zst", ".tzst", ".iso", ".cab")
@@ -348,7 +348,8 @@ def lugares():
         if not f or f in ("swap", "crypto_LUKS", "LVM2_member", "squashfs") or m in ("/", "/home", "/boot", "/boot/efi", "[SWAP]") or m.startswith(("/run/live", "/usr/lib/live")) or re.search("EFI|recovery|reserved", p, re.I) or x.get("type") == "loop" and not m: continue
         w = f == "ntfs" and not x["fuera"]
         v.append({"nodo": x["path"], "ruta": m, "usb": x["fuera"], "windows": w, "nombre": x.get("label") or ("Windows" if w else x["modelo"] if x["fuera"] and x["modelo"] else "Disco de " + mide(x["size"]))})
-    return {"discos": v, "carpetas": {k: r for k, d in (("DOCUMENTS", "Documentos"), ("DOWNLOAD", "Descargas"), ("PICTURES", "Imágenes"), ("VIDEOS", "Videos"), ("MUSIC", "Música"), ("DESKTOP", "Escritorio")) if os.path.isdir(r := xdg(k, d))}, "favoritos": lee(MIO, {}).get("favoritos", []), "proyectos": next((d for d in (f"{CASA}/Proyectos", f"{CASA}/proyectos", f"{CASA}/Projects") if os.path.isdir(d)), "")}
+    q = os.path.expanduser("~")
+    return {"privada": q + "/Privada" if os.path.ismount(q + "/Privada") else "", "nubes": [x for x in sorted(glob.glob(q + "/Nube/*")) if os.path.ismount(x)], "discos": v, "carpetas": {k: r for k, d in (("DOCUMENTS", "Documentos"), ("DOWNLOAD", "Descargas"), ("PICTURES", "Imágenes"), ("VIDEOS", "Videos"), ("MUSIC", "Música"), ("DESKTOP", "Escritorio")) if os.path.isdir(r := xdg(k, d))}, "favoritos": lee(MIO, {}).get("favoritos", []), "proyectos": next((d for d in (f"{CASA}/Proyectos", f"{CASA}/proyectos", f"{CASA}/Projects") if os.path.isdir(d)), "")}
 def disco(que, nodo):
     if not any(x["path"] == nodo for x in bloques()): raise Mal("Ese disco ya no está")
     r = subprocess.run(["udisksctl", "mount" if que == "monta" else "unmount", "-b", nodo], capture_output=True, text=True, timeout=120)
