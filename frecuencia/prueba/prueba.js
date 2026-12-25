@@ -5,7 +5,7 @@ const F = path.join(__dirname, '..', 'fotos'); fs.mkdirSync(F, { recursive: true
 const di = (n, si, mas = '') => { console.log((si ? 'BIEN  ' : 'MAL   ') + n + (mas ? '  ' + mas : '')); if (!si) mal++; }, espera = ms => new Promise(r => setTimeout(r, ms));
 const hasta = async (f, ms = 8000) => { const t = Date.now(); let r; while (Date.now() - t < ms) { r = await f(); if (r) return r; await espera(150); } return r; };
 (async () => {
-  const datos = fs.mkdtempSync(path.join(os.tmpdir(), 'frec-')), extra = (process.env.FREC_ARGS || '').split(' ').filter(Boolean), exe = process.argv[2];
+  let datos = fs.mkdtempSync(path.join(os.tmpdir(), 'frec-')); const extra = (process.env.FREC_ARGS || '').split(' ').filter(Boolean), exe = process.argv[2];
   const abre = (...mas) => _electron.launch({ executablePath: exe || require('electron'), args: [...(exe ? [] : [path.join(__dirname, '..')]), `--user-data-dir=${datos}`, ...extra, ...mas], timeout: 60000 });
   let a = await abre(), v = await a.firstWindow(); const errores = []; v.on('pageerror', e => errores.push(e.message));
   // El aviso del sistema se anota en vez de mostrarse, y lo que iria al navegador tambien
@@ -38,7 +38,8 @@ const hasta = async (f, ms = 8000) => { const t = Date.now(); let r; while (Date
   di('sin errores nuestros', !errores.some(e => /pc:|puente|setAppBadge|PushManager/.test(e)), errores.slice(0, 3).join(' / '));
   if (process.platform === 'linux') { let k = 0; for (const p of await a.evaluate(({ app }) => app.getAppMetrics().map(x => x.pid))) { const x = /^Pss:\s+(\d+)/m.exec(fs.readFileSync(`/proc/${p}/smaps_rollup`, 'utf8')); if (x) k += +x[1]; } console.log('      memoria real: ' + Math.round(k / 1024) + ' MB'); }
   const pesa = await a.evaluate(({ app }) => Math.round(app.getAppMetrics().reduce((s, p) => s + p.memory.workingSetSize, 0) / 1024)); console.log('      memoria: ' + pesa + ' MB'); await a.evaluate(({ app }) => app.quit()).catch(() => {}); await espera(1500);
-  // Sin internet
-  a = await abre('--proxy-server=127.0.0.1:9'); v = await a.firstWindow(); di('sin internet lo dice bien', await hasta(async () => (await v.textContent('body').catch(() => '')).includes('No hay conexión'), 20000)); await v.screenshot({ path: path.join(F, '3-sin-internet.png') }); await a.evaluate(({ app }) => app.quit()).catch(() => {});
+  // Sin internet: con copia guardada abre igual; en una PC nueva muestra la pantalla propia
+  a = await abre('--proxy-server=127.0.0.1:9'); v = await a.firstWindow(); di('sin internet abre desde su copia', await hasta(() => v.evaluate(() => !!document.getElementById('login')).catch(() => false), 20000)); await a.evaluate(({ app }) => app.quit()).catch(() => {}); await espera(1500); datos = fs.mkdtempSync(path.join(os.tmpdir(), 'frec-'));
+  a = await abre('--proxy-server=127.0.0.1:9'); v = await a.firstWindow(); di('y en una PC nueva lo dice bien', await hasta(async () => (await v.textContent('body').catch(() => '')).includes('No hay conexión'), 20000)); await v.screenshot({ path: path.join(F, '3-sin-internet.png') }); await a.evaluate(({ app }) => app.quit()).catch(() => {});
   console.log(mal ? `\n${mal} fallas` : '\nTODO BIEN'); process.exit(mal ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
