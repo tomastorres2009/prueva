@@ -208,6 +208,7 @@ class Gustos : public QObject
     Q_PROPERTY(bool tarjeta MEMBER tarjeta NOTIFY cambio)
     Q_PROPERTY(bool mensajes MEMBER mensajes NOTIFY cambio)
     Q_PROPERTY(double escala MEMBER escala NOTIFY cambio)
+    Q_PROPERTY(bool vidrio MEMBER vidrio NOTIFY cambio)
 public:
     explicit Gustos(QObject *p) : QObject(p)
     {
@@ -228,9 +229,11 @@ private Q_SLOTS:
         tarjeta = a.value(u"Isla/tarjeta"_s, true).toBool();
         mensajes = a.value(u"Isla/mensajes"_s, true).toBool();
         escala = qBound(0.85, a.value(u"Isla/escala"_s, 1.0).toDouble(), 1.3);
+        vidrio = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kwinrc"_s, QSettings::IniFormat).value(u"Plugins/forceblurEnabled"_s, true).toBool();
         Q_EMIT cambio();
     }
 private:
+    bool vidrio = true;
     bool visible = true, musica = true, bateria = true;
     QString reposo;
     bool h24 = false, tarjeta = true, mensajes = true;

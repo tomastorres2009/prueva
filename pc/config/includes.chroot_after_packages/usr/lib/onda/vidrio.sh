@@ -13,3 +13,5 @@ kwriteconfig6 --notify --file plasmarc --group Theme --key name $T
 # Kvantum trae dos versiones del tema Onda: la de vidrio y, con «kvantum-dark», la solida (OndaDark). Cambiar el nombre hace que las apps abiertas se repinten.
 kwriteconfig6 --notify --file kdeglobals --group KDE --key widgetStyle $K
 dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:2 int32:0
+# La isla dibuja su propio fondo: que se entere.
+dbus-send --session --type=signal /org/onda/Ajustes org.onda.Ajustes.cambio

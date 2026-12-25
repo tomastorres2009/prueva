@@ -190,8 +190,10 @@ Item {
         y: raiz.abierta ? 8 : 12
         readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos"].indexOf(raiz.estado) >= 0
         width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
-        color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? "#c0801a1e" : grande ? "#8c150b1d" : "#a6120819"
-        border.width: 1; border.color: "#30ffffff"
+        color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? (cristal ? "#99901a20" : "#ff7a1a20") : cristal ? "#663a1545" : raiz.jugando && gustos.vidrio ? "#c02a1634" : "#ff2a1634"
+        // El mismo vidrio de las ventanas. Jugando se apaga el desenfoque y sin vidrio va solida: transparente sin desenfoque no se lee.
+        readonly property bool cristal: gustos.vidrio && !raiz.jugando
+        border.width: 1; border.color: "#59ffffff"
         clip: true
         Behavior on width { SpringAnimation { spring: 4.2; damping: 0.34; epsilon: 0.4 } }
         Behavior on height { SpringAnimation { spring: 4.2; damping: 0.36; epsilon: 0.4 } }
