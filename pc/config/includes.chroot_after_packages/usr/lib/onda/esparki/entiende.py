@@ -214,6 +214,12 @@ def _(m, f):
     sig = m.string.startswith("que ")
     if not m[2] and not sig and not m.string.startswith("traduc"): return None
     return [("traduce", {"texto": original(f, m[1]), "a": "es" if m[2] == "español" or (sig and not m[2]) else "en"})]
+@regla(r"^(?:pon|activa|ponme|usa|cambia a|prende|quiero)?(?: el)? ?(?:modo|tema) (claro|oscuro)$")
+def _(m, f): return [("aspecto", {"cual": m[1]})]
+@regla(r"^(?:quita|apaga|desactiva)(?: el)? (?:modo|tema) (claro|oscuro)$")
+def _(m, f): return [("aspecto", {"cual": "claro" if m[1] == "oscuro" else "oscuro"})]
+@regla(r"^(?:pon|activa)?(?: el)? ?(?:modo )?claro (?:u|y|o) oscuro (?:segun|con|por) la hora$")
+def _(m, f): return [("aspecto", {"cual": "hora"})]
 @regla(r"^(?:apaga|cierra|duerme) (?:el )?android$")
 def _(m, f): return [("android", {"que": "apaga"})]
 @regla(r"^(?:abre|prende|pon|enciende) (?:el )?android(?: completo| en pantalla completa)$")

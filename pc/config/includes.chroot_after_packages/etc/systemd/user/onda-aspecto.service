@@ -1,0 +1,6 @@
+[Unit]
+Description=Claro u oscuro segun la hora
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/aspecto.py revisa

@@ -8,6 +8,7 @@ traer vidrio taj-ny/kwin-effects-forceblur v1.3.6
 [ -e "$R/fx-vidrio/.onda" ] || { (cd "$R/fx-vidrio" && git apply "$D/fuentes/vidrio/onda-lente.patch"); touch "$R/fx-vidrio/.onda"; }
 traer esquinas matinlotfali/KDE-Rounded-Corners v0.7.2
 for p in isla apps; do mkdir -p "$R/fx-$p"; cp "$D"/fuentes/$p/* "$R/fx-$p/"; done
+python3 "$D/config/includes.chroot_after_packages/usr/lib/onda/colores_claro.py" "$R/fx-apps"   # cada color, con su par claro
 mkdir -p "$R/apps"; cp "$D"/fuentes/apps/Glifo.qml "$R/apps/"   # la isla usa los mismos dibujos
 armar() { # nombre depende descripcion carpetas...
   n=$1; dep=$2; des=$3; shift 3; rm -rf "$R/deb-$n"; mkdir -p "$R/deb-$n/DEBIAN"

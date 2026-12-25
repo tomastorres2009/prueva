@@ -30,7 +30,7 @@ Hoja {
         }
     }
     function videoOpcion(clave, v) { sis.plasma("desktops().forEach(function(d) { d.currentConfigGroup = ['Wallpaper', '" + video + "', 'General']; d.writeConfig('" + clave + "', " + JSON.stringify(v) + "); d.reloadConfig() })") }
-    Component.onCompleted: {
+    Component.onCompleted: { aspecto(["estado"]);
         const v = sis.lee("kscreenlockerrc", "Greeter", "WallpaperPlugin", "") === video
         bloqueo = v ? primero(sis.lee("kscreenlockerrc", grupoBloqueo, "VideoUrls", "[]")) : sis.lee("kscreenlockerrc", "Greeter>Wallpaper>org.kde.image>General", "Image", "")
         sis.plasma("var d = desktops()[0]; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; print(JSON.stringify({ v: String(d.readConfig('VideoUrls', '[]')), i: String(d.readConfig('Image', '')), p: String(d.readConfig('PauseMode', 0)), b: String(d.readConfig('BatteryPausesVideo', true)), plug: d.wallpaperPlugin}))", t => {
@@ -43,16 +43,26 @@ Hoja {
             Letra { anchors.centerIn: parent; visible: !h.foto(mu.cual); text: "Tu video"; font.pixelSize: 14 }
             MouseArea { id: mm; anchors.fill: parent; onClicked: ventana.despliega(mu, h.fondos.concat([{ id: "+video", dice: "Elegir mi video…" }, { id: "+foto", dice: "Elegir una foto…" }]), mu.cual, u => h.pon(mu.donde, u)) } }
         Letra { Layout.fillWidth: true; text: mu.dice; font.pixelSize: 14 } }
+    property var asp: ({ claro: false, solo: false, de: "06:30", a: "18:00", fondo: "no", color: false }); property bool cambia: false
+    function aspecto(a) { cambia = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/aspecto.py"].concat(a), t => { cambia = false; try { h.asp = JSON.parse(t) } catch (e) { } ventana.leeColor() }) }
+    readonly property var horas: Array.from({ length: 48 }, (x, i) => { const t = String(Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"); return { id: t, dice: t } })
     izquierda: [
+        Tarjeta { titulo: "Claro u oscuro"
+            Segmentos { Layout.fillWidth: true; Layout.bottomMargin: 10; enabled: !h.cambia; opciones: [{ id: "claro", dice: "Claro" }, { id: "oscuro", dice: "Oscuro" }, { id: "solo", dice: "Según la hora" }]; elegida: h.asp.solo ? "solo" : h.asp.claro ? "claro" : "oscuro"
+                onToque: id => { if (id === "solo") h.aspecto(["solo", "si"]); else if (h.asp.solo) sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/aspecto.py", "solo", "no"], () => h.aspecto([id])); else h.aspecto([id]) } }
+            FilaMenu { visible: h.asp.solo; dice: "Claro desde"; opciones: h.horas; elegida: h.asp.de; onElige: v => h.aspecto(["horas", v, h.asp.a]) }
+            FilaMenu { visible: h.asp.solo; dice: "Oscuro desde"; opciones: h.horas; elegida: h.asp.a; onElige: v => h.aspecto(["horas", h.asp.de, v]) } },
         Tarjeta { titulo: "Fondos"
             RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10; uniformCellSizes: true
                 Muestra { donde: "inicio"; dice: "Inicio"; cual: h.inicio }
                 Muestra { donde: "bloqueo"; dice: "Bloqueo"; cual: h.bloqueo } }
             Fila { dice: "Elegir mi video"; valor: "MP4 o WebM"; flecha: true; onToque: h.pon("inicio", "+video") }
+            FilaMenu { dice: "Cambia solo"; opciones: [{ id: "no", dice: "No" }, { id: "hora", dice: "Con la hora" }, { id: "clima", dice: "Con el clima" }]; elegida: h.asp.fondo; onElige: v => h.aspecto(["fondo", v]) }
             FilaSi { dice: "Pausar al jugar"; abajo: "Y con ventanas a pantalla completa"; puesto: h.pausaJuego; onCambia: v => { h.pausaJuego = v; h.videoOpcion("PauseMode", v ? 0 : 3) } }
             FilaSi { dice: "Pausar con poca batería"; puesto: h.pausaBateria; onCambia: v => { h.pausaBateria = v; h.videoOpcion("BatteryPausesVideo", v) } } },
         Tarjeta { titulo: "Color"
-            Fila { dice: "Color principal"; linea: false
+            FilaSi { linea: false; dice: "Tomarlo del fondo"; abajo: "Cambia cuando cambias el fondo"; puesto: h.asp.color; onCambia: v => h.aspecto(["color", v ? "si" : "no"]) }
+            Fila { visible: !h.asp.color; dice: "Color principal"
                 Row { spacing: 10
                     Repeater { model: ["#e2503a", "#c23a78", "#2f83c4", "#7a55c0", "#c98414", "#2b8570"]
                         Rectangle { required property string modelData; readonly property bool es: Qt.colorEqual(ventana.acento, modelData)

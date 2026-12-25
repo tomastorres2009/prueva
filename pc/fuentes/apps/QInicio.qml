@@ -33,7 +33,7 @@ Item { id: h
         color: peso === 2 ? (m.containsMouse ? Qt.lighter(app.acento, 1.14) : app.acento) : peso === 1 ? (m.containsMouse ? "#59ffffff" : "#3dffffff") : m.containsMouse ? "#38ffffff" : "#1fffffff"; Behavior on color { ColorAnimation { duration: 120 } }
         scale: m.pressed ? 0.93 : 1; Behavior on scale { SpringAnimation { spring: 6; damping: 0.38 } } SequentialAnimation { id: golpe; NumberAnimation { target: t; property: "opacity"; to: 0.55; duration: 50 } NumberAnimation { target: t; property: "opacity"; to: 1; duration: 160 } }
         Accessible.role: Accessible.Button; Accessible.name: voz; Accessible.onPressAction: app.toca(c)
-        Letra { anchors.centerIn: parent; text: t.c; font.pixelSize: t.peso === 0 ? 25 : 23; font.weight: Font.DemiBold; visible: t.c !== "⌫" } Glifo { visible: t.c === "⌫"; anchors.centerIn: parent; nombre: "borra"; tam: 25; grosor: 2 }
+        Letra { anchors.centerIn: parent; color: t.peso === 2 ? "white" : "#fdf6f2"; text: t.c; font.pixelSize: t.peso === 0 ? 25 : 23; font.weight: Font.DemiBold; visible: t.c !== "⌫" } Glifo { visible: t.c === "⌫"; anchors.centerIn: parent; nombre: "borra"; tam: 25; grosor: 2 }
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: { app.toca(t.c); h.forceActiveFocus() } } }
     RowLayout { anchors { fill: parent; bottomMargin: 22 } spacing: 18
         ColumnLayout { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 56; spacing: 12

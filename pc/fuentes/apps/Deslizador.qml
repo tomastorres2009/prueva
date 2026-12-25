@@ -14,7 +14,7 @@ Item {
     Keys.onLeftPressed: { va(mio - 0.05); suelta(mio) } Keys.onRightPressed: { va(mio + 0.05); suelta(mio) }
     Rectangle { id: via; width: parent.width; height: 6; radius: 3; color: "#33ffffff"; anchors.verticalCenter: parent.verticalCenter
         Rectangle { height: 6; radius: 3; color: ventana.acento; width: perilla.x + perilla.width / 2 } }
-    Rectangle { id: perilla; width: 18; height: 18; radius: 9; color: "#ffffff"; border.width: d.activeFocus ? 2 : 0; border.color: ventana.acento
+    Rectangle { id: perilla; width: 18; height: 18; radius: 9; color: "white"; border.width: d.activeFocus ? 2 : 0; border.color: ventana.acento
         anchors.verticalCenter: parent.verticalCenter; x: d.mio * (d.width - width); scale: r.pressed ? 1.22 : r.containsMouse ? 1.1 : 1
         Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
         Behavior on x { enabled: !r.pressed; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } } }

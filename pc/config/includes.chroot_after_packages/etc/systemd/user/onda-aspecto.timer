@@ -1,0 +1,10 @@
+[Unit]
+Description=Claro u oscuro segun la hora
+
+[Timer]
+OnCalendar=*:0/5
+OnStartupSec=15
+AccuracySec=30s
+
+[Install]
+WantedBy=graphical-session.target

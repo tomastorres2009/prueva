@@ -18,6 +18,8 @@ python3 /usr/share/onda/nombres.py
 # El dock: una copia de la barra de tareas con los cambios de Onda.
 python3 -I /usr/lib/onda/dock.py pon
 [ -f /usr/local/share/plasma/plasmoids/org.kde.plasma.taskmanager/contents/ui/OndaDock.qml ] || { echo "falta el dock"; exit 1; }
+# Las piezas de la barra y los menus, listas para claro y oscuro (las apps ya vienen convertidas)
+python3 -I /usr/lib/onda/colores_claro.py /usr/share/plasma/plasmoids/org.onda.cajon /usr/share/plasma/plasmoids/org.onda.estado /usr/share/plasma/plasmoids/org.onda.hora
 # Traductor sin internet
 sh /usr/lib/onda/traductor.sh /
 gtk-update-icon-cache -qf /usr/share/icons/hicolor || true

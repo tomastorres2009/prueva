@@ -8,7 +8,7 @@ Rectangle {
     activeFocusOnTab: true; Keys.onSpacePressed: toque(!puesto)
     Rectangle { anchors.fill: parent; anchors.margins: -3; radius: 16; color: "transparent"; border.width: 2; border.color: "#c0ffffff"; visible: i.activeFocus }
     Rectangle { // la perilla se estira mientras se aprieta, como en macOS
-        width: m.pressed ? 25 : 20; height: 20; radius: 10; color: "#ffffff"; y: 3; x: i.puesto ? i.width - width - 3 : 3
+        width: m.pressed ? 25 : 20; height: 20; radius: 10; color: "white"; y: 3; x: i.puesto ? i.width - width - 3 : 3
         Behavior on x { SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.2 } }
         Behavior on width { NumberAnimation { duration: 130 } }
     }
