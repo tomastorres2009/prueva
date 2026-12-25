@@ -15,6 +15,8 @@ Hoja {
         Atajo { dice: "Archivos"; teclas: "Windows + E" }
         Atajo { dice: "Tareas: ver y cerrar apps"; teclas: "Ctrl + Shift + Esc" }
         Atajo { dice: "Ver todas las ventanas"; teclas: "Windows + W" }
+        Atajo { dice: "Repartir las ventanas"; teclas: "Windows + Alt + 0" }
+        Atajo { dice: "Dividir en dos, tres o cuatro"; teclas: "Windows + Alt + 1 a 5" }
         Atajo { dice: "Ventana con una mano"; teclas: "Windows + Z" }
         Atajo { dice: "Cambiar de ventana"; teclas: "Alt + Tab" }
         Fila { dice: "Cambiar o crear atajos"; flecha: true; onToque: ventana.abreKde("kcm_keys") } }

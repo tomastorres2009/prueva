@@ -82,6 +82,27 @@ def regla(patron):
     return d
 
 
+# --- lo del escritorio: widgets, division, repisa y animaciones. Va antes que «pon X en Y», que es mas general ---
+WID = {"musica": "musica", "pendientes": "pendientes", "tareas pendientes": "pendientes", "interruptores": "interruptores", "clima": "clima", "tiempo": "clima", "calendario": "calendario", "fotos": "fotos", "temporizador": "tiempo", "cronometro": "tiempo", "bateria": "bateria", "notas": "notas", "equipo": "equipo", "pc": "equipo", "reloj": "equipo", "hora": "equipo"}
+_W = "(" + "|".join(sorted(WID, key=len, reverse=True)) + ")"
+@regla(r"^(?:añade|agrega|agregame|pon|ponme|quiero|coloca)(?: en el escritorio)? (?:el |un |mi )?widget (?:de |del |de la |de las |de los |de mi |de mis )?" + _W + r"(?: en (?:el |mi )?escritorio)?$")
+def _(m, f): return [("widget", {"que": WID[m[1]], "si": True})]
+@regla(r"^(?:quita|quitame|saca|borra|elimina) (?:el |mi )?widget (?:de |del |de la |de las |de los |de mi |de mis )?" + _W + r"(?: del (?:escritorio|mi escritorio))?$")
+def _(m, f): return [("widget", {"que": WID[m[1]], "si": False})]
+@regla(r"^(?:pon|ponme|deja|coloca|abre) (.+?) (?:al lado de|junto a|junto con|y a su lado) (.+)$|^(?:divide|reparte|parte) la pantalla (?:entre|con) (.+?) (?:y|e) (.+)$")
+def _(m, f): return [("juntar", {"app": m[1] or m[3], "otra": m[2] or m[4]})]
+@regla(r"^(?:divide|parte|reparte|dividir|partir)(?:me)? (?:la pantalla|las ventanas|la pantalla en ventanas)(?: en (dos|2|tres|3|cuatro|4|una y dos|una grande))?$|^(?:acomoda|organiza|ordena|reparte)(?:me)? (?:las|mis|todas las) ventanas$|^pantalla dividida$|^(?:pon )?(?:las )?ventanas en paralelo$")
+def _(m, f):
+    n = m[1]; return [("ventana", {"que": {"2": "dos", "3": "tres", "4": "cuatro"}.get(n, n) if n else "dos" if m[0] == "pantalla dividida" or "paralelo" in m[0] else "repartir"})]
+@regla(r"^(?:vacia|limpia|borra) (?:la )?repisa$")
+def _(m, f): return [("repisa", {"que": "vacia"})]
+@regla(r"^(?:pon|quiero|usa|cambia a|deja)?\s*(?:las )?animaciones (?:a |en )?(completas|equilibradas|ligeras|suaves|minimas)$|^(quita|apaga|sin|desactiva) (?:las )?animaciones$|^(?:activa|prende|pon|enciende) (?:las )?animaciones$")
+def _(m, f): return [("animaciones", {"cual": "nada" if m[2] else {"completas": "todo", "equilibradas": "medio"}.get(m[1], "poco") if m[1] else "todo"})]
+@regla(r"^(?:pon|ponme|reproduce|abre y pon) (?:mi|mis) (?:musica|canciones)$")
+def _(m, f): return [("mimusica", {})]
+@regla(r"^(?:que|cual)(?: app| programa)? (?:es la que |es el que )?(?:esta )?(?:gasta(?:ndo)?|consume|consumiendo|usa(?:ndo)?)(?: mas)?(?: (?:memoria|bateria|ram|recursos|procesador))?(?: mas)?$|^por que (?:esta|va) (?:tan )?lenta?(?: la pc| mi pc)?$")
+def _(m, f): return [("gasto", {})]
+
 # --- pantalla de inicio y barra ---
 DONDE = r"(?:en |a |al |de |del |desde )?(?:la |el |mi )?(pantalla de inicio|pantalla principal|pantalla|inicio|escritorio|barra de tareas|barra)"
 def _donde(t): return "barra" if "barra" in t else "inicio"
@@ -203,7 +224,7 @@ def _(m, f): return [("desinstalar", {"app": original(f, m[1])})]
 @regla(r"^" + ABRIR + r" (?:los |mis )?(?:ajustes|configuracion)(?: (?:de|del|de la) (.+))?$")
 def _(m, f):
     p = m[1] or ""
-    for clave, pag in (("dock", "dock"), ("barra", "dock"), ("tema", "temas"), ("wifi", "red"), ("red", "red"), ("bluetooth", "red"), ("fondo", "apariencia"), ("apariencia", "apariencia"), ("isla", "isla"), ("bloqueo", "bloqueo"), ("aviso", "avisos"), ("notifica", "avisos"), ("pantalla", "pantalla"), ("sonido", "pantalla"), ("bateria", "bateria"), ("juego", "rendimiento"), ("rendimiento", "rendimiento"), ("teclado", "teclado"), ("cuenta", "cuenta"), ("contrasena", "cuenta"), ("usuario", "cuenta"), ("actualiza", "actualizar"), ("idioma", "fecha"), ("hora", "fecha"), ("espacio", "espacio"), ("almacenamiento", "espacio"), ("impresora", "impresoras"), ("general", "general")):
+    for clave, pag in (("widget", "widgets"), ("animacion", "animaciones"), ("frecuencia", "frecuencia"), ("dock", "dock"), ("barra", "dock"), ("tema", "temas"), ("wifi", "red"), ("red", "red"), ("bluetooth", "red"), ("fondo", "apariencia"), ("apariencia", "apariencia"), ("isla", "isla"), ("bloqueo", "bloqueo"), ("aviso", "avisos"), ("notifica", "avisos"), ("pantalla", "pantalla"), ("sonido", "pantalla"), ("bateria", "bateria"), ("juego", "rendimiento"), ("rendimiento", "rendimiento"), ("teclado", "teclado"), ("cuenta", "cuenta"), ("contrasena", "cuenta"), ("usuario", "cuenta"), ("actualiza", "actualizar"), ("idioma", "fecha"), ("hora", "fecha"), ("espacio", "espacio"), ("almacenamiento", "espacio"), ("impresora", "impresoras"), ("general", "general")):
         if clave in p: return [("ajustes", {"pagina": pag})]
     return [("ajustes", {"pagina": ""})]
 @regla(r"^" + ABRIR + r" (?:la carpeta (?:de )?|mis |las |los )?(descargas|documentos|imagenes|fotos|videos|musica|escritorio|papelera)$")
@@ -248,7 +269,7 @@ def _(m, f): return [("ayuda", {})]
 
 
 # El oido a veces cambia el final del verbo («cierrad», «recuerdan»): se busca el mas parecido.
-VERBOS = ["achica", "encoge", "añade", "agrega", "fija", "ancla", "abre", "abreme", "cierra", "cierrame", "sube", "subele", "baja", "bajale", "pon", "ponme", "busca", "buscame", "instala", "instalame", "desinstala", "prende", "apaga", "enciende", "activa", "desactiva", "bloquea", "toma", "recuerdame", "avisame", "reproduce", "pausa", "analiza", "escanea", "anota", "apunta", "quita", "muestrame", "maximiza", "minimiza", "silencia", "reinicia", "suspende", "actualiza", "vacia", "cambia", "siguiente", "anterior", "modo", "brillo", "volumen"]
+VERBOS = ["divide", "reparte", "acomoda", "vacia", "achica", "encoge", "añade", "agrega", "fija", "ancla", "abre", "abreme", "cierra", "cierrame", "sube", "subele", "baja", "bajale", "pon", "ponme", "busca", "buscame", "instala", "instalame", "desinstala", "prende", "apaga", "enciende", "activa", "desactiva", "bloquea", "toma", "recuerdame", "avisame", "reproduce", "pausa", "analiza", "escanea", "anota", "apunta", "quita", "muestrame", "maximiza", "minimiza", "silencia", "reinicia", "suspende", "actualiza", "vacia", "cambia", "siguiente", "anterior", "modo", "brillo", "volumen"]
 OIDO = [(r"^pone(me)?\b", r"pon\1"), (r"^abri\b", "abre"), (r"^subi\b", "sube"), (r"^prende(me)\b", "prende"), (r"^que (?:lora|l ora|ora|oras?|hora) es$", "que hora es"), (r"\bwi fi\b", "wifi"), (r"\bblu ?tooth?\b|\bblutu\b", "bluetooth"), (r"\bpo[dt]ify\b|\bspoti ?fay\b|\bespotifai\b", "spotify"), (r"\byu ?tub\w*\b|\byou tube\b", "youtube"), (r"\bcrom[eo]?\b|\bgoogle chrome\b", "chrome")]
 
 
@@ -272,7 +293,7 @@ def _una(p, frase):
     return []
 
 
-VERBO = r"achica|encoge|toca|escribe|elige|presiona|añade|agrega|fija|abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
+VERBO = r"divide|reparte|acomoda|vacia|achica|encoge|toca|escribe|elige|presiona|añade|agrega|fija|abre|cierra|sube|baja|pon|busca|instala|prende|apaga|enciende|activa|desactiva|bloquea|toma|recuerdame|reproduce|pausa|analiza|anota|quita|muestra|maximiza|minimiza"
 def entiende(frase):
     p = sin_llamada(frase)
     if not p: return []

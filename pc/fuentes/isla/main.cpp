@@ -269,6 +269,8 @@ public Q_SLOTS:
     // El guion de KWin cuenta donde esta la ventana activa; Esparki manda el punto medido desde ella.
     Q_SCRIPTABLE void Ventana(int x, int y) { origen = QPoint(x, y); }
     Q_SCRIPTABLE void Puntero(int x, int y, const QString &texto) { const QPoint p = origen + QPoint(x, y); Q_EMIT puntero(p.x(), p.y(), texto.left(60)); }
+    // Rutas o direcciones; vacia la lista, vacia la repisa.
+    Q_SCRIPTABLE void Repisa(const QStringList &l) { QVariantList v; for (const QString &x : l.mid(0, 40)) if (const QUrl u = QUrl::fromUserInput(x); u.isValid() && (!u.isLocalFile() || QFileInfo::exists(u.toLocalFile()))) v << u; if (v.isEmpty() != l.isEmpty()) return; Q_EMIT repisa(v); }
     Q_SCRIPTABLE void Barra() { Q_EMIT barra(); }
     Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }
     // Lo avisa el guion de KWin. Se apaga lo que gasta grafica y al salir vuelve justo lo que habia.
@@ -304,6 +306,7 @@ public Q_SLOTS:
 Q_SIGNALS:
     void juego(bool si);
     void barra();
+    void repisa(const QVariantList &urls);
     void puntero(int x, int y, const QString &texto);
     // boton y orden solo los pone la propia isla: lo que llega por D-Bus nunca trae que abrir.
     void llega(const QString &tipo, const QString &titulo, const QString &texto, const QString &boton, const QString &orden);

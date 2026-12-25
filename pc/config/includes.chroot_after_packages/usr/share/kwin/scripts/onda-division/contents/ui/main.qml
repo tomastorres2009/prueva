@@ -55,6 +55,20 @@ Suelto { id: raiz
         return d
     }
 
+    // --- sin raton: la ventana activa va primero y las demas llenan los huecos, de la mas reciente a la mas vieja
+    function reparte(f) {
+        const v = sirve(Workspace.activeWindow) ? Workspace.activeWindow : candidatas()[0]; if (!v) return
+        lugar = Workspace.clientArea(KWin.MaximizeArea, v); libres = []; grupo = []
+        const l = [v].concat(candidatas().filter(w => w !== v)), p = formas[f < 0 || l.length < formas[f].length ? [0, 0, 0, 3, 4][Math.min(4, l.length)] : f]   // si faltan ventanas, sin huecos
+        l.slice(0, p.length).forEach((w, i) => { w.minimized = false; pon(w, p[i]) }); Workspace.activeWindow = v
+    }
+    ShortcutHandler { name: "Repartir ventanas"; text: "Repartir ventanas"; sequence: "Meta+Alt+0"; onActivated: raiz.reparte(-1) }
+    ShortcutHandler { name: "Dividir en dos"; text: "Dividir en dos"; sequence: "Meta+Alt+1"; onActivated: raiz.reparte(0) }
+    ShortcutHandler { name: "Dividir con una grande"; text: "Dividir con una grande"; sequence: "Meta+Alt+2"; onActivated: raiz.reparte(1) }
+    ShortcutHandler { name: "Dividir en tres"; text: "Dividir en tres"; sequence: "Meta+Alt+3"; onActivated: raiz.reparte(2) }
+    ShortcutHandler { name: "Dividir en una y dos"; text: "Dividir en una y dos"; sequence: "Meta+Alt+4"; onActivated: raiz.reparte(3) }
+    ShortcutHandler { name: "Dividir en cuatro"; text: "Dividir en cuatro"; sequence: "Meta+Alt+5"; onActivated: raiz.reparte(4) }
+
     // --- mientras se arrastra
     function mira() {
         if (!llevada || !llevada.move) return

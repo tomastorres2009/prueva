@@ -35,6 +35,7 @@ Item {
     Connections { target: alertas
         function onLlega(t, a, b, c, d) { raiz.sumaAlerta(t, a, b, c, d) }
         function onTiempo(m) { cuenta.pon(m) }
+        function onRepisa(l) { if (!l.length) { repisa.cosas = []; raiz.repisaAbierta = false } else { repisa.suma(l, ""); cierraR.entro = false; raiz.repisaAbierta = true; muestraR.restart() } }
         function onJuego(si) { raiz.jugando = si } }
 
     // Algo se conecto: { tipo: bt | red | carga, ... }. Se muestra unos segundos y se guarda solo.

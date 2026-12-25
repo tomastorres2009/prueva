@@ -264,6 +264,90 @@ def widgets(a):
     pieza("tarjetas.py", {"quita": "olvida"}.get(a[0], a[0]), m["app"]); print(verde("✓"), m["nombre"])
 
 
+def divide(a):
+    """divide [2 | 3 | 4 | grande | 1+2 | APP con APP]|Reparte las ventanas en la pantalla"""
+    import hace
+    if "con" in a[1:-1]: i = a.index("con"); t = hace.juntar(" ".join(a[:i]), " ".join(a[i + 1:])); return print(verde("✓"), t)
+    n = {"": "repartir", "2": "dos", "3": "tres", "4": "cuatro", "grande": "una grande", "1+2": "una y dos"}.get(" ".join(a).lower())
+    if not n: raise Mal("Va: onda divide 2, 3, 4, grande, 1+2, o: onda divide chrome con terminal")
+    hace.ventana(n); print(verde("✓"), "Ventanas repartidas")
+
+
+def escritorio(a):
+    """escritorio [pon QUE chico/mediano/grande | quita QUE]|Widgets del escritorio"""
+    import hace
+    v = pieza("widgets.py", "lista"); hay = [x["que"] for x in v]
+    if not a: return dame({"puestos": hay, "todos": list(hace.WIDGETS)}) or tabla([((verde("●") if k in hay else tenue("○")) + " " + k, n) for k, n in hace.WIDGETS.items()])
+    if len(a) < 2 or a[0] not in ("pon", "quita") or a[1] not in hace.WIDGETS: raise Mal("Va: onda escritorio pon clima grande")
+    if a[0] == "quita": return print(verde("✓"), hace.widget(a[1], False))
+    t = a[2] if len(a) > 2 else "mediano"
+    if t not in ("chico", "mediano", "grande"): raise Mal("El tamaño es chico, mediano o grande")
+    if pieza("widgets.py", "pon", a[1], t).get("lleno"): raise Mal("No queda espacio en el escritorio")
+    print(verde("✓"), hace.WIDGETS[a[1]])
+
+
+def animaciones(a):
+    """animaciones [completas | equilibradas | ligeras | ninguna]|Cuánto se mueve todo"""
+    if not a: d = pieza("animaciones.py", "cual"); return dame(d) or print("Animaciones", d["nombre"])
+    n = next((k for k, v in {"todo": "completas", "medio": "equilibradas", "poco": "ligeras", "nada": "ninguna"}.items() if v.startswith(a[0].lower())), None)
+    if not n: raise Mal("Son: completas, equilibradas, ligeras o ninguna")
+    print(verde("✓"), "Animaciones", pieza("animaciones.py", "pon", n)["nombre"])
+
+
+def repisa(a):
+    """repisa [ARCHIVOS | vacia]|Deja archivos en la isla para soltarlos en otra ventana"""
+    from recado import Fallo, pide
+    try:
+        with open(os.path.expanduser("~/.local/share/onda/repisa.json")) as f: v = json.load(f)
+    except (OSError, ValueError): v = []
+    if not a: return dame([x["u"] or x["texto"] for x in v]) or (print("\n".join(x["nombre"] for x in v)) if v else print("Vacía. Pon algo con: onda repisa foto.jpg"))
+    r = [] if a == ["vacia"] else [os.path.abspath(os.path.expanduser(x)) for x in a]
+    if (m := next((x for x in r if not os.path.exists(x)), None)): raise Mal(f"No existe {m}")
+    try: pide("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Repisa", r)
+    except Fallo: raise Mal("La isla no contestó") from None
+    print(verde("✓"), "Repisa vacía" if not r else "En la isla")
+
+
+def tareas(a):
+    """tareas [cierra NOMBRE | corta NOMBRE]|Qué está abierto, cuánto gasta y cerrarlo"""
+    g = renglones("tareas.py", "mira"); d = next(g, None); g.close()
+    if not d: raise Mal("No pude mirar")
+    v = [x for x in d["l"] if x["app"]]; T = lambda b: f"{b / 1073741824:.1f} GB".replace(".", ",") if b > 1e9 else f"{b // 1048576} MB"
+    if not a: return dame(d) or (print(f"Procesador {fuerte(d['cpu'])} %   Memoria {fuerte(T(d['mem']))} de {T(d['memt'])}" + (f"   Gráfica {fuerte(d['gpu'])} %" if d["gpu"] is not None else "") + "\n"), tabla([(x["nombre"], f"{x['cpu']:5.1f} %".replace(".", ","), T(x["mem"])) for x in sorted(v, key=lambda x: -x["mem"])]))
+    from entiende import plano
+    if len(a) < 2 or a[0] not in ("cierra", "corta"): raise Mal("Va: onda tareas cierra chrome")
+    n = plano(" ".join(a[1:])); x = next((x for x in v if plano(x["nombre"]) == n), None) or next((x for x in v if n in plano(x["nombre"])), None)
+    if not x: raise Mal(f"«{' '.join(a[1:])}» no está abierta")
+    if a[0] == "corta" and not pregunta(f"¿Corto {x['nombre']}? Pierdes lo que no guardaste"): return
+    pieza("tareas.py", "mata" if a[0] == "corta" else "cierra", str(x["pid"]), str(x["inicio"])); print(verde("✓"), x["nombre"], "cortada" if a[0] == "corta" else "cerrada")
+
+
+def musica(a):
+    """musica [ARCHIVO | sigue | antes | pausa | cual]|Tu música"""
+    import hace
+    M = {"sigue": "Next", "antes": "Previous", "pausa": "PlayPause", "cual": "cual"}
+    if len(a) == 1 and a[0] in M: return print(verde("✓"), hace.medios(M[a[0]]) if a[0] != "pausa" else hace.medios("Pause"))
+    if a:
+        r = [os.path.abspath(os.path.expanduser(x)) for x in a]
+        if not all(map(os.path.exists, r)): raise Mal("Ese archivo no existe")
+        hace.suelta("onda-musica", *r); return print(verde("✓"), "Sonando")
+    print(verde("✓"), hace.mimusica())
+
+
+def texto(a):
+    """texto FOTO|Lee lo que dice una foto"""
+    if not a or not os.path.isfile(os.path.expanduser(a[0])): raise Mal("Va: onda texto foto.jpg")
+    d = pieza("galeria.py", "texto", os.path.abspath(os.path.expanduser(a[0]))); dame(d) or print(d.get("texto") or "No encontré texto")
+
+
+def ajustes(a):
+    """ajustes [guarda ARCHIVO | trae ARCHIVO]|Lleva tu Onda a otra PC en un archivo"""
+    if len(a) != 2 or a[0] not in ("guarda", "trae"): raise Mal("Va: onda ajustes guarda mi-onda.onda")
+    r = os.path.abspath(os.path.expanduser(a[1] if a[1].endswith(".onda") or a[0] == "trae" else a[1] + ".onda"))
+    if a[0] == "guarda" and os.path.exists(r) and not pregunta(f"{os.path.basename(r)} ya existe. ¿Lo reemplazo?"): return
+    d = pieza("cuenta.py", a[0], r); dame(d) or print(verde("✓"), f"Guardados en {r}" if a[0] == "guarda" else "Listo", *(["\nTe faltan: " + ", ".join(d["faltan"])] if d.get("faltan") else []))
+
+
 def punto(a):
     """punto [crea NOTA | vuelve NOMBRE | borra NOMBRE]|Puntos para volver atrás si algo falla"""
     def raiz(*o):
@@ -308,11 +392,11 @@ def ayuda(a=()):
     """ayuda|Esta lista"""
     if dame({f.__name__: f.__doc__.rsplit("|", 1)[1] for f in ORDENES}): return
     print(fuerte("onda") + "  Todo Onda desde la terminal\n")
-    for f in ORDENES: u, d = f.__doc__.rsplit("|", 1); c, _, r = u.partition(" "); print(f"  {pinta('38;5;209', c.ljust(11))} {d}" + (f"\n  {' ' * 11} {tenue(r)}" if r else ""))
+    for f in ORDENES: u, d = f.__doc__.rsplit("|", 1); c, _, r = u.partition(" "); print(f"  {pinta('38;5;209', c.ljust(12))} {d}" + (f"\n  {' ' * 12} {tenue(r)}" if r else ""))
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, tema, ajuste, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, musica, texto, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":
@@ -324,5 +408,5 @@ if __name__ == "__main__":
     except BrokenPipeError: os._exit(0)
     except Mal as e: print(json.dumps({"error": str(e)}, ensure_ascii=False) if JSON else f"{rojo('✗')} {e}", file=sys.stderr); sys.exit(1)
     except Exception as e:
-        if type(e).__name__ != "NoPude": raise
+        if type(e).__name__ not in ("NoPude", "Fallo"): raise
         print(f"{rojo('✗')} {e}", file=sys.stderr); sys.exit(1)

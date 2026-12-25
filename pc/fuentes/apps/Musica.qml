@@ -14,8 +14,9 @@ Ventana { id: app
     function json(t, d) { try { return JSON.parse(t) } catch (e) { return d } }
     function url(r) { return r ? "file://" + r.split("/").map(encodeURIComponent).join("/") : "" }
     function reloj(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0") }
-    function mira() { sis.corre(py + "lista", t => { const r = json(t, { temas: [] }); carpeta = r.carpeta || ""; temas = r.temas || []; if (espera.length) { const e = espera; espera = []; abre(e) } }) }
+    function mira() { sis.corre(py + "lista", t => { const r = json(t, { temas: [] }); carpeta = r.carpeta || ""; temas = r.temas || []; if (ansia) { ansia = false; if (!suena && !espera.length) alterna() } if (espera.length) { const e = espera; espera = []; abre(e) } }) }
     property var espera: []
+    property bool ansia: false   // pidieron musica antes de que cargara la lista
     // Una sola cancion de tu musica: despues siguen las demas.
     function abre(rutas) { if (temas === null) { espera = rutas; return } const i = rutas.length === 1 ? temas.findIndex(x => x.ruta === rutas[0]) : -1; if (i >= 0) return toca(temas, i); sis.corre(py + "archivos " + rutas.map(cita).join(" "), t => { const l = json(t, { temas: [] }).temas; if (l.length) toca(l, 0); else nota = "No pude abrir ese archivo" }) }
     function toca(l, i) { fila = l; va_a(i, true) }
@@ -46,7 +47,7 @@ Ventana { id: app
     onMinutosChanged: { hasta = minutos ? Date.now() + minutos * 60000 : 0; quedan = minutos * 60; apaga.baja = 1 }
     Timer { id: apaga; property real baja: 1; interval: 500; repeat: true; running: app.minutos > 0; onTriggered: { const q = (app.hasta - Date.now()) / 1000; app.quedan = Math.max(0, Math.ceil(q)); baja = Math.max(0, Math.min(1, q / 12)); if (q <= 0) { disco.pause(); app.minutos = 0 } } }
     Connections { target: mpris; function onOrden(q, v) {
-        if (q === "sigue") app.sigue(false); else if (q === "antes") app.antes(); else if (q === "alterna") app.alterna(); else if (q === "toca") { if (!app.suena) app.alterna() } else if (q === "pausa") disco.pause(); else if (q === "lugar") app.salta(v)
+        if (q === "sigue") app.sigue(false); else if (q === "antes") app.antes(); else if (q === "alterna") app.alterna(); else if (q === "toca") { if (app.temas === null) app.ansia = true; else if (!app.suena) app.alterna() } else if (q === "pausa") disco.pause(); else if (q === "lugar") app.salta(v)
         else if (q === "volumen") app.volumen = Math.max(0, Math.min(1, v)); else if (q === "muestra") { app.show(); app.raise(); app.requestActivate() } else if (q === "cierra") app.close() } }
     Connections { target: puerta; function onPide(p) { if (p) app.abre(p.split("\n")) } }
     Shortcut { sequence: "Space"; onActivated: app.alterna() } Shortcut { sequence: "Ctrl+Right"; onActivated: app.sigue(false) } Shortcut { sequence: "Ctrl+Left"; onActivated: app.antes() } Shortcut { sequence: "Ctrl+Up"; onActivated: app.volumen = Math.min(1, app.volumen + .08) } Shortcut { sequence: "Ctrl+Down"; onActivated: app.volumen = Math.max(0, app.volumen - .08) }

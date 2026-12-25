@@ -12,7 +12,7 @@ Hoja { id: h
     function ponGota(si) { gota = si; sis.efecto("wobblywindows", si) }
     function ponRebota(si) { rebota = si; sis.plasma(dock + "t.writeConfig('ondaRebota', " + si + "); t.reloadConfig() }) })") }
     function ponAbre(q) { abre = q; sis.efecto("magiclamp", q === "lampara"); sis.efecto("squash", q === "encoge") }
-    function pon(n) { nota = ""; ponVel(n === "nada" ? 0 : 1); ponGota(n === "todo"); ponRebota(n === "todo"); ponAbre(n === "todo" || n === "medio" ? "lampara" : n === "poco" ? "encoge" : "nada"); const v = n === "todo" || n === "medio"; if (v !== ventana.vidrio) ventana.ponVidrio(v) }
+    function pon(n) { nota = ""; vel = n === "nada" ? 0 : 1; gota = rebota = n === "todo"; abre = n === "todo" || n === "medio" ? "lampara" : n === "poco" ? "encoge" : "nada"; ventana.quieto = vel === 0; ventana.vidrio = n === "todo" || n === "medio"; sis.corre("/usr/bin/python3 -I /usr/lib/onda/animaciones.py pon " + n) }
     // Sin grafica de verdad, nada se mueve; con poca memoria o solo la integrada, a la mitad.
     function elige() { sis.corre("ls /dev/dri 2>/dev/null | grep -c renderD; awk '/MemTotal/ {print int($2/1048576+0.5)}' /proc/meminfo; ls /sys/class/drm 2>/dev/null | grep -cE '^card[0-9]+$'", t => { const l = t.split("\n").map(Number), n = !l[0] ? "nada" : l[1] < 6 ? "poco" : l[1] < 12 && l[2] < 2 ? "medio" : "todo"; pon(n); nota = "Para esta PC: " + ({ nada: "ninguna", poco: "ligeras", medio: "equilibradas", todo: "completas" })[n] }) }
     arriba: [ GridLayout { Layout.fillWidth: true; columns: width > 720 ? 4 : 2; columnSpacing: 12; rowSpacing: 12; uniformCellWidths: true

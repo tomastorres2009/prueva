@@ -2,7 +2,7 @@
 
 Todas reciben datos ya revisados y devuelven la frase que se dice. Se llaman desde un hilo, nunca desde el ciclo principal.
 """
-import ast, configparser, datetime, difflib, glob, json, operator, os, re, shutil, subprocess, urllib.parse, urllib.request
+import ast, configparser, datetime, difflib, glob, json, operator, os, re, shutil, subprocess, time, urllib.parse, urllib.request
 from entiende import plano
 from recado import Fallo, pide
 
@@ -229,8 +229,10 @@ def medios(que):
         if not quien:
             raise NoPude("No hay nada sonando")
         n = next((x for x in quien if estado(x) == "Playing"), quien[0])
+        if que != "Play" and estado(n) not in ("Playing", "Paused"): raise NoPude("No hay nada sonando")
         if que == "cual":
-            m = lee(n, "Metadata"); a = ", ".join(m.get("xesam:artist", []))
+            m = lee(n, "Metadata")
+            a = ", ".join(m.get("xesam:artist", []))
             return f"Suena {m.get('xesam:title') or 'algo sin nombre'}" + (f", de {a}" if a else "")
         pide(n, R, J, que, espera=5)
         return {"Pause": "En pausa", "Play": "Dale", "Next": "Siguiente", "Previous": "Anterior"}[que]
@@ -369,7 +371,8 @@ def fondo(cual):
     return f"Fondo {cual} puesto"
 
 
-ATAJOS = {"cerrar": "Window Close", "minimizar": "Window Minimize", "maximizar": "Window Maximize", "escritorio": "Show Desktop", "todas": "Overview", "izquierda": "Window Quick Tile Left", "derecha": "Window Quick Tile Right", "mano": "Ventana con una mano"}
+ATAJOS = {"cerrar": "Window Close", "minimizar": "Window Minimize", "maximizar": "Window Maximize", "escritorio": "Show Desktop", "todas": "Overview", "izquierda": "Window Quick Tile Left", "derecha": "Window Quick Tile Right", "mano": "Ventana con una mano",
+    "repartir": "Repartir ventanas", "dos": "Dividir en dos", "una grande": "Dividir con una grande", "tres": "Dividir en tres", "una y dos": "Dividir en una y dos", "cuatro": "Dividir en cuatro"}
 
 
 def ventana(que):
@@ -387,6 +390,74 @@ def cerrar(app):
         x.write(f"const k = {json.dumps(claves)}; workspace.windowList().filter(w => w.normalWindow && k.some(c => c === String(w.desktopFileName).toLowerCase() || c === String(w.resourceClass).toLowerCase())).forEach(w => w.closeWindow())")
     s = ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"); llama(*s, "unloadScript", "esparki-cierra"); llama(*s, "loadScript", f, "esparki-cierra"); llama(*s, "start")
     return f"Cerrando {a['nombre']}"
+
+
+def _pieza(n, *a, espera=60):
+    r = corre("python3", "-I", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), n), *a, espera=espera)
+    try: d = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError): raise NoPude("Esa parte de Onda no contestó") from None
+    if isinstance(d, dict) and d.get("error"): raise NoPude(d["error"])
+    return d
+
+
+def juntar(app, otra):
+    """Dos apps lado a lado: trae las dos al frente y divide. La que no esta abierta se abre y se espera."""
+    v = []
+    for x in (otra, app):
+        a = busca_app(x)
+        if not a: raise NoPude(f"No encontré {x}")
+        v.append(a)
+    if v[0]["id"] == v[1]["id"]: raise NoPude("Dime dos apps distintas")
+    f = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "esparki-junta.js"); claves = [[y.lower() for y in (a["id"], a["clase"], a["id"].split(".")[-1]) if y] for a in v]
+    # Primero la segunda y despues la primera: la division pone la activa a la izquierda y la anterior al lado.
+    with open(f, "w") as o:
+        o.write("""const K = %s, puesta = [null, null]; let hecho = false;
+function es(w, k) { return w.normalWindow && !w.transient && k.some(c => c === String(w.desktopFileName).toLowerCase() || c === String(w.resourceClass).toLowerCase()) }
+function mira() { if (hecho) return; const l = workspace.windowList(); K.forEach((k, i) => { if (!puesta[i]) puesta[i] = l.find(w => es(w, k)) || null });
+    if (!puesta[0] || !puesta[1]) return; hecho = true; for (const w of puesta) { w.minimized = false; workspace.activeWindow = w }
+    callDBus("org.kde.kglobalaccel", "/component/kwin", "org.kde.kglobalaccel.Component", "invokeShortcut", "Dividir en dos") }
+workspace.windowAdded.connect(mira); mira();""" % json.dumps(claves))
+    s = ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"); llama(*s, "unloadScript", "esparki-junta"); llama(*s, "loadScript", f, "esparki-junta"); llama(*s, "start")
+    abiertas = {x["id"][2:] for x in _abiertas()}
+    for a in v:
+        if a["id"] not in abiertas: abrir(a["nombre"])
+    return f"{v[1]['nombre']} al lado de {v[0]['nombre']}"
+
+
+def _abiertas():
+    p = subprocess.Popen(["python3", "-I", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tareas.py"), "mira"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try: return [x for x in json.loads(p.stdout.readline() or "{}").get("l", []) if x["app"]]
+    except ValueError: return []
+    finally: p.kill(); p.wait()
+
+
+def gasto():
+    l = sorted(_abiertas(), key=lambda x: -x["mem"])
+    if not l: return "No tienes apps abiertas"
+    c = max(l, key=lambda x: x["cpu"]); m = l[0]; gb = f"{m['mem'] / 1073741824:.1f}".replace(".", ",") + " gigas" if m["mem"] > 1e9 else f"{m['mem'] // 1048576} megas"
+    return f"La que más memoria usa es {m['nombre']}, con {gb}" + (f". La que más trabaja es {c['nombre']}, con {round(c['cpu'])} por ciento" if c["cpu"] >= 5 else "")
+
+
+WIDGETS = {"musica": "Música", "pendientes": "Pendientes", "interruptores": "Interruptores", "clima": "Clima", "calendario": "Calendario", "fotos": "Fotos", "tiempo": "Temporizador", "bateria": "Batería", "notas": "Notas", "equipo": "Tu notebook"}
+def widget(que, si=True):
+    if si:
+        r = _pieza("widgets.py", "pon", que, "mediano")
+        if r.get("lleno"): raise NoPude("No queda espacio en el escritorio")
+        return f"Puse {WIDGETS[que]} en el escritorio"
+    v = [x for x in _pieza("widgets.py", "lista") if x["que"] == que]
+    if not v: return f"{WIDGETS[que]} no estaba en el escritorio"
+    _pieza("widgets.py", "quita", str(v[-1]["id"])); return f"Quité {WIDGETS[que]} del escritorio"
+
+
+def animaciones(cual): return "Animaciones " + _pieza("animaciones.py", "pon", cual)["nombre"]
+def repisa(que="vacia"): llama("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Repisa", []); return "Repisa vacía"
+def mimusica():
+    if not _pieza("musica.py", "lista").get("temas"): suelta("onda-musica"); raise NoPude("Todavía no tienes canciones. Cópialas en tu carpeta Música")
+    suelta("onda-musica")
+    for _ in range(20):
+        time.sleep(0.4)
+        if not corre("gdbus", "call", "--session", "-d", "org.mpris.MediaPlayer2.onda_musica", "-o", "/org/mpris/MediaPlayer2", "-m", "org.mpris.MediaPlayer2.Player.Play", espera=4).returncode: return "Poniendo tu música"
+    return "Abrí tu música"
 
 
 def _ancla(que, app, donde):
@@ -413,7 +484,7 @@ def escribir(texto, donde=""): return _manos("escribe", texto, *([donde] if dond
 
 
 def ayuda():
-    return "Puedo abrir, cerrar e instalar apps, buscar, poner música, cambiar el volumen y el brillo, prender el wifi, tomar capturas, poner temporizadores, anotar cosas y buscar virus"
+    return "Puedo abrir, cerrar e instalar apps, buscar, poner música, cambiar el volumen y el brillo, prender el wifi, tomar capturas, poner temporizadores, dividir la pantalla, poner widgets, anotar cosas y buscar virus"
 
 
 # --- revision de lo que llega: nombre -> {dato: comprobacion} ---
@@ -431,7 +502,8 @@ FORMA = {
     "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
     "buscar": {"que": texto, "sitio?": uno(*BUSCAR, "archivos", "tienda")}, "poner": {"que": texto, "sitio?": uno("youtube", "spotify")}, "web": {"url": texto},
     "carpeta": {"cual": uno("descargas", "documentos", "imagenes", "fotos", "videos", "musica", "escritorio", "papelera")}, "nota": {"texto": texto},
-    "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos")},
+    "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos", "widgets", "animaciones", "frecuencia")},
+    "juntar": {"app": texto, "otra": texto}, "widget": {"que": uno(*WIDGETS), "si?": si_no}, "animaciones": {"cual": uno("todo", "medio", "poco", "nada")}, "repisa": {"que?": uno("vacia")}, "mimusica": {}, "gasto": {},
     "captura": {}, "energia": {"que": uno("bloquear", "suspender", "apagar", "reiniciar", "salir")}, "virus": {"donde?": uno("rapido", "descargas")}, "actualiza": {}, "papelera": {},
     "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
     "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},

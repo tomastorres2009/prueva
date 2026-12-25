@@ -21,6 +21,7 @@ class Variante:
 
 def _v(x):
     if isinstance(x, Variante): return GLib.Variant("v", _v(x.v))
+    if isinstance(x, (list, tuple)): return GLib.Variant("as", [str(i) for i in x])
     return GLib.Variant("b", x) if isinstance(x, bool) else GLib.Variant("x", int(x)) if isinstance(x, I64) else GLib.Variant("i", x) if isinstance(x, int) else GLib.Variant("d", x) if isinstance(x, float) else GLib.Variant("s", x)
 
 
