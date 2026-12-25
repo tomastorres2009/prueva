@@ -5,8 +5,8 @@ DE, A = "/usr/share/applications", "/usr/local/share/applications"
 NOMBRES = {
     "org.kde.discover": "Tienda", "org.kde.konsole": "Terminal", "org.kde.spectacle": "Capturas",
     "org.kde.haruna": "Video", 
-    "org.kde.okular": "Lector PDF", "org.kde.kate": "Notas", 
-    "org.kde.kcalc": "Calculadora", "org.kde.ark": "Comprimidos", "org.kde.kdeconnect.app": "Mi celular", "org.kde.partitionmanager": "Discos",
+    "org.kde.okular": "Lector PDF", "org.kde.kate": "Editor de texto", 
+    "org.kde.ark": "Comprimidos", "org.kde.kdeconnect.app": "Mi celular", "org.kde.partitionmanager": "Discos",
     "com.microsoft.VSCode": "VS Code", "steam": "Steam", "libreoffice-writer": "Writer", "libreoffice-calc": "Calc", "libreoffice-impress": "Impress",
     "google-chrome": "Chrome", "nvidia-settings": "NVIDIA", "system-config-printer": "Impresoras", "firefox-esr": "Firefox", "org.kde.plasma.emojier": "Emojis",
 }

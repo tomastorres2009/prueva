@@ -1,0 +1,8 @@
+[Unit]
+Description=Mira cada seis horas si hay una versión nueva de Onda
+[Timer]
+OnBootSec=4min
+OnUnitActiveSec=6h
+RandomizedDelaySec=20min
+[Install]
+WantedBy=timers.target

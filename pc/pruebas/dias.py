@@ -21,6 +21,10 @@ for a in ("calculadora", "calendario", "notas nueva", "grabadora"): V("onda-" + 
 P("onda clima Bogotá; onda cambio 50 usd cop; onda calcula 12*12; onda nota hola; onda nota; onda esparki 'qué tengo hoy'", 90); V("onda-clima"); time.sleep(9); m.foto("clima"); m.sh("pkill onda-clima")
 # Grabadora: lo que suena en la PC, hablado por Esparki, y pasado a texto
 P("(sleep 2; onda esparki 'cuánto es 25 por 4') & timeout 14 python3 -I /usr/lib/onda/grabadora.py graba pc | tail -1", 40); P("cd ~/Documentos/Grabaciones; for f in *.ogg; do python3 -I /usr/lib/onda/grabadora.py texto \"$f\"; done", 120)
+# Traductor, camara (una de mentira que trae el nucleo) y aviso de version nueva
+pide("traductor", P("onda traduce 'Buenos días, ¿cómo estás?'"), "Good morning"); V("onda-traductor 'Me gusta mucho esta canción'"); time.sleep(9); m.foto("traductor"); m.sh("pkill onda-traductor")
+m.sh("modprobe vivid n_devs=1 node_types=0x1; sleep 2; ls -l /dev/video*; usermod -aG video user 2>/dev/null; chmod a+rw /dev/video* /dev/media* 2>/dev/null; true"); V("onda-camara"); time.sleep(10); m.foto("camara"); m.tecla("spc"); time.sleep(3); m.foto("camara-foto"); m.sh("ls -la /home/*/*/C*mara/ 2>&1 | tail -4; pkill onda-camara")
+m.sh("mkdir -p /var/lib/onda; echo '{\"version\":\"9.9\",\"nota\":\"Prueba del aviso\",\"partes\":[],\"bajada\":true,\"vista\":1}' > /var/lib/onda/nueva.json; chmod a+r /var/lib/onda/nueva.json"); time.sleep(5); m.foto("version-nueva"); V("onda-ajustes actualizar"); time.sleep(8); m.foto("actualizar"); m.sh("pkill onda-ajustes")
 # Panel de la hora con «Lo que viene»
 m.clic(1255, 775); time.sleep(3); m.foto("lo-que-viene"); m.tecla("esc")
 # Gestos, con un panel tactil de mentira

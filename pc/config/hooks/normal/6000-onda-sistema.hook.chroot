@@ -21,7 +21,7 @@ O
 plymouth-set-default-theme onda
 echo 'options nvidia-drm modeset=1 fbdev=1' > /etc/modprobe.d/onda-nvidia.conf
 # Defensa: la guardia prende el motor cuando ya hay firmas. Si la ISO se arma con internet, salen de fabrica.
-systemctl enable onda-guardia clamav-freshclam unattended-upgrades onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook earlyoom || exit 1
+systemctl enable onda-guardia clamav-freshclam unattended-upgrades onda-llegue onda-arregla onda-basico onda-puntos.timer onda-nueva.timer onda-notebook earlyoom || exit 1
 systemctl disable clamav-freshclam-once.timer clamav-freshclam-once.service || true   # sobra: ya corre el servicio
 grep -q '^LocalSocketMode 666' /etc/clamav/clamd.conf || exit 1
 timeout 300 freshclam --quiet || echo "Las firmas de virus se bajan en el primer encendido"
@@ -41,18 +41,10 @@ s, k = re.subn(r'(<entry name="hiddenItems".*?<default>)[^<]*(</default>)', lamb
 if k != 1: raise SystemExit("la bandeja cambio de formato")
 open(p, "w").write(s)
 PY
-# Pantalla de bloqueo propia. El original queda al lado y KDE lo usa si la nuestra fallara al cargar.
-K=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml
-[ -e "$K.kde" ] || dpkg-divert --quiet --local --rename --divert "$K.kde" --add "$K"
-cp /usr/share/onda/bloqueo/*.qml "${K%/*}/"
-# Nombres claros, como en el diseño. La copia va en /usr/local, así las actualizaciones no la pisan;
-# el nombre original queda como palabra de búsqueda.
-# Lo copiado lo maneja el Portapapeles de Onda; el de KDE haría lo mismo dos veces (y con el mismo atajo).
-[ -e /usr/share/plasma/plasmoids/org.kde.plasma.clipboard/metadata.json ] && dpkg-divert --quiet --local --rename --divert /usr/share/onda/clipboard.json.kde --add /usr/share/plasma/plasmoids/org.kde.plasma.clipboard/metadata.json
-# Frecuencia viene como app propia. Su acceso es onda-frecuencia.desktop (barra, menú y Esparki lo llaman así); el que trae el paquete se aparta para que no salga dos veces.
+# Frecuencia viene como app propia.
 [ -x /opt/Frecuencia/frecuencia ] && [ -e /usr/share/icons/hicolor/512x512/apps/frecuencia.png ] || { echo "falta Frecuencia"; exit 1; }
-dpkg-divert --quiet --local --rename --divert /usr/share/onda/frecuencia.desktop.paquete --add /usr/share/applications/frecuencia.desktop
-python3 /usr/share/onda/nombres.py
+# Lo que Onda cambia de otros programas: bloqueo, nombres, dock, traductor. Es lo mismo que corre cada actualización.
+sh /usr/lib/onda/asienta.sh
 # Docker arranca cuando se usa; el sintetizador MIDI no hace falta encendido siempre
 systemctl disable docker.service || true
 systemctl --global disable fluidsynth.service || true
@@ -60,7 +52,7 @@ systemctl --global disable fluidsynth.service || true
 for f in forceblur kwin4_effect_shapecorners; do ldd /usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/$f.so | grep 'not found' && exit 1; done
 # El comando y sus piezas tienen que abrir
 python3 -I /usr/bin/onda ayuda >/dev/null; python3 -I -c "import dbus, gi, PIL"
-for x in onda-isla onda-compartir onda-internet onda-ajustes onda-defensa onda-esparki onda-bienvenida onda-gaming onda-musica onda-galeria onda-tareas; do if ldd /usr/bin/$x | grep "not found"; then exit 1; fi; done
+for x in onda-isla onda-compartir onda-internet onda-ajustes onda-defensa onda-esparki onda-bienvenida onda-gaming onda-musica onda-galeria onda-tareas onda-calculadora onda-alarmas onda-notas onda-clima onda-calendario onda-grabadora onda-portapapeles onda-traductor onda-camara; do if ldd /usr/bin/$x | grep "not found"; then exit 1; fi; done
 # Compartir y KDE Connect: abiertos solo para redes de casa, nunca para internet
 for red in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
   ufw allow proto tcp from $red to any port 1714:1764 >/dev/null 2>&1 || true; ufw allow proto udp from $red to any port 1714:1764 >/dev/null 2>&1 || true
@@ -105,6 +97,3 @@ if [ -f /usr/games/steam ]; then
   grep -q 'title="Steam installer"' /usr/games/steam.distrib || echo "aviso: Steam cambio su texto"
 fi
 
-# El dock: una copia de la barra de tareas con los cambios de Onda. Si el parche no calza, mejor que falle el armado.
-python3 -I /usr/lib/onda/dock.py pon || exit 1
-[ -f /usr/local/share/plasma/plasmoids/org.kde.plasma.taskmanager/contents/ui/OndaDock.qml ] || { echo "falta el dock"; exit 1; }

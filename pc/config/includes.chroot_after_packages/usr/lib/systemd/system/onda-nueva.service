@@ -1,0 +1,9 @@
+[Unit]
+Description=Busca y descarga versiones nuevas de Onda
+ConditionPathExists=!/run/live
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/nueva.py busca
+SuccessExitStatus=1
+Nice=15
+IOSchedulingClass=idle

@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Cámara
+Comment=Fotos, videos y códigos QR
+Exec=onda-camara
+Icon=onda-camara
+Categories=Utility;
+Keywords=foto;webcam;selfie;qr;grabar;
+SingleMainWindow=true
+Actions=Qr;
+
+[Desktop Action Qr]
+Name=Leer un código QR
+Exec=onda-camara qr

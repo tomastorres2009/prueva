@@ -2,7 +2,7 @@
 # Compila los efectos y la isla y arma sus .deb: paquetes.sh RAIZ_DEBIAN
 # RAIZ_DEBIAN es un Debian 13 con build-essential, cmake, extra-cmake-modules, kwin-dev, liblayershellqtinterface-dev...
 set -e
-R=$1; D=$(cd "$(dirname "$0")/.." && pwd); S=$D/config/packages.chroot; mkdir -p "$S"; V=0.13
+R=$1; D=$(cd "$(dirname "$0")/.." && pwd); S=$D/config/packages.chroot; mkdir -p "$S"; V=$(cat "$D/config/includes.chroot_after_packages/usr/share/onda/version")   # la misma version en todo
 traer() { [ -d "$R/fx-$1" ] || git clone -q --branch "$3" --depth 1 "https://github.com/$2" "$R/fx-$1"; }
 traer vidrio taj-ny/kwin-effects-forceblur v1.3.6
 [ -e "$R/fx-vidrio/.onda" ] || { (cd "$R/fx-vidrio" && git apply "$D/fuentes/vidrio/onda-lente.patch"); touch "$R/fx-vidrio/.onda"; }

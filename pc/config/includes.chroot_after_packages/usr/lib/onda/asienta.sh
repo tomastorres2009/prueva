@@ -1,0 +1,25 @@
+#!/bin/sh
+# Pone en su sitio lo que Onda cambia de otros programas. Lo corren el armado de la imagen y cada actualizacion: se puede repetir sin daño.
+set -e
+V=$(cat /usr/share/onda/version)
+sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Onda $V (basado en Debian 13)\"/; s/^VERSION=.*/VERSION=\"$V (trixie)\"/" /usr/lib/os-release
+# Pantalla de bloqueo propia. El original queda al lado y KDE lo usa si la nuestra fallara al cargar.
+K=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml
+[ -e "$K.kde" ] || dpkg-divert --quiet --local --rename --divert "$K.kde" --add "$K"
+cp /usr/share/onda/bloqueo/*.qml "${K%/*}/"
+# Lo copiado lo maneja el Portapapeles de Onda; el de KDE haría lo mismo dos veces (y con el mismo atajo).
+C=/usr/share/plasma/plasmoids/org.kde.plasma.clipboard/metadata.json
+[ ! -e "$C" ] || dpkg-divert --quiet --local --rename --divert /usr/share/onda/clipboard.json.kde --add "$C"
+# Frecuencia: su acceso es onda-frecuencia.desktop; el que trae el paquete se aparta para que no salga dos veces.
+F=/usr/share/applications/frecuencia.desktop
+dpkg-divert --list "$F" | grep -q . || dpkg-divert --quiet --local --rename --divert /usr/share/onda/frecuencia.desktop.paquete --add "$F"
+# Nombres claros. La copia va en /usr/local, así las actualizaciones no la pisan.
+python3 /usr/share/onda/nombres.py
+# El dock: una copia de la barra de tareas con los cambios de Onda.
+python3 -I /usr/lib/onda/dock.py pon
+[ -f /usr/local/share/plasma/plasmoids/org.kde.plasma.taskmanager/contents/ui/OndaDock.qml ] || { echo "falta el dock"; exit 1; }
+# Traductor sin internet
+sh /usr/lib/onda/traductor.sh /
+gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
+for u in onda-guardia onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook onda-nueva.timer; do systemctl enable -q $u; done
+[ ! -d /run/systemd/system ] || { systemctl daemon-reload; [ ! -x /usr/sbin/update-grub ] || update-grub >/dev/null 2>&1 || true; }

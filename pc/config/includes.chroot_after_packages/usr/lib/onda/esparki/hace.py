@@ -372,6 +372,14 @@ MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre no
 def agendar(que, dia, hora=""):
     _pieza("calendario.py", "pon", json.dumps({"que": que[:1].upper() + que[1:], "dia": dia, "hora": hora, "avisa": 60 if hora else 0})); c = datetime.date.fromisoformat(dia)
     return f"Listo, {que}, el {'lunes martes miércoles jueves viernes sábado domingo'.split()[c.weekday()]} {c.day} de {MESES[c.month - 1]}" + (" " + _dice_hora(hora) + ". Te aviso una hora antes" if hora else "")
+def traduce(texto, a="en"):
+    r = subprocess.run(["python3", "-I", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "traductor.py"), "traduce", "es" if a == "en" else "en", a], input=texto, capture_output=True, text=True, timeout=60)
+    try: d = json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError): raise NoPude("El traductor no contestó") from None
+    if d.get("error"): raise NoPude(d["error"])
+    suelta("onda-traductor", texto); return d["t"]
+def traducir_pantalla(): suelta("onda-traductor", "pantalla"); return "Marca lo que quieres traducir"
+def leer_qr(): suelta("onda-camara", "qr"); return "Muéstrame el código"
 def grabar(): suelta("onda-grabadora", "graba"); return "Grabando"
 
 
@@ -404,7 +412,7 @@ def virus(donde="rapido"):
     suelta("onda-defensa", "analiza-" + donde); return "Analizando tu PC" if donde == "rapido" else "Analizando tus descargas"
 
 
-def actualiza(): suelta("plasma-discover", "--mode", "update"); return "Buscando actualizaciones"
+def actualiza(): suelta("onda-ajustes", "actualizar"); return "Aquí están las actualizaciones"
 def papelera(): corre("ktrash6", "--empty", espera=300); return "Papelera vacía"
 
 
@@ -557,7 +565,7 @@ FORMA = {
     "juntar": {"app": texto, "otra": texto}, "widget": {"que": uno(*WIDGETS), "si?": si_no}, "animaciones": {"cual": uno("todo", "medio", "poco", "nada")}, "repisa": {"que?": uno("vacia")}, "mimusica": {}, "copiado": {"que": uno("abre", "vacia", "recoge")}, "espacio": {}, "sonido": {"cual": uno("auto", "musica", "cine", "juegos", "voz", "normal")}, "gasto": {},
     "captura": {}, "energia": {"que": uno("bloquear", "suspender", "apagar", "reiniciar", "salir")}, "virus": {"donde?": uno("rapido", "descargas")}, "actualiza": {}, "papelera": {},
     "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
-    "alarma": {"h": entero(0, 23), "m": entero(0, 59), "dias?": lambda x: isinstance(x, list) and len(x) <= 7 and all(isinstance(d, int) and 0 <= d < 7 for d in x)}, "alarmas": {}, "clima": {"cuando?": uno("hoy", "mañana")}, "agenda": {"cuando?": uno("hoy", "mañana", "viene", "festivo")}, "agendar": {"que": texto, "dia": lambda x: isinstance(x, str) and bool(re.fullmatch(r"\d{4}-\d\d-\d\d", x)), "hora?": lambda x: isinstance(x, str) and bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", x))}, "grabar": {}, "moneda": {"n": entero(0, 1e13), "de": uno(*MONEDAS), "a": uno(*MONEDAS)},
+    "alarma": {"h": entero(0, 23), "m": entero(0, 59), "dias?": lambda x: isinstance(x, list) and len(x) <= 7 and all(isinstance(d, int) and 0 <= d < 7 for d in x)}, "alarmas": {}, "clima": {"cuando?": uno("hoy", "mañana")}, "agenda": {"cuando?": uno("hoy", "mañana", "viene", "festivo")}, "agendar": {"que": texto, "dia": lambda x: isinstance(x, str) and bool(re.fullmatch(r"\d{4}-\d\d-\d\d", x)), "hora?": lambda x: isinstance(x, str) and bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", x))}, "grabar": {}, "traduce": {"texto": texto, "a?": uno("en", "es")}, "traducir_pantalla": {}, "leer_qr": {}, "moneda": {"n": entero(0, 1e13), "de": uno(*MONEDAS), "a": uno(*MONEDAS)},
     "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},
 }
 

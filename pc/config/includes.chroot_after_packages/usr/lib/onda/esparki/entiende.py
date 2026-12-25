@@ -207,6 +207,15 @@ def _(m, f): return [("dato", {"que": "espacio"})]
 def _(m, f): return [("dato", {"que": "temperatura"})]
 @regla(r"\b(?:cuanta (?:ram|memoria)|uso de (?:ram|memoria)|como va la pc|como esta la pc|esta lenta|va lenta)\b")
 def _(m, f): return [("dato", {"que": "estado"})]
+@regla(r"^traduce(?:me)?(?: (?:la pantalla|esto|lo de la pantalla|lo que dice(?: ahi| aqui)?))$")
+def _(m, f): return [("traducir_pantalla", {})]
+@regla(r"^(?:como se dice|como digo|que significa|que quiere decir|traduce(?:me)?) (.+?)(?: (?:en|al|a) (ingles|español))?$")
+def _(m, f):
+    sig = m.string.startswith("que ")
+    if not m[2] and not sig and not m.string.startswith("traduc"): return None
+    return [("traduce", {"texto": original(f, m[1]), "a": "es" if m[2] == "español" or (sig and not m[2]) else "en"})]
+@regla(r"^(?:lee|leeme|escanea|escaneame)(?: (?:el|un|este))? codigo(?: qr| de barras)?$")
+def _(m, f): return [("leer_qr", {})]
 MES = {n: i + 1 for i, n in enumerate("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split())}
 CUANDO = r"pasado mañana|mañana|hoy|(?:el |este |proximo |el proximo )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|(?:el )?\d{1,2} de (?:" + "|".join(MES) + r")|el \d{1,2}\b"
 def fecha_dicha(t):

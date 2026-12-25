@@ -42,6 +42,7 @@ Window { id: ventana
                 Flow { id: hace; Layout.fillWidth: true; spacing: 8; readonly property string que: ed.selectedText || ed.text; readonly property var enlace: que.match(/https?:\/\/[^\s]+|www\.[^\s]+/)
                     Boton { id: copia; dice: ed.selectedText ? "Copiar lo marcado" : "Copiar"; fuerte: true; onToque: { sis.ponTexto(hace.que); hecho.start() } SequentialAnimation { id: hecho; ScriptAction { script: copia.dice = "Copiado" } PauseAnimation { duration: 1400 } ScriptAction { script: copia.dice = Qt.binding(() => ed.selectedText ? "Copiar lo marcado" : "Copiar") } } }
                     Boton { dice: "Buscar en la web"; onToque: { Qt.openUrlExternally("https://www.google.com/search?q=" + encodeURIComponent(hace.que.slice(0, 400))); ventana.close() } }
+                    Boton { dice: "Traducir"; onToque: { sis.abre(["onda-traductor", hace.que.slice(0, 5000)]); ventana.close() } }
                     Boton { visible: !!hace.enlace; dice: "Abrir el enlace"; onToque: { const u = hace.enlace[0].replace(/[).,;]+$/, ""); Qt.openUrlExternally(u.startsWith("http") ? u : "https://" + u); ventana.close() } }
                     Boton { dice: "Todo lo copiado"; onToque: ventana.pagina("") } } }
             Campo { id: b; visible: !ventana.leido; Layout.fillWidth: true; pista: "Buscar en lo copiado"; onTextChanged: ventana.elegida = 0; onAcepta: ventana.usa(ventana.l[ventana.elegida]) }

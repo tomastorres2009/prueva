@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Traductor
+Comment=Español e inglés, sin internet
+Exec=onda-traductor
+Icon=onda-traductor
+Categories=Utility;
+Keywords=traducir;idioma;inglés;español;translate;
+SingleMainWindow=true
+Actions=Pantalla;
+
+[Desktop Action Pantalla]
+Name=Traducir algo de la pantalla
+Exec=onda-traductor pantalla

@@ -126,6 +126,7 @@ public:
     }
     Q_INVOKABLE bool existe(const QString &ruta) const { return QFile::exists(ruta); }
     Q_INVOKABLE QString programa(const QString &n) const { return QStandardPaths::findExecutable(n); }
+    Q_INVOKABLE QString lugarDePaso(const QString &n) const { return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u'/' + n; }   // en memoria, solo de esta persona
     Q_INVOKABLE QString casa() const { return QDir::homePath(); }
     Q_INVOKABLE bool copia(const QString &de, const QString &a) const
     {

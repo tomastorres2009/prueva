@@ -1,0 +1,7 @@
+[Unit]
+Description=Atento a versiones nuevas de Onda
+[Path]
+PathChanged=/var/lib/onda/nueva.json
+Unit=onda-nueva-avisa.service
+[Install]
+WantedBy=graphical-session.target

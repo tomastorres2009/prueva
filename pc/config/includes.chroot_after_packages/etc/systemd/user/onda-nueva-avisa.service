@@ -1,0 +1,7 @@
+[Unit]
+Description=Avisa que hay una versión nueva de Onda
+After=graphical-session.target
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/nueva.py avisa
+[Install]
+WantedBy=graphical-session.target

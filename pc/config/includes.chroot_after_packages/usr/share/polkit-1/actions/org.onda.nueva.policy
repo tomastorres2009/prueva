@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Onda</vendor>
+  <action id="org.onda.nueva">
+    <description>Update Onda</description>
+    <description xml:lang="es">Actualizar Onda</description>
+    <message>Authentication is required to update Onda</message>
+    <message xml:lang="es">Escribe tu clave para actualizar Onda</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/onda/nueva.py</annotate>
+  </action>
+</policyconfig>

@@ -148,7 +148,7 @@ def lee_imagen(f):
         return mejor
     finally: os.unlink(a)
 def recoge(f=None):
-    mio = not f
+    callado = f == "callado"; f = None if callado else f; mio = not f     # callado: lo pide otra app (el traductor) y no se abre la hoja
     if mio:
         f = tempfile.NamedTemporaryFile(dir=RUN, suffix=".png", delete=False).name
         corre("spectacle", "-b", "-n", "-r", "-o", f, espera=180)
@@ -159,7 +159,7 @@ def recoge(f=None):
         if mio and os.path.exists(f): os.unlink(f)
     if not t: isla("No vi texto ahí", "Marca una zona con letras", "cuidado"); return {"t": ""}
     i = agrega("pantalla", t=t); al_portapapeles(t.encode()); isla("Texto copiado", t.split("\n")[0][:60])
-    if mio: subprocess.Popen(["onda-portapapeles", "texto-" + i], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if mio and not callado: subprocess.Popen(["onda-portapapeles", "texto-" + i], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"id": i, "t": t}
 
 
