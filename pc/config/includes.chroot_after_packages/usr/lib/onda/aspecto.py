@@ -29,7 +29,7 @@ def pone(claro):
     c = [int(x) for x in (modos.lee("kdeglobals", "Colors:Window", "DecorationFocus") or "226,80,58").split(",")[:3]]
     # Kvantum lee su propio archivo; al cambiar el estilo las apps abiertas se repintan
     k = os.path.expanduser("~/.config/Kvantum/kvantum.kvconfig"); os.makedirs(os.path.dirname(k), exist_ok=True)
-    with open(k, "w") as f: f.write("[General]\ntheme=" + ("OndaClaro" if claro else "Onda") + "\n")
+    with open(k, "w") as f: f.write("[General]\ntheme=" + (__import__("estilo").para(modos.lee("kdeglobals", "Icons", "Theme", "Onda"), claro)) + "\n")
     modos.pon("plasmarc", "Theme", "name", ("onda" if vidrio else "onda-solido") + ("-claro" if claro else ""))
     modos.corre("plasma-apply-colorscheme", "OndaClaro" if claro else "Onda"); modos.corre("plasma-apply-colorscheme", "--accent-color", "#%02x%02x%02x" % tuple(c))
     modos.pon("kdeglobals", "Icons", "Theme", "OndaClaro" if claro else "Onda")

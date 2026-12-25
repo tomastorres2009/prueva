@@ -7,7 +7,10 @@ Hoja {
     Bateria.BatteryControlModel { id: b }
     function leeLimite() { sis.corre("for f in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -r $f ] && echo $f $(cat $f) && break; done", t => { const p = t.split(" "); h.ruta = p.length === 2 ? p[0] : ""; h.limite = p[1] || "" }) }
     function guarda(grupo, clave, v) { sis.pon("powerdevilrc", grupo, clave, v); sis.llama("org.kde.Solid.PowerManagement", "/org/kde/Solid/PowerManagement", "org.kde.Solid.PowerManagement", "reparseConfiguration", [], () => sis.llama("org.kde.Solid.PowerManagement", "/org/kde/Solid/PowerManagement", "org.kde.Solid.PowerManagement", "refreshStatus")) }
-    Component.onCompleted: leeLimite()
+    property var gasto: []; property string desde: ""
+    function leeGasto() { sis.corre("cat ${XDG_RUNTIME_DIR}/onda-gasto.json 2>/dev/null", t => { try { const g = JSON.parse(t); const s = Object.values(g.l).reduce((a, b) => a + b, 0); h.gasto = s < 1 ? [] : Object.keys(g.l).map(k => ({ n: k, v: g.l[k] / s })).filter(x => x.v >= 0.02).sort((a, b) => b.v - a.v).slice(0, 7); h.desde = Qt.formatTime(new Date(g.desde * 1000), "h:mm ap") + ", bajó " + Math.max(0, g.carga - g.ahora) + " %" } catch (e) { h.gasto = [] } }) }
+    Timer { interval: 30000; repeat: true; running: true; onTriggered: h.leeGasto() }
+    Component.onCompleted: { leeLimite(); leeGasto() }
     readonly property var alCerrar: [{ id: "1", dice: "Suspender" }, { id: "64", dice: "Apagar pantalla" }, { id: "32", dice: "Bloquear" }, { id: "8", dice: "Apagar la PC" }, { id: "0", dice: "Nada" }]
     readonly property var minutos: [{ id: "120", dice: "2 minutos" }, { id: "300", dice: "5 minutos" }, { id: "600", dice: "10 minutos" }, { id: "1800", dice: "30 minutos" }]
     component Tiempo: FilaMenu { property string grupo; opciones: h.minutos; elegida: String(sis.lee("powerdevilrc", grupo + ">Display", "TurnOffDisplayIdleTimeoutSec", grupo === "AC" ? 600 : 300)); onElige: v => { elegida = v; h.guarda(grupo + ">Display", "TurnOffDisplayIdleTimeoutSec", Number(v)) } }
@@ -30,6 +33,9 @@ Hoja {
             Tiempo { dice: "Enchufada"; grupo: "AC" } }
     ]
     derecha: [
+        Tarjeta { visible: b.hasBatteries; titulo: "Quién la gasta"
+            Repeater { model: h.gasto; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData.n; valor: Math.round(modelData.v * 100) + " %"; Rectangle { width: 90; height: 7; radius: 3.5; color: "#33ffffff"; anchors.verticalCenter: parent.verticalCenter; Rectangle { height: 7; radius: 3.5; width: parent.width * modelData.v; color: "#6fcf5f" } } } }
+            Fila { linea: h.gasto.length > 0; dice: h.gasto.length ? "Desde las " + h.desde : "Aún no hay datos"; abajo: h.gasto.length ? "Se calcula por el procesador que usa cada uno" : "Desenchúfala un rato y míralo aquí" } },
         Tarjeta { titulo: "Al cerrar la tapa"
             Tapa { dice: "Con batería"; grupo: "Battery" }
             Tapa { dice: "Enchufada"; grupo: "AC" } },

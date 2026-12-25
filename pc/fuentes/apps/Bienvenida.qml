@@ -17,6 +17,7 @@ Ventana {
         function onTermino(id, c) { const k = id.slice(3); if (id.startsWith("fp:")) { app.marca(k, ""); if (c) app.nota = "No se pudo instalar. Revisa el internet" } else if (id.startsWith("ca:")) { app.marca(k, ""); if (c && !app.nota) app.nota = "No cambié nada" } app.mira() } }
     secciones: [
         { id: "juegos", dice: "Juegos", glifo: "juego", tono: "#8a2850", sub: "Steam, Heroic, Proton", busca: "" },
+        { id: "corre", dice: "¿Corre en Onda?", glifo: "lupa", tono: "#c98414", sub: "Averigua antes de instalar", busca: "" },
         { id: "apps", dice: "Apps", glifo: "apps", tono: "#2f73c4", sub: "Las más pedidas", busca: "" },
         { id: "nucleo", dice: "Drivers y núcleo", glifo: "rayo", tono: "#c98414", sub: "Gráfica al día", busca: "" },
         { id: "limpieza", dice: "Limpieza", glifo: "hoja", tono: "#1f8a66", sub: "Quita lo que no uses", busca: "" },

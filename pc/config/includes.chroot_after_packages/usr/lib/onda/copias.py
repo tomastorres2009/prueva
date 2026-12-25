@@ -8,6 +8,8 @@ import datetime, fcntl, json, os, re, shutil, signal, socket, subprocess, sys, t
 sys.dont_write_bytecode = True
 C = f"{os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')}/onda/copias.json"; RUN = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"; CASA = os.path.expanduser("~"); GUARDA = 90
 FUERA = ("/.cache", "/.local/share/Trash", "/.local/share/Steam", "/.steam", "/.var/app/*/cache", "/.var/app/com.valvesoftware.Steam", "/.local/share/flatpak", "/.local/share/containers", "/.config/*/Cache", "/.config/*/Code Cache", "/.config/*/GPUCache", "node_modules", "/Descargas/*.iso", "*.parte", "*.part", "*.crdownload", "/.local/share/baloo", "/.wine/drive_c/windows")
+# De Steam solo van las partidas: lo demas se vuelve a bajar
+PARTIDAS = [x for b in ("/.local/share/Steam", "/.steam/debian-installation", "/.var/app/com.valvesoftware.Steam/.local/share/Steam") for x in (*(f"--include={p}/" for p in ("/".join(b.split("/")[:n]) for n in range(2, len(b.split("/")) + 1))), f"--include={b}/userdata/***", f"--include={b}/steamapps/", *(f"--include={b}/steamapps/compatdata{q}" for q in ("/", "/*/", "/*/pfx/", "/*/pfx/drive_c/", "/*/pfx/drive_c/users/", "/*/pfx/drive_c/users/steamuser/")), f"--exclude={b}/steamapps/compatdata/*/pfx/drive_c/users/steamuser/AppData/Local/Temp", f"--include={b}/steamapps/compatdata/*/pfx/drive_c/users/steamuser/***", f"--exclude={b}/**")] + ["--exclude=/.steam/*", "--exclude=/.var/app/com.valvesoftware.Steam/*", "--exclude=/.var/app/com.valvesoftware.Steam/.local/*", "--exclude=/.var/app/com.valvesoftware.Steam/.local/share/*"]
 class Mal(Exception): pass
 def dice(**o): print(json.dumps(o, ensure_ascii=False), flush=True)
 def lee():
@@ -62,7 +64,7 @@ def ahora():
         if not os.access(m, os.W_OK): raise Mal("No puedo escribir en ese disco")
         a = carpeta(m); dia = f"{a}/Al día"; os.makedirs(dia, exist_ok=True); v = f"{a}/Versiones anteriores/{datetime.datetime.now():%Y-%m-%d %H.%M}"
         fs = subprocess.run(["findmnt", "-no", "FSTYPE", "-T", dia], capture_output=True, text=True).stdout.strip(); mio = fs in ("ext4", "btrfs", "xfs", "f2fs", "zfs")
-        o = ["rsync", "-rt", "--delete", "--delete-excluded", "--backup", f"--backup-dir={v}", "--info=progress2,stats2", "--no-inc-recursive", "--partial-dir=.parcial", *(["-lpH"] if mio else ["--safe-links", "--modify-window=2"]), *(f"--exclude={x}" for x in FUERA)]
+        o = ["rsync", "-rt", "--delete", "--delete-excluded", "--backup", f"--backup-dir={v}", "--info=progress2,stats2", "--no-inc-recursive", "--partial-dir=.parcial", *(["-lpH"] if mio else ["--safe-links", "--modify-window=2"]), *PARTIDAS, *(f"--exclude={x}" for x in FUERA)]
         if fs in ("vfat", "msdos"): o.append("--max-size=4094M")
         if shutil.disk_usage(m).free < 200e6: limpia(a, 0)
         t0 = time.time(); dice(paso="Mirando qué cambió", va=0); p = subprocess.Popen(["ionice", "-c3", "nice", "-n", "15", *o, CASA + "/", dia + "/"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1, env={**os.environ, "LC_ALL": "C.UTF-8"}); cola = ""; n = 0; ult = 0

@@ -1,0 +1,14 @@
+[Unit]
+Description=Avisa cuando algo usa la camara o el microfono
+PartOf=graphical-session.target
+After=graphical-session.target pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/vigia.py
+Restart=on-failure
+RestartSec=15
+Nice=10
+Slice=background.slice
+
+[Install]
+WantedBy=graphical-session.target

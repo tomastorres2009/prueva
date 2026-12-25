@@ -5,11 +5,11 @@ Orden de las cosas: oir -> entender sin internet -> si no es una orden conocida,
 revisar cada accion contra la lista -> confirmar lo delicado -> hacerla -> contestar.
 """
 import json, os, queue, re, sys, threading, time
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
 from gi.repository import GLib
-import hace, modelos, voz
+import hace, modelos, rutinas, voz
 from entiende import debajo, entiende, llama, plano, sin_llamada
 from hace import NoPude
 
@@ -138,6 +138,10 @@ class Esparki(dbus.service.Object):
             if re.search(NO, p) and not entiende(t): return self.confirma(False, con_voz)
             if re.search(SI, p) and len(p.split()) <= 7: return self.confirma(True, con_voz)
             self.espera = None
+        ru = rutinas.de(t)
+        if ru:      # una rutina es la suma de frases que ya sabe hacer; lo delicado igual pregunta
+            acciones = [x for f in ru["pasos"] for x in (entiende(f) or [])]
+            if acciones: return self.ejecuta(acciones, "", con_voz)
         acciones, dice = entiende(t), ""
         if not acciones and p:
             if not self.op["lugar"] or not self.op["modelo"]:

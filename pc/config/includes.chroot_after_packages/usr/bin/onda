@@ -493,6 +493,25 @@ def estudio(a):
     """estudio [empieza [MIN DESCANSO VUELTAS] | para]|Concentración por vueltas, sin avisos"""
     r = pieza("estudio.py", *(["concentra", *a[1:]] if a[:1] == ["empieza"] else ["para"] if a == ["para"] else ["estado"]))
     dame(r) or print((f"Vuelta {r['va']['vuelta']} de {r['va']['de']}, {r['va']['fase']}" if r["va"] else "Sin concentración en marcha") + f". Hoy: {r['semana'][-1]['min']} minutos")
+def corre_en(a):
+    """corre JUEGO|¿Ese juego anda en Onda?"""
+    if not a: raise Mal("Va: onda corre gta v")
+    d = pieza("corre.py", " ".join(a))["l"]; dame(d) or (tabla([(x["nombre"], x["dice"]) for x in d]) if d else print("No encontré ese juego"))
+corre_en.__name__ = "corre"
+def rutina(a):
+    """rutina [NOMBRE]|Ver o correr tus rutinas de Esparki"""
+    d = pieza("rutinas.py", "lista")
+    if not a: return dame(d) or tabla([(x["nombre"], ", ".join(x["pasos"]), x["hora"]) for x in d])
+    r = pieza("rutinas.py", "texto", " ".join(a))
+    if not r: raise Mal("No hay una rutina con ese nombre")
+    pieza("rutinas.py", "corre", r["id"]); print(verde("✓"), r["nombre"])
+def estilo(a):
+    """estilo [iconos | puntero | sonidos NOMBRE]|Iconos, puntero y sonidos"""
+    d = pieza("estilo.py", "estado")
+    if len(a) < 2: return dame(d) or tabla([(k, next((x["dice"] for x in d["temas"][t] if x["id"] == d[k]), d[k]), "Hay: " + ", ".join(x["dice"] for x in d["temas"][t])) for k, t in (("iconos", "iconos"), ("puntero", "punteros"), ("sonidos", "sonidos"))])
+    t = {"iconos": "iconos", "puntero": "punteros", "sonidos": "sonidos"}.get(a[0]); n = " ".join(a[1:]).lower(); x = next((x for x in d["temas"].get(t, []) if x["dice"].lower().startswith(n) or x["id"].lower() == n), None)
+    if not x: raise Mal("Eso no está instalado")
+    pieza("estilo.py", a[0], x["id"]); print(verde("✓"), x["dice"])
 def privada(a):
     """privada [abre | cierra]|Tu carpeta cifrada"""
     import getpass
@@ -593,7 +612,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, estilo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

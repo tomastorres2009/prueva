@@ -1,10 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Dialogs
 Hoja { id: h
     property var d: ({ puesto: "", temas: [] }); property string yendo: ""; property string nota: ""; property string borra: ""
     readonly property string py: "/usr/lib/onda/temas.py"
     function lee() { sis.sigue("temas", ["/usr/bin/python3", "-I", py, "lista"]) }
     function hace(que, x) { nota = ""; borra = ""; yendo = x; sis.sigue("tema", ["/usr/bin/python3", "-I", py, que, x]) }
+    function tema(a, listo) { if (["comunidad"].indexOf(a[0]) < 0) h.yendo = "x"; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/temas_comparte.py"].concat(a), t => { h.yendo = ""; let r = {}; try { r = JSON.parse(t) } catch (e) { r = { error: "No me respondió" } } h.nota = r.error || ""; if (!r.error) listo(r) }) }
+    FileDialog { id: abre; title: "Abrir un tema"; nameFilters: ["Temas de Onda (*.ondatema)"]; onAccepted: h.tema(["pon", sis.ruta(selectedFile)], r => { h.nota = "Puse «" + r.nombre + "»"; h.lee() }) }
+    FileDialog { id: guarda; title: "Guardar mi tema"; fileMode: FileDialog.SaveFile; defaultSuffix: "ondatema"; nameFilters: ["Temas de Onda (*.ondatema)"]; onAccepted: h.tema(["guarda", sis.ruta(selectedFile)], r => { h.nota = "Guardado. Ya lo puedes mandar"; sis.abre(["onda-archivos", r.carpeta]) }) }
     Component.onCompleted: lee()
     Connections { target: sis
         function onLinea(id, t) { if (id !== "temas" && id !== "tema") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (id === "temas") h.d = r; else if (r.error) h.nota = r.error }
@@ -35,14 +39,21 @@ Hoja { id: h
                     Letra { x: 15; y: 258; visible: t.modelData.grafica !== ""; text: "Uso de gráfica: " + t.modelData.grafica; font.pixelSize: 13; opacity: 0.88 }
                     MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: t.va() }
                     Boton { visible: t.modelData.propio; anchors { right: parent.right; rightMargin: 11; bottom: parent.bottom; bottomMargin: 11 } dice: h.borra === t.modelData.id ? "Sí, borrar" : "Borrar"; onToque: if (h.borra === t.modelData.id) h.hace("borra", t.modelData.id); else h.borra = t.modelData.id } } } } ]
-    izquierda: Tarjeta { titulo: "Guardar mi mezcla"
+    izquierda: [ Tarjeta { titulo: "Guardar mi mezcla"
         Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.9; text: "Mueve el vidrio, las esquinas y el dock hasta que te guste, y guárdalo aquí." }
         RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10
             Campo { id: n; Layout.fillWidth: true; pista: "Nombre del tema"; onAcepta: t => { if (t) { h.hace("guarda", t); text = "" } } }
             Boton { dice: "Guardar"; fuerte: true; enabled: n.text.trim() !== "" && !h.yendo; onToque: { h.hace("guarda", n.text.trim()); n.text = "" } } }
-        Letra { visible: h.nota !== ""; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; text: h.nota; font.pixelSize: 14 } }
-    derecha: Tarjeta { titulo: "Más a tu gusto"
+        Letra { visible: h.nota !== ""; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; text: h.nota; font.pixelSize: 14 } },
+        Tarjeta { titulo: "Compartir mi tema"
+            Fila { linea: false; dice: "Guardarlo para compartir"; abajo: "Fondo, colores, vidrio, iconos y puntero"; flecha: true; onToque: guarda.open() }
+            Fila { dice: "Abrir uno que me mandaron"; abajo: "Solo cambia la apariencia"; flecha: true; onToque: abre.open() }
+            Fila { visible: sis.existe(sis.casa() + "/.local/share/onda/temas/antes.ondatema"); dice: "Volver a como estaba"; flecha: true; onToque: h.tema(["vuelve"], r => { h.nota = "Listo, como antes"; h.lee() }) } } ]
+    derecha: [ Tarjeta { titulo: "Más a tu gusto"
         Fila { dice: "Vidrio, esquinas y fondos"; valor: "Apariencia"; flecha: true; onToque: ventana.pagina = "apariencia" }
         Fila { dice: "Forma y tamaño de la barra"; valor: "Dock"; flecha: true; onToque: ventana.pagina = "dock" }
-        Fila { dice: "Apps y potencia según lo que haces"; valor: "Modos"; flecha: true; onToque: ventana.pagina = "modos" } }
+        Fila { dice: "Apps y potencia según lo que haces"; valor: "Modos"; flecha: true; onToque: ventana.pagina = "modos" } },
+        Tarjeta { id: com; titulo: "De la comunidad"; property var l: null; Component.onCompleted: h.tema(["comunidad"], r => com.l = r.l || [])
+            Repeater { model: com.l || []; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre; abajo: "De " + modelData.autor; Boton { dice: "Poner"; onToque: h.tema(["baja", modelData.id], r => { h.nota = "Puse «" + r.nombre + "»"; h.lee() }) } } }
+            Fila { visible: !com.l || com.l.length === 0; linea: false; dice: com.l ? "Todavía no hay temas" : "Buscando"; abajo: "Los que comparta la gente aparecen aquí" } } ]
 }

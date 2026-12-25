@@ -3,9 +3,10 @@ Ventana {
     nombre: "Ajustes"
     secciones: [
         { id: "modos", dice: "Modos", glifo: "estrella", tono: "#d02a78", sub: "Gaming, programar, seguridad", busca: "gaming juegos gamer neon programar infraestructura seguridad perfil espacio escritorio aspecto" },
-        { id: "temas", dice: "Temas", glifo: "pincel", tono: "#7a55c0", sub: "Vidrio, clásico o minimalista", busca: "tema estilo aspecto clasico minimalista liquid glass vidrio liquido windows sencillo mezcla rendimiento" },
+        { id: "temas", dice: "Temas", glifo: "pincel", tono: "#7a55c0", sub: "Vidrio, clásico o minimalista", busca: "compartir exportar comunidad tema estilo aspecto clasico minimalista liquid glass vidrio liquido windows sencillo mezcla rendimiento" },
         { id: "red", dice: "Red y Bluetooth", glifo: "wifi", tono: "#2f73c4", sub: "Wifi, dispositivos, datos", busca: "internet wifi clave vpn avion compartir celular bluetooth auriculares proxy" },
         { id: "apariencia", dice: "Apariencia", glifo: "gota", tono: "#a8407f", sub: "Vidrio, colores, fondos", busca: "tema fondo video wallpaper color vidrio desenfoque esquinas transparencia" },
+        { id: "estilo", en: "apariencia", dice: "Iconos, puntero y sonidos", glifo: "pincel", tono: "#c23a78", sub: "Y la letra de cada programa", busca: "iconos cursor puntero raton sonidos letra fuente tipografia" },
         { id: "dock", dice: "Dock", glifo: "apps", tono: "#2f6fc4", sub: "La barra de abajo y sus iconos", busca: "barra tareas dock iconos agrandar zoom rebote esconder ocultar vista previa avisos progreso tamaño forma lugar arriba" },
         { id: "widgets", dice: "Widgets", glifo: "apps", tono: "#c23a58", sub: "Música, clima, pendientes", busca: "escritorio agregar reloj clima notas calendario pendientes bateria fotos temporizador" },
         { id: "animaciones", dice: "Animaciones", glifo: "rayo", tono: "#c98414", sub: "Completas, ligeras o ninguna", busca: "movimiento rebote velocidad genio gelatina efectos lento rapido fluido rendimiento" },

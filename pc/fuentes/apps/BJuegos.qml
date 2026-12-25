@@ -10,6 +10,7 @@ Hoja {
         Tienda1 { dice: "Heroic"; sub: "Epic, GOG y Amazon"; glifo: "estrella"; tono: "#8a2850"; flat: "com.heroicgameslauncher.hgl" },
         Tienda1 { dice: "Minecraft"; sub: "Con Prism Launcher"; glifo: "caja"; tono: "#3f8a3a"; flat: "org.prismlauncher.PrismLauncher" },
         Tarjeta { titulo: "Mientras juegas"
+            Fila { linea: false; dice: "¿Corre en Onda?"; abajo: "Averígualo antes de instalar"; flecha: true; onToque: app.pagina = "corre" }
             Fila { dice: "Barra de juego"; abajo: "Grabar, fotos, monitor y acelerar"; valor: "Windows + G"; flecha: true; onToque: sis.llama("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Barra") }
             Fila { dice: "Modo juego, FPS y controles"; flecha: true; onToque: sis.abre(["onda-ajustes", "rendimiento"]) } } ]
 }

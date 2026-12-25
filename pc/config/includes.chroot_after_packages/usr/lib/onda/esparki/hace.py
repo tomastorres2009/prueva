@@ -384,6 +384,10 @@ def subtitulos(si): _pieza("subtitulos.py", "prende" if si else "apaga"); return
 def aspecto(cual):
     if cual != "hora": _pieza("aspecto.py", "solo", "no")
     _pieza("aspecto.py", *(["solo", "si"] if cual == "hora" else [cual])); return {"claro": "Modo claro", "oscuro": "Modo oscuro"}.get(cual, "Claro de día y oscuro de noche")
+def corre_juego(juego):
+    d = _pieza("corre.py", juego)["l"]
+    if not d: raise NoPude("No encontré ese juego")
+    return d[0]["nombre"] + ". " + d[0]["dice"]
 def pensar(que, dato=""):
     o = [que] + ([dato, os.path.expanduser("~/Documentos")] if que == "pregunta" else [dato] if dato else [])
     suelta("onda-portapapeles", "piensa:" + "\n".join(o)); return {"resume": "Lo leo y te lo resumo", "corrige": "Lo reviso", "significa": "Lo busco", "pantalla": "Déjame ver", "pregunta": "Busco en tus documentos"}[que]
@@ -574,7 +578,7 @@ FORMA = {
     "volumen": {"a?": entero(0, 100), "mas?": entero(-100, 100), "mudo?": si_no}, "brillo": {"a?": entero(0, 100), "mas?": entero(-100, 100)},
     "interruptor": {"que": uno("wifi", "bluetooth", "avion", "luz nocturna", "no molestar", "vidrio", "luces del teclado"), "si": si_no},
     "modo": {"cual": uno("power-saver", "balanced", "performance")}, "medios": {"que": uno("Play", "Pause", "Next", "Previous", "cual")},
-    "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
+    "corre": {"juego": texto}, "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
     "buscar": {"que": texto, "sitio?": uno(*BUSCAR, "archivos", "tienda")}, "poner": {"que": texto, "sitio?": uno("youtube", "spotify")}, "web": {"url": texto},
     "carpeta": {"cual": uno("descargas", "documentos", "imagenes", "fotos", "videos", "musica", "escritorio", "papelera")}, "nota": {"texto": texto},
     "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos", "widgets", "animaciones", "frecuencia", "gestos")},

@@ -9,6 +9,11 @@ def hay():
     return os.path.isdir("/usr/lib/onda/voz/sherpa_onnx") and os.path.exists(f"{MODELOS}/silero_vad.onnx")
 
 
+def _elegida():
+    try:
+        with open(os.path.expanduser("~/.config/onda/voz")) as f: q = f.read().strip()
+    except OSError: return "onda"
+    return q if re.fullmatch(r"es_[A-Z]{2}-[a-z]+-[a-z]+", q) else "onda"
 def hilos():
     return max(1, min(4, (os.cpu_count() or 2) // 2))
 
@@ -78,8 +83,10 @@ class Boca:
     def prepara(self):
         if self.tts is None:
             import sherpa_onnx
-            d = f"{MODELOS}/piper"; onnx = next(f for f in sorted(os.listdir(d)) if f.endswith(".onnx"))
-            self.tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=sherpa_onnx.OfflineTtsVitsModelConfig(model=f"{d}/{onnx}", tokens=f"{d}/tokens.txt", data_dir=f"{d}/espeak-ng-data"), num_threads=hilos())))
+            d = f"{MODELOS}/piper"; q = os.environ.get("ONDA_VOZ") or _elegida(); e = d
+            if q != "onda" and os.path.exists(x := os.path.expanduser(f"~/.local/share/onda/voces/{q}")): d = x
+            onnx = next(f for f in sorted(os.listdir(d)) if f.endswith(".onnx"))
+            self.tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=sherpa_onnx.OfflineTtsVitsModelConfig(model=f"{d}/{onnx}", tokens=f"{d}/tokens.txt", data_dir=f"{e}/espeak-ng-data"), num_threads=hilos())))
         return self.tts
 
     def dice(self, texto, ritmo=1.0):

@@ -220,6 +220,8 @@ def _(m, f): return [("aspecto", {"cual": m[1]})]
 def _(m, f): return [("aspecto", {"cual": "claro" if m[1] == "oscuro" else "oscuro"})]
 @regla(r"^(?:pon|activa)?(?: el)? ?(?:modo )?claro (?:u|y|o) oscuro (?:segun|con|por) la hora$")
 def _(m, f): return [("aspecto", {"cual": "hora"})]
+@regla(r"^(?:(?:puedo|se puede|voy a poder) jugar|(?:corre|funciona|anda|sirve|jala)) (?:el juego )?(?:el |al |a )?(.+?)(?: (?:en|aqui en) (?:onda|esta pc|mi pc|linux)| aqui)?$")
+def _(m, f): return [("corre", {"juego": original(f, m[1])})]
 @regla(r"^(resume|resumeme|corrige|corrigeme)(?: (?:esto|este texto|lo marcado|lo que marque|la pagina|este parrafo))?$")
 def _(m, f): return [("pensar", {"que": "resume" if m[1].startswith("resume") else "corrige"})]
 @regla(r"^(?:que significa (?:esto|esta palabra)|busca (?:esto|esta palabra) en el diccionario|diccionario)$")

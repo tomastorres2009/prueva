@@ -108,6 +108,9 @@ BrowserApplication=google-chrome.desktop
 [Icons]
 Theme=Onda
 
+[Sounds]
+Theme=Onda
+
 [KDE]
 widgetStyle=kvantum
 LookAndFeelPackage=org.onda.desktop

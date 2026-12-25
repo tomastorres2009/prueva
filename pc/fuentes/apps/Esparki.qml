@@ -17,6 +17,7 @@ Ventana {
     secciones: [
         { id: "modelos", dice: "Modelos de IA", glifo: "estrella", tono: "#6b45a8", sub: "Con quién piensa", busca: "" },
         { id: "voz", dice: "Voz", glifo: "mic", tono: "#d9432f", sub: "Cómo oye y habla", busca: "" },
+        { id: "rutinas", dice: "Rutinas", glifo: "reloj", tono: "#2f86c4", sub: "Una frase, varias cosas", busca: "" },
         { id: "hace", dice: "Qué sabe hacer", glifo: "rayo", tono: "#c98414", sub: "Ejemplos para probar", busca: "" }
     ]
 }

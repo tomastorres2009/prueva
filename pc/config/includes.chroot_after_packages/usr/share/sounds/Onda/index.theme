@@ -1,0 +1,9 @@
+[Sound Theme]
+Name=Onda
+Comment=Campanitas de vidrio
+Inherits=ocean,freedesktop
+Directories=stereo
+Example=theme-demo
+
+[stereo]
+OutputProfile=stereo
