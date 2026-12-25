@@ -38,3 +38,28 @@ workspace.windowList().forEach(sigueLugar);
 workspace.windowAdded.connect(sigueLugar);
 workspace.windowActivated.connect(cuentaLugar);
 cuentaLugar();
+
+// Si detras de la isla hay una ventana o solo el fondo: sobre el fondo el vidrio va claro, como los widgets; sobre una ventana lleva mas tinte para leerse.
+var tapada = null;
+function miraDetras() {
+    var orden = workspace.stackingOrder, isla = null, i;
+    for (i = 0; i < orden.length; i++) if (esIsla(orden[i])) isla = orden[i];
+    if (!isla || !isla.output) return;
+    var g = isla.output.geometry, x = g.x + g.width / 2, si = false;
+    for (i = 0; i < orden.length && !si; i++) {
+        var w = orden[i], f = w.frameGeometry;
+        if (!w.normalWindow && !w.dialog || w.minimized || esIsla(w) || w.desktops.length && w.desktops.indexOf(workspace.currentDesktop) < 0) continue;
+        si = f.x < x + 220 && f.x + f.width > x - 220 && f.y < g.y + 70 && f.y + f.height > g.y;
+    }
+    if (si !== tapada) { tapada = si; callDBus("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Detras", si); }
+}
+function sigueDetras(w) {
+    if (!w) return;
+    if (esIsla(w)) tapada = null;
+    ["frameGeometryChanged", "minimizedChanged", "desktopsChanged"].forEach(function (s) { if (w[s]) w[s].connect(miraDetras); });
+    miraDetras();
+}
+workspace.windowList().forEach(sigueDetras);
+workspace.windowAdded.connect(sigueDetras);
+workspace.windowRemoved.connect(miraDetras);
+workspace.currentDesktopChanged.connect(miraDetras);

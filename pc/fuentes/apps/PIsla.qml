@@ -6,7 +6,7 @@ Hoja {
     function si(k) { return String(sis.lee("ondarc", "Isla", k, true)) === "true" }
     arriba: Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 92; radius: 20; color: "#30000000"; clip: true
         Redonda { anchors.fill: parent; radio: 20; fuente: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg" }
-        Rectangle { anchors.centerIn: parent; width: (h.musica ? 300 : 156) * h.escala; height: 44 * h.escala; radius: height / 2; color: "#663a1545"; border.width: 1; border.color: "#40ffffff"; opacity: h.visibles ? 1 : 0.25
+        Rectangle { anchors.centerIn: parent; width: (h.musica ? 300 : 156) * h.escala; height: 44 * h.escala; radius: height / 2; color: "#1fffffff"; border.width: 1; border.color: "#40ffffff"; opacity: h.visibles ? 1 : 0.25
             Behavior on width { SpringAnimation { spring: 4.2; damping: 0.34 } }
             Behavior on height { SpringAnimation { spring: 4.2; damping: 0.36 } }
             Row { anchors.centerIn: parent; spacing: 10; scale: h.escala

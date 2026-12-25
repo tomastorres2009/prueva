@@ -209,6 +209,7 @@ class Gustos : public QObject
     Q_PROPERTY(bool mensajes MEMBER mensajes NOTIFY cambio)
     Q_PROPERTY(double escala MEMBER escala NOTIFY cambio)
     Q_PROPERTY(bool vidrio MEMBER vidrio NOTIFY cambio)
+    Q_PROPERTY(bool claro MEMBER claro NOTIFY cambio)
 public:
     explicit Gustos(QObject *p) : QObject(p)
     {
@@ -230,10 +231,11 @@ private Q_SLOTS:
         mensajes = a.value(u"Isla/mensajes"_s, true).toBool();
         escala = qBound(0.85, a.value(u"Isla/escala"_s, 1.0).toDouble(), 1.3);
         vidrio = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kwinrc"_s, QSettings::IniFormat).value(u"Plugins/forceblurEnabled"_s, true).toBool();
+        claro = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s, QSettings::IniFormat).value(u"ColorScheme"_s).toString() == "OndaClaro"_L1;
         Q_EMIT cambio();
     }
 private:
-    bool vidrio = true;
+    bool vidrio = true, claro = false;
     bool visible = true, musica = true, bateria = true;
     QString reposo;
     bool h24 = false, tarjeta = true, mensajes = true;
@@ -310,6 +312,8 @@ public Q_SLOTS:
         return quien.isEmpty() ? u"ese mensaje"_s : quien;
     }
     // El guion de KWin cuenta donde esta la ventana activa; Esparki manda el punto medido desde ella.
+    // El mismo guion: si hay una ventana detras de la isla o solo el fondo.
+    Q_SCRIPTABLE void Detras(bool si) { Q_EMIT detras(si); }
     Q_SCRIPTABLE void Ventana(int x, int y) { origen = QPoint(x, y); }
     Q_SCRIPTABLE void Puntero(int x, int y, const QString &texto) { const QPoint p = origen + QPoint(x, y); Q_EMIT puntero(p.x(), p.y(), texto.left(60)); }
     // Rutas o direcciones; vacia la lista, vacia la repisa.
@@ -350,6 +354,7 @@ public Q_SLOTS:
     }
 Q_SIGNALS:
     void juego(bool si);
+    void detras(bool si);
     void barra();
     void mensaje(const QVariantMap &d);
     void contestado(bool si);
