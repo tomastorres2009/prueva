@@ -24,16 +24,21 @@ def trozos(t):
             g.append(x)
         r.append(g)
     return r
+MOTORES = {}
+def motor(de, a):
+    """El modelo se carga una vez; los subtitulos lo usan sin parar."""
+    if (de, a) in MOTORES: return MOTORES[de, a]
+    d = f"{M}/{de}_{a}"
+    if not re.fullmatch("[a-z]{2}", de) or not re.fullmatch("[a-z]{2}", a) or not os.path.exists(d + "/model.bin"): raise Mal("Ese idioma no está en esta PC")
+    if "/usr/lib/onda/traductor" not in sys.path: sys.path.append("/usr/lib/onda/traductor")
+    try: import ctranslate2, sentencepiece
+    except ImportError: raise Mal("El traductor no está instalado") from None
+    MOTORES[de, a] = sentencepiece.SentencePieceProcessor(d + "/palabras.model"), ctranslate2.Translator(d, device="cpu", inter_threads=1, intra_threads=max(1, min(4, (os.cpu_count() or 2) // 2))); return MOTORES[de, a]
 def traduce(de, a, t):
     if de == "solo": de = adivina(t); a = "es" if de == "en" else "en"
     if not t.strip(): return {"de": de, "a": a, "t": ""}
     if de == a: return {"de": de, "a": a, "t": t}
-    d = f"{M}/{de}_{a}"
-    if not re.fullmatch("[a-z]{2}", de) or not re.fullmatch("[a-z]{2}", a) or not os.path.exists(d + "/model.bin"): raise Mal("Ese idioma no está en esta PC")
-    sys.path.insert(0, "/usr/lib/onda/traductor")
-    try: import ctranslate2, sentencepiece
-    except ImportError: raise Mal("El traductor no está instalado") from None
-    s = sentencepiece.SentencePieceProcessor(d + "/palabras.model"); m = ctranslate2.Translator(d, device="cpu", inter_threads=1, intra_threads=max(1, min(4, (os.cpu_count() or 2) // 2)))
+    s, m = motor(de, a)
     l = trozos(t[:20000]); todo = [x for g in l for x in g]; q = [x for x in todo if re.search(r"[^\W\d_]", x)]
     h = iter(m.translate_batch([s.encode(x, out_type=str) for x in q], beam_size=4, replace_unknowns=True, max_batch_size=16, repetition_penalty=1.1)) if q else iter(())
     def uno(x):

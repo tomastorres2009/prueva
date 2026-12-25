@@ -271,6 +271,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Puntero(int x, int y, const QString &texto) { const QPoint p = origen + QPoint(x, y); Q_EMIT puntero(p.x(), p.y(), texto.left(60)); }
     // Rutas o direcciones; vacia la lista, vacia la repisa.
     Q_SCRIPTABLE void Repisa(const QStringList &l) { QVariantList v; for (const QString &x : l.mid(0, 40)) if (const QUrl u = QUrl::fromUserInput(x); u.isValid() && (!u.isLocalFile() || QFileInfo::exists(u.toLocalFile()))) v << u; if (v.isEmpty() != l.isEmpty()) return; Q_EMIT repisa(v); }
+    Q_SCRIPTABLE void Subtitulo(const QString &json) { Q_EMIT subtitulo(json.left(4000)); }
     Q_SCRIPTABLE void Barra() { Q_EMIT barra(); }
     Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }
     // Lo avisa el guion de KWin. Se apaga lo que gasta grafica y al salir vuelve justo lo que habia.
@@ -308,6 +309,7 @@ Q_SIGNALS:
     void barra();
     void repisa(const QVariantList &urls);
     void puntero(int x, int y, const QString &texto);
+    void subtitulo(const QString &json);
     // boton y orden solo los pone la propia isla: lo que llega por D-Bus nunca trae que abrir.
     void llega(const QString &tipo, const QString &titulo, const QString &texto, const QString &boton, const QString &orden);
     void tiempo(double minutos);
@@ -640,6 +642,44 @@ public:
     }
 };
 
+// Subtitulos en vivo: encima de todo (tambien de un video a pantalla completa) y sin recibir clics.
+class CapaSubtitulos : public QQuickView
+{
+    Q_OBJECT
+public:
+    CapaSubtitulos()
+    {
+        setColor(Qt::transparent);
+        setFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput | Qt::BypassWindowManagerHint);
+        setTitle(u"Subtítulos"_s);
+        setResizeMode(SizeRootObjectToView);
+        const QRect p = QGuiApplication::primaryScreen()->geometry();
+        const int ancho = qMin(1100, p.width() - 80), alto = 230;
+        resize(ancho, alto);
+        setPosition(p.center().x() - ancho / 2, p.bottom() - alto - 96);
+        if (QGuiApplication::platformName().startsWith("wayland"_L1)) {
+            auto *l = LayerShellQt::Window::get(this);
+            l->setLayer(LayerShellQt::Window::LayerOverlay);
+            l->setAnchors({LayerShellQt::Window::AnchorBottom});
+            l->setMargins({0, 0, 0, 96});
+            l->setExclusiveZone(-1);
+            l->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+            l->setScope(u"onda-subtitulos"_s);
+        }
+    }
+    Q_INVOKABLE void guarda() { hide(); }
+    void pon(const QString &json)
+    {
+        const bool algo = !QJsonDocument::fromJson(json.toUtf8()).object().value(u"t"_s).toString().isEmpty();
+        if (!isVisible()) {
+            if (!algo) return;
+            show();
+            KWindowEffects::enableBlurBehind(this, true, QRegion(0, 0, 1, 1));   // sin esto el vidrio desenfocaria toda la franja
+        }
+        QMetaObject::invokeMethod(rootObject(), "pon", Q_ARG(QVariant, json));
+    }
+};
+
 // Tarjeta del aparato que se conecta, abajo al centro. No roba el teclado de lo que se este haciendo.
 class CapaAparato : public QQuickView
 {
@@ -731,6 +771,10 @@ int main(int argc, char **argv)
     CapaPuntero punta;
     punta.rootContext()->setContextProperty(u"capa"_s, &punta);
     punta.setSource(QUrl(u"qrc:/Puntero.qml"_s));
+    CapaSubtitulos subtitulos;
+    subtitulos.rootContext()->setContextProperty(u"capa"_s, &subtitulos);
+    subtitulos.setSource(QUrl(u"qrc:/Subtitulos.qml"_s));
+    QObject::connect(alertas, &Alertas::subtitulo, &subtitulos, &CapaSubtitulos::pon);
     QObject::connect(alertas, &Alertas::puntero, &punta, &CapaPuntero::va);
     QObject::connect(alertas, &Alertas::barra, &barra, &BarraJuego::alterna);
     if (v.rootObject()->property("mostrada").toBool()) v.show(); // quedar delante de la barra es tarea del guion de KWin «onda-isla»

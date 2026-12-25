@@ -5,6 +5,9 @@ Hoja {
     readonly property var fuentes: [["font", 0, "Onest", 400], ["menuFont", 0, "Onest", 400], ["toolBarFont", 0, "Onest", 400], ["smallestReadableFont", -2, "Onest", 400], ["fixed", 0, "JetBrains Mono", 400]]
     function tamano(n) { fuentes.forEach(f => sis.pon("kdeglobals", "General", f[0], f[2] + "," + (n + f[1]) + ",-1,5," + f[3] + ",0,0,0,0,0,0,0,0,0,0,1")); sis.senal("/KGlobalSettings", "org.kde.KGlobalSettings", "notifyChange", [1, 0]) }
     izquierda: [
+        Tarjeta { titulo: "Subtítulos en vivo"
+            FilaSi { id: su; linea: false; dice: "Escribir lo que suene"; abajo: "Videos, clases y llamadas. Windows + Ctrl + L"; readonly property string py: "/usr/bin/python3 -I /usr/lib/onda/subtitulos.py "; Component.onCompleted: sis.corre(py + "estado", t => { try { su.puesto = JSON.parse(t).si } catch (e) { } }); onCambia: v => { puesto = v; sis.corre(py + (v ? "prende" : "apaga")) } }
+            FilaMenu { dice: "Idioma"; elegida: String(sis.lee("ondarc", "Subtitulos", "idioma", "es")); opciones: [{ id: "es", dice: "El inglés, en español" }, { id: "original", dice: "Como se oye" }]; onElige: v => { elegida = v; sis.pon("ondarc", "Subtitulos", "idioma", v); if (su.puesto) sis.corre(su.py + "apaga; sleep 1.5; " + su.py + "prende") } } },
         Tarjeta { titulo: "Ver"
             Fila { dice: "Letra de las apps"; abajo: "Se nota al volver a abrirlas"; Deslizador { dice: "Tamaño de la letra"; pasos: 6; valor: { const v = String(sis.lee("kdeglobals", "General", "font", "Onest,10")).split(","); return (Number(v[1] || 10) - 9) / 6 } onSuelta: v => h.tamano(Math.round(9 + v * 6)) } }
             Fila { dice: "Agrandar todo"; valor: "Escala de pantalla"; flecha: true; onToque: ventana.pagina = "pantalla" }

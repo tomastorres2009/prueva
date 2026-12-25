@@ -421,6 +421,9 @@ def agenda(a):
     if dame(l): return
     if not l: return print("No tienes nada en los próximos días")
     tabla([(str(i + 1), f"{x['cae']}  {x['hora'] or '     '}  {x['que']}", "festivo" if x.get("festivo") else "") for i, x in enumerate(l)])
+def subtitulos(a):
+    """subtitulos [si/no]|Escribe en la pantalla lo que suene"""
+    r = pieza("subtitulos.py", "alterna" if not a else "prende" if si_no(a[0]) else "apaga"); dame(r) or print(verde("✓"), "Subtítulos puestos" if r["si"] else "Subtítulos quitados")
 def traduce(a):
     """traduce TEXTO|Español a inglés o al revés, sin internet"""
     if not a: raise Mal("Va: onda traduce buenos días")
@@ -519,7 +522,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, traduce, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

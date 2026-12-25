@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Subtítulos en vivo
+Exec=/usr/bin/python3 -I /usr/lib/onda/subtitulos.py alterna
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Ctrl+L

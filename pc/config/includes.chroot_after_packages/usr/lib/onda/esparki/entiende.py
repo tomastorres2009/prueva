@@ -216,6 +216,8 @@ def _(m, f):
     return [("traduce", {"texto": original(f, m[1]), "a": "es" if m[2] == "español" or (sig and not m[2]) else "en"})]
 @regla(r"^(?:lee|leeme|escanea|escaneame)(?: (?:el|un|este))? codigo(?: qr| de barras)?$")
 def _(m, f): return [("leer_qr", {})]
+@regla(r"^(pon|ponle|prende|activa|muestra|quita|apaga|desactiva)(?:me)? (?:los )?subtitulos(?: en vivo)?$")
+def _(m, f): return [("subtitulos", {"si": m[1] in ("pon", "ponle", "prende", "activa", "muestra")})]
 MES = {n: i + 1 for i, n in enumerate("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split())}
 CUANDO = r"pasado mañana|mañana|hoy|(?:el |este |proximo |el proximo )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|(?:el )?\d{1,2} de (?:" + "|".join(MES) + r")|el \d{1,2}\b"
 def fecha_dicha(t):
