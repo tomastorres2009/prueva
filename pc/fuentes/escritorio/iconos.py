@@ -77,6 +77,9 @@ for k, ns in T.items():
     for n in ns.split():
         open(f'{A}/{n}.svg', 'w').write(loseta(g, c))
 open(f'{A}/onda-esparki.svg', 'w').write(ESFERA)
+# El aviso de microfono de la barra: KDE lo guarda y no lo repinta al pasar de oscuro a claro, asi que lleva un color que se lee en los dos.
+for n in ('mic-on', 'mic-ready'):
+    open(f'{A}/{n}.svg', 'w').write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ea5a40" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{G["mic"]}</svg>')
 open(f'{D}/index.theme', 'w').write('[Icon Theme]\nName=Onda\nComment=Losetas de vidrio de Onda\nInherits=Papirus-Dark,breeze-dark,hicolor\nExample=onda\nDirectories=scalable/apps\n\n[scalable/apps]\nSize=64\nMinSize=16\nMaxSize=512\nContext=Applications\nType=Scalable\n')
 # el icono suelto tambien queda en hicolor (instalador, arranque)
 qml = ('// Generado por iconos.py: dibujos de linea de Onda.\nimport QtQuick\nImage {\n    property string nombre\n    property real tam: 20\n    property color tinta: "#ffffff"\n    property real grosor: 1.9\n'

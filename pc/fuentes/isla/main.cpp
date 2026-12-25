@@ -827,12 +827,14 @@ int main(int argc, char **argv)
     Ventana v;
     v.rootContext()->setContextProperty(u"medios"_s, new Medios(&app));
     v.rootContext()->setContextProperty(u"energia"_s, new Energia(&app));
-    v.rootContext()->setContextProperty(u"gustos"_s, new Gustos(&app));
+    auto *gustos = new Gustos(&app);
+    v.rootContext()->setContextProperty(u"gustos"_s, gustos);
     v.rootContext()->setContextProperty(u"alertas"_s, alertas);
     v.rootContext()->setContextProperty(u"enlaces"_s, new Enlaces(&app));
     v.rootContext()->setContextProperty(u"esparki"_s, new Asistente(&app));
     CapaAparato aparato;
     aparato.rootContext()->setContextProperty(u"capa"_s, &aparato);
+    aparato.rootContext()->setContextProperty(u"gustos"_s, gustos);
     aparato.setSource(QUrl(u"qrc:/Aparato.qml"_s));
     v.rootContext()->setContextProperty(u"aparato"_s, &aparato);
     v.rootContext()->setContextProperty(u"estante"_s, new Estante(&app));

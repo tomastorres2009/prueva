@@ -12,7 +12,7 @@ Item { id: r
     Timer { id: vidrio; interval: 60; onTriggered: barra.vidrio([pc, ps, pm, pa, pie].filter(x => x.visible).map(x => Qt.rect(x.x, x.y, x.width, x.height))) }
     NumberAnimation { id: entra; target: r; property: "opacity"; from: 0; to: 1; duration: 180 }
     MouseArea { anchors.fill: parent; onClicked: barra.alterna() }
-    Rectangle { anchors.fill: parent; color: "#8c000000" }
+    Rectangle { anchors.fill: parent; color: "#b0000000" }
 
     component Letra: Text { color: "#ffffff"; font.family: "Onest"; font.pixelSize: 15; font.weight: Font.Medium; elide: Text.ElideRight; renderType: Text.NativeRendering }
     component Losa: Rectangle { property string g; property color c; property real lado: 28; width: lado; height: lado; radius: lado * 0.28; border.width: 1; border.color: "#59ffffff"
