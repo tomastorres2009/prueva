@@ -43,7 +43,7 @@ Window {
 
     Rectangle {
         id: marco
-        anchors.fill: parent; radius: ventana.visibility === Window.Maximized ? 0 : 24; color: ventana.tapa ? (ventana.vidrio ? "#a61c0f28" : "#ff1c0f28") : ventana.vidrio ? "#663a1545" : "#ff2a1634"; Behavior on color { ColorAnimation { duration: 220 } } border.width: 1; border.color: "#59ffffff"; clip: true
+        anchors.fill: parent; radius: ventana.visibility === Window.Maximized ? 0 : 24; color: ventana.tapa ? (ventana.vidrio ? "#a61c0f28" : "#ff1c0f28") : ventana.vidrio ? "#8f2c1038" : "#ff2a1634"; Behavior on color { ColorAnimation { duration: 220 } } border.width: 1; border.color: "#59ffffff"; clip: true
         ParallelAnimation { id: entrada; NumberAnimation { target: marco; property: "opacity"; from: 0; to: 1; duration: 180 } NumberAnimation { target: cuerpo; property: "scale"; from: 0.975; to: 1; duration: 320; easing.type: Easing.OutCubic } }
         // Mover la ventana desde cualquier zona libre; doble clic la agranda.
         DragHandler { target: null; onActiveChanged: if (active) ventana.startSystemMove() }
@@ -59,7 +59,7 @@ Window {
                     TextInput { id: busca; anchors { fill: parent; leftMargin: 41; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; color: "#fff"; font.family: "Onest"; font.pixelSize: 14; clip: true; selectionColor: ventana.acento
                         Accessible.name: ventana.buscador
                         onAccepted: { const s = lista.model[0]; if (s) { ventana.pagina = s.id; text = "" } } Keys.onEscapePressed: { text = ""; focus = false } }
-                    Letra { visible: !busca.text; x: 41; anchors.verticalCenter: parent.verticalCenter; text: ventana.buscador; font.pixelSize: 14; opacity: 0.75 } }
+                    Letra { visible: !busca.text; x: 41; anchors.verticalCenter: parent.verticalCenter; text: ventana.buscador; font.pixelSize: 14; opacity: 0.94 } }
                 ListView { id: lista; anchors { left: parent.left; right: parent.right; top: ventana.angosta ? parent.top : caja.bottom; bottom: parent.bottom; margins: 10; topMargin: 8 } clip: true; boundsBehavior: Flickable.StopAtBounds
                     readonly property var palabras: ventana.plano(busca.text).split(" ").filter(x => x)
                     // Las que viven dentro de otra (en) solo salen al buscar.
@@ -77,7 +77,7 @@ Window {
                         Glifo { visible: !!fila.modelData.expulsa && !ventana.angosta; nombre: "expulsar"; tam: 16; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: fila.modelData.expulsa() } }
                         DropArea { id: cae; anchors.fill: parent; enabled: !!ventana.acepta && ventana.acepta(fila.modelData.id); onDropped: d => ventana.suelta(fila.modelData.id, d) } } }
                 Loader { visible: !ventana.angosta; sourceComponent: ventana.pieLado; anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 10 } }
-                Letra { visible: lista.count === 0; anchors.centerIn: parent; text: "No encontré nada con eso"; opacity: 0.8 }
+                Letra { visible: lista.count === 0; anchors.centerIn: parent; text: "No encontré nada con eso"; opacity: 0.94 }
             }
             ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: ventana.lado ? 16 : 24; Layout.rightMargin: ventana.lado ? 18 : 24; Layout.topMargin: 14; spacing: 14

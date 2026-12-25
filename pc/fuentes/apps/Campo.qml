@@ -9,5 +9,5 @@ Rectangle {
     TextInput { id: t; anchors { fill: parent; leftMargin: 18; rightMargin: 18 } verticalAlignment: TextInput.AlignVCenter; color: "#fff"; font.family: "Onest"; font.pixelSize: 15; clip: true; selectByMouse: true; selectionColor: ventana.acento
         echoMode: c.tapado ? TextInput.Password : TextInput.Normal; inputMethodHints: c.tapado ? Qt.ImhSensitiveData | Qt.ImhNoPredictiveText : Qt.ImhNone
         Accessible.name: c.pista; onAccepted: c.acepta(text.trim()) }
-    Letra { visible: !t.text; x: 18; anchors.verticalCenter: parent.verticalCenter; text: c.pista; font.pixelSize: 15; opacity: 0.75 }
+    Letra { visible: !t.text; x: 18; anchors.verticalCenter: parent.verticalCenter; text: c.pista; font.pixelSize: 15; opacity: 0.94 }
 }

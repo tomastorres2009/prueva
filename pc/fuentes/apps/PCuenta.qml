@@ -38,7 +38,7 @@ Hoja {
                 MouseArea { id: zf; anchors.fill: parent; hoverEnabled: true; onClicked: elige.open(); Accessible.role: Accessible.Button; Accessible.name: "Cambiar foto"; Accessible.onPressAction: elige.open() } }
             Column { anchors { left: cara.right; leftMargin: 18; right: bf.left; rightMargin: 12; verticalCenter: parent.verticalCenter } spacing: 3
                 Letra { width: parent.width; text: h.yo.nombre; font.pixelSize: 23; font.weight: Font.DemiBold }
-                Letra { width: parent.width; text: (h.yo.admin ? "Administrador" : "Usuario normal") + " · " + h.yo.usuario; font.pixelSize: 14; opacity: 0.85 } }
+                Letra { width: parent.width; text: (h.yo.admin ? "Administrador" : "Usuario normal") + " · " + h.yo.usuario; font.pixelSize: 14; opacity: 0.94 } }
             Boton { id: bf; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } dice: h.yendo === "foto" ? "Cambiando…" : "Cambiar foto"; enabled: !h.yendo; onToque: elige.open() } },
         Pliegue { abierto: h.nota !== ""
         Rectangle { Layout.fillWidth: true; implicitHeight: 40; radius: 14; color: h.bien ? "#4d1f8a66" : "#4dc0392b"; border.width: 1; border.color: "#40ffffff"
@@ -70,13 +70,13 @@ Hoja {
     ]
     derecha: [
         Tarjeta { titulo: "Otras personas"
-            Letra { visible: !h.otras.length && h.abierta !== "agrega"; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Solo tú usas esta PC. Cada persona que agregues tiene sus archivos, su fondo y su contraseña." }
+            Letra { visible: !h.otras.length && h.abierta !== "agrega"; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Solo tú usas esta PC. Cada persona que agregues tiene sus archivos, su fondo y su contraseña." }
             Repeater { model: h.otras
                 ColumnLayout { id: p; required property var modelData; Layout.fillWidth: true; spacing: 0; readonly property bool abre: h.abierta === "u:" + modelData.usuario
                     Item { Layout.fillWidth: true; implicitHeight: 58
                         Cara { id: cp; lado: 40; nombre: p.modelData.nombre; foto: p.modelData.foto; tono: ["#5b4bb5", "#1787a8", "#b8772a", "#1f8a66"][p.modelData.usuario.length % 4]; anchors.verticalCenter: parent.verticalCenter }
                         Column { anchors { left: cp.right; leftMargin: 12; right: bp.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                            Letra { width: parent.width; text: p.modelData.nombre } Letra { width: parent.width; text: p.modelData.admin ? "Administrador" : "Usuario normal"; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.8 } }
+                            Letra { width: parent.width; text: p.modelData.nombre } Letra { width: parent.width; text: p.modelData.admin ? "Administrador" : "Usuario normal"; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.94 } }
                         Boton { id: bp; anchors { right: parent.right; verticalCenter: parent.verticalCenter } dice: p.abre ? "Listo" : "Editar"; onToque: { h.segura = ""; h.guardaArchivos = true; h.abierta = p.abre ? "" : "u:" + p.modelData.usuario } } }
                     FilaSi { visible: p.abre; dice: "Administrador"; abajo: "Puede instalar y cambiar toda la PC"; puesto: p.modelData.admin; onCambia: v => h.hace("tipo", ["tipo", p.modelData.usuario, v ? "admin" : "normal"], null, "Listo") }
                     FilaSi { visible: p.abre; dice: "Al borrar, guardar sus archivos"; abajo: "Quedan en su carpeta"; puesto: h.guardaArchivos; onCambia: v => { h.guardaArchivos = v; h.segura = "" } }

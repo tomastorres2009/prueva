@@ -29,11 +29,12 @@ def pone(claro):
     c = [int(x) for x in (modos.lee("kdeglobals", "Colors:Window", "DecorationFocus") or "226,80,58").split(",")[:3]]
     # Kvantum lee su propio archivo; al cambiar el estilo las apps abiertas se repintan
     k = os.path.expanduser("~/.config/Kvantum/kvantum.kvconfig"); os.makedirs(os.path.dirname(k), exist_ok=True)
-    with open(k, "w") as f: f.write("[General]\ntheme=" + (__import__("estilo").para(modos.lee("kdeglobals", "Icons", "Theme", "Onda"), claro)) + "\n")
+    with open(k, "w") as f: f.write("[General]\ntheme=" + ("OndaClaro" if claro else "Onda") + "\n")
     modos.pon("plasmarc", "Theme", "name", ("onda" if vidrio else "onda-solido") + ("-claro" if claro else ""))
     modos.corre("plasma-apply-colorscheme", "OndaClaro" if claro else "Onda"); modos.corre("plasma-apply-colorscheme", "--accent-color", "#%02x%02x%02x" % tuple(c))
-    modos.pon("kdeglobals", "Icons", "Theme", "OndaClaro" if claro else "Onda")
-    modos.corre("dbus-send", "--session", "--type=signal", "/KIconLoader", "org.kde.KIconLoader.iconChanged", "int32:0")
+    modos.pon("kdeglobals", "Icons", "Theme", __import__("estilo").para(modos.lee("kdeglobals", "Icons", "Theme", "Onda"), claro))   # los que la persona eligio, en su version clara u oscura
+    # A los seis grupos: con uno solo, los de la barra (microfono, flecha) se quedaban con el color de antes.
+    for i in range(6): modos.corre("dbus-send", "--session", "--type=signal", "/KIconLoader", "org.kde.KIconLoader.iconChanged", f"int32:{i}")
     modos.corre("dbus-send", "--session", "--type=signal", "/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:2", "int32:0")
     modos.corre("gsettings", "set", "org.gnome.desktop.interface", "color-scheme", "prefer-light" if claro else "prefer-dark")
     modos.corre("dbus-send", "--session", "--type=signal", "/org/onda/Ajustes", "org.onda.Ajustes.cambio")

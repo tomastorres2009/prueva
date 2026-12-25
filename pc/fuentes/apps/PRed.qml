@@ -44,7 +44,7 @@ Hoja {
                             else manejo.addAndActivateConnection(d.model.DevicePath, d.model.SpecificPath) } }
                     Rectangle { visible: d.pide; y: 46; width: parent.width - entrar.width - 8; height: 36; radius: 12; color: "#33000000"; border.width: 1; border.color: clave.activeFocus ? "#b0ffffff" : "#40ffffff"
                         TextInput { id: clave; anchors { fill: parent; leftMargin: 12; rightMargin: 12 } verticalAlignment: TextInput.AlignVCenter; color: "#fff"; font.family: "Onest"; font.pixelSize: 14; echoMode: TextInput.Password; passwordCharacter: "●"; clip: true; onAccepted: d.entra(); Keys.onEscapePressed: { text = ""; h.abierta = "" } }
-                        Letra { visible: !clave.text; x: 12; anchors.verticalCenter: parent.verticalCenter; text: "Clave del wifi"; font.pixelSize: 14; opacity: 0.7 } }
+                        Letra { visible: !clave.text; x: 12; anchors.verticalCenter: parent.verticalCenter; text: "Clave del wifi"; font.pixelSize: 14; opacity: 0.8 } }
                     Boton { id: entrar; visible: d.pide; anchors.right: parent.right; y: 47; dice: "Conectar"; fuerte: true; enabled: clave.text.length >= 5; onToque: d.entra() } } }
             Fila { dice: "Más opciones de red"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") } },
         Tarjeta { titulo: "Internet y archivos"

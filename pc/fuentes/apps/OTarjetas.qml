@@ -21,7 +21,7 @@ Item { id: h
     ColumnLayout { visible: h.escribe; anchors { fill: parent; bottomMargin: 18 } spacing: 12
         Campo { id: no; Layout.fillWidth: true; pista: "Nombre, por ejemplo Inglés" }
         Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 18; color: "#24ffffff"; border.width: 1; border.color: te.activeFocus ? "#b0ffffff" : "#40ffffff"
-            Letra { visible: !te.text; x: 16; y: 14; text: "Una por renglón:\n\nhola ; hello\nRío más largo de Colombia ; Magdalena"; opacity: 0.75 }
+            Letra { visible: !te.text; x: 16; y: 14; text: "Una por renglón:\n\nhola ; hello\nRío más largo de Colombia ; Magdalena"; opacity: 0.94 }
             Flickable { id: fl; anchors { fill: parent; margins: 14 } clip: true; contentHeight: te.height; TextEdit { id: te; width: fl.width; height: Math.max(implicitHeight, fl.height); color: "#fff"; font.family: "Onest"; font.pixelSize: 16; wrapMode: TextEdit.Wrap; selectByMouse: true; selectionColor: app.acento; Accessible.name: "Tarjetas, una por renglón"; onCursorRectangleChanged: { if (cursorRectangle.y < fl.contentY) fl.contentY = cursorRectangle.y; else if (cursorRectangle.y + cursorRectangle.height > fl.contentY + fl.height) fl.contentY = cursorRectangle.y + cursorRectangle.height - fl.height } } } }
         RowLayout { spacing: 8; Letra { Layout.fillWidth: true; text: app.error; font.pixelSize: 14; color: "#ffd0c8" } Boton { dice: "Cancelar"; onToque: { h.escribe = false; app.error = "" } }
             Boton { dice: "Guardar"; fuerte: true; enabled: no.text.trim() !== "" && te.text.trim() !== ""; onToque: { sis.entrega("tarj", app.py.concat(["agrega", no.text]), te.text) } } }

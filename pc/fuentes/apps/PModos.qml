@@ -23,15 +23,15 @@ Hoja { id: h
                     Rectangle { visible: !h.fotos[t.modelData.id]; x: 10; y: 10; width: parent.width - 20; height: 104; radius: 14; gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(t.modelData.tono, 1.4) } GradientStop { position: 1; color: Qt.darker(t.modelData.tono, 1.8) } } }
                     Loseta { id: lo; x: 14; y: 128; lado: 34; glifo: t.modelData.glifo; tono: t.modelData.tono }
                     Letra { anchors { left: lo.right; leftMargin: 11; right: est.left; rightMargin: 8; verticalCenter: lo.verticalCenter } text: t.modelData.nombre; font.pixelSize: 17; font.weight: Font.DemiBold }
-                    Letra { id: est; anchors { right: parent.right; rightMargin: 15; verticalCenter: lo.verticalCenter } text: h.yendo === t.modelData.id ? "Cambiando…" : t.es ? "En uso" : ""; font.pixelSize: 14; color: "#ffc0ac" }
-                    Letra { x: 15; y: 171; width: parent.width - 30; text: t.modelData.dice; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88 }
+                    Sello { id: est; anchors { right: parent.right; rightMargin: 13; verticalCenter: lo.verticalCenter } dice: h.yendo === t.modelData.id ? "Cambiando…" : t.es ? "En uso" : "" }
+                    Letra { x: 15; y: 171; width: parent.width - 30; text: t.modelData.dice; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94 }
                     MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: t.va() } } } } ]
     izquierda: Tarjeta { titulo: "Al jugar"
         FilaSi { dice: "Pasar a Gaming al abrir un juego"; abajo: "Y volver solo cuando lo cierras"; puesto: String(sis.lee(sis.casa() + "/.config/ondarc", "Juegos", "modo", false)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Juegos", "modo", v) } }
         Fila { dice: "Cambiar por voz"; valor: "«Oye Esparki, modo gaming»" }
         Fila { dice: "En la terminal"; valor: "onda modo gaming" } }
     derecha: [ Tarjeta { titulo: "Tu propio modo"
-        Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Deja el escritorio a tu gusto y guárdalo con un nombre. Lo que cambies estando en un modo queda en ese modo." }
+        Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Deja el escritorio a tu gusto y guárdalo con un nombre. Lo que cambies estando en un modo queda en ese modo." }
         RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10
             Campo { id: n; Layout.fillWidth: true; pista: "Nombre del modo"; onAcepta: t => { if (t) { h.hace("guarda", t); text = "" } } }
             Boton { dice: "Guardar"; fuerte: true; enabled: n.text.trim() !== "" && !h.yendo; onToque: { h.hace("guarda", n.text.trim()); n.text = "" } } }
@@ -41,7 +41,7 @@ Hoja { id: h
         Tarjeta { id: tt; titulo: "Trabajos guardados"; property var l: []; property string nota: ""; property bool anda: false
             function manda(a) { anda = true; nota = ""; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/ventanas.py"].concat(a), t => { anda = false; let r = {}; try { r = JSON.parse(t.trim().split("\n").pop()) } catch (e) { } if (Array.isArray(r)) { l = r; return } nota = r.error || ""; manda(["lista"]) }) }
             Component.onCompleted: manda(["lista"])
-            Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; opacity: 0.88; text: "Guarda los programas abiertos, con su lugar y tamaño, y vuelve a abrirlos o escóndelos todos de una vez." }
+            Letra { Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; opacity: 0.94; text: "Guarda los programas abiertos, con su lugar y tamaño, y vuelve a abrirlos o escóndelos todos de una vez." }
             RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 10; Campo { id: nt; Layout.fillWidth: true; pista: "Nombre, por ejemplo Tareas" } Boton { dice: "Guardar"; fuerte: true; enabled: nt.text.trim() !== "" && !tt.anda; onToque: { tt.manda(["guarda", nt.text.trim()]); nt.text = "" } } }
             Repeater { model: tt.l; Fila { required property var modelData; dice: modelData.nombre; abajo: modelData.cuantas + (modelData.cuantas === 1 ? " ventana" : " ventanas"); Botoncito { glifo: "papelera"; dice: "Borrar"; onToque: tt.manda(["borra", modelData.nombre]) } Boton { dice: "Esconder"; enabled: !tt.anda; onToque: tt.manda(["esconde", modelData.nombre]) } Boton { dice: "Abrir"; enabled: !tt.anda; onToque: tt.manda(["abre", modelData.nombre]) } } }
             Letra { visible: tt.nota !== ""; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; text: tt.nota; font.pixelSize: 14 } } ]

@@ -12,7 +12,7 @@ Flickable { id: h; contentHeight: c.implicitHeight + 20; clip: true; boundsBehav
             Rectangle { id: o; required property var modelData; Layout.fillWidth: true; implicitHeight: col.implicitHeight + 28; radius: 20; color: modelData.ya ? "#332fa57c" : "#1affffff"; border.width: 1; border.color: modelData.ya ? "#8c5fe0b0" : "#38ffffff"
                 Column { id: col; x: 18; width: parent.width - 200; anchors.verticalCenter: parent.verticalCenter; spacing: 3
                     Letra { width: parent.width; text: o.modelData.n; font.pixelSize: 17; font.weight: Font.DemiBold }
-                    Letra { width: parent.width; text: o.modelData.p; font.pixelSize: 13; opacity: 0.88 }
+                    Letra { width: parent.width; text: o.modelData.p; font.pixelSize: 13; opacity: 0.94 }
                     Letra { width: parent.width; text: o.modelData.t; font.pixelSize: 14; font.weight: Font.Normal; wrapMode: Text.WordWrap } }
                 Boton { visible: !o.modelData.ya; anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } dice: "Ir a su página"; onToque: Qt.openUrlExternally(o.modelData.u) }
                 Letra { visible: !!o.modelData.ya; anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: "La que usas"; font.weight: Font.DemiBold } } } }

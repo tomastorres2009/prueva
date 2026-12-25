@@ -15,5 +15,5 @@ Hoja { id: h
         Repeater { model: h.d.reglas; Fila { required property var modelData; required property int index; linea: index > 0; dice: h.nombreDe(modelData.id); abajo: modelData.letra; Boton { dice: "Quitar"; onToque: h.manda(["letra", modelData.id, "-"]) } } }
         FilaMenu { linea: h.d.reglas.length > 0; dice: "Programa"; opciones: h.progs; elegida: h.prog; onElige: v => h.prog = v }
         FilaMenu { visible: h.prog !== ""; dice: "Con la letra"; opciones: h.letras.map(x => ({ id: x, dice: x })); elegida: "Elegir"; onElige: v => { h.manda(["letra", h.prog, v]); h.nota = "Se ve al volver a abrir " + h.nombreDe(h.prog); h.prog = "" } }
-        Letra { Layout.fillWidth: true; Layout.bottomMargin: 12; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.86; text: "Cambia al volver a abrir el programa. Las páginas web usan su propia letra." } }
+        Letra { Layout.fillWidth: true; Layout.bottomMargin: 12; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.94; text: "Cambia al volver a abrir el programa. Las páginas web usan su propia letra." } }
 }

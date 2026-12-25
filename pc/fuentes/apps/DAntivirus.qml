@@ -11,7 +11,7 @@ Hoja { id: h
                 Column { Layout.fillWidth: true; spacing: 2
                     Letra { width: parent.width; font.pixelSize: 19; font.weight: Font.DemiBold
                         text: h.a.fase === "motor" ? "Despertando el motor…" : h.a.fase === "contando" ? "Contando archivos…" : h.a.fase === "mirando" ? "Analizando, " + Math.floor(h.a.hechos * 100 / Math.max(1, h.a.total)) + " %" : h.a.fase === "listo" ? (h.a.amenazas.length ? h.a.amenazas.length + " amenaza" + (h.a.amenazas.length > 1 ? "s" : "") + " encontrada" + (h.a.amenazas.length > 1 ? "s" : "") : "No se encontraron amenazas") : h.a.fase === "parado" ? "Análisis detenido" : h.a.fase === "error" ? "No se pudo analizar" : "Analiza tu PC cuando quieras" }
-                    Letra { width: parent.width; font.pixelSize: 13; opacity: 0.88; elide: Text.ElideMiddle
+                    Letra { width: parent.width; font.pixelSize: 13; opacity: 0.94; elide: Text.ElideMiddle
                         text: h.a.fase === "mirando" ? (h.a.archivo || "") : h.a.fase === "listo" ? h.a.hechos.toLocaleString(Qt.locale(), "f", 0) + " archivos en " + h.a.segundos + " segundos" + (h.a.omitidos ? ", " + h.a.omitidos + " sin permiso de lectura" : "") : h.a.fase === "error" ? "El motor todavía no está listo. Prueba en un minuto." : "El rápido mira por donde entran los virus y lo que está corriendo ahora" } }
                 Boton { visible: app.analizando; dice: "Detener"; onToque: app.frena() }
                 Boton { visible: app.pendientes.length > 0 && !app.analizando; dice: "Apartar todo"; fuerte: true; onToque: app.apartaTodo() } }
@@ -22,7 +22,7 @@ Hoja { id: h
                     Glifo { x: 14; nombre: am.modelData.aparte ? "si" : "virus"; tam: 22; anchors.verticalCenter: parent.verticalCenter }
                     Column { x: 48; width: parent.width - 190; anchors.verticalCenter: parent.verticalCenter
                         Letra { width: parent.width; text: am.modelData.ruta.split("/").pop(); font.weight: Font.DemiBold; font.pixelSize: 14 }
-                        Letra { width: parent.width; text: am.modelData.virus; font.pixelSize: 12; opacity: 0.88 } }
+                        Letra { width: parent.width; text: am.modelData.virus; font.pixelSize: 12; opacity: 0.94 } }
                     Letra { anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } font.pixelSize: 13; text: am.modelData.aparte ? "En cuarentena" : am.modelData.fallo ? "No se pudo apartar" : "Sin apartar" } } }
             RowLayout { visible: !app.analizando; Layout.fillWidth: true; spacing: 10
                 Boton { dice: "Análisis rápido"; fuerte: !app.pendientes.length; enabled: app.estado.motor; onToque: app.analiza(["rapido"]) }

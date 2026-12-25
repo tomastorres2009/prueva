@@ -18,14 +18,14 @@ Hoja { id: h
                 x: pad.width / 2 - 6.5 + (g.junta ? Math.cos(an) * r * 1.25 : (index - (g.cuantos - 1) / 2) * 19 + g.dx * (t - 0.5) * 44); y: pad.height / 2 - 6.5 + (g.junta ? Math.sin(an) * r : Math.abs(index - (g.cuantos - 1) / 2) * 4 + g.dy * (t - 0.5) * 44) } } }
         Column { x: 146; width: parent.width - 162; anchors.verticalCenter: parent.verticalCenter; spacing: 4
             Letra { id: titulo; width: parent.width; text: g.fijo ? g.fijoDice : (h.cosas.find(c => c.id === g.cual) || { dice: "" }).dice; font.pixelSize: 16; font.weight: Font.DemiBold }
-            Letra { width: parent.width; text: g.dedos; font.pixelSize: 14; opacity: 0.88 }
+            Letra { width: parent.width; text: g.dedos; font.pixelSize: 14; opacity: 0.94 }
             Letra { id: ancla; text: g.fijo ? "Sigue a tus dedos" : "Cambiar ›"; font.pixelSize: 13; opacity: g.fijo ? 0.8 : 1 } }
         MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; enabled: !g.fijo; cursorShape: Qt.PointingHandCursor; onClicked: g.abre() } }
     izquierda: [ Gesto { clave: "TresArriba"; de: "ventanas"; dedos: "Tres dedos arriba"; dy: -1 }, Gesto { clave: "TresAbajo"; de: "escritorio"; dedos: "Tres dedos abajo"; dy: 1 }, Gesto { fijo: true; fijoDice: "Cambiar de escritorio"; dedos: "Tres dedos a los lados"; dx: 1 },
-        Letra { visible: !h.panel.ruta; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.88; text: "No veo un panel táctil en esta PC. Lo que elijas queda guardado para cuando haya uno." } ]
+        Letra { visible: !h.panel.ruta; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.94; text: "No veo un panel táctil en esta PC. Lo que elijas queda guardado para cuando haya uno." } ]
     derecha: [ Gesto { clave: "CuatroJuntos"; de: "inicio"; dedos: "Juntar cuatro dedos"; cuantos: 4; junta: 1 }, Gesto { clave: "CuatroAbiertos"; de: "repartir"; dedos: "Abrir cuatro dedos"; cuantos: 4; junta: -1 }, Gesto { clave: "CuatroAbajo"; de: "esparki"; dedos: "Cuatro dedos abajo"; cuantos: 4; dy: 1 },
         Tarjeta { titulo: "Esquinas de la pantalla"
             Repeater { model: [["EsquinaArribaIzq", "Arriba a la izquierda", "ventanas"], ["EsquinaArribaDer", "Arriba a la derecha", "nada"], ["EsquinaAbajoIzq", "Abajo a la izquierda", "nada"], ["EsquinaAbajoDer", "Abajo a la derecha", "nada"]]
                 FilaMenu { required property var modelData; required property int index; linea: index > 0; dice: modelData[1]; opciones: h.cosas.map(c => ({ id: c[0], dice: c[1] })); property string cual: String(sis.lee("kwinrc", "Script-onda-gestos", modelData[0], modelData[2])); elegida: cual; onElige: v => { cual = v; sis.pon("kwinrc", "Script-onda-gestos", modelData[0], v); sis.kwin() } } }
-            Letra { Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.85; text: "Lleva el puntero hasta la esquina y empuja." } } ]
+            Letra { Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.94; text: "Lleva el puntero hasta la esquina y empuja." } } ]
 }

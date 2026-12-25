@@ -19,7 +19,7 @@ Hoja {
         Tarjeta { titulo: "Desbloquear con el celular"
             Repeater { model: h.cel.equipos; FilaSi { required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre; puesto: modelData.si; onCambia: v => { puesto = v; h.celular(["pon", modelData.id, v ? "si" : "no"]) } } }
             Fila { visible: !h.cel.equipos.length; linea: false; dice: "Empareja tu celular"; abajo: "En Red y Bluetooth, con KDE Connect"; flecha: true; onToque: ventana.pagina = "red" }
-            Letra { Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: h.notaC || "En KDE Connect toca «Ejecutar orden» y «Desbloquear la PC». Quien tenga tu celular abierto podrá hacerlo. Al encender, y una vez al día, se pide tu contraseña." } },
+            Letra { Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: h.notaC || "En KDE Connect toca «Ejecutar orden» y «Desbloquear la PC». Quien tenga tu celular abierto podrá hacerlo. Al encender, y una vez al día, se pide tu contraseña." } },
         Tarjeta { titulo: "Pantalla de bloqueo"
             Fila { dice: "Fondo"; valor: "En Apariencia"; flecha: true; onToque: ventana.pagina = "apariencia" }
             FilaTexto { dice: "Mensaje"; abajo: "Un teléfono, por si la pierdes"; texto: String(sis.lee(sis.casa() + "/.config/ondarc", "Bloqueo", "mensaje", "")); largo: 90; vacio: true; pista: "Si la encuentras, llama al…"; onGuarda: t => { texto = t; sis.ponOnda("Bloqueo", "mensaje", t) } }
@@ -40,7 +40,7 @@ Hoja {
             FilaSi { dice: "Mostrarlos al bloquear"; puesto: String(sis.lee("ondarc", "Bloqueo", "apps", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Bloqueo", "apps", v) } }
             Repeater { model: h.widgets
                 FilaSi { required property var modelData; dice: modelData.nombre; abajo: modelData.permiso === null ? "Pide permiso" : modelData.widgets.map(w => w.titulo).join(", ") || "Sin widgets ahora"; puesto: modelData.permiso === true; onCambia: v => { puesto = v; h.widget(v ? "permite" : "niega", modelData.app) } } }
-            Letra { visible: !h.widgets.length; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Cuando una app ofrezca un widget, te pregunta primero y queda aquí. Los ve cualquiera que mire tu PC bloqueada." }
+            Letra { visible: !h.widgets.length; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Cuando una app ofrezca un widget, te pregunta primero y queda aquí. Los ve cualquiera que mire tu PC bloqueada." }
             Fila { id: ej; readonly property bool esta: h.widgets.some(w => w.app === "onda-ajustes"); dice: "Widget de ejemplo"; Boton { dice: ej.esta ? "Quitar" : "Poner"; onToque: h.widget(ej.esta ? "olvida" : "ejemplo", ej.esta ? "onda-ajustes" : "") } }
             Letra { visible: h.notaW !== ""; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; text: h.notaW; font.pixelSize: 14 } },
         Tarjeta { titulo: "Permisos de las apps"

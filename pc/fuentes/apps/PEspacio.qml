@@ -17,7 +17,7 @@ Hoja {
                 Repeater { model: h.partes; Rectangle { required property var modelData; height: 24; radius: 3; color: modelData[2]; width: h.total ? Math.max(0, (barra.width - 14) * (h.pesos[modelData[0]] || 0) / h.total) : 0; visible: width >= 1; Behavior on width { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } } } } } }
         Flow { x: 20; y: 92; width: parent.width - 40; spacing: 16
             Repeater { model: h.partes.filter(p => (h.pesos[p[0]] || 0) > h.total * 0.003).slice(0, 7); Row { required property var modelData; spacing: 7; Rectangle { width: 11; height: 11; radius: 5.5; color: modelData[2]; anchors.verticalCenter: parent.verticalCenter } Letra { text: modelData[1]; font.pixelSize: 13 } } }
-            Letra { visible: !h.listo; text: "Midiendo…"; font.pixelSize: 13; opacity: 0.8 } } }
+            Letra { visible: !h.listo; text: "Midiendo…"; font.pixelSize: 13; opacity: 0.94 } } }
     izquierda: Tarjeta { titulo: "En qué se va"
         Repeater { model: h.partes.filter(p => p[0] !== "papelera")
             Fila { id: q; required property var modelData; readonly property string carpeta: ({ fotos: "PICTURES", videos: "VIDEOS", musica: "MUSIC", documentos: "DOCUMENTS", descargas: "DOWNLOAD" })[modelData[0]] || ""
@@ -25,7 +25,7 @@ Hoja {
                 onToque: modelData[0] === "apps" ? sis.abre(["plasma-discover", "--mode", "installed"]) : sis.corre("xdg-open \"$(xdg-user-dir " + carpeta + ")\"") } } }
     derecha: [
         Tarjeta { titulo: "Hacer espacio"
-            Fila { dice: "Papelera"; abajo: h.segura === "papelera" ? "Se borra para siempre" : ""; Letra { text: h.gb(h.pesos.papelera || 0); font.pixelSize: 14; opacity: 0.85; anchors.verticalCenter: parent.verticalCenter }
+            Fila { dice: "Papelera"; abajo: h.segura === "papelera" ? "Se borra para siempre" : ""; Letra { text: h.gb(h.pesos.papelera || 0); font.pixelSize: 14; opacity: 0.94; anchors.verticalCenter: parent.verticalCenter }
                 Boton { dice: h.segura === "papelera" ? "Sí, vaciar" : "Vaciar"; fuerte: h.segura === "papelera"; enabled: (h.pesos.papelera || 0) > 0; onToque: { if (h.segura !== "papelera") h.segura = "papelera"; else { h.segura = ""; sis.sigue("vacia", ["gio", "trash", "--empty"]) } } } }
             Fila { id: li; property var r: null; property bool anda: false; function va(a) { anda = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/limpia.py"].concat(a), t => { li.anda = false; try { li.r = Object.assign({}, li.r || {}, JSON.parse(t)) } catch (e) { } }) } Component.onCompleted: va(["mira"])
                 dice: "Limpieza rápida"; abajo: !r ? "Mirando" : r.hecho ? "Listo, liberé " + h.gb(r.total) : r.total > 5e6 ? h.gb(r.total) + " que ya no sirven" : "Todo limpio"; Boton { dice: li.anda && li.r ? "Un momento" : "Limpiar"; enabled: !li.anda && !!li.r && !li.r.hecho && li.r.total > 5e6; onToque: li.va(["ahora"]) } }

@@ -114,7 +114,7 @@ PlasmoidItem {
                 Modos { anchors { fill: parent; margins: 6 } modos: perfil.profiles || []; activo: perfil.activeProfile || ""; onToque: m => perfil.setProfile(m) } }
             Tarjeta { turno: 5; ver: col.ver; Layout.fillWidth: true; Layout.preferredHeight: 84
                 Letra { x: 15; y: 11; text: "Sonido"; font.weight: Font.DemiBold; font.pixelSize: 14 }
-                Letra { anchors { right: parent.right; rightMargin: 15; left: parent.left; leftMargin: 90 } y: 12; horizontalAlignment: Text.AlignRight; opacity: 0.82; text: raiz.salida ? raiz.salida.description : "Sin parlantes" }
+                Letra { anchors { right: parent.right; rightMargin: 15; left: parent.left; leftMargin: 90 } y: 12; horizontalAlignment: Text.AlignRight; opacity: 0.94; text: raiz.salida ? raiz.salida.description : "Sin parlantes" }
                 Barra { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 } glifo: raiz.mudo ? "mudo" : "sonido"; dice: "Volumen"; valor: raiz.mudo ? 0 : Math.min(1, raiz.volumen); enabled: !!raiz.salida
                     onMueve: v => { raiz.salida.volume = Math.round(v * Sonido.PulseAudio.NormalVolume); raiz.salida.muted = false }
                     onIcono: raiz.salida.muted = !raiz.salida.muted } }
@@ -123,7 +123,7 @@ PlasmoidItem {
                 Tarjeta { id: tb; required property string displayName; required property int brightness; required property int maxBrightness
                     turno: 6; ver: col.ver; Layout.fillWidth: true; Layout.preferredHeight: 84
                     Letra { x: 15; y: 11; text: "Brillo"; font.weight: Font.DemiBold; font.pixelSize: 14 }
-                    Letra { anchors { right: parent.right; rightMargin: 15 } y: 12; opacity: 0.82; text: Math.round(tb.brightness * 100 / Math.max(1, tb.maxBrightness)) + " %" }
+                    Letra { anchors { right: parent.right; rightMargin: 15 } y: 12; opacity: 0.94; text: Math.round(tb.brightness * 100 / Math.max(1, tb.maxBrightness)) + " %" }
                     Barra { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 12 } glifo: "sol"; dice: "Brillo"; valor: tb.maxBrightness > 0 ? tb.brightness / tb.maxBrightness : 0
                         onMueve: v => brillo.setBrightness(tb.displayName, Math.max(1, Math.round(v * tb.maxBrightness))) } }
             }

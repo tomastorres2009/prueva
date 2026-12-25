@@ -75,8 +75,7 @@ Hoja {
                             MouseArea { id: cm; anchors.fill: parent; anchors.margins: -4; onClicked: { ventana.acento = parent.modelData; sis.abre(["plasma-apply-colorscheme", "--accent-color", parent.modelData]) } } } } } } }
     ]
     derecha: [
-        Tarjeta { titulo: "Más a tu gusto"
-            Fila { linea: false; dice: "Iconos, puntero y sonidos"; abajo: "También la letra de cada programa"; flecha: true; onToque: ventana.pagina = "estilo" } },
+        Tarjeta { Va { va: "temas"; linea: false } Va { va: "dock" } Va { va: "isla" } Va { va: "widgets" } Va { va: "animaciones" } Va { va: "estilo" } },
         Tarjeta { titulo: "Vidrio líquido"
             FilaSi { dice: "Usar vidrio líquido"; abajo: "Apágalo si algún juego va lento"; puesto: ventana.vidrio; onCambia: v => ventana.ponVidrio(v) }
             Fila { dice: "Desenfoque"; Deslizador { dice: "Desenfoque"; pasos: 14; valor: (Number(sis.lee("kwinrc", "Effect-blurplus", "BlurStrength", 6)) - 1) / 14

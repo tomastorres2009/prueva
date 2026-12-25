@@ -17,10 +17,10 @@ Item { id: h
         Letra { visible: app.baja !== ""; Layout.fillWidth: true; font.pixelSize: 14; text: "Bajando " + (app.nombres[app.baja] || "").toLowerCase() + ", " + Math.round(app.va * 100) + " %" }
         RowLayout { Layout.fillWidth: true; Layout.fillHeight: true; spacing: 14
             Hojita { id: iz; ed.onTextChanged: app.texto = ed.text; ed.Accessible.name: "Texto por traducir"; Component.onCompleted: ed.forceActiveFocus()
-                Letra { parent: iz; visible: !iz.ed.text; x: 22; y: 22; width: parent.width - 44; wrapMode: Text.Wrap; text: app.oye === "oye" ? "Habla, te escucho" : app.oye ? "Preparando el oído" : "Escribe, pega o habla"; font.pixelSize: 23; opacity: 0.72 }
+                Letra { parent: iz; visible: !iz.ed.text; x: 22; y: 22; width: parent.width - 44; wrapMode: Text.Wrap; text: app.oye === "oye" ? "Habla, te escucho" : app.oye ? "Preparando el oído" : "Escribe, pega o habla"; font.pixelSize: 23; opacity: 0.94 }
                 Boton { dice: app.oye ? "Parar" : "Hablar"; fuerte: app.oye !== ""; onToque: app.escucha() } Boton { dice: "De la pantalla"; onToque: app.pantalla() } Item { Layout.fillWidth: true } Boton { visible: iz.ed.text !== ""; dice: "Borrar"; onToque: { iz.ed.text = ""; iz.ed.forceActiveFocus() } } }
             Hojita { id: de; ed.readOnly: true; ed.text: app.sale; ed.opacity: app.ocupado ? 0.6 : 1; ed.Accessible.name: "Traducción"
-                Letra { Layout.fillWidth: true; Layout.leftMargin: 6; text: app.error || (app.ocupado ? "Traduciendo" : "Sin internet: no sale de tu PC"); font.pixelSize: 13; opacity: 0.85 }
+                Letra { Layout.fillWidth: true; Layout.leftMargin: 6; text: app.error || (app.ocupado ? "Traduciendo" : "Sin internet: no sale de tu PC"); font.pixelSize: 13; opacity: 0.94 }
                 Boton { visible: app.sale !== "" && (app.de === "solo" && app.a === "en" ? (app.visto === "es" ? "en" : "es") : app.aVerdad) === "es"; dice: app.habla ? "Callar" : "Oír"; onToque: app.lee(app.sale) } Boton { id: co; visible: app.sale !== ""; dice: "Copiar"; fuerte: true; onToque: { sis.ponTexto(app.sale); hecho.start() } SequentialAnimation { id: hecho; ScriptAction { script: co.dice = "Copiado" } PauseAnimation { duration: 1300 } ScriptAction { script: co.dice = "Copiar" } } } } } }
     property alias te: iz.ed
 }

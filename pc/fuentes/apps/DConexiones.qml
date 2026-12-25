@@ -11,7 +11,7 @@ Flickable { id: h; contentHeight: c.implicitHeight + 20; clip: true; boundsBehav
         RowLayout { Layout.fillWidth: true; spacing: 14; uniformCellSizes: true
             Repeater { model: [["Apps conectadas", h.d.apps.length], ["Conexiones abiertas", h.total], ["Del sistema", h.d.sistema]]
                 Rectangle { required property var modelData; Layout.fillWidth: true; Layout.preferredHeight: 78; radius: 18; color: "#1affffff"; border.width: 1; border.color: "#38ffffff"
-                    Column { x: 17; anchors.verticalCenter: parent.verticalCenter; spacing: 1; Letra { text: h.listo ? modelData[1] : "…"; font.pixelSize: 25; font.weight: Font.DemiBold } Letra { text: modelData[0]; font.pixelSize: 13; opacity: 0.88 } } } } }
+                    Column { x: 17; anchors.verticalCenter: parent.verticalCenter; spacing: 1; Letra { text: h.listo ? modelData[1] : "…"; font.pixelSize: 25; font.weight: Font.DemiBold } Letra { text: modelData[0]; font.pixelSize: 13; opacity: 0.94 } } } } }
         Tarjeta { visible: h.d.apps.length > 0; titulo: "Ahora mismo"
             Repeater { model: h.d.apps
                 ColumnLayout { id: k; required property var modelData; required property int index; Layout.fillWidth: true; spacing: 0; readonly property bool abierto: h.abierta === modelData.nombre
@@ -23,11 +23,11 @@ Flickable { id: h; contentHeight: c.implicitHeight + 20; clip: true; boundsBehav
                             RowLayout { required property var modelData; Layout.fillWidth: true; Layout.leftMargin: 12; Layout.preferredHeight: 25; spacing: 10
                                 Glifo { nombre: modelData.lugar === "casa" ? "casa" : "globo"; tam: 14; opacity: 0.8 }
                                 Letra { text: modelData.ip; font.pixelSize: 13; Layout.fillWidth: true; font.weight: Font.Normal }
-                                Letra { font.pixelSize: 13; opacity: 0.85; color: modelData.clara ? "#ffcf8a" : "#ffffff"; text: ({ "443": "Web cifrada", "80": "Web sin cifrar", "22": "SSH", "53": "Nombres de internet", "5228": "Avisos de Google", "1716": "KDE Connect", "853": "Nombres cifrados", "993": "Correo cifrado" })[modelData.puerto] || "Puerto " + modelData.puerto } } }
+                                Letra { font.pixelSize: 13; opacity: 0.94; color: modelData.clara ? "#ffcf8a" : "#ffffff"; text: ({ "443": "Web cifrada", "80": "Web sin cifrar", "22": "SSH", "53": "Nombres de internet", "5228": "Avisos de Google", "1716": "KDE Connect", "853": "Nombres cifrados", "993": "Correo cifrado" })[modelData.puerto] || "Puerto " + modelData.puerto } } }
                         RowLayout { Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 12; spacing: 8
-                            Letra { Layout.fillWidth: true; Layout.leftMargin: 12; font.pixelSize: 13; opacity: 0.85; text: h.segura === k.modelData.nombre ? "Lo que no guardaste se pierde" : k.modelData.total > k.modelData.van.length ? "y " + (k.modelData.total - k.modelData.van.length) + " más" : "" }
+                            Letra { Layout.fillWidth: true; Layout.leftMargin: 12; font.pixelSize: 13; opacity: 0.94; text: h.segura === k.modelData.nombre ? "Lo que no guardaste se pierde" : k.modelData.total > k.modelData.van.length ? "y " + (k.modelData.total - k.modelData.van.length) + " más" : "" }
                             Boton { visible: k.modelData.app !== ""; dice: "Sus permisos"; onToque: app.pagina = "permisos" }
                             Boton { dice: h.segura === k.modelData.nombre ? "Sí, cerrar" : "Cerrar la app"; fuerte: h.segura === k.modelData.nombre; onToque: { if (h.segura !== k.modelData.nombre) { h.segura = k.modelData.nombre; return } h.segura = ""; sis.corre("/usr/lib/onda/centro.py cierra " + k.modelData.procesos.map(p => p[0] + ":" + p[1]).join(" "), () => h.lee()) } } } } } } }
         Letra { visible: h.listo && !h.d.apps.length; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 70; text: "Ninguna app está usando internet"; font.pixelSize: 17; font.weight: Font.DemiBold }
-        Letra { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.85; text: "Una app conectada no es mala señal: casi todas buscan avisos o actualizaciones. Fíjate en las que no reconozcas." } }
+        Letra { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.94; text: "Una app conectada no es mala señal: casi todas buscan avisos o actualizaciones. Fíjate en las que no reconozcas." } }
 }

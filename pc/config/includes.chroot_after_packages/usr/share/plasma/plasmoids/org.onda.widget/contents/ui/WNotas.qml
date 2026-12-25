@@ -6,4 +6,4 @@ Item { id: w
             onCursorRectangleChanged: { const r = cursorRectangle; if (r.y < f.contentY) f.contentY = r.y; else if (r.y + r.height > f.contentY + f.height) f.contentY = r.y + r.height - f.height } }
         Timer { id: guarda; interval: 700; onTriggered: if (raiz.conf.nota !== te.text) raiz.conf.nota = te.text } }
     MouseArea { anchors.fill: f; cursorShape: Qt.IBeamCursor; onPressed: m => { raiz.escribe(); te.forceActiveFocus(); m.accepted = false } }
-    Letra { visible: !te.text; x: 18; y: 44; text: "Escribe aquí"; font.pixelSize: 15; opacity: 0.8 } }
+    Letra { visible: !te.text; x: 18; y: 44; text: "Escribe aquí"; font.pixelSize: 15; opacity: 0.94 } }

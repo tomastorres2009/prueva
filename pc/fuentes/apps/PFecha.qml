@@ -21,7 +21,7 @@ Hoja {
             Letra { id: gr; x: 22; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 48; font.weight: Font.DemiBold; text: Qt.formatTime(h.ahora, h.h24 ? "HH:mm" : "h:mm") }
             Column { anchors { left: gr.right; leftMargin: 20; verticalCenter: parent.verticalCenter } spacing: 3
                 Letra { text: { const t = h.ahora.toLocaleDateString(Qt.locale(), "dddd, d 'de' MMMM 'de' yyyy"); return t.charAt(0).toUpperCase() + t.slice(1) } font.pixelSize: 17 }
-                Letra { text: h.zona ? "Hora de " + h.linda(h.zona) : ""; font.pixelSize: 14; opacity: 0.85 } } },
+                Letra { text: h.zona ? "Hora de " + h.linda(h.zona) : ""; font.pixelSize: 14; opacity: 0.94 } } },
         Rectangle { visible: h.nota !== ""; Layout.fillWidth: true; implicitHeight: nn.implicitHeight + 20; radius: 14; color: "#33ffffff"; border.width: 1; border.color: "#40ffffff"; Letra { id: nn; x: 16; y: 10; width: parent.width - 32; wrapMode: Text.Wrap; text: h.nota; font.pixelSize: 14 } }
     ]
     izquierda: Tarjeta { titulo: "Fecha y hora"

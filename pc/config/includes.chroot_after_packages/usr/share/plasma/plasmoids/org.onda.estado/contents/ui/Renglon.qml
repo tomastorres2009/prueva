@@ -12,6 +12,6 @@ Item {
     Circulo { id: c; x: 5; anchors.verticalCenter: parent.verticalCenter; onToque: l.toque() }
     Column { anchors { left: c.right; leftMargin: 10; right: fl.visible ? fl.left : parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
         Letra { width: parent.width; text: l.dice; font.pixelSize: 14; font.weight: Font.DemiBold }
-        Letra { width: parent.width; text: l.estado; font.pixelSize: 12; opacity: 0.82 } }
+        Letra { width: parent.width; text: l.estado; font.pixelSize: 12; opacity: 0.94 } }
     Glifo { id: fl; visible: l.abre; nombre: "adelante"; tam: 13; grosor: 2.4; opacity: 0.75; anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter } }
 }

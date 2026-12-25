@@ -24,7 +24,7 @@ Flickable { id: h; contentHeight: c.implicitHeight + 20; clip: true; boundsBehav
                         Repeater { model: h.cosas.filter(x => k.modelData[x[0]] !== undefined)
                             FilaSi { required property var modelData; Layout.leftMargin: 14; linea: false; dice: modelData[1]; puesto: k.modelData[modelData[0]] === true; onCambia: v => h.cambia(k.modelData, modelData[0], v)
                                 abajo: modelData[0] === "archivos" ? (k.modelData.cuales.some(x => /^(host|home|~|\/)/.test(x)) ? "Pide ver todo lo tuyo" : "") : "" } }
-                        Letra { Layout.leftMargin: 14; Layout.bottomMargin: 12; Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.8; text: "Cierra y abre la app para que valga" } } } } }
+                        Letra { Layout.leftMargin: 14; Layout.bottomMargin: 12; Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.94; text: "Cierra y abre la app para que valga" } } } } }
         Letra { visible: h.listo && !h.apps.length; Layout.fillWidth: true; Layout.topMargin: 30; horizontalAlignment: Text.AlignHCenter; text: "Aún no tienes apps de Flathub"; font.pixelSize: 17; font.weight: Font.DemiBold }
-        Letra { visible: h.listo; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.85; text: "Las apps de Flathub vienen en su propia caja y aquí decides qué tocan. Los programas de Debian, como Chrome, no traen caja: pueden ver lo mismo que tú." } }
+        Letra { visible: h.listo; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.94; text: "Las apps de Flathub vienen en su propia caja y aquí decides qué tocan. Los programas de Debian, como Chrome, no traen caja: pueden ver lo mismo que tú." } }
 }

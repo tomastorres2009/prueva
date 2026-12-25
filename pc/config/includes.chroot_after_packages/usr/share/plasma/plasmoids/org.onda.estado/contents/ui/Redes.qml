@@ -28,7 +28,7 @@ ColumnLayout {
             MouseArea { anchors.fill: parent; onClicked: p.enciende(!p.prendido) }
         }
     }
-    Letra { visible: !p.prendido || vista.count === 0; Layout.fillWidth: true; Layout.topMargin: 24; Layout.bottomMargin: 24; horizontalAlignment: Text.AlignHCenter; opacity: 0.8
+    Letra { visible: !p.prendido || vista.count === 0; Layout.fillWidth: true; Layout.topMargin: 24; Layout.bottomMargin: 24; horizontalAlignment: Text.AlignHCenter; opacity: 0.94
         text: p.prendido ? "Buscando redes…" : "El wifi está apagado" }
     ListView {
         id: vista
@@ -67,7 +67,7 @@ ColumnLayout {
             Column {
                 x: 48; width: parent.width - 90; y: 27 - height / 2; spacing: 1
                 Letra { width: parent.width; text: d.model.ItemUniqueName; font.pixelSize: 14; font.weight: Font.DemiBold }
-                Letra { width: parent.width; font.pixelSize: 12; opacity: 0.8; text: d.conectada ? "Conectado" : d.yendo ? "Conectando…" : d.guardada ? "Guardada" : d.conClave ? "Con clave" : d.wifi && d.seguro !== Red.Enums.NoneSecurity ? "Red protegida" : "Abierta" }
+                Letra { width: parent.width; font.pixelSize: 12; opacity: 0.94; text: d.conectada ? "Conectado" : d.yendo ? "Conectando…" : d.guardada ? "Guardada" : d.conClave ? "Con clave" : d.wifi && d.seguro !== Red.Enums.NoneSecurity ? "Red protegida" : "Abierta" }
             }
             Glifo { visible: d.wifi && d.seguro !== Red.Enums.NoneSecurity; anchors.right: parent.right; anchors.rightMargin: 15; y: 18; nombre: "candado"; tam: 17; opacity: 0.75 }
             Rectangle {
@@ -75,7 +75,7 @@ ColumnLayout {
                 TextInput { id: clave; anchors { fill: parent; leftMargin: 13; rightMargin: 13 } verticalAlignment: TextInput.AlignVCenter; clip: true
                     color: "#ffffff"; selectionColor: "#ff5a3c"; font.family: "Onest"; font.pixelSize: 14; echoMode: TextInput.Password; passwordCharacter: "●"; inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
                     onAccepted: d.conecta(); Keys.onEscapePressed: { text = ""; p.abierta = "" } }
-                Letra { visible: !clave.text; x: 13; anchors.verticalCenter: parent.verticalCenter; opacity: 0.65; text: "Clave del wifi"; font.pixelSize: 14 }
+                Letra { visible: !clave.text; x: 13; anchors.verticalCenter: parent.verticalCenter; opacity: 0.8; text: "Clave del wifi"; font.pixelSize: 14 }
             }
             Redondo { visible: d.pide; anchors.right: parent.right; anchors.rightMargin: 12; y: 56; glifo: "adelante"; dice: "Conectar"; enabled: d.claveBuena; opacity: enabled ? 1 : 0.45; onToque: d.conecta() }
         }

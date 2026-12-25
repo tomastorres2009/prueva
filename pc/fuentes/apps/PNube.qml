@@ -12,5 +12,5 @@ Hoja { id: h
         Letra { visible: h.anda !== "" || h.error !== ""; Layout.fillWidth: true; Layout.bottomMargin: 12; wrapMode: Text.WordWrap; font.pixelSize: 14; color: h.error ? "#ffd0c8" : "#ffffff"; text: h.error || h.anda } }
     derecha: Tarjeta { titulo: "Conectar"
         Repeater { model: [["drive", "Google Drive"], ["onedrive", "OneDrive"], ["dropbox", "Dropbox"]]; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData[1]; flecha: true; enabled: !h.anda; onToque: h.manda(["conecta", modelData[0]], "Entra a tu cuenta en el navegador") } }
-        Letra { Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 12; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.88; text: "Se abre la página del proveedor para que entres ahí. Onda nunca ve tu clave." } }
+        Letra { Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 12; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.94; text: "Se abre la página del proveedor para que entres ahí. Onda nunca ve tu clave." } }
 }

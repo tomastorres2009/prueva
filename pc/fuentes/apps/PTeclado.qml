@@ -34,9 +34,9 @@ Hoja {
         Tarjeta { titulo: "Ventana con una mano"
             FilaMenu { dice: "Esquina para jalar"; property string cual: String(sis.lee("kwinrc", "Script-onda-mano", "Mano", "derecha")); elegida: cual; opciones: [{ id: "derecha", dice: "Derecha" }, { id: "izquierda", dice: "Izquierda" }]
                 onElige: v => { cual = v; sis.pon("kwinrc", "Script-onda-mano", "Mano", v); sis.kwin() } }
-            Letra { Layout.fillWidth: true; Layout.bottomMargin: 12; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.85; text: "Jala la esquina para agrandar o achicar. Déjala apretada para mover la ventana, y empújala al borde para guardarla en una burbuja. Doble toque: vuelve a como estaba." } },
+            Letra { Layout.fillWidth: true; Layout.bottomMargin: 12; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.94; text: "Jala la esquina para agrandar o achicar. Déjala apretada para mover la ventana, y empújala al borde para guardarla en una burbuja. Doble toque: vuelve a como estaba." } },
         Tarjeta { titulo: "Panel táctil"
-            Letra { visible: !h.panel.ruta; Layout.fillWidth: true; Layout.bottomMargin: 12; text: "No veo un panel táctil en esta PC"; font.pixelSize: 14; opacity: 0.85 }
+            Letra { visible: !h.panel.ruta; Layout.fillWidth: true; Layout.bottomMargin: 12; text: "No veo un panel táctil en esta PC"; font.pixelSize: 14; opacity: 0.94 }
             FilaSi { visible: !!h.panel.ruta; dice: "Tocar para hacer clic"; puesto: !!h.panel.tapToClick; onCambia: v => h.pon("tapToClick", v) }
             Fila { visible: !!h.panel.ruta; dice: "Velocidad"; Deslizador { dice: "Velocidad del panel"; valor: (Number(h.panel.pointerAcceleration || 0) + 1) / 2; onSuelta: v => h.pon("pointerAcceleration", v * 2 - 1) } }
             FilaSi { visible: !!h.panel.ruta; dice: "Desplazar al revés"; abajo: "Como en el celular"; puesto: !!h.panel.naturalScroll; onCambia: v => h.pon("naturalScroll", v) }

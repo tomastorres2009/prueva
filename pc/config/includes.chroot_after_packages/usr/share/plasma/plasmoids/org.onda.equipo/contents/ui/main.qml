@@ -35,7 +35,7 @@ PlasmoidItem {
         Column { spacing: 18
             Tarjeta { width: 250; height: 172
                 Column { x: 24; anchors.verticalCenter: parent.verticalCenter; spacing: 2
-                    Letra { font.pixelSize: 16; text: { const t = raiz.ahora.toLocaleDateString(Qt.locale(), "dddd d"); return t.charAt(0).toUpperCase() + t.slice(1) } }
+                    Letra { font.pixelSize: 16; text: { const t = raiz.ahora.toLocaleDateString(Qt.locale(), "dddd"); return t.charAt(0).toUpperCase() + t.slice(1) } }
                     Letra { text: raiz.ahora.toLocaleTimeString(Qt.locale(), raiz.formato).replace(/\s?[ap]\.?\s?m\.?/i, ""); font.pixelSize: 66; font.weight: Font.DemiBold; lineHeight: 0.95 }
                     Letra { font.pixelSize: 14; text: { const h = raiz.ahora.getHours(); return h < 5 ? "Buenas noches" : h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches" } } } }
             Tarjeta { width: 250; height: 42 + medidas.implicitHeight + 24

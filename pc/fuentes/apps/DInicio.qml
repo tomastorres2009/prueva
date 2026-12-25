@@ -23,7 +23,7 @@ Flickable { id: h; contentHeight: c.implicitHeight + 20; clip: true; boundsBehav
                     Loseta { id: l; x: 15; lado: 46; glifo: k.modelData.glifo; tono: k.modelData.tono; anchors.verticalCenter: parent.verticalCenter }
                     Column { anchors { left: l.right; leftMargin: 13; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 2
                         Letra { width: parent.width; text: k.modelData.dice; font.weight: Font.DemiBold }
-                        Letra { width: parent.width; text: k.est; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.88 } }
+                        Letra { width: parent.width; text: k.est; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.94 } }
                     MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: app.pagina = k.modelData.id } } } }
     }
 }

@@ -34,9 +34,9 @@ Hoja { id: h
                     activeFocusOnTab: true; Keys.onReturnPressed: va(); Keys.onSpacePressed: va(); Accessible.role: Accessible.Button; Accessible.name: "Tema " + modelData.nombre; Accessible.description: modelData.dice; Accessible.onPressAction: va()
                     Muestra { x: 11; y: 11; width: parent.width - 22; height: 148; p: t.modelData.pone }
                     Letra { x: 15; y: 173; width: parent.width - est.width - 38; text: t.modelData.nombre; font.pixelSize: 17; font.weight: Font.DemiBold }
-                    Letra { id: est; anchors { right: parent.right; rightMargin: 15 } y: 175; text: h.yendo === t.modelData.id ? "Cambiando…" : t.es ? "En uso" : ""; font.pixelSize: 14; color: "#ffc0ac" }
+                    Sello { id: est; anchors { right: parent.right; rightMargin: 13 } y: 172; dice: h.yendo === t.modelData.id ? "Cambiando…" : t.es ? "En uso" : "" }
                     Letra { x: 15; y: 201; width: parent.width - 30; height: 44; wrapMode: Text.Wrap; maximumLineCount: 2; text: t.modelData.dice; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.9 }
-                    Letra { x: 15; y: 258; visible: t.modelData.grafica !== ""; text: "Uso de gráfica: " + t.modelData.grafica; font.pixelSize: 13; opacity: 0.88 }
+                    Letra { x: 15; y: 258; visible: t.modelData.grafica !== ""; text: "Uso de gráfica: " + t.modelData.grafica; font.pixelSize: 13; opacity: 0.94 }
                     MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: t.va() }
                     Boton { visible: t.modelData.propio; anchors { right: parent.right; rightMargin: 11; bottom: parent.bottom; bottomMargin: 11 } dice: h.borra === t.modelData.id ? "Sí, borrar" : "Borrar"; onToque: if (h.borra === t.modelData.id) h.hace("borra", t.modelData.id); else h.borra = t.modelData.id } } } } ]
     izquierda: [ Tarjeta { titulo: "Guardar mi mezcla"
@@ -50,9 +50,7 @@ Hoja { id: h
             Fila { dice: "Abrir uno que me mandaron"; abajo: "Solo cambia la apariencia"; flecha: true; onToque: abre.open() }
             Fila { visible: sis.existe(sis.casa() + "/.local/share/onda/temas/antes.ondatema"); dice: "Volver a como estaba"; flecha: true; onToque: h.tema(["vuelve"], r => { h.nota = "Listo, como antes"; h.lee() }) } } ]
     derecha: [ Tarjeta { titulo: "Más a tu gusto"
-        Fila { dice: "Vidrio, esquinas y fondos"; valor: "Apariencia"; flecha: true; onToque: ventana.pagina = "apariencia" }
-        Fila { dice: "Forma y tamaño de la barra"; valor: "Dock"; flecha: true; onToque: ventana.pagina = "dock" }
-        Fila { dice: "Apps y potencia según lo que haces"; valor: "Modos"; flecha: true; onToque: ventana.pagina = "modos" } },
+        Fila { linea: false; dice: "Apps y potencia según lo que haces"; valor: "Modos"; flecha: true; onToque: ventana.pagina = "modos" } },
         Tarjeta { id: com; titulo: "De la comunidad"; property var l: null; Component.onCompleted: h.tema(["comunidad"], r => com.l = r.l || [])
             Repeater { model: com.l || []; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre; abajo: "De " + modelData.autor; Boton { dice: "Poner"; onToque: h.tema(["baja", modelData.id], r => { h.nota = "Puse «" + r.nombre + "»"; h.lee() }) } } }
             Fila { visible: !com.l || com.l.length === 0; linea: false; dice: com.l ? "Todavía no hay temas" : "Buscando"; abajo: "Los que comparta la gente aparecen aquí" } } ]

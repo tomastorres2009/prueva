@@ -12,13 +12,13 @@ Item { id: r
     Timer { id: vidrio; interval: 60; onTriggered: barra.vidrio([pc, ps, pm, pa, pie].filter(x => x.visible).map(x => Qt.rect(x.x, x.y, x.width, x.height))) }
     NumberAnimation { id: entra; target: r; property: "opacity"; from: 0; to: 1; duration: 180 }
     MouseArea { anchors.fill: parent; onClicked: barra.alterna() }
-    Rectangle { anchors.fill: parent; color: "#59000000" }
+    Rectangle { anchors.fill: parent; color: "#8c000000" }
 
     component Letra: Text { color: "#ffffff"; font.family: "Onest"; font.pixelSize: 15; font.weight: Font.Medium; elide: Text.ElideRight; renderType: Text.NativeRendering }
     component Losa: Rectangle { property string g; property color c; property real lado: 28; width: lado; height: lado; radius: lado * 0.28; border.width: 1; border.color: "#59ffffff"
         gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(c, 1.35) } GradientStop { position: 0.7; color: c } } Glifo { anchors.centerIn: parent; nombre: g; tam: lado * 0.56 } }
     component Panel: Rectangle { id: p; property string titulo; property string g; property color c; default property alias dentro: col.data
-        width: 330; height: col.implicitHeight + 34; radius: 24; color: "#731c1230"; border.width: 1; border.color: "#66ffffff"
+        width: 330; height: col.implicitHeight + 34; radius: 24; color: "#d91c1230"; border.width: 1; border.color: "#66ffffff"
         onHeightChanged: vidrio.restart()
         MouseArea { anchors.fill: parent; drag.target: p; drag.minimumX: 0; drag.minimumY: 0; drag.maximumX: r.width - p.width; drag.maximumY: r.height - p.height; onPositionChanged: vidrio.restart() }
         Column { id: col; x: 18; y: 16; width: p.width - 36; spacing: 8
@@ -70,7 +70,7 @@ Item { id: r
         Row { visible: mira.puesta; spacing: 9
             Repeater { model: ["#5dff7a", "#ff4a4a", "#ffe14a", "#4ad8ff", "#ff6af0", "#ffffff"]; Rectangle { required property string modelData; width: 26; height: 26; radius: 13; color: modelData; border.width: mira.color === modelData ? 3 : 1; border.color: "#ffffff"; MouseArea { anchors.fill: parent; onClicked: mira.pon("color", parent.modelData) } } }
             Repeater { model: [["menos", -4], ["mas", 4]]; Rectangle { required property var modelData; width: 34; height: 26; radius: 10; color: "#30ffffff"; Letra { anchors.centerIn: parent; text: parent.modelData[1] < 0 ? "−" : "+" } MouseArea { anchors.fill: parent; onClicked: mira.pon("lado", mira.lado + parent.modelData[1]) } } } } }
-    Rectangle { id: pie; anchors.horizontalCenter: parent.horizontalCenter; y: r.height - 88; width: fila.width + 30; height: 66; radius: 24; color: "#731c1230"; border.width: 1; border.color: "#66ffffff"
+    Rectangle { id: pie; anchors.horizontalCenter: parent.horizontalCenter; y: r.height - 88; width: fila.width + 30; height: 66; radius: 24; color: "#d91c1230"; border.width: 1; border.color: "#66ffffff"
         MouseArea { anchors.fill: parent }
         Row { id: fila; anchors.centerIn: parent; spacing: 11
             Repeater { model: [["captura", "camara", "#c23a58", "Capturar"], ["sonido", "sonido", "#6b45a8", "Sonido"], ["monitor", "monitor", "#4b8f2f", "Rendimiento"], ["acelera", "rayo", "#c98414", "Acelerar"]]

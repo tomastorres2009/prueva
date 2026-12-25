@@ -21,5 +21,5 @@ Hoja { id: h
         Letra { visible: !h.grupos.length; Layout.fillWidth: true; Layout.bottomMargin: 12; font.pixelSize: 14; text: h.r.fase === "listo" ? "Ninguno" : h.anda ? "Hasta ahora, ninguno" : "Todavía no se ha revisado" } }
     derecha: Tarjeta { titulo: "De dónde se bajan programas"
         Repeater { model: h.f; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData.sitio; valor: modelData.firmada ? "Firmado" : "Sin firma"; Glifo { nombre: modelData.firmada ? "si" : "alerta"; tam: 15; grosor: 2.6; tinta: modelData.firmada ? "#7be3b4" : "#ffcf8a"; anchors.verticalCenter: parent ? parent.verticalCenter : undefined } } }
-        Letra { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 12; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.85; text: "Si a un programa le cambian algo en el camino, la firma no cuadra y Onda no lo instala." } }
+        Letra { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 12; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.94; text: "Si a un programa le cambian algo en el camino, la firma no cuadra y Onda no lo instala." } }
 }

@@ -10,7 +10,7 @@ Hoja {
         Image { id: lo; x: 18; width: 70; height: 70; sourceSize: Qt.size(140, 140); source: "file:///usr/share/icons/hicolor/scalable/apps/onda.svg"; anchors.verticalCenter: parent.verticalCenter }
         Column { anchors { left: lo.right; leftMargin: 18; verticalCenter: parent.verticalCenter } spacing: 3
             Letra { text: "Onda " + (h.d.ver || ""); font.pixelSize: 26; font.weight: Font.DemiBold }
-            Letra { text: "Creado por Tomás Torres. Basado en Debian."; font.pixelSize: 14; opacity: 0.88 } } }
+            Letra { text: "Creado por Tomás Torres. Basado en Debian."; font.pixelSize: 14; opacity: 0.94 } } }
     izquierda: Tarjeta { titulo: "Tu equipo"
         Fila { dice: "Modelo"; valor: h.d.mod || "Sin datos" }
         Fila { dice: "Procesador"; valor: h.d.cpu || "Sin datos" }

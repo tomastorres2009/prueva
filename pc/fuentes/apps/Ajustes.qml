@@ -1,24 +1,25 @@
 import QtQuick
 Ventana {
     nombre: "Ajustes"
+    // Todo lo que cambia como se ve vive dentro de Apariencia; en la lista queda una sola entrada.
     secciones: [
+        { id: "apariencia", dice: "Apariencia", glifo: "gota", tono: "#a8407f", sub: "Temas, fondos, dock, isla, widgets", busca: "tema fondo video wallpaper color vidrio desenfoque esquinas transparencia" },
+        { id: "temas", en: "apariencia", dice: "Temas", glifo: "paleta", tono: "#7a55c0", sub: "Vidrio, clásico o minimalista", busca: "compartir exportar comunidad tema estilo aspecto clasico minimalista liquid glass vidrio liquido windows sencillo mezcla rendimiento" },
+        { id: "dock", en: "apariencia", dice: "Barra de abajo", glifo: "barra", tono: "#2f6fc4", sub: "Tamaño, lugar y vista previa", busca: "barra tareas dock iconos agrandar zoom rebote esconder ocultar vista previa avisos progreso tamaño forma lugar arriba" },
+        { id: "isla", en: "apariencia", dice: "Isla flotante", glifo: "isla", tono: "#33303f", sub: "Qué muestra y cuándo", busca: "isla musica bateria temporizador tamaño" },
+        { id: "widgets", en: "apariencia", dice: "Widgets", glifo: "piezas", tono: "#c23a58", sub: "Música, clima, pendientes", busca: "escritorio agregar reloj clima notas calendario pendientes bateria fotos temporizador" },
+        { id: "animaciones", en: "apariencia", dice: "Animaciones", glifo: "mueve", tono: "#c98414", sub: "Completas, ligeras o ninguna", busca: "movimiento rebote velocidad genio gelatina efectos lento rapido fluido rendimiento" },
+        { id: "estilo", en: "apariencia", dice: "Iconos, puntero y sonidos", glifo: "pincel", tono: "#c23a78", sub: "Y la letra de cada programa", busca: "iconos cursor puntero raton sonidos letra fuente tipografia" },
         { id: "modos", dice: "Modos", glifo: "estrella", tono: "#d02a78", sub: "Gaming, programar, seguridad", busca: "gaming juegos gamer neon programar infraestructura seguridad perfil espacio escritorio aspecto" },
-        { id: "temas", dice: "Temas", glifo: "pincel", tono: "#7a55c0", sub: "Vidrio, clásico o minimalista", busca: "compartir exportar comunidad tema estilo aspecto clasico minimalista liquid glass vidrio liquido windows sencillo mezcla rendimiento" },
         { id: "red", dice: "Red y Bluetooth", glifo: "wifi", tono: "#2f73c4", sub: "Wifi, dispositivos, datos", busca: "internet wifi clave vpn avion compartir celular bluetooth auriculares proxy" },
         { id: "celular", en: "red", dice: "Mi celular", glifo: "celular", tono: "#2f9a55", sub: "Pantalla, cámara y micrófono", busca: "celular telefono android camara microfono webcam cable scrcpy pantalla" },
-        { id: "apariencia", dice: "Apariencia", glifo: "gota", tono: "#a8407f", sub: "Vidrio, colores, fondos", busca: "tema fondo video wallpaper color vidrio desenfoque esquinas transparencia" },
-        { id: "estilo", en: "apariencia", dice: "Iconos, puntero y sonidos", glifo: "pincel", tono: "#c23a78", sub: "Y la letra de cada programa", busca: "iconos cursor puntero raton sonidos letra fuente tipografia" },
-        { id: "dock", dice: "Dock", glifo: "apps", tono: "#2f6fc4", sub: "La barra de abajo y sus iconos", busca: "barra tareas dock iconos agrandar zoom rebote esconder ocultar vista previa avisos progreso tamaño forma lugar arriba" },
-        { id: "widgets", dice: "Widgets", glifo: "apps", tono: "#c23a58", sub: "Música, clima, pendientes", busca: "escritorio agregar reloj clima notas calendario pendientes bateria fotos temporizador" },
-        { id: "animaciones", dice: "Animaciones", glifo: "rayo", tono: "#c98414", sub: "Completas, ligeras o ninguna", busca: "movimiento rebote velocidad genio gelatina efectos lento rapido fluido rendimiento" },
-        { id: "isla", dice: "Isla flotante", glifo: "isla", tono: "#33303f", sub: "Qué muestra y cuándo", busca: "isla musica bateria temporizador tamaño" },
         { id: "cuenta", dice: "Usuario y contraseña", glifo: "persona", tono: "#b0394f", sub: "Tú, tu clave y otras personas", busca: "cuenta usuario nombre foto contraseña clave cambiar persona agregar administrador invitado copia respaldo backup llavero" },
         { id: "familia", en: "cuenta", dice: "Invitado y niños", glifo: "persona", tono: "#1f8a66", sub: "Prestar la PC sin mostrar lo tuyo", busca: "invitado prestar niños control parental tiempo pantalla limite horario hijos" },
         { id: "frecuencia", dice: "Cuenta de Frecuencia", glifo: "chat", tono: "#e2503a", sub: "Tus ajustes en cada PC", busca: "sincronizar cuenta entrar sesion nube equipos dispositivos exportar importar respaldo ajustes" },
         { id: "bloqueo", dice: "Bloqueo y seguridad", glifo: "candado", tono: "#1f8a66", sub: "Clave, permisos, protección", busca: "clave contraseña bloquear cortafuegos firewall permisos camara microfono disco cifrado" },
         { id: "avisos", dice: "Avisos", glifo: "campana", tono: "#d9432f", sub: "No molestar, lugar, apps", busca: "notificaciones no molestar sonido lugar duracion" },
         { id: "pantalla", dice: "Pantalla y sonido", glifo: "pantalla", tono: "#6b45a8", sub: "Brillo, frecuencia, parlantes", busca: "brillo hz frecuencia resolucion escala luz nocturna monitor volumen microfono parlantes auriculares" },
-        { id: "rendimiento", dice: "Rendimiento y juegos", glifo: "rayo", tono: "#c9661a", sub: "Modos, gráfica, teclado", busca: "turbo silencioso equilibrado fps nvidia grafica temperatura ram juegos steam luces teclado" },
+        { id: "rendimiento", dice: "Rendimiento y juegos", glifo: "medidor", tono: "#c9661a", sub: "Modos, gráfica, teclado", busca: "turbo silencioso equilibrado fps nvidia grafica temperatura ram juegos steam luces teclado" },
         { id: "mando", en: "rendimiento", dice: "Control como teclado", glifo: "juego", tono: "#7a55c0", sub: "Botones a tu gusto", busca: "control mando joystick xbox play botones remapear teclas mouse" },
         { id: "bateria", dice: "Batería", glifo: "pila", tono: "#4b8f2f", sub: "Ahorro, límite de carga", busca: "energia carga limite suspender tapa ahorro" },
         { id: "apps", dice: "Apps", glifo: "apps", tono: "#1787a8", sub: "Predeterminadas, al encender", busca: "aplicaciones navegador predeterminado inicio espacio instalar" },

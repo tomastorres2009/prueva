@@ -23,11 +23,11 @@ Item { id: h
                             gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(bola.tono, 1.3) } GradientStop { position: 0.7; color: bola.tono } }
                             Glifo { anchors.centerIn: parent; tam: 27; nombre: h.por === "cable" ? "usb" : h.por === "bt" ? "bt" : "equipo" } }
                         Letra { anchors { top: bola.bottom; topMargin: 9; left: parent.left; right: parent.right; margins: 8 } horizontalAlignment: Text.AlignHCenter; text: eq.modelData.nombre; font.weight: Font.DemiBold }
-                        Letra { anchors { bottom: parent.bottom; bottomMargin: 10; left: parent.left; right: parent.right } horizontalAlignment: Text.AlignHCenter; text: eq.modelData.sub || "Toca para enviar"; font.pixelSize: 13; opacity: 0.85 }
+                        Letra { anchors { bottom: parent.bottom; bottomMargin: 10; left: parent.left; right: parent.right } horizontalAlignment: Text.AlignHCenter; text: eq.modelData.sub || "Toca para enviar"; font.pixelSize: 13; opacity: 0.94 }
                         MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; enabled: !app.enviando; onClicked: eq.va() } } } }
             Tarjeta { visible: h.lista.length === 0 && h.por !== "qr"
                 Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Font.DemiBold; text: h.por === "wifi" ? "Aún no hay equipos conectados" : h.por === "bt" ? (app.cerca.bluetooth ? "No hay celulares emparejados" : "No veo Bluetooth en esta PC") : app.cerca.celular ? "Tu celular está conectado" : "No hay memorias conectadas" }
-                Letra { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: h.por === "wifi" ? "Empareja tu celular una sola vez, o usa el código QR: no hay que instalar nada." : h.por === "bt" ? "Empareja el celular una vez y después aparece aquí." : "Conecta una memoria, o el celular con su cable y elige «Transferir archivos»." }
+                Letra { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: h.por === "wifi" ? "Empareja tu celular una sola vez, o usa el código QR: no hay que instalar nada." : h.por === "bt" ? "Empareja el celular una vez y después aparece aquí." : "Conecta una memoria, o el celular con su cable y elige «Transferir archivos»." }
                 Boton { Layout.topMargin: 12; Layout.bottomMargin: 12; dice: h.por === "wifi" ? "Emparejar" : h.por === "bt" ? "Emparejar" : "Abrir el celular"; onToque: h.por === "cable" ? sis.abre(["dolphin", "mtp:/"]) : ventana.enlaza(h.por === "wifi" ? "celular" : "bt") } }
             Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 20; color: cae.containsDrag ? "#40ffffff" : "#14ffffff"; border.width: cae.containsDrag ? 2 : 1; border.color: cae.containsDrag ? "#ffffff" : "#38ffffff"; clip: true; Behavior on color { ColorAnimation { duration: 140 } }
                 ListView { id: ls; anchors { fill: parent; margins: 10; bottomMargin: 58 } spacing: 8; clip: true; model: h.filas; boundsBehavior: Flickable.StopAtBounds
@@ -36,12 +36,12 @@ Item { id: h
                         Loseta { x: 12; lado: 38; glifo: fi.d[0]; tono: fi.d[1]; anchors.verticalCenter: parent.verticalCenter }
                         Column { anchors { left: parent.left; leftMargin: 62; right: parent.right; rightMargin: 74; verticalCenter: parent.verticalCenter } spacing: 2
                             Letra { width: parent.width; text: fi.modelData.nombre.split("/").pop(); font.weight: Font.DemiBold; elide: Text.ElideMiddle }
-                            Letra { width: parent.width; text: h.detalle(fi.modelData); font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.88 }
+                            Letra { width: parent.width; text: h.detalle(fi.modelData); font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.94 }
                             Rectangle { visible: fi.modelData.fase === "va"; width: parent.width; height: 5; radius: 2.5; color: "#40ffffff"; Rectangle { width: parent.width * fi.parte; height: 5; radius: 2.5; color: "#ff8a66"; Behavior on width { NumberAnimation { duration: 200 } } } } }
                         Letra { visible: fi.modelData.fase === "va"; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } text: Math.round(fi.parte * 100) + " %"; font.weight: Font.DemiBold }
                         Glifo { visible: fi.modelData.fase === "listo" || fi.modelData.fase === "error"; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } nombre: fi.modelData.fase === "listo" ? "si" : "alerta"; tam: 22; grosor: 2.3 }
                         Botoncito { visible: !app.cola.length; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } glifo: "x"; dice: "Quitar " + fi.modelData.nombre; onToque: app.elegidos = app.elegidos.filter(r => r !== fi.modelData.ruta) } } }
-                Letra { visible: !h.filas.length; anchors { centerIn: parent; verticalCenterOffset: -22 } text: "Arrastra aquí lo que quieras enviar"; opacity: 0.88 }
+                Letra { visible: !h.filas.length; anchors { centerIn: parent; verticalCenterOffset: -22 } text: "Arrastra aquí lo que quieras enviar"; opacity: 0.94 }
                 Letra { anchors { left: parent.left; leftMargin: 18; right: bots.left; rightMargin: 12; bottom: parent.bottom; bottomMargin: 20 } text: app.nota; font.pixelSize: 14 }
                 Row { id: bots; spacing: 10; anchors { right: parent.right; bottom: parent.bottom; margins: 12 }
                     Boton { visible: app.enviando; dice: "Detener"; onToque: sis.para("envio") }
@@ -53,9 +53,9 @@ Item { id: h
                     CodigoQr { filas: app.enlace ? app.enlace.qr : []; dice: "Código QR del enlace" }
                     ColumnLayout { Layout.fillWidth: true; spacing: 5
                         Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; text: app.elegidos.length ? "Escanea y descarga" : "Escanea y envía"; font.pixelSize: 17; font.weight: Font.DemiBold }
-                        Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Los dos en el mismo wifi. Se apaga solo a los 10 minutos sin uso." }
+                        Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Los dos en el mismo wifi. Se apaga solo a los 10 minutos sin uso." }
                         Boton { Layout.topMargin: 4; dice: "Apagar"; onToque: app.cierraQr() } } }
-                Letra { visible: !app.enlace; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Un código para bajar o subir archivos desde el navegador de cualquier celular en tu wifi." }
+                Letra { visible: !app.enlace; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Un código para bajar o subir archivos desde el navegador de cualquier celular en tu wifi." }
                 Boton { visible: !app.enlace; Layout.topMargin: 12; Layout.bottomMargin: 12; dice: "Crear código"; onToque: { h.por = "qr"; app.abreQr() } } }
             Tarjeta { titulo: "Recibir"
                 Fila { dice: "Guardar en"; valor: app.enlace ? app.enlace.destino.split("/").pop() : "Descargas"; flecha: true; onToque: sis.corre('xdg-open "$(xdg-user-dir DOWNLOAD)"') }

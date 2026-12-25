@@ -35,7 +35,7 @@ Hoja { id: h
             FilaSi { dice: "Fondos, colores y barra"; puesto: h.d.gustos.aspecto !== false; onCambia: v => h.gusto("aspecto", v) }
             FilaSi { dice: "Isla y formato de hora"; puesto: h.d.gustos.isla !== false; onCambia: v => h.gusto("isla", v) }
             FilaSi { dice: "Lista de apps"; abajo: "Solo los nombres, para saber cuáles te faltan"; puesto: h.d.gustos.apps !== false; onCambia: v => h.gusto("apps", v) }
-            Letra { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 12; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.88; text: "Tus archivos, fotos y contraseñas nunca van aquí." } } ]
+            Letra { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 12; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.94; text: "Tus archivos, fotos y contraseñas nunca van aquí." } } ]
     derecha: [
         Tarjeta { visible: h.d.entro; titulo: "En tu cuenta"
             Fila { dice: "Última vez"; valor: h.hace_(h.d.ultima) }

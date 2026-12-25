@@ -225,7 +225,7 @@ private Q_SLOTS:
         visible = a.value(u"Isla/visible"_s, true).toBool();
         musica = a.value(u"Isla/musica"_s, true).toBool();
         bateria = a.value(u"Isla/bateria"_s, true).toBool();
-        reposo = a.value(u"Isla/reposo"_s, u"fecha"_s).toString();
+        reposo = a.value(u"Isla/reposo"_s, u"nada"_s).toString();
         h24 = a.value(u"Hora/h24"_s, false).toBool();
         tarjeta = a.value(u"Isla/tarjeta"_s, true).toBool();
         mensajes = a.value(u"Isla/mensajes"_s, true).toBool();

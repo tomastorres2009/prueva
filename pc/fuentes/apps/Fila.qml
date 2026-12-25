@@ -16,8 +16,8 @@ Item {
     MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; enabled: f.flecha; onClicked: f.toque() }
     Column { anchors { left: parent.left; right: der.left; rightMargin: 12; verticalCenter: parent.verticalCenter } spacing: 1
         Letra { width: parent.width; text: f.dice }
-        Letra { width: parent.width; visible: f.abajo !== ""; text: f.abajo; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.8 } }
+        Letra { width: parent.width; visible: f.abajo !== ""; text: f.abajo; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.94 } }
     Row { id: der; anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6
-        Letra { visible: f.valor !== ""; text: f.valor; width: Math.min(implicitWidth, f.width * 0.58); font.pixelSize: 14; opacity: 0.85; anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
+        Letra { visible: f.valor !== ""; text: f.valor; width: Math.min(implicitWidth, f.width * 0.58); font.pixelSize: 14; opacity: 0.94; anchors.verticalCenter: parent ? parent.verticalCenter : undefined }
         Glifo { visible: f.flecha; nombre: "adelante"; tam: 14; grosor: 2.4; opacity: 0.8; anchors.verticalCenter: parent ? parent.verticalCenter : undefined } }
 }

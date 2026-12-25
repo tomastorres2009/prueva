@@ -9,7 +9,7 @@ Item { id: h
     function edita() { cambia = !cambia; if (cambia) { cn.text = zona.nombre; ck.text = zona.clave; cn.enfoca() } }
     function guarda() { sis.sigue("llama", app.motor.concat(["llama", cn.text.trim(), ck.text.trim()])); cambia = false }
     component Dato: Column { id: da; property string rotulo; property var valor; property string unidad; property bool vivo: false; spacing: 0
-        Letra { text: da.rotulo; font.pixelSize: 14; opacity: 0.88 }
+        Letra { text: da.rotulo; font.pixelSize: 14; opacity: 0.94 }
         Row { spacing: 5; Letra { id: nu; text: h.num(da.valor); font.pixelSize: 44; font.weight: Font.Bold; opacity: da.vivo ? 1 : 0.95 } Letra { anchors.baseline: nu.baseline; text: da.unidad; font.pixelSize: 17 } } }
     RowLayout { anchors.fill: parent; anchors.bottomMargin: 22; spacing: 18
         ColumnLayout { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 58; spacing: 14
@@ -41,14 +41,14 @@ Item { id: h
         Flickable { id: der; Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 42; contentHeight: cd.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
           ColumnLayout { id: cd; width: der.width; spacing: 14
             Tarjeta { titulo: "Zona wifi"
-                Letra { visible: !h.zona.puede; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.88; text: "Reparte tu internet a otros equipos. Esta PC no tiene wifi para hacerlo." }
+                Letra { visible: !h.zona.puede; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Reparte tu internet a otros equipos. Esta PC no tiene wifi para hacerlo." }
                 FilaSi { visible: h.zona.puede; dice: "Encendida"; abajo: app.cambiando ? "Un momento…" : h.zona.puesta ? (h.zona.equipos === 1 ? "1 equipo conectado" : h.zona.equipos + " equipos conectados") : "Tu PC reparte internet a otros equipos"; puesto: h.zona.puesta; onCambia: v => app.zona(v) }
                 Fila { visible: h.zona.puede && h.zona.nombre !== ""; dice: "Nombre"; valor: h.zona.nombre; flecha: true; onToque: h.edita() }
                 Fila { visible: h.zona.puede && h.zona.clave !== ""; dice: "Clave"; valor: h.cambia ? h.zona.clave : "●●●●●●●●"; flecha: true; onToque: h.edita() }
                 ColumnLayout { visible: h.cambia; Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 8
                     Campo { id: cn; Layout.fillWidth: true; pista: "Nombre de tu zona wifi"; onAcepta: ck.enfoca() }
                     Campo { id: ck; Layout.fillWidth: true; pista: "Clave, mínimo 8 letras o números"; onAcepta: h.guarda() }
-                    RowLayout { spacing: 8; Letra { Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.88; text: h.zona.puesta ? "Vale al volver a prenderla" : "" } Boton { dice: "Cancelar"; onToque: h.cambia = false } Boton { dice: "Guardar"; fuerte: true; enabled: cn.text.trim() !== "" && /^[\x20-\x7e]{8,63}$/.test(ck.text.trim()); onToque: h.guarda() } } }
+                    RowLayout { spacing: 8; Letra { Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.94; text: h.zona.puesta ? "Vale al volver a prenderla" : "" } Boton { dice: "Cancelar"; onToque: h.cambia = false } Boton { dice: "Guardar"; fuerte: true; enabled: cn.text.trim() !== "" && /^[\x20-\x7e]{8,63}$/.test(ck.text.trim()); onToque: h.guarda() } } }
                 Fila { visible: h.zona.puesta; dice: "Conectar con código QR"; Boton { dice: "Mostrar"; onToque: sis.sigue("qr", app.motor.concat(["qr", "zona"])) } } }
             Tarjeta { titulo: app.red.wifi ? "Tu wifi" : "Tu conexión"
                 Fila { visible: !!app.red.wifi; dice: "Señal"; valor: !app.red.wifi ? "" : (app.red.wifi.senal >= 70 ? "Fuerte, " : app.red.wifi.senal >= 40 ? "Regular, " : "Débil, ") + app.red.wifi.senal + " %" }

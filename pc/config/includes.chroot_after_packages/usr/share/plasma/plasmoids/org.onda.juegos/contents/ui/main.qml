@@ -40,7 +40,7 @@ PlasmoidItem {
             ShapePath { strokeColor: a.tinta; strokeWidth: 8; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathAngleArc { centerX: 49; centerY: 49; radiusX: 43; radiusY: 43; startAngle: -90; sweepAngle: Math.max(0.5, 360 * a.suave) } } }
         Column { anchors.horizontalCenter: parent.horizontalCenter; y: 28
             Letra { anchors.horizontalCenter: parent.horizontalCenter; text: a.hay ? Math.round(s.value) + a.unidad : "–"; font.pixelSize: 19; font.weight: Font.Bold }
-            Letra { anchors.horizontalCenter: parent.horizontalCenter; visible: text !== ""; text: o.value !== undefined && !isNaN(o.value) && o.value > 0 ? Math.round(o.value) + "°" : a.pie; font.pixelSize: 13; opacity: 0.85 } }
+            Letra { anchors.horizontalCenter: parent.horizontalCenter; visible: text !== ""; text: o.value !== undefined && !isNaN(o.value) && o.value > 0 ? Math.round(o.value) + "°" : a.pie; font.pixelSize: 13; opacity: 0.94 } }
         Letra { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom } text: a.dice; font.pixelSize: 14 } }
     component Caratula: Item { id: c; property var j; property bool grande: false
         activeFocusOnTab: true; Keys.onReturnPressed: raiz.abre(j); Accessible.role: Accessible.Button; Accessible.name: "Jugar " + j.nombre; Accessible.onPressAction: raiz.abre(j)
@@ -58,7 +58,7 @@ PlasmoidItem {
         color: puesto ? "#d02a78" : y.containsMouse ? "#3cffffff" : "#22ffffff"; Behavior on color { ColorAnimation { duration: 160 } } scale: y.pressed ? 0.97 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
         activeFocusOnTab: true; Keys.onReturnPressed: toque(); border.width: activeFocus ? 2 : 1; border.color: activeFocus ? "#ffffff" : "#38ffffff"; Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque()
         Glifo { x: 16; nombre: b.glifo; tam: 22; anchors.verticalCenter: parent.verticalCenter }
-        Column { x: 52; anchors.verticalCenter: parent.verticalCenter; Letra { text: b.dice; font.weight: Font.DemiBold } Letra { visible: b.sub !== ""; text: b.sub; font.pixelSize: 13; opacity: 0.88 } }
+        Column { x: 52; anchors.verticalCenter: parent.verticalCenter; Letra { text: b.dice; font.weight: Font.DemiBold } Letra { visible: b.sub !== ""; text: b.sub; font.pixelSize: 13; opacity: 0.94 } }
         MouseArea { id: y; anchors.fill: parent; hoverEnabled: true; onClicked: b.toque() } }
 
     fullRepresentation: Item { id: todo
@@ -75,7 +75,7 @@ PlasmoidItem {
             Tarjeta { id: bib; width: parent.width - maq.width - (todo.angosto ? 0 : 290 + 18) - 18; height: Math.min(parent.height, 480)
                 readonly property var l: raiz.juegos || []
                 Item { x: 20; y: 17; width: parent.width - 40; height: 28; Loseta { lado: 28; glifo: "juego"; tono: "#d02a78" } Letra { x: 38; anchors.verticalCenter: parent.verticalCenter; text: "Seguir jugando"; font.pixelSize: 17; font.weight: Font.DemiBold }
-                    Letra { anchors { right: parent.right; verticalCenter: parent.verticalCenter } font.pixelSize: 14; opacity: 0.88; text: bib.l.length ? (bib.l.length === 1 ? "1 juego" : bib.l.length + " juegos") : "" } }
+                    Letra { anchors { right: parent.right; verticalCenter: parent.verticalCenter } font.pixelSize: 14; opacity: 0.94; text: bib.l.length ? (bib.l.length === 1 ? "1 juego" : bib.l.length + " juegos") : "" } }
                 Item { id: g; anchors { fill: parent; margins: 20; topMargin: 60 }
                     readonly property int cols: Math.max(1, Math.floor((width * 0.56 + 12) / 150)); readonly property real an: (width * 0.56 - 12 * (cols - 1)) / cols
                     Caratula { visible: bib.l.length > 0; j: bib.l[0] || ({ id: "", nombre: "" }); grande: true; width: g.width * 0.44 - 14; height: g.height }

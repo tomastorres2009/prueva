@@ -232,7 +232,7 @@ Item {
             Row { anchors.centerIn: parent; spacing: 9
                 Onda { visible: !esparki.espera; anchors.verticalCenter: parent.verticalCenter; alto: 12 }
                 // Apagada y esperando: la esfera chiquita y tenue.
-                Image { visible: esparki.espera; width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter; source: "file:///usr/share/icons/Onda/scalable/apps/onda-esparki.svg"; sourceSize: Qt.size(54, 54); opacity: 0.6; Accessible.name: "Esparki espera que la llames" }
+                Image { visible: esparki.espera; readonly property bool sola: gustos.reposo === "nada"; width: sola ? 22 : 18; height: width; anchors.verticalCenter: parent.verticalCenter; source: "file:///usr/share/icons/Onda/scalable/apps/onda-esparki.svg"; sourceSize: Qt.size(66, 66); opacity: sola ? 0.95 : 0.8; Accessible.name: "Esparki espera que la llames" }
                 Letra { visible: gustos.reposo !== "nada"; text: gustos.reposo === "hora" ? raiz.ahora.toLocaleString(Qt.locale(), gustos.h24 ? "HH:mm" : "h:mm ap").split(/\s/)[0] : raiz.ahora.toLocaleString(Qt.locale(), "ddd d MMM").replace(/\./g, "") } }
         }
         Capa {

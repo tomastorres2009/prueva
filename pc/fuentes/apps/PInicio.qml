@@ -15,7 +15,7 @@ Flickable {
             Cara { id: cara; x: 18; lado: 58; nombre: h.nombre; foto: h.foto; anchors.verticalCenter: parent.verticalCenter }
             Column { anchors { left: cara.right; leftMargin: 14; right: dia.left; rightMargin: 12; verticalCenter: parent.verticalCenter } spacing: 2
                 Letra { width: parent.width; text: h.nombre; font.pixelSize: 19; font.weight: Font.DemiBold }
-                Letra { width: parent.width; text: h.equipo; font.pixelSize: 14; opacity: 0.85 } }
+                Letra { width: parent.width; text: h.equipo; font.pixelSize: 14; opacity: 0.94 } }
             Boton { id: dia; anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } visible: h.pendientes >= 0
                 dice: h.pendientes === 0 ? "Todo al día" : h.pendientes + (h.pendientes === 1 ? " actualización" : " actualizaciones"); fuerte: h.pendientes > 0; onToque: ventana.pagina = "actualizar" } }
         GridLayout { Layout.fillWidth: true; columns: width > 780 ? 3 : 2; rowSpacing: 10; columnSpacing: 10; uniformCellWidths: true
@@ -29,7 +29,7 @@ Flickable {
                     Loseta { id: l; x: 14; lado: 44; glifo: k.modelData.glifo; tono: k.modelData.tono; anchors.verticalCenter: parent.verticalCenter }
                     Column { anchors { left: l.right; leftMargin: 12; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 1
                         Letra { width: parent.width; text: k.modelData.dice; font.weight: Font.DemiBold }
-                        Letra { width: parent.width; text: k.modelData.sub; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.85 } }
+                        Letra { width: parent.width; text: k.modelData.sub; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.94 } }
                     MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: ventana.pagina = k.modelData.id } } } }
     }
 }
