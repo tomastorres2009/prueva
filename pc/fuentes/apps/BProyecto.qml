@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja {
-    izquierda: Tarjeta { titulo: "Novedades de la 0.12"
-        Repeater { model: ["Archivos: pestañas, doble panel, vista previa y deshacer", "Qué ocupa espacio, con repetidos y descargas viejas", "Centro de tu PC: ventiladores, luces y sonido envolvente", "Todo obedece al comando onda, a Esparki y al teclado", "Windows + flecha: elige qué va en la otra mitad", "División de pantalla: arrastra una ventana hacia arriba", "Repisa: suelta archivos en la isla y sácalos en otra ventana", "Tareas: qué está abierto y cuánto gasta", "Widgets que se tocan: música, pendientes, clima y más", "Animaciones: completas, ligeras o ninguna", "Galería y Música de Onda", "Tu cuenta de Frecuencia, lista para conectar"]
+    izquierda: Tarjeta { titulo: "Novedades de la 0.13"
+        Repeater { model: ["Frecuencia viene instalada, con sus avisos y llamadas", "Chrome y las demás apps abren mucho más rápido", "Portapapeles: todo lo que copiaste, con Windows + V", "Saca el texto de cualquier cosa en la pantalla", "Gestos del panel táctil con tres y cuatro dedos", "Calculadora que pasa pesos a dólares", "Alarmas que suenan con la ventana cerrada", "Calendario con los festivos de Colombia", "Notas que se pegan en la pantalla", "Grabadora que escribe lo que se dijo, sin internet", "Clima de tu ciudad por horas y por días", "Todo esto también por voz y con el comando onda"]
             Fila { required property string modelData; dice: modelData } } }
     derecha: [ Tarjeta { titulo: "Quién la hace"
         Fila { dice: "Creador"; valor: "Tomás Torres" }
