@@ -1,0 +1,29 @@
+# Publica los instaladores de Mi Doble para computadora que ya armó y probó
+# «Mi Doble para PC» (el último armado que salió bien), como versión de este repo.
+# Lo corre Tomás a mano desde Actions → «Publicar Mi Doble para PC» → Run workflow.
+name: Publicar Mi Doble para PC
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "Versión de Mi Doble", required: true, default: "42" }
+permissions: { contents: write, actions: read }
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}" }
+    steps:
+      - name: Traer el último armado que salió bien
+        run: |
+          id=$(gh run list -R "$REPO" --workflow mi-doble-pc.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          test -n "$id" || { echo "No hay un armado que haya salido bien"; exit 1; }
+          echo "Armado $id"
+          gh run download "$id" -R "$REPO" -n Mi-Doble-Windows -D sale
+          gh run download "$id" -R "$REPO" -n Mi-Doble-Linux -D sale
+          cd sale && sha256sum * > SHA256SUMS.txt && ls -la && cat SHA256SUMS.txt
+      - name: Publicar
+        run: |
+          tag="mi-doble-v${{ inputs.version }}"
+          printf 'Mi Doble %s para computadora.\n\n- Windows 10/11 (64 bits): Mi-Doble-Windows.exe. Si Windows avisa «protegió su PC», tocá «Más información» y «Ejecutar de todas formas».\n- Linux: Mi-Doble-Linux.deb (Ubuntu, Debian, Mint…) o Mi-Doble-Linux.AppImage.\n\nLa app de Android está en https://github.com/tomastorres2009/Mi-doble\n' "${{ inputs.version }}" > notas.md
+          gh release delete "$tag" -R "$REPO" -y --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" -R "$REPO" --title "Mi Doble ${{ inputs.version }} para computadora" --notes-file notas.md --latest=false sale/*
