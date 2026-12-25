@@ -8,7 +8,7 @@ let ventana, bandeja, timbre, saliendo = false, avisos = new Set(), sinLeer = 0;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId('org.frecuencia.escritorio');
-// El llavero de KDE puede dejar el arranque esperando casi un minuto, y aqui no guarda nada: la sesion de Frecuencia vive en la pagina, igual que en el navegador
+// Aqui el llavero no guarda nada: la sesion de Frecuencia vive en la pagina, igual que en el navegador. Asi no pide la clave al abrir
 if (process.platform === 'linux') app.commandLine.appendSwitch('password-store', 'basic');
 
 // Ajustes propios de la PC. Se escribe a un lado y se cambia de nombre, para que un corte de luz no deje el archivo a medias.

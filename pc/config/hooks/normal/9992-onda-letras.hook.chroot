@@ -1,0 +1,10 @@
+#!/bin/sh
+# Chrome, Claude, VS Code y Frecuencia traen su propio lector de letras, más nuevo que el de Debian, y no entienden la lista que ya viene hecha.
+# La primera vez leían los 800 MB de letras enteros: 35 segundos sin que apareciera la ventana. Medido: con la lista hecha, 2,6.
+set -e
+export HOME=/tmp/letras XDG_CACHE_HOME=/tmp/letras/c; mkdir -p "$HOME"
+timeout 300 google-chrome-stable --headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage --no-first-run --user-data-dir=/tmp/letras/p --dump-dom 'data:text/html,<p>Onda ñ 漢字' >/dev/null 2>&1 || true
+rm -rf /tmp/letras
+n=$(ls /var/cache/fontconfig | grep -cE 'cache-1[0-9]$' || true); echo "listas nuevas de letras: $n"
+[ "$n" -gt 5 ] || { echo "no se hizo la lista de letras"; ls /var/cache/fontconfig | tail -3; exit 1; }
+chmod 644 /var/cache/fontconfig/*
