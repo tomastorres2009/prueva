@@ -1,0 +1,43 @@
+# Arma Frecuencia para Windows y Linux, la instala como lo haria una persona y la prueba. No publica nada.
+name: Frecuencia para PC
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: frecuencia, shell: pwsh } }
+    steps:
+      - run: git config --global core.protectNTFS false
+        working-directory: .
+      - uses: actions/checkout@v4
+        with: { ref: onda, sparse-checkout: frecuencia }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund; node node_modules/electron/install.js; npx electron-builder --win --publish never; dir sale; if ($LASTEXITCODE) { exit 1 }
+      - name: Instalar y probar
+        run: |
+          $i = Get-Item sale\Frecuencia-Windows-*.exe; Start-Process $i -ArgumentList '/S' -Wait; Start-Sleep 5; Get-Process Frecuencia -ea 0 | Stop-Process -Force; Start-Sleep 2
+          $x = "$env:LOCALAPPDATA\Programs\frecuencia\Frecuencia.exe"; if (!(Test-Path $x)) { dir "$env:LOCALAPPDATA\Programs" -Recurse -Depth 1; exit 1 }; (Get-Item $x).VersionInfo | fl ProductName,FileVersion,CompanyName
+          if (!(Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Frecuencia.lnk")) { Write-Host 'no esta en el menu Inicio'; exit 1 }
+          node prueba\prueba.js $x; if ($LASTEXITCODE) { exit 1 }
+          Start-Process (Get-Item "$env:LOCALAPPDATA\Programs\frecuencia\Uninstall*.exe") -ArgumentList '/S' -Wait; Start-Sleep 8; if (Test-Path $x) { Write-Host 'no se desinstalo'; exit 1 }; Write-Host 'desinstala bien'
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: Frecuencia-Windows, path: "frecuencia/sale/*.exe" } }
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: fotos-windows, path: frecuencia/fotos } }
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: frecuencia } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda, sparse-checkout: frecuencia }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund && node node_modules/electron/install.js && npx electron-builder --linux --publish never && ls -la sale
+      - name: Instalar y probar
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq xvfb ./sale/Frecuencia-Linux-*.deb >/dev/null; which frecuencia; cat /usr/share/applications/frecuencia.desktop; dpkg -s frecuencia | grep -E 'Version|Depends|Installed'
+          xvfb-run -a -s "-screen 0 1920x1080x24" node prueba/prueba.js "$(readlink -f "$(which frecuencia)")"
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: Frecuencia-Linux, path: "frecuencia/sale/*.deb\nfrecuencia/sale/*.AppImage" } }
+      - { uses: actions/upload-artifact@v4, if: always(), with: { name: fotos-linux, path: frecuencia/fotos } }
