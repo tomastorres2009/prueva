@@ -230,6 +230,8 @@ def _(m, f): return [("fotos", {"que": original(f, m[1])})]
 def _(m, f): return [("celular", {"como": "micro" if m[1] == "microfono" else "camara"})]
 @regla(r"^(?:pon|quita|activa|prende|apaga)(?: la| una)? mira(?: en (?:la pantalla|el centro|el juego))?$")
 def _(m, f): return [("mira", {})]
+@regla(r"^(?:ordena|organiza|acomoda)(?:me)? (?:el |mi |la |mis |las )?(escritorio|descargas)$")
+def _(m, f): return [("ordena", {"cual": m[1]})]
 @regla(r"^(?:limpia|limpiame)(?: (?:la|mi))? pc$|^haz(?:me)? (?:una )?limpieza$|^libera espacio$")
 def _(m, f): return [("limpia", {})]
 @regla(r"^(?:revisa|chequea)(?: (?:mi|el|la))? (?:equipo|pc|computador|notebook)$")

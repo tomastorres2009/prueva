@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
-"""Rutinas de Esparki: una frase tuya que hace varias cosas. rutinas.py lista | pon JSON | quita ID | corre ID | texto FRASE
-JSON: {id?, nombre, pasos: ["frase", ...], hora: "" o "HH:MM", dias: [0-6]}. Cada paso es algo que le dirias a Esparki."""
+"""Rutinas de Esparki: una frase tuya que hace varias cosas. rutinas.py lista | pon JSON | quita ID | corre ID | texto FRASE | tecla 1-4
+JSON: {id?, nombre, pasos: ["frase", ...], hora: "" o "HH:MM", dias: [0-6], tecla: 0-4 (Windows + F1 a F4)}. Cada paso es algo que le dirias a Esparki."""
 import json, os, re, subprocess, sys, time, unicodedata
 F = os.path.expanduser("~/.config/onda/rutinas.json"); U = os.path.expanduser("~/.config/systemd/user"); D = "Mon Tue Wed Thu Fri Sat Sun".split()
 DE_FABRICA = [{"id": "dias", "nombre": "Buenos días", "pasos": ["qué hora es", "cómo está el clima", "qué tengo hoy"], "hora": "", "dias": []}, {"id": "dormir", "nombre": "Buenas noches", "pasos": ["modo oscuro", "volumen al 20", "prende la luz nocturna", "alarma a las 7 de la mañana"], "hora": "", "dias": []}]
@@ -29,9 +29,10 @@ def pon(d):
     n = " ".join(str(d.get("nombre") or "").split())[:40]; p = [" ".join(str(x).split())[:200] for x in d.get("pasos") or [] if str(x).strip()][:12]; h = str(d.get("hora") or ""); i = str(d.get("id") or "") or f"{time.time_ns():x}"
     if not n or not p: raise Mal("Ponle un nombre y al menos un paso")
     if h and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", h) or not re.fullmatch(r"[a-z0-9]{1,20}", i): raise Mal("Esa hora no existe")
-    l = lista()
+    l = lista(); q = d.get("tecla"); q = q if q in (1, 2, 3, 4) else 0
     if any(plano(x["nombre"]) == plano(n) and x["id"] != i for x in l): raise Mal("Ya hay una rutina con ese nombre")
-    r = {"id": i, "nombre": n, "pasos": p, "hora": h, "dias": sorted({int(x) for x in d.get("dias") or [] if 0 <= int(x) <= 6})}; k = next((j for j, x in enumerate(l) if x["id"] == i), None); l = [*l]
+    r = {"id": i, "nombre": n, "pasos": p, "hora": h, "dias": sorted({int(x) for x in d.get("dias") or [] if 0 <= int(x) <= 6}), "tecla": q}; k = next((j for j, x in enumerate(l) if x["id"] == i), None); l = [*l]
+    l = [{**x, "tecla": 0} if q and x.get("tecla") == q and x["id"] != i else x for x in l]
     if k is None: l.append(r)
     else: l[k] = r
     escribe(l); reloj(r); return {"id": i}
@@ -49,6 +50,10 @@ def main(a):
         r = next((x for x in lista() if x["id"] == a[1]), None)
         if not r: raise Mal("Esa rutina ya no está")
         subprocess.run(["gdbus", "call", "--session", "-d", "org.onda.Esparki", "-o", "/org/onda/Esparki", "-m", "org.onda.Esparki.Texto", r["nombre"]], capture_output=True, timeout=20); return {"si": True}
+    if len(a) == 2 and a[0] == "tecla":
+        r = next((x for x in lista() if str(x.get("tecla") or 0) == a[1] != "0"), None)
+        if r: return main(["corre", r["id"]])
+        subprocess.Popen(["onda-esparki", "rutinas"], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return {}
     if len(a) == 2 and a[0] == "texto": return de(a[1]) or {}
     print(__doc__); sys.exit(2)
 if __name__ == "__main__":

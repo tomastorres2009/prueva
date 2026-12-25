@@ -331,9 +331,10 @@ def tareas(a):
 
 
 def archivos(a):
-    """archivos [CARPETA | busca TEXTO | espacio | papelera | deshace]|Abre Archivos donde digas"""
+    """archivos [CARPETA | busca TEXTO | ordena CARPETA | espacio | papelera | deshace]|Abre Archivos donde digas"""
     import hace
     if a == ["deshace"]: d = pieza("archivos.py", "deshace"); return dame(d) or print(verde("✓"), d["dice"])
+    if a[:1] == ["ordena"]: d = pieza("archivos.py", "ordena", *([os.path.abspath(os.path.expanduser(" ".join(a[1:])))] if len(a) > 1 else [])); return dame(d) or print(verde("✓"), f"{d['hechos']} archivos", "en " + ", ".join(d["pilas"]) if d["pilas"] else "Ya estaba en orden", tenue("Para volver: onda archivos deshace"))
     if a and a[0] == "busca" and len(a) > 1: hace.suelta("onda-archivos", "busca", " ".join(a[1:]))
     elif a and a[0] in ("espacio", "papelera", "recientes", "favoritos"): hace.suelta("onda-archivos", a[0])
     else:

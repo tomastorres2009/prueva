@@ -22,7 +22,7 @@ TODO = r"^(?!.*\bno (?:te )?(?:autorizo|doy|permito)\b).*(?:\b(?:autorizo|permit
 SI_TODO = r"\b(?:si|dale|haz|hazlo)\b.*\btodo\b"   # solo como respuesta a una pregunta
 RATO = 600
 NO = r"\b(?:no|nop|cancela|cancelar|dejalo|mejor no|para|nada|olvidalo)\b"
-DEFECTO = {"lugar": "", "modelo": "", "habla": True, "llamado": True, "ritmo": 1.0, "debajo": False}
+DEFECTO = {"lugar": "", "modelo": "", "habla": True, "llamado": True, "ritmo": 1.0, "debajo": False, "seguida": True}
 
 
 def lee(ruta, defecto):
@@ -93,7 +93,7 @@ class Esparki(dbus.service.Object):
         while True:
             que, dato = self.cola.get()
             try:
-                self.oye(dato) if que == "oye" else self.procesa(dato["texto"], dato["voz"]) if que == "texto" else self.confirma(dato["si"], dato["voz"])
+                self.oye(dato) if que == "oye" else (self.procesa(dato["texto"], dato["voz"]), dato["voz"] and self.y_mas()) if que == "texto" else self.confirma(dato["si"], dato["voz"])
             except NoPude as e:
                 self.contesta(str(e), False)
             except Exception as e:
@@ -102,23 +102,32 @@ class Esparki(dbus.service.Object):
                 time.sleep(1.6 if self.fase == "habla" else 0)
                 if self.cola.empty() and self.fase != "pregunta": self.pon("nada"); self.oculto = False
 
-    def oye(self, saludo=""):
+    def oye(self, saludo="", sigue=False):
         """Escucha una frase y la atiende. Se rinde a los ocho segundos de silencio."""
         if not voz.hay(): raise NoPude("Falta la voz en esta instalación. Puedes escribirme en mi app")
         self.boca.calla(); self.corta.clear(); self.oyendo = True; self.pon("oye", saludo)
         threading.Thread(target=self.oido.calienta, daemon=True).start()   # el modelo se carga mientras se habla
-        tope = time.monotonic() + (30 if self.espera else 8); m = None   # una confirmacion se espera con calma
+        tope = time.monotonic() + (30 if self.espera else 5 if sigue else 8); m = None   # una confirmacion se espera con calma
         try:
             for m in self.oido.frases(lambda: self.corta.is_set() or time.monotonic() > tope, self.nivel): break
         except OSError: raise NoPude("No encontré el micrófono") from None
         finally: self.oyendo = False
         if self.corta.is_set(): return
+        if not m and sigue: return      # no quiso decir nada mas: se despide callado
         if not m:
             self.contesta("No te oí. Revisa el micrófono en Ajustes", False) if self.espera is None else self.confirma(False, True); return
         self.pon("piensa", "")
         t = self.oido.texto(m)
-        if not t: self.contesta("No te entendí, ¿me lo repites?", True); return
+        if not t:
+            if not sigue: self.contesta("No te entendí, ¿me lo repites?", True)
+            return
+        if sigue and re.fullmatch(r"(?:no|nada|nada mas|no gracias|gracias|eso es todo|listo|ya|chao|adios)(?: gracias)?(?: esparki)?", sin_llamada(t)): return
         self.procesa(t, True)
+        self.y_mas()
+
+    def y_mas(self):
+        """Charla seguida: tras contestar deja el oido abierto unos segundos, sin que haya que volver a llamarla."""
+        if self.op["seguida"] and self.op["habla"] and self.espera is None and not self.oculto and not self.corta.is_set() and self.cola.empty() and self.fase in ("habla", "listo"): self.oye("¿Algo más?", True)
 
     def procesa(self, t, con_voz=False):
         t = t.strip()[:2000]; self.anota("tu", t); self.pon("piensa", t); p = sin_llamada(t)

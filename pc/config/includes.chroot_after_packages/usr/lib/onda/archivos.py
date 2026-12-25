@@ -5,6 +5,7 @@ archivos.py copia|mueve DESTINO CHOQUE RUTA...     CHOQUE: ambos | reemplaza | s
 archivos.py choca DESTINO RUTA...                  cuales ya existen alla
 archivos.py bota|borra|restaura RUTA... | vacia    papelera. borra y restaura solo aceptan lo que esta en ella
 archivos.py crea CARPETA carpeta|texto NOMBRE | renombra RUTA NOMBRE | deshace
+archivos.py ordena [CARPETA]                       pilas: cada archivo suelto a la carpeta de su tipo (sin CARPETA, el Escritorio)
 archivos.py comprime DESTINO zip|7z|tar.gz RUTA... | extrae RUTA DESTINO   (la clave, si lleva, entra por stdin)
 archivos.py previa RUTA | pesa RUTA... | minis RUTA... | busca CARPETA TEXTO
 archivos.py especial recientes|favoritos|papelera | lugares | monta NODO | expulsa NODO | favorito RUTA si|no | etiqueta COLOR|nada RUTA...
@@ -513,6 +514,26 @@ def viejas():
     return sorted(v, key=lambda x: -x["t"])
 
 
+PILAS = (("Fotos", ".jpg .jpeg .png .webp .gif .bmp .heic .heif .avif .tif .tiff .svg"), ("Videos", ".mp4 .mkv .webm .mov .avi .m4v .3gp"), ("Música", ".mp3 .flac .ogg .m4a .wav .opus .aac"), ("Documentos", ".pdf .doc .docx .odt .txt .md .rtf .epub"), ("Hojas y presentaciones", ".xls .xlsx .ods .csv .ppt .pptx .odp"),
+         ("Comprimidos", ".zip .rar .7z .tar .gz .xz .bz2 .zst .tgz .iso"), ("Código", ".py .js .ts .html .css .json .java .c .cpp .h .sh .sql .php .rs .go .ipynb .kt .dart"), ("Instaladores", ".deb .appimage .exe .msi .apk .flatpakref .run"))
+def ordena(d):
+    d = os.path.realpath(d); v = {}
+    if not os.path.isdir(d) or d in ("/", CASA) or not (d + "/").startswith((CASA + "/", "/run/media/", "/media/", "/mnt/")): raise Mal("Ordeno el Escritorio, Descargas o una carpeta tuya")
+    for e in os.scandir(d):
+        # Los accesos directos y lo que aun se esta bajando se quedan donde estan
+        if e.name.startswith(".") or not e.is_file(follow_symlinks=False) or e.name.endswith((".desktop", ".part", ".crdownload", ".parte")): continue
+        v.setdefault(next((n for n, x in PILAS if os.path.splitext(e.name)[1].lower() in x.split()), "Otros"), []).append(e.path)
+    pares = []
+    try:
+        for n, l in v.items():
+            if n == "Otros" and len(l) < 3 or len(l) < 2 and not os.path.isdir(f"{d}/{n}"): continue      # una carpeta para un solo archivo estorba mas
+            os.makedirs(f"{d}/{n}", exist_ok=True)
+            for a in l: b = libre(f"{d}/{n}/{os.path.basename(a)}") if os.path.lexists(f"{d}/{n}/{os.path.basename(a)}") else f"{d}/{n}/{os.path.basename(a)}"; os.rename(a, b); pares.append([a, b])
+    except OSError as e: raise Mal(porque(e)) from None
+    finally: anota("mueve", pares)
+    dice(listo=True, hechos=len(pares), pilas=sorted({os.path.basename(os.path.dirname(b)) for _, b in pares}))
+
+
 # --- abrir con
 def con(r):
     from gi.repository import Gio
@@ -558,6 +579,7 @@ def main():
             if os.path.lexists(x) and not os.path.samefile(v, x): raise Mal(f"Ya hay algo que se llama «{os.path.basename(x)}»")
             os.rename(v, x); anota("renombra", [[v, x]]); dice(listo=True, hechos=1, nuevos=[x])
         elif q == "deshace": deshace()
+        elif q == "ordena" and len(r) < 2: ordena(r[0] if r else xdg("DESKTOP", "Escritorio"))
         elif q == "comprime" and len(r) >= 3: comprime(os.path.abspath(r[0]), r[1], r[2:])
         elif q == "extrae" and len(r) == 2: extrae(os.path.abspath(r[0]), os.path.abspath(r[1]))
         elif q == "previa" and len(r) == 1: dice(**previa(r[0]))

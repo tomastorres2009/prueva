@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Rutina 1 de Esparki
+Exec=/usr/bin/python3 -I /usr/lib/onda/rutinas.py tecla 1
+X-KDE-Shortcuts=Meta+F1

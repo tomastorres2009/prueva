@@ -12,6 +12,7 @@ Hoja { id: h
         Letra { visible: h.error !== ""; font.pixelSize: 13; color: "#ffd0c8"; text: h.error } },
       Tarjeta { titulo: "Cómo responde"
         FilaSi { dice: "Trabajar por debajo"; abajo: "Solo aparece si necesita permiso"; puesto: app.estado.debajo === true; onCambia: v => app.opcion("debajo", v) }
+        FilaSi { dice: "Charla seguida"; abajo: "Tras responder te sigue oyendo unos segundos"; puesto: app.estado.seguida !== false; enabled: app.estado.habla; onCambia: v => app.opcion("seguida", v) }
         FilaSi { dice: "Responder hablando"; puesto: app.estado.habla; onCambia: v => app.opcion("habla", v) }
         Fila { dice: "Velocidad"; Deslizador { dice: "Velocidad"; width: 170; valor: (app.estado.ritmo - 0.7) / 0.8; onSuelta: v => app.opcion("ritmo", Math.round((0.7 + v * 0.8) * 20) / 20) } } } ]
     derecha: [ Tarjeta { titulo: "Privacidad"

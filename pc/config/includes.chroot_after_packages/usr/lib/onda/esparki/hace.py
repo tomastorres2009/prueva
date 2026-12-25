@@ -400,6 +400,9 @@ def abrir_en(app): suelta(*{"horario": ("onda-estudio", "horario"), "pizarra": (
 def fotos(que): suelta("onda-galeria", "busca:" + que); return "Busco en tus fotos"
 def celular(como): _pieza("celcam.py", "micro") if como == "micro" else _pieza("celcam.py", "camara", "frente"); return "Listo. En la llamada elige " + ("«Micrófono del celular»" if como == "micro" else "«Cámara del celular»")
 def mira(): pide("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Mira"); return ""
+def ordena(cual):
+    d = subprocess.run(["xdg-user-dir", {"escritorio": "DESKTOP", "descargas": "DOWNLOAD"}[cual]], capture_output=True, text=True).stdout.strip(); r = _pieza("archivos.py", "ordena", d)
+    return f"Junté {r['hechos']} archivos en carpetas por tipo. Si no te gusta, di deshacer en Archivos" if r["hechos"] else "Ya estaba en orden"
 def limpia(): t = _pieza("limpia.py", "ahora")["total"]; return "Ya estaba limpia" if t < 5e6 else f"Listo, liberé {t / 1e9:.1f} gigas".replace(".", ",") if t > 1e8 else "Listo, limpié un poco"
 def android(que):
     if que == "apaga": _pieza("android.py", "apaga"); return "Android apagado"
@@ -582,7 +585,7 @@ FORMA = {
     "volumen": {"a?": entero(0, 100), "mas?": entero(-100, 100), "mudo?": si_no}, "brillo": {"a?": entero(0, 100), "mas?": entero(-100, 100)},
     "interruptor": {"que": uno("wifi", "bluetooth", "avion", "luz nocturna", "no molestar", "vidrio", "luces del teclado"), "si": si_no},
     "modo": {"cual": uno("power-saver", "balanced", "performance")}, "medios": {"que": uno("Play", "Pause", "Next", "Previous", "cual")},
-    "corre_juego": {"juego": texto}, "fotos": {"que": texto}, "celular": {"como": uno("camara", "micro")}, "mira": {}, "limpia": {}, "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
+    "corre_juego": {"juego": texto}, "fotos": {"que": texto}, "celular": {"como": uno("camara", "micro")}, "mira": {}, "limpia": {}, "ordena": {"cual": uno("escritorio", "descargas")}, "dato": {"que": uno("hora", "fecha", "bateria", "espacio", "temperatura", "estado")}, "cuenta": {"que": texto},
     "buscar": {"que": texto, "sitio?": uno(*BUSCAR, "archivos", "tienda")}, "poner": {"que": texto, "sitio?": uno("youtube", "spotify")}, "web": {"url": texto},
     "carpeta": {"cual": uno("descargas", "documentos", "imagenes", "fotos", "videos", "musica", "escritorio", "papelera")}, "nota": {"texto": texto},
     "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos", "widgets", "animaciones", "frecuencia", "gestos")},
