@@ -7,7 +7,7 @@ def P(o, espera=60):
     m.sh("rm -f /tmp/sal /tmp/fin; true"); m.abre("bash", "-c", f"'echo {b} | base64 -d | bash'"); return m.sh(f"for i in $(seq {espera}); do [ -e /tmp/fin ] && break; sleep 1; done; cat /tmp/sal", espera + 15)
 m.sh("systemctl status onda-android --no-pager | tail -12; free -m; ls -la /usr/share/waydroid-extra/images /dev/binder* /dev/*binder; grep -v '^ro' /var/lib/waydroid/waydroid.cfg; ufw status | head -30", 40)
 r = P("onda android; onda android abre; sleep 25; onda android", 400); m.foto("completo"); time.sleep(40); m.foto("completo-2")
-m.sh("waydroid status; waydroid shell -- getprop sys.boot_completed; ip a show waydroid0; waydroid shell -- ping -c1 -W3 8.8.8.8 | tail -2; free -m; journalctl -b --no-pager | grep -iE 'waydroid|lxc|DENIED' | tail -40 | cut -c1-220", 60)
+m.sh("cat /run/user/1000/onda-android.txt; waydroid status; waydroid shell -- getprop sys.boot_completed; ip a show waydroid0; waydroid shell -- ping -c1 -W3 8.8.8.8 | tail -2; free -m; journalctl -b --no-pager | grep -iE 'waydroid|lxc|DENIED' | tail -40 | cut -c1-220", 60)
 m.abre("onda-android"); time.sleep(8); m.foto("app")
 m.sh("curl -fsSL -m 90 -o /tmp/f.apk https://f-droid.org/F-Droid.apk; ls -l /tmp/f.apk; chmod 644 /tmp/f.apk", 100)
 i = P("onda android instala /tmp/f.apk; onda android F-Droid; sleep 15", 500); m.foto("instalada")

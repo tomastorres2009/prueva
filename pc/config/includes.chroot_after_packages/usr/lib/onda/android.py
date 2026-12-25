@@ -48,13 +48,21 @@ def estado():
             "google": listo and "/usr/share" not in c["waydroid"].get("images_path", "/usr/share"), "apps": lista()}
 
 
+DICE = (os.environ.get("XDG_RUNTIME_DIR") or "/tmp") + "/onda-android.txt"
 def despierta():
-    if prendido(): return
-    subprocess.Popen(["systemd-run", "--user", "--collect", "--quiet", "--unit=onda-android-sesion", "waydroid", "session", "start"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait()
+    """Espera a que Android mismo avise que esta listo. Preguntarle por dentro mientras enciende lo deja trabado."""
+    def listo():
+        try:
+            with open(DICE, errors="replace") as f: return "is ready" in f.read()
+        except OSError: return prendido()      # lo prendio otro: ya estaba andando
+    if prendido() and listo(): return
+    if not prendido():
+        with open(DICE, "w"): pass
+        subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--unit=onda-android-sesion", "-p", f"StandardOutput=append:{DICE}", "-p", f"StandardError=append:{DICE}", "--setenv=PYTHONUNBUFFERED=1", "waydroid", "session", "start"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     fin = time.time() + 240
     while time.time() < fin:
-        if prendido() and corre("waydroid", "prop", "get", "sys.boot_completed", espera=10).stdout.strip().endswith("1"): return
-        time.sleep(1.5)
+        if listo(): time.sleep(1.5); return
+        time.sleep(1)
     print(json.dumps({"error": "Android no terminó de despertar"}, ensure_ascii=False)); raise SystemExit(1)
 
 
