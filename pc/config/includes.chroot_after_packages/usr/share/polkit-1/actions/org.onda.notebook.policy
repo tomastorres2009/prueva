@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Onda</vendor>
+  <!-- Quien esta sentado frente a la PC mueve ventiladores y luces sin clave: el programa solo acepta valores seguros. -->
+  <action id="org.onda.notebook">
+    <description>Change fans and keyboard lights</description>
+    <description xml:lang="es">Cambiar ventiladores y luces del teclado</description>
+    <message>Authentication is required to change fans and keyboard lights</message>
+    <message xml:lang="es">Escribe tu clave para cambiar ventiladores y luces</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/onda/notebook.py</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,11 @@
+[Unit]
+Description=Ventiladores y luces de la notebook, como los dejo la persona
+ConditionPathExists=/etc/onda/notebook.json
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/onda/notebook.py aplica
+
+[Install]
+WantedBy=multi-user.target

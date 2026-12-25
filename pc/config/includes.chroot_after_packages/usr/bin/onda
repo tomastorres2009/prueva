@@ -335,6 +335,29 @@ def archivos(a):
     print(verde("✓"), "Archivos")
 
 
+def sonido(a):
+    """sonido [auto | musica | cine | juegos | voz | normal]|Sonido envolvente y ecualizador"""
+    if not a: d = pieza("sonido.py", "mira"); return dame(d) or print("Sonido", "normal" if not d["si"] else {"mio": "a tu gusto"}.get(d["perfil"], d["perfil"]))
+    if a[0] not in ("auto", "musica", "cine", "juegos", "voz", "normal"): raise Mal("Son: auto, musica, cine, juegos, voz o normal")
+    pieza("sonido.py", *(("pon", '{"si": false}') if a[0] == "normal" else ("perfil", a[0]))); print(verde("✓"), "Sonido", a[0])
+
+
+def luces(a):
+    """luces [0 a 3] [COLOR] [fijo | respira | colores | destello]|Luces del teclado"""
+    d = pieza("notebook.py", "mira")["luz"]
+    if not d: raise Mal("Este teclado no tiene luces")
+    if not a: return dame(d) or print("Luces", d["nivel"], "de", d["max"])
+    C = {"rojo": "e2503a", "naranja": "ff8a3c", "amarillo": "ffd23c", "verde": "4fd06a", "celeste": "2fc8d8", "azul": "3b82ff", "morado": "8a5cff", "rosa": "ff4fb0", "blanco": "ffffff"}; n = None
+    for x in map(str.lower, a):
+        if re.fullmatch(r"\d", x): n = min(int(x), d["max"])
+        elif x in C or re.fullmatch(r"#?[0-9a-f]{6}", x): d["tono"] = C.get(x, x.lstrip("#"))
+        elif x in ("fijo", "respira", "colores", "destello"): d["modo"] = x
+        else: raise Mal(f"No conozco «{x}». Va: onda luces 3 azul respira")
+    n = n if n is not None else d["nivel"] or d["max"]
+    if corre("pkexec", "/usr/lib/onda/notebook.py", "luz", str(n), d["modo"], d["tono"], d["vel"]).returncode: raise Mal("No se pudo cambiar")
+    print(verde("✓"), "Luces")
+
+
 def musica(a):
     """musica [ARCHIVO | sigue | antes | pausa | cual]|Tu música"""
     import hace
@@ -409,7 +432,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, musica, texto, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

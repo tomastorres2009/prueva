@@ -1,0 +1,4 @@
+#!/bin/sh
+# Al despertar, el equipo olvida las curvas y los colores.
+[ "$1" = post ] && exec /usr/lib/onda/notebook.py aplica
+exit 0

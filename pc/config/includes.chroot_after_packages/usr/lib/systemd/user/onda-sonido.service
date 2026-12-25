@@ -1,0 +1,14 @@
+[Unit]
+Description=Sonido de Onda: ecualizador, envolvente y microfono sin ruido
+After=pipewire.service wireplumber.service
+BindsTo=pipewire.service
+StartLimitBurst=4
+
+[Service]
+ExecStart=/usr/bin/pipewire -c %h/.config/onda/sonido.conf
+Restart=on-failure
+RestartSec=2
+Slice=session.slice
+
+[Install]
+WantedBy=pipewire.service

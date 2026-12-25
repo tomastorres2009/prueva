@@ -106,6 +106,9 @@ def _(m, f): return [("gasto", {})]
 @regla(r"^(?:que|quien) (?:esta )?(?:ocupa(?:ndo)?|llena(?:ndo)?) (?:mas |tanto )?(?:el |mi )?(?:espacio|disco)(?: en (?:mi|el|la) (?:pc|disco))?$|^(?:busca|encuentra|quita|borra) (?:los |mis )?(?:archivos |fotos )?(?:repetid[oa]s|duplicad[oa]s)$|^(?:libera|liberame|haz|hazme) espacio(?: en (?:el|mi) disco)?$")
 def _(m, f): return [("espacio", {})]
 
+@regla(r"^(?:pon|usa|cambia|activa|prende|enciende)?\s*(?:el )?(?:sonido|ecualizador)(?: envolvente)? (?:a |en |de |para |modo )?(musica|cine|peliculas|juegos|jugar|voz|voces|normal|automatico)$|^(?:pon|activa|prende|enciende|(quita|apaga|desactiva)) (?:el )?(?:sonido )?envolvente$")
+def _(m, f): return [("sonido", {"cual": "normal" if m[2] else {"peliculas": "cine", "jugar": "juegos", "voces": "voz", "automatico": "auto"}.get(m[1], m[1]) if m[1] else "auto"})]
+
 # --- pantalla de inicio y barra ---
 DONDE = r"(?:en |a |al |de |del |desde )?(?:la |el |mi )?(pantalla de inicio|pantalla principal|pantalla|inicio|escritorio|barra de tareas|barra)"
 def _donde(t): return "barra" if "barra" in t else "inicio"
