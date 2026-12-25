@@ -18,3 +18,7 @@ Falta, en este orden:
 9. Explicaciones con dibujos · Infraestructura
 10. Subtítulos en vivo
 11. Conectar la cuenta de Frecuencia: falta el lado del servidor, con permiso de Tomás
+
+## Después de instalar sin USB
+- «Quedarme solo con Onda»: borrar Windows y la copia de arranque desde Onda y crecer sobre todo el disco. Solo con la confirmación de Tomás en el momento, y después de que Onda haya prendido bien varias veces.
+- Entrada de rescate en el menú de arranque que abra la copia ONDA-ARR mientras exista.
