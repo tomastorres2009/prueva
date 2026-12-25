@@ -5,7 +5,7 @@ d = disco("solo", como_windows); m = Maquina(d, f"{AQUI}/onda.iso", "solo"); al_
 m.clic(641, 380); time.sleep(2); m.clic(1198, 584); time.sleep(3); m.foto("en-el-hueco"); usuario_e_instala(m); deja_consola(m); m.apaga()
 m = Maquina(d, None, "solo"); m.n = 30
 def prende(dice):
-    m.prende(); m.hasta("systemctl is-active sddm | grep -x active", dice, 400); time.sleep(6)
+    m.prende(); time.sleep(40); m.hasta("systemctl is-active sddm | grep -x active", dice, 400); time.sleep(6)
 for i in range(3):
     prende(f"vez {i + 1}")
     if i == 0: m.sh("head -c 300000000 /dev/urandom > /home/tomas/foto.bin; chown 1000:1000 /home/tomas/foto.bin; sha256sum /home/tomas/foto.bin > /root/suma; ln -s foto.bin /home/tomas/enlace; sync")
