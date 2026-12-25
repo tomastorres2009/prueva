@@ -8,8 +8,9 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
+      - run: git config --global core.protectNTFS false   # hay nombres de Linux que Windows no acepta; esa carpeta ni se saca
       - uses: actions/checkout@v4
-        with: { ref: onda }
+        with: { ref: onda, sparse-checkout: windows }
       - name: Compilar
         shell: pwsh
         run: |

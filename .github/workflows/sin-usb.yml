@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 90
     env: { ONDA_PRUEBA_DISCO: "" }
     steps:
+      - run: git config --global core.protectNTFS false   # hay nombres de Linux que Windows no acepta; esa carpeta ni se saca
       - uses: actions/checkout@v4
         with: { ref: onda, sparse-checkout: windows }
       - name: Compilar
