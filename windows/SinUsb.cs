@@ -185,7 +185,7 @@ class SinUsb
                 }
                 hecho = 0; foreach (var x in sumas) { long n = new FileInfo(x.Key).Length; long van = hecho; if (Relee(x.Key, n, p => dice("Comprobando la copia", (van + p * n) / total), sigue) != x.Value) throw new Aviso("La copia no quedó igual."); hecho += n; }
                 foreach (var g in new[] { g1, g2 }) { var p = Partes(m.Disco).First(x => Id(x) == g); Llama(p, "SetAttributes", "Windows no pudo esconder el espacio", "NoDefaultDriveLetter", true); Llama(p, "RemoveAccessPath", "Windows no soltó la letra", "AccessPath", Convert.ToChar(p["DriveLetter"]) + ":\\"); }
-                var q = Partes(m.Disco).First(x => Id(x) == g1); Ultima = Placa.Entrada(Convert.ToUInt32(q["PartitionNumber"]), N(q["Offset"]) / m.Sector, N(q["Size"]) / m.Sector, g1); if (Prueba == null) Placa.Agrega(Ultima);
+                var q = Partes(m.Disco).First(x => Id(x) == g1); Ultima = Placa.Entrada(Puesto(m.Disco, m.Sector, g1), N(q["Offset"]) / m.Sector, N(q["Size"]) / m.Sector, g1); if (Prueba == null) Placa.Agrega(Ultima);
                 using (var k = Registry.LocalMachine.CreateSubKey(Llave)) k.SetValue("listo", "si"); tocado = false;
             }
         }
@@ -196,6 +196,17 @@ class SinUsb
             throw new Aviso((e is Aviso ? e.Message : "Algo falló: " + e.Message) + (mal == "" ? " Tu disco volvió a como estaba." : mal));
         }
         finally { Trabajo.SetThreadExecutionState(0x80000000); }
+    }
+    // El numero que usa la placa es el lugar en la tabla del disco, que no siempre es el que muestra Windows
+    static uint Puesto(uint d, long sector, Guid id)
+    {
+        using (var f = Trabajo.Abre(@"\\.\PhysicalDrive" + d, false))
+        {
+            var b = new byte[1 << 16]; Trabajo.Llena(f, b, b.Length); int c = (int)sector; if (Encoding.ASCII.GetString(b, c, 8) != "EFI PART") throw new Aviso("No pude leer la tabla del disco.");
+            long ini = BitConverter.ToInt64(b, c + 72) * sector; int n = BitConverter.ToInt32(b, c + 80), t = BitConverter.ToInt32(b, c + 84); var g = id.ToByteArray();
+            for (int i = 0; i < n && ini + (i + 1L) * t <= b.Length; i++) if (b.Skip((int)ini + i * t + 16).Take(16).SequenceEqual(g)) return (uint)i + 1;
+        }
+        throw new Aviso("La tabla del disco no muestra el espacio nuevo.");
     }
     // Lee del disco y no de la memoria, para que la comprobacion sirva. Sin memoria intermedia hay que pedir siempre trozos enteros, tambien el ultimo.
     static string Relee(string ruta, long n, Action<double> va, Func<bool> sigue)

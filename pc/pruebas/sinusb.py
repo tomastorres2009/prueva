@@ -12,6 +12,7 @@ subprocess.run(["virt-fw-vars", "--input", m.vars, "--output", m.vars + "2", "--
 m.prende()
 for i in range(4): time.sleep(3); m.foto(f"enciende-{i}")
 m.hasta("pgrep -x plasmashell", "escritorio", 420); m.sh("cat /proc/cmdline; findmnt -no SOURCE,FSTYPE,OPTIONS /run/live/medium; lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTTYPENAME,MOUNTPOINTS; efibootmgr; mokutil --sb-state")
+if "BootCurrent: 0009" not in m.sh("efibootmgr", calla=True): subprocess.run(["bash", "-c", f"tr -d '\\r' < {AQUI}/sinusb-serie.log | grep -a BdsDxe"]); raise SystemExit("la placa no uso nuestra entrada")
 if "exfat" not in m.sh("findmnt -no FSTYPE /run/live/medium", calla=True): raise SystemExit("no arranco desde el disco")
 if "BootNext" in m.sh("efibootmgr", calla=True): raise SystemExit("la entrada no fue de una sola vez")
 al_instalador(m, prende=False); m.sh("grep -iE 'erase|mounted|Removing|resizable|replaceable' /root/.cache/calamares/session.log | tail -20")
