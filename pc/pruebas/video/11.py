@@ -1,0 +1,3 @@
+from film import *
+corre("onda","sonido","normal"); abre("bash","-c","cd; exec konsole",luego=2.5); raton(1100, 780, .1); graba("terminal"); espera(.2); escribe("onda modo", luego=.1); tecla("Return", 1.2); escribe("onda ayuda", luego=.1); tecla("Return", 2.6); corta(); cierra("konsole")
+abre("onda-galeria"); abre("onda-ajustes"); abre("onda-tareas",luego=4); raton(700, 700, .1); graba("tareas"); espera(1); clic(600, 420, luego=2.4); corta(); cierra("onda-tareas","onda-galeria","onda-ajustes"); abre("onda-defensa",luego=3); raton(800,780,.1); graba("defensa"); espera(.4); raton(620, 420, .6); raton(1200, 560, .9); espera(.8); corta(); cierra("onda-defensa")
