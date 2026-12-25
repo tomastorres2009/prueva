@@ -17,6 +17,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: onda
+      - name: Frecuencia
+        run: |
+          cd frecuencia && npm ci --no-audit --no-fund && node node_modules/electron/install.js && npx electron-builder --linux deb --publish never
+          cp sale/Frecuencia-Linux-*.deb "../pc/config/packages.chroot/frecuencia_$(node -p "require('./package.json').version")_amd64.deb"; cd .. && rm -rf frecuencia/node_modules frecuencia/sale; ls -la pc/config/packages.chroot
       - name: Armar
         run: |
           sudo docker run --rm --privileged -v "$PWD/pc:/receta:ro" -v /mnt:/mnt -v "$PWD/salida:/salida" debian:trixie sh -ec '
@@ -24,12 +28,12 @@ jobs:
             apt-get install -y -qq --no-install-recommends live-build debootstrap ca-certificates curl gpg xz-utils squashfs-tools xorriso mtools dosfstools isolinux grub-common grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed cpio >/dev/null
             mkdir -p /armado && cp -a /receta/auto /receta/config /armado/ && cd /armado
             lb config && lb build
-            mv onda-amd64.hybrid.iso /salida/onda-0.8.iso
-            cd /salida && sha256sum onda-0.8.iso > onda-0.8.iso.sha256'
+            mv onda-amd64.hybrid.iso /salida/onda-0.12.iso
+            cd /salida && sha256sum onda-0.12.iso > onda-0.12.iso.sha256'
           ls -la salida
       - uses: actions/upload-artifact@v4
         with:
-          name: onda-0.8-iso
+          name: onda-0.12-iso
           path: salida/
           compression-level: 0
           retention-days: 14
