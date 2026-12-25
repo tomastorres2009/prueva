@@ -25,6 +25,7 @@ Ventana {
         { id: "actualizar", en: "general", dice: "Actualizaciones", glifo: "vuelta", tono: "#d9432f", sub: "Versiones y seguridad", busca: "actualizar version nueva seguridad errores" },
         { id: "acerca", en: "general", dice: "Acerca de", glifo: "info", tono: "#50505e", sub: "Nombre de la PC, equipo y ayuda", busca: "nombre cambiar equipo modelo procesador memoria disco nucleo ayuda" },
         { id: "espacio", en: "general", dice: "Almacenamiento", glifo: "caja", tono: "#6b45a8", sub: "En qué se va el disco", busca: "espacio disco lleno papelera limpiar borrar almacenamiento" },
+        { id: "solo", en: "espacio", dice: "Quedarme solo con Onda", glifo: "disco", tono: "#c9661a", sub: "Borrar Windows", busca: "windows borrar particion disco" },
         { id: "fecha", en: "general", dice: "Fecha, hora e idioma", glifo: "reloj", tono: "#2f73c4", sub: "Zona, 24 horas, región", busca: "fecha hora reloj zona horaria 24 idioma region lenguaje pais" },
         { id: "impresoras", en: "general", dice: "Impresoras", glifo: "impresora", tono: "#1787a8", sub: "Agregar y elegir", busca: "impresora imprimir escaner escanear" }
     ]

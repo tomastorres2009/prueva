@@ -8,14 +8,10 @@ A medias:
 - Galería: faltan personas, lugares, quitar el fondo, borrar algo
 - Mi celular: falta verlo dentro de la PC, usarlo de cámara y micrófono
 - Apariencia: falta modo claro y claro/oscuro según la hora
-- Defensa: faltan dos pasos para entrar y copias de archivos
+- Defensa: faltan dos pasos para entrar
 
 Falta, en este orden:
-8. Para todos los días: faltan cámara y traductor sin internet (hechos en la 0.13: alarmas, calculadora, grabadora, clima, notas, calendario)
 9. Explicaciones con dibujos · Infraestructura
-10. Subtítulos en vivo
 11. Conectar la cuenta de Frecuencia: falta el lado del servidor, con permiso de Tomás
 
-## Después de instalar sin USB
-- «Quedarme solo con Onda»: borrar Windows y la copia de arranque desde Onda y crecer sobre todo el disco. Solo con la confirmación de Tomás en el momento, y después de que Onda haya prendido bien varias veces.
-- Entrada de rescate en el menú de arranque que abra la copia ONDA-ARR mientras exista.
+La lista grande está en LISTA-100.md. Las novedades después de la 0.13 salen como actualización (herramientas/publica.py).

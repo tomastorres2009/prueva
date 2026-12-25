@@ -1,0 +1,10 @@
+#!/bin/sh
+# Si en el disco esta la copia de arranque que dejo «Preparar Onda» (sin USB), se ofrece como rescate. Se mira al encender: si la copia se borra, desaparece sola.
+cat <<'EOF'
+if search --no-floppy --label --set=onda_copia ONDA-ARR; then
+menuentry "Rescatar Onda (abre la copia del disco)" --class onda {
+	search --no-floppy --label --set=root ONDA-ARR
+	chainloader /EFI/boot/bootx64.efi
+}
+fi
+EOF

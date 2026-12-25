@@ -1,0 +1,13 @@
+[Unit]
+Description=Pasa las carpetas personales al espacio nuevo de Onda
+DefaultDependencies=no
+ConditionDirectoryNotEmpty=/var/lib/onda/solo
+After=local-fs.target systemd-tmpfiles-setup.service plymouth-start.service
+Before=systemd-user-sessions.service sysinit.target
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/solo.py mudanza
+TimeoutStartSec=infinity
+StandardOutput=journal
+[Install]
+WantedBy=sysinit.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Mira cada hora si toca copiar tus archivos
+[Timer]
+OnStartupSec=6min
+OnUnitActiveSec=1h
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Copia tus archivos si el disco de las copias está puesto
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/copias.py busca
+SuccessExitStatus=1
+Nice=15
