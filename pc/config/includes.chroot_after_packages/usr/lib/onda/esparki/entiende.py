@@ -1,5 +1,5 @@
 """Entiende ordenes en español sin internet. Devuelve una lista de (accion, datos); vacia si no sabe."""
-import difflib, re, unicodedata
+import datetime, difflib, re, unicodedata
 
 NUM = {n: i for i, n in enumerate("cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte".split())}
 NUM.update({"un": 1, "una": 1, "veinticinco": 25, "treinta": 30, "cuarenta": 40, "cuarenta y cinco": 45, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90, "cien": 100, "media": 50, "mitad": 50, "maximo": 100, "tope": 100, "minimo": 5})
@@ -160,6 +160,28 @@ def _(m, f): return [("medios", {"que": "Previous"})]
 def _(m, f): return [("medios", {"que": "cual"})]
 
 # --- tiempo ---
+DIAS = {"lunes": 0, "martes": 1, "miercoles": 2, "jueves": 3, "viernes": 4, "sabado": 5, "sabados": 5, "domingo": 6, "domingos": 6}
+def hora_dicha(t, temprano):
+    """«6 y media de la mañana», «7 15», «una menos cuarto» → (h, m). Sin mañana ni tarde: la que venga primero."""
+    m = re.match(r"(\d{1,2}|\w+)(?: (?:y )?(media|cuarto|\d{1,2}|(?:treinta|cuarenta|cincuenta) y \w+|\w+)(?= |$)| (menos) (cuarto|\w+))?", t)
+    h = numero(m[1]) if m else None
+    if h is None or not 0 <= h < 24: return None
+    x = m[2] or m[4]; n = 0 if not x else 30 if x == "media" else 15 if x == "cuarto" else int(x) if x.isdigit() else sum(numero(p) or 0 for p in x.split(" y ")) if any(numero(p) is not None for p in x.split(" y ")) else 0
+    if not 0 <= n < 60: return None
+    if m[3]: h, n = (h - 1) % 24, 60 - n
+    if re.search(r"\b(?:tarde|noche|pm|p m)\b", t): h = h + 12 if h < 12 else 0 if h == 12 and "noche" in t else h
+    elif re.search(r"\b(?:mañana|madrugada|am|a m)\b", t): h = h % 12 if h == 12 else h
+    elif 0 < h <= 12 and not (temprano and 4 <= h < 12):
+        ya = datetime.datetime.now(); ya = ya.hour * 60 + ya.minute; h = min((h % 12, h % 12 + 12), key=lambda k: (k * 60 + n - ya - 1) % 1440)
+    return h, n
+@regla(r"\b(alarma|despertador|despiertame|levantame)\b(.*?)\b(?:a|para|de) las? (.+)$")
+def _(m, f):
+    if re.search(r"\b(?:quita|borra|elimina|cancela|apaga)\b", m.string): return [("alarmas", {})]
+    t = f"{m[2]} {m[3]}"; dias = list(range(7)) if re.search(r"\b(?:todos los dias|cada dia|diario|a diario)\b", t) else [0, 1, 2, 3, 4] if re.search(r"\b(?:de )?lunes a viernes\b|\bentre semana\b", t) else [5, 6] if re.search(r"\bfin(?:es)? de semana\b", t) else sorted({DIAS[d] for d in re.findall(r"\w+", t) if d in DIAS})
+    h = hora_dicha(m[3], bool(dias) or m[1] != "alarma")
+    if h: return [("alarma", {"h": h[0], "m": h[1], **({"dias": dias} if dias else {})})]
+@regla(r"^(?:(?:abre|muestra|muestrame|ver|quita|borra|cancela|que) )?(?:las |mis |la |mi )?alarmas?(?: tengo)?$")
+def _(m, f): return [("alarmas", {})]
 @regla(r"\b(?:temporizador|cronometro|alarma|avisame|cuenta)\b.*?\b(?:en|de|dentro de|por)?\s*(.+?) (segundos?|minutos?|horas?)\b")
 def _(m, f):
     n = numero(m[1])
@@ -185,6 +207,18 @@ def _(m, f): return [("dato", {"que": "espacio"})]
 def _(m, f): return [("dato", {"que": "temperatura"})]
 @regla(r"\b(?:cuanta (?:ram|memoria)|uso de (?:ram|memoria)|como va la pc|como esta la pc|esta lenta|va lenta)\b")
 def _(m, f): return [("dato", {"que": "estado"})]
+DINERO = {"dolar": "USD", "euro": "EUR", "peso colombiano": "COP", "peso mexicano": "MXN", "peso argentino": "ARS", "peso chileno": "CLP", "peso": "COP", "sol": "PEN", "real": "BRL", "bolivar": "VES", "libra esterlina": "GBP"}
+def dinero(t): return next((v for k, v in DINERO.items() if re.fullmatch(" ".join(p + "(?:e?s)?" for p in k.split()), t.strip())), None)
+def monto(t):
+    t = re.sub(r"(?<=\d) (?=\d{3}\b)", "", t.strip()); t = re.sub(r"(\d) (\d{1,2})\b", r"\1.\2", t); m = re.match(r"\d+(?:\.\d+)?|\w+", t)
+    n = None if not m else float(m[0]) if m[0][0].isdigit() else 1000 if m[0] == "mil" else numero(m[0])
+    return n and n * (1000 if re.search(r"\bmil\b", t) and m[0] != "mil" else 1) * (1e6 if re.search(r"\bmillon(?:es)?\b", t) else 1)
+@regla(r"^(?:cuanto (?:es|son|vale|valen|cuesta|cuestan)|convierte|pasa|cambia)?(?: a cuanto)? ?(.+?)(?: de)? (dolar\w*|euros?|pesos?(?: \w+[oa]s?)?|soles|sol|reale?s?|bolivar\w*|libras? esterlinas?) (?:en|a) (dolar\w*|euros?|pesos?(?: \w+[oa]s?)?|soles|sol|reales|bolivares|libras? esterlinas?)$")
+def _(m, f):
+    n, de, a = monto(m[1]), dinero(m[2]), dinero(m[3])
+    if n and de and a and de != a: return [("moneda", {"n": n, "de": de, "a": a})]
+@regla(r"^(?:a (?:como|cuanto) (?:esta|amanecio)|cuanto (?:esta|vale|cuesta)|precio del?) (?:el |la )?(dolar|euro)(?: hoy)?$")
+def _(m, f): return [("moneda", {"n": 1, "de": dinero(m[1]), "a": "COP"})]
 @regla(r"^cuanto es (.+)$")
 def _(m, f): return [("cuenta", {"que": m[1]})]
 

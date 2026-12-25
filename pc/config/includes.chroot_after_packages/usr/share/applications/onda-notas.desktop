@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Notas
+Comment=Lo que quieras recordar
+Exec=onda-notas
+Icon=onda-notas
+Categories=Utility;
+Keywords=nota;apuntes;pegar;hojita;recordar;
+SingleMainWindow=true
+Actions=Nueva;
+
+[Desktop Action Nueva]
+Name=Nota nueva
+Exec=onda-notas nueva

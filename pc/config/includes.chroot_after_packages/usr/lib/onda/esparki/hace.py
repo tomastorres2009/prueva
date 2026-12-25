@@ -333,10 +333,25 @@ def carpeta(cual):
 
 
 def nota(texto):
-    f = os.path.join(lugar("DOCUMENTS"), "Notas de Esparki.txt")
-    with open(f, "a", encoding="utf-8") as a:
-        a.write(f"{datetime.datetime.now():%d/%m/%Y %H:%M}  {texto}\n")
-    return "Anotado"
+    _pieza("notas.py", "agrega", texto); return "Anotado. Está en Notas"
+
+
+def alarma(h, m, dias=()):
+    r = _pieza("alarmas.py", "pon", json.dumps({"h": h, "m": m, "dias": list(dias)})); n = r["falta"]
+    d = "" if not dias else ", todos los días" if len(dias) == 7 else ", de lunes a viernes" if list(dias) == [0, 1, 2, 3, 4] else ", los " + " y ".join(("lunes", "martes", "miércoles", "jueves", "viernes", "sábados", "domingos")[x] for x in dias)
+    return f"Alarma a la{'s' * (h % 12 != 1)} {(h - 1) % 12 + 1}:{m:02} {'de la mañana' if h < 12 else 'de la tarde' if h < 19 else 'de la noche'}{d}. Suena en {f'{n // 60} h y {n % 60} min' if n >= 60 else f'{n} min'}"
+
+
+def alarmas():
+    suelta("onda-alarmas"); return "Estas son tus alarmas"
+
+
+MONEDAS = {"USD": ("dólar", "dólares"), "COP": ("peso", "pesos"), "EUR": ("euro", "euros"), "MXN": ("peso mexicano", "pesos mexicanos"), "ARS": ("peso argentino", "pesos argentinos"), "CLP": ("peso chileno", "pesos chilenos"), "PEN": ("sol", "soles"), "BRL": ("real", "reales"), "VES": ("bolívar", "bolívares"), "GBP": ("libra esterlina", "libras esterlinas")}
+def moneda(n, de, a):
+    t = _pieza("monedas.py")["t"]
+    if de not in t or a not in t: raise NoPude("No tengo la tasa de esa moneda")
+    r = n * t[a] / t[de]; f = lambda x: f"{x:,.{0 if abs(x) >= 1000 or x == int(x) else 2 if abs(x) >= 1 else 4}f}".translate(str.maketrans(",.", ".,"))
+    return f"{f(n)} {MONEDAS[de][n != 1]} {'son' if n != 1 else 'es'} {f(r)} {MONEDAS[a][f(r) != '1']}"
 
 
 def ajustes(pagina=""):
@@ -513,6 +528,7 @@ FORMA = {
     "juntar": {"app": texto, "otra": texto}, "widget": {"que": uno(*WIDGETS), "si?": si_no}, "animaciones": {"cual": uno("todo", "medio", "poco", "nada")}, "repisa": {"que?": uno("vacia")}, "mimusica": {}, "copiado": {"que": uno("abre", "vacia", "recoge")}, "espacio": {}, "sonido": {"cual": uno("auto", "musica", "cine", "juegos", "voz", "normal")}, "gasto": {},
     "captura": {}, "energia": {"que": uno("bloquear", "suspender", "apagar", "reiniciar", "salir")}, "virus": {"donde?": uno("rapido", "descargas")}, "actualiza": {}, "papelera": {},
     "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
+    "alarma": {"h": entero(0, 23), "m": entero(0, 59), "dias?": lambda x: isinstance(x, list) and len(x) <= 7 and all(isinstance(d, int) and 0 <= d < 7 for d in x)}, "alarmas": {}, "moneda": {"n": entero(0, 1e13), "de": uno(*MONEDAS), "a": uno(*MONEDAS)},
     "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},
 }
 

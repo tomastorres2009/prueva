@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Calculadora
+Comment=Cuentas, monedas y medidas
+Exec=onda-calculadora
+Icon=onda-calculadora
+Categories=Utility;
+Keywords=calcular;sumar;pesos;dólares;convertir;cuenta;
+SingleMainWindow=true

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Alarmas
+Comment=Despertar y temporizador
+Exec=onda-alarmas
+Icon=onda-alarmas
+Categories=Utility;
+Keywords=alarma;despertador;reloj;temporizador;cronómetro;
+SingleMainWindow=true

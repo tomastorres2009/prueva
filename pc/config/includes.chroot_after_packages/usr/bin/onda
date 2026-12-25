@@ -376,6 +376,39 @@ def texto(a):
     d = pieza("galeria.py", "texto", os.path.abspath(os.path.expanduser(a[0]))); dame(d) or print(d.get("texto") or "No encontré texto")
 
 
+def calcula(a):
+    """calcula CUENTA|Haz una cuenta: onda calcula 1250*3"""
+    import hace
+    if not a: raise Mal("Va: onda calcula 1250*3")
+    print(hace.cuenta(" ".join(a)).removeprefix("Da "))
+def cambio(a):
+    """cambio N DE A|Pasa de una moneda a otra: onda cambio 50 usd cop"""
+    import hace
+    if len(a) != 3 or not re.fullmatch(r"\d+(?:[.,]\d+)?", a[0]) or a[1].upper() not in hace.MONEDAS or a[2].upper() not in hace.MONEDAS: raise Mal("Va: onda cambio 50 usd cop. Conozco " + ", ".join(hace.MONEDAS).lower())
+    print(hace.moneda(float(a[0].replace(",", ".")), a[1].upper(), a[2].upper()))
+def alarma(a):
+    """alarma [HH:MM [diario | semana] [NOMBRE] | quita N]|Tus alarmas, o pon una"""
+    l = pieza("alarmas.py", "lista")["l"]
+    if len(a) == 2 and a[0] == "quita":
+        if not l: raise Mal("No tienes alarmas")
+        r = pieza("alarmas.py", "quita", l[numero(a[1], 1, len(l)) - 1]["id"]); return dame(r) or print(verde("✓"), "Alarma eliminada")
+    if a:
+        m = re.fullmatch(r"(\d{1,2}):(\d{2})", a[0])
+        if not m: raise Mal("Va: onda alarma 6:30 semana Colegio")
+        d = {"diario": list(range(7)), "semana": [0, 1, 2, 3, 4]}.get(a[1] if len(a) > 1 else ""); r = pieza("alarmas.py", "pon", json.dumps({"h": int(m[1]), "m": int(m[2]), "dias": d or [], "nombre": " ".join(a[2 if d else 1:])}))
+        return dame(r) or print(verde("✓"), f"Suena en {r['falta'] // 60} h y {r['falta'] % 60} min")
+    if dame(l): return
+    if not l: return print("No tienes alarmas")
+    tabla([(str(i + 1), f"{x['h']:02}:{x['m']:02}   " + ", ".join(filter(None, [x["nombre"], "todos los días" if len(x["dias"]) == 7 else " ".join("lun mar mié jue vie sáb dom".split()[d] for d in x["dias"]) or "una vez"])), "" if x["si"] else "apagada") for i, x in enumerate(l)])
+def nota(a):
+    """nota [TEXTO]|Anota algo, o mira tus notas"""
+    if a: r = pieza("notas.py", "agrega", " ".join(a)); return dame(r) or print(verde("✓"), "Anotado")
+    l = pieza("notas.py", "lista")["l"]
+    if dame(l): return
+    if not l: return print("Aún no hay notas")
+    tabla([(x["titulo"][:50], x["resto"][:60]) for x in l[:20]])
+
+
 def portapapeles(a):
     """portapapeles [N | texto | fija N | vacia | guarda si/no]|Lo que copiaste, o el texto de la pantalla"""
     if a == ["texto"]:
@@ -450,7 +483,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

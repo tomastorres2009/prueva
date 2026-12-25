@@ -1,0 +1,5 @@
+[Unit]
+Description=Suena una alarma de Onda
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/alarmas.py suena %i
+KillMode=process
