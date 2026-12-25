@@ -173,4 +173,4 @@ def main(a):
 if __name__ == "__main__":
     try: dice(**main(sys.argv[1:]))
     except Mal as e: dice(error=str(e)); sys.exit(1)
-    except ImportError: dice(error="Esta parte no está instalada en esta PC"); sys.exit(1)
+    except ImportError as e: dice(error=f"Esta parte no está instalada en esta PC ({e.name})"); sys.exit(1)

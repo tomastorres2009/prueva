@@ -11,7 +11,7 @@ ESQ = Secret.Schema.new("org.onda.Clave", Secret.SchemaFlags.NONE, {"id": Secret
 class Mal(Exception): pass
 def seguro(f, *a):
     try: return f(*a)
-    except GLib.Error: raise Mal("La billetera de claves no abrió") from None
+    except GLib.Error: raise Mal("Mientras pruebas Onda sin instalarla no se guardan claves. Ya instalada, se abre sola con tu contraseña" if os.path.isdir("/run/live/medium") else "La billetera de claves no abrió") from None
 def todas(): return seguro(Secret.password_search_sync, ESQ, {}, Secret.SearchFlags.ALL | Secret.SearchFlags.UNLOCK, None)
 def ficha(x): a = x.get_attributes(); return {"id": a.get("id", ""), "sitio": a.get("sitio", ""), "usuario": a.get("usuario", ""), "cambio": int(a.get("cambio") or 0)}
 def lista(): return sorted((ficha(x) for x in todas()), key=lambda x: (x["sitio"].lower(), x["usuario"]))

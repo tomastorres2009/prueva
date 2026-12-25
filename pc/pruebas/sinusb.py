@@ -24,4 +24,14 @@ m = Maquina(D, None, "sinusb", seguro=True); m.n = 30; m.prende()
 for i in range(4): time.sleep(2); m.foto(f"instalada-{i}")
 m.hasta("systemctl is-active sddm | grep -x active", "pantalla de entrada", 180); time.sleep(15); m.foto("entrada"); m.sh("cat /proc/cmdline; findmnt -no SOURCE,FSTYPE /; grep -iE 'menuentry' /boot/grub/grub.cfg | cut -c1-120; efibootmgr; mokutil --sb-state")
 if "onda.disco" in m.sh("cat /proc/cmdline", calla=True): raise SystemExit("prendio la copia y no la instalada")
+# Entra como entraria Tomas, escribiendo su contraseña: la billetera de claves se tiene que abrir sola con ella.
+m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio instalado", 180); time.sleep(40); m.foto("instalada-adentro")
+m.sh("""printf '%s' '{"sitio":"ejemplo.com","usuario":"tomas","clave":"Prueba-1234567"}' > /tmp/k; chmod 644 /tmp/k; cat > /tmp/k.sh <<'F'
+timeout 40 /usr/lib/onda/claves.py pon < /tmp/k; timeout 20 /usr/lib/onda/claves.py lista
+/usr/lib/onda/fotos_busca.py estado; python3 -I -c 'import sys; sys.path.append("/usr/lib/onda/fotos"); import numpy, cv2, onnxruntime; print("fotos listas")'
+systemctl --user --failed --no-legend
+F
+chmod 755 /tmp/k.sh; rm -f /tmp/k.sal; true"""); m.abre("bash", "-c", "'/tmp/k.sh > /tmp/k.sal 2>&1; echo fin >> /tmp/k.sal'"); m.hasta("grep -x fin /tmp/k.sal", "claves", 90)
+r = m.sh("cat /tmp/k.sal; systemctl --failed --no-legend; systemd-analyze; free -m"); m.foto("instalada-claves")
+if "ejemplo.com" not in r or "fotos listas" not in r: raise SystemExit("las claves o las fotos no quedaron andando")
 m.apaga(); print("BIEN: sin USB, de punta a punta")

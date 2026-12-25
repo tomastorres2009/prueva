@@ -58,8 +58,10 @@ def ponCuentas(v):
 def baja(c):
     import urllib.request
     try:
-        with urllib.request.urlopen(urllib.request.Request(c["enlace"], headers={"user-agent": "Onda"}), timeout=20) as r: t = r.read(30_000_000).decode("utf-8", "replace")
-    except (OSError, ValueError): raise Mal("No pude abrir ese enlace. ¿Hay internet?") from None
+        with urllib.request.urlopen(urllib.request.Request(c["enlace"], headers={"user-agent": "Onda"}), timeout=20) as r: b = r.read(30_000_000)
+        if b[:2] == b"\x1f\x8b": b = zlib.decompressobj(31).decompress(b, 60_000_000)       # iCloud lo manda comprimido aunque nadie se lo pida
+        t = b.decode("utf-8", "replace")
+    except (OSError, ValueError, zlib.error): raise Mal("No pude abrir ese enlace. ¿Hay internet?") from None
     if "BEGIN:VCALENDAR" not in t[:2000]: raise Mal("Ese enlace no es un calendario. Copia la dirección secreta en formato iCal")
     os.makedirs(CACHE, mode=0o700, exist_ok=True)
     with open(f"{CACHE}/{c['id']}.ics", "w", encoding="utf-8") as f: f.write(t)

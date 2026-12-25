@@ -38,12 +38,22 @@ def dibujo():
     return {} if bueno else {"ro.hardware.egl": "swiftshader", "ro.hardware.gralloc": "default", "ro.hardware.vulkan": "pastel"}
 
 
+def deaqui():
+    """Android en el idioma y la hora de la PC."""
+    def lee(f):
+        try:
+            with open(f) as g: return g.read()
+        except OSError: return ""
+    l = re.search(r"^LANG=\"?([a-z]{2})_([A-Z]{2})", lee("/etc/locale.conf") + "\n" + lee("/etc/default/locale"), re.M); z = os.path.realpath("/etc/localtime").partition("/zoneinfo/")[2]
+    return {"persist.sys.locale": f"{l[1]}-{l[2]}" if l else "es-US", **({"persist.sys.timezone": z} if z else {})}
+
+
 def prepara():
     if os.path.exists(CFG) and os.path.isdir(V + "/rootfs"): print("listo: Ya estaba"); return
     r = corre("waydroid", "init")
     if r.returncode or not os.path.exists(CFG): print((r.stdout + r.stderr)[-1500:], file=sys.stderr); falla("Android no se pudo preparar en este equipo")
     # Cada app en su ventana, y nada de sensores que una PC no tiene.
-    cfg({"persist.waydroid.multi_windows": "true", **dibujo()}); rehace(); print("listo: Android está preparado")
+    cfg({"persist.waydroid.multi_windows": "true", **dibujo(), **deaqui()}); rehace(); print("listo: Android está preparado")
 
 
 def baja(url, sha, a):
