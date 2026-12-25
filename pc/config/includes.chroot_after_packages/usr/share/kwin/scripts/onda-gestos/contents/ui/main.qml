@@ -16,6 +16,11 @@ Item { id: raiz
         repartir: () => atajo("kwin", "Repartir ventanas"), mano: () => atajo("kwin", "Ventana con una mano"), bloquear: () => llama("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver", "Lock"),
         pausa: () => atajo("mediacontrol", "playpausemedia"), siguiente: () => atajo("mediacontrol", "nextmedia"), nada: () => {} })
     function hace(gesto, defecto) { const f = cosas[cual(gesto, defecto)]; if (f) f() }
+    // Esquinas: llevar el puntero hasta el fondo y empujar
+    ScreenEdgeHandler { edge: ScreenEdgeHandler.TopLeftEdge; onActivated: raiz.hace("EsquinaArribaIzq", "ventanas") }
+    ScreenEdgeHandler { edge: ScreenEdgeHandler.TopRightEdge; onActivated: raiz.hace("EsquinaArribaDer", "nada") }
+    ScreenEdgeHandler { edge: ScreenEdgeHandler.BottomLeftEdge; onActivated: raiz.hace("EsquinaAbajoIzq", "nada") }
+    ScreenEdgeHandler { edge: ScreenEdgeHandler.BottomRightEdge; onActivated: raiz.hace("EsquinaAbajoDer", "nada") }
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Up; fingerCount: 3; onActivated: raiz.hace("TresArriba", "ventanas") }
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Down; fingerCount: 3; onActivated: raiz.hace("TresAbajo", "escritorio") }
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Down; fingerCount: 4; onActivated: raiz.hace("CuatroAbajo", "esparki") }

@@ -2,6 +2,7 @@
 onda-islaEnabled=true
 onda-manoEnabled=true
 onda-gestosEnabled=true
+onda-lugarEnabled=true
 onda-divisionEnabled=true
 blurEnabled=false
 forceblurEnabled=true
@@ -28,6 +29,10 @@ MenuCornerRadius=18
 DockCornerRadius=28
 RoundedCornersAntialiasing=1.2
 RoundCornersOfMaximizedWindows=false
+
+# Las esquinas las maneja onda-gestos (Ajustes, Gestos)
+[Effect-overview]
+BorderActivate=9
 
 [Effect-wobblywindows]
 WobblynessLevel=0

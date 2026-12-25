@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """Copias de tus archivos en otro disco. Una copia al dia que se abre como cualquier carpeta, y aparte lo que cambiaste o borraste, por fecha.
 
-copias.py estado | discos | pon PUNTO_DE_MONTAJE | solas si/no | ahora | busca (el sistema, cada hora) | olvida
+copias.py estado | discos | pon PUNTO_DE_MONTAJE | solas si/no | ahora | busca (el sistema, cada hora) | versiones ARCHIVO | devuelve VERSION ARCHIVO | olvida
 La copia va en «Copias de Onda/NOMBRE-DE-LA-PC» del disco elegido: «Al día» y «Versiones anteriores/FECHA».
 """
 import datetime, fcntl, json, os, re, shutil, signal, socket, subprocess, sys, time
@@ -83,6 +83,27 @@ def limpia(a, sobra):
     for i, x in enumerate(l):
         vieja = (datetime.datetime.now() - datetime.datetime.strptime(x, "%Y-%m-%d %H.%M")).days > GUARDA
         if vieja or i < sobra or shutil.disk_usage(b).free < 2e9 and i < len(l) - 1: shutil.rmtree(f"{b}/{x}", ignore_errors=True)
+MES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+def versiones(r):
+    """Las que hay de un archivo: la de la ultima copia (si es otra) y las que se guardaron cada vez que cambio."""
+    r = os.path.realpath(os.path.expanduser(r)); d = lee()
+    if not d.get("uuid"): raise Mal("Primero activa las copias en Defensa")
+    m = sitio(d, True)
+    if not m: raise Mal(f"Conecta el disco «{d['nombre']}» para ver sus versiones")
+    if not r.startswith(CASA + "/"): return []
+    rel = os.path.relpath(r, CASA); a = carpeta(m); v = []; b = f"{a}/Versiones anteriores"
+    for x in [f"{a}/Al día/{rel}"] + ([f"{b}/{y}/{rel}" for y in sorted(os.listdir(b), reverse=True)] if os.path.isdir(b) else []):
+        if not os.path.isfile(x): continue
+        s = os.stat(x)
+        if os.path.exists(r) and (t := os.stat(r)).st_size == s.st_size and abs(t.st_mtime - s.st_mtime) < 2: continue
+        q = datetime.datetime.fromtimestamp(s.st_mtime); k = s.st_size; v.append({"r": x, "dice": f"{q.day} de {MES[q.month - 1]}{'' if q.year == datetime.date.today().year else f' de {q.year}'}, {q:%H:%M} ({f'{k / 1e6:.1f} MB'.replace('.', ',') if k > 1e6 else f'{max(1, k // 1000)} kB'})"})
+    return v[:40]
+def devuelve(x, r):
+    """Pone la version vieja al lado de la de ahora: no pisa nada."""
+    if not any(y["r"] == x for y in versiones(r)): raise Mal("Esa versión ya no está")
+    b, e = os.path.splitext(os.path.realpath(r)); q = datetime.datetime.fromtimestamp(os.stat(x).st_mtime); k = 1
+    while os.path.exists(f := f"{b} ({q.day} de {MES[q.month - 1]}{'' if k == 1 else f', {k}'}){e}"): k += 1
+    shutil.copy2(x, f); return f
 def busca():
     """Cada hora: si el disco esta puesto y ya paso un dia, copia."""
     d = lee()
@@ -100,6 +121,8 @@ def main(a):
         if not b: raise Mal("Ese disco ya no está")
         d = lee(); d = {**({} if d.get("uuid") != b["uuid"] else d), "uuid": b["uuid"], "nombre": b["nombre"], "solas": True}; escribe(d); return dice(**estado())
     if len(a) == 2 and a[0] == "solas" and a[1] in ("si", "no"): escribe({**lee(), "solas": a[1] == "si"}); return dice(si=True)
+    if len(a) == 2 and a[0] == "versiones": return dice(l=versiones(a[1]))
+    if len(a) == 3 and a[0] == "devuelve": return dice(ruta=devuelve(a[1], a[2]))
     if a == ["olvida"]: os.path.exists(C) and os.unlink(C); return dice(si=True)
     if a == ["ahora"]: return ahora()
     if a == ["busca"]: return busca()

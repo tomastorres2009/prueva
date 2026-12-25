@@ -6,8 +6,6 @@ Lo que tiene que ser blanco siempre, por ir sobre un color o una foto, se escrib
 """
 import colorsys, os, re, sys
 VE = "Application.styleHints.colorScheme===1"
-# Estas van siempre oscuras: fotos y video a toda pantalla, y el modo de juego.
-SIEMPRE = {"Gaming.qml", "Visor.qml", "Signo.qml.x"}
 
 
 def claro(h, texto=False):
@@ -44,7 +42,7 @@ def main(l):
     for x in l:
         fs = [x] if os.path.isfile(x) else [os.path.join(d, f) for d, _, v in os.walk(x) for f in v]
         for f in fs:
-            if not f.endswith(".qml") or os.path.basename(f) in SIEMPRE: continue
+            if not f.endswith(".qml"): continue
             with open(f, encoding="utf-8") as g: t = g.read()
             n = pasa(t)
             if n != t:

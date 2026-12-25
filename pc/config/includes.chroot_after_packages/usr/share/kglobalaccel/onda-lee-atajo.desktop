@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Leer en voz alta lo marcado
+Exec=/usr/bin/python3 -I /usr/lib/onda/lector.py lee
+X-KDE-Shortcuts=Meta+Shift+L

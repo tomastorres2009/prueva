@@ -20,11 +20,17 @@ Hoja {
         Atajo { dice: "Repartir las ventanas"; teclas: "Windows + Alt + 0" }
         Atajo { dice: "Dividir en dos, tres o cuatro"; teclas: "Windows + Alt + 1 a 5" }
         Atajo { dice: "Ventana con una mano"; teclas: "Windows + Z" }
+        Atajo { dice: "Ventana flotante pequeña"; teclas: "Windows + Shift + P" }
+        Atajo { dice: "Leer en voz alta lo marcado"; teclas: "Windows + Shift + L" }
+        Atajo { dice: "Dictar en cualquier caja"; teclas: "Windows + Shift + H" }
+        Atajo { dice: "Subtítulos en vivo"; teclas: "Windows + Ctrl + L" }
         Atajo { dice: "Cambiar de ventana"; teclas: "Alt + Tab" }
         Fila { dice: "Cambiar o crear atajos"; flecha: true; onToque: ventana.abreKde("kcm_keys") } }
     derecha: [
         Tarjeta { titulo: "División de pantalla"
             FilaSi { dice: "Repartir ventanas al arrastrar"; abajo: "Lleva una ventana hacia arriba y suéltala en un cuadro"; puesto: String(sis.lee("kwinrc", "Plugins", "onda-divisionEnabled", true)) === "true"; onCambia: v => { sis.pon("kwinrc", "Plugins", "onda-divisionEnabled", v); sis.kwin() } } },
+        Tarjeta { titulo: "Ventanas"
+            FilaSi { dice: "Recordar el lugar de cada programa"; abajo: "Abre donde lo dejaste, y del mismo tamaño"; puesto: String(sis.lee("kwinrc", "Script-onda-lugar", "Recuerda", true)) === "true"; onCambia: v => { sis.pon("kwinrc", "Script-onda-lugar", "Recuerda", v); sis.kwin() } } },
         Tarjeta { titulo: "Ventana con una mano"
             FilaMenu { dice: "Esquina para jalar"; property string cual: String(sis.lee("kwinrc", "Script-onda-mano", "Mano", "derecha")); elegida: cual; opciones: [{ id: "derecha", dice: "Derecha" }, { id: "izquierda", dice: "Izquierda" }]
                 onElige: v => { cual = v; sis.pon("kwinrc", "Script-onda-mano", "Mano", v); sis.kwin() } }

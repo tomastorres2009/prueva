@@ -22,6 +22,8 @@ python3 -I /usr/lib/onda/dock.py pon
 python3 -I /usr/lib/onda/colores_claro.py /usr/share/plasma/plasmoids/org.onda.cajon /usr/share/plasma/plasmoids/org.onda.estado /usr/share/plasma/plasmoids/org.onda.hora
 # Traductor sin internet
 sh /usr/lib/onda/traductor.sh /
+# Fotos: quitar fondos, borrar cosas y escanear
+sh /usr/lib/onda/fotos_ia.sh /
 gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
 for u in onda-guardia onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook onda-nueva.timer onda-android; do systemctl enable -q $u; done
 [ ! -d /run/systemd/system ] || { systemctl daemon-reload; [ ! -x /usr/sbin/update-grub ] || update-grub >/dev/null 2>&1 || true; }

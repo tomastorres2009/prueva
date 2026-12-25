@@ -26,6 +26,7 @@
 #include <QQuickWindow>
 #include <QStandardPaths>
 #include <QStorageInfo>
+#include <QStyleHints>
 #include <QThreadPool>
 #include <QUrl>
 #include <sys/xattr.h>
@@ -285,6 +286,8 @@ public:
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
+    // El modo de juego es siempre oscuro, aunque el sistema este en claro
+    if (QLatin1StringView(APP_ID) == "onda-gaming"_L1) QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
     app.setApplicationName(QStringLiteral(APP_ID));
     app.setApplicationDisplayName(QStringLiteral(APP_NOMBRE));
     app.setDesktopFileName(QStringLiteral(APP_ID));

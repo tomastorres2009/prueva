@@ -1,0 +1,1 @@
+{"KPlugin":{"Id":"onda-lugar","Name":"Lugar de cada ventana","Description":"Recuerda dónde dejaste cada programa, y ventana flotante pequeña","License":"GPL-3.0","Version":"0.1","Authors":[{"Name":"Tomás Torres"}],"EnabledByDefault":true},"KPackageStructure":"KWin/Script","X-Plasma-API":"declarativescript","X-Plasma-MainScript":"ui/main.qml"}
