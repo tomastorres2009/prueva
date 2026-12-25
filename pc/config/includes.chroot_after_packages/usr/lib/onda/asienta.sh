@@ -21,5 +21,10 @@ python3 -I /usr/lib/onda/dock.py pon
 # Traductor sin internet
 sh /usr/lib/onda/traductor.sh /
 gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
-for u in onda-guardia onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook onda-nueva.timer; do systemctl enable -q $u; done
+for u in onda-guardia onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook onda-nueva.timer onda-android; do systemctl enable -q $u; done
 [ ! -d /run/systemd/system ] || { systemctl daemon-reload; [ ! -x /usr/sbin/update-grub ] || update-grub >/dev/null 2>&1 || true; }
+# Android: su red pasa por el cortafuegos solo desde su propia puerta
+if [ -x /usr/bin/waydroid ]; then
+  ufw allow in on waydroid0 to any port 53 >/dev/null 2>&1 || true; ufw allow in on waydroid0 to any port 67 proto udp >/dev/null 2>&1 || true
+  ufw route allow in on waydroid0 >/dev/null 2>&1 || true
+fi

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Android de fábrica: Waydroid (de Debian) y su sistema ya dentro de la imagen, para no descargar nada después.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+echo "deb https://deb.debian.org/debian trixie-backports main contrib" > /etc/apt/sources.list.d/onda-android.list
+printf 'Package: waydroid python3-gbinder libgbinder libglibutil\nPin: release n=trixie-backports\nPin-Priority: 500\n' > /etc/apt/preferences.d/onda-android
+apt-get update; apt-get install -y waydroid lxc nftables
+D=/usr/share/waydroid-extra/images; mkdir -p $D
+baja() { curl -fsSL --retry 6 --retry-all-errors --retry-delay 5 -o /tmp/a.zip "$1"; echo "$2  /tmp/a.zip" | sha256sum -c -; unzip -q -o /tmp/a.zip -d $D; rm /tmp/a.zip; }
+S=https://downloads.sourceforge.net/project/waydroid/images
+baja $S/system/lineage/waydroid_x86_64/lineage-20.0-20260927-VANILLA-waydroid_x86_64-system.zip 053552725bf4ae25e2d3f7e6f1947203294aa9d73dc17fe1f3abe646e5d3bd8a
+baja $S/vendor/waydroid_x86_64/lineage-20.0-20261022-MAINLINE-waydroid_x86_64-vendor.zip 91663c337013145208b6c533d7e1fa2a915a9864ddc8fc56966f40cd759648ac
+[ -s $D/system.img ] && [ -s $D/vendor.img ]; chmod 644 $D/*.img; ls -l $D
+# No arranca con la PC: despierta al abrir Android (así no gasta memoria).
+systemctl disable waydroid-container.service || true

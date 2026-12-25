@@ -1,0 +1,14 @@
+[Unit]
+Description=Deja Android listo la primera vez
+ConditionPathExists=/usr/bin/waydroid
+ConditionPathExists=!/var/lib/waydroid/waydroid.cfg
+After=dbus.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/android_raiz.py prepara
+Nice=15
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=graphical.target

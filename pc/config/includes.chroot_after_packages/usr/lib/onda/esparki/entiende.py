@@ -214,6 +214,10 @@ def _(m, f):
     sig = m.string.startswith("que ")
     if not m[2] and not sig and not m.string.startswith("traduc"): return None
     return [("traduce", {"texto": original(f, m[1]), "a": "es" if m[2] == "español" or (sig and not m[2]) else "en"})]
+@regla(r"^(?:apaga|cierra|duerme) (?:el )?android$")
+def _(m, f): return [("android", {"que": "apaga"})]
+@regla(r"^(?:abre|prende|pon|enciende) (?:el )?android(?: completo| en pantalla completa)$")
+def _(m, f): return [("android", {"que": "completo"})]
 @regla(r"^(?:lee|leeme|escanea|escaneame)(?: (?:el|un|este))? codigo(?: qr| de barras)?$")
 def _(m, f): return [("leer_qr", {})]
 @regla(r"^(pon|ponle|prende|activa|muestra|quita|apaga|desactiva)(?:me)? (?:los )?subtitulos(?: en vivo)?$")

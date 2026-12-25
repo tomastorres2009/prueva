@@ -26,3 +26,4 @@ audio/x-opus+ogg=onda-musica.desktop
 audio/opus=onda-musica.desktop
 audio/wav=onda-musica.desktop
 audio/x-wav=onda-musica.desktop
+application/vnd.android.package-archive=onda-android.desktop

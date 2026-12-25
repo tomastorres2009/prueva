@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Android
+Comment=Apps del celular en la PC
+Exec=onda-android %f
+Icon=onda-android
+Categories=Utility;
+MimeType=application/vnd.android.package-archive;
+Keywords=apk;waydroid;celular;juegos;play;
+SingleMainWindow=true
+Actions=Completo;Apagar;
+
+[Desktop Action Completo]
+Name=Pantalla completa
+Exec=/usr/bin/python3 -I /usr/lib/onda/android.py completo
+
+[Desktop Action Apagar]
+Name=Apagar Android
+Exec=/usr/bin/python3 -I /usr/lib/onda/android.py apaga

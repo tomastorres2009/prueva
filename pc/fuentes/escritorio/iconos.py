@@ -62,7 +62,7 @@ T = {  # nombres con que cada programa pide su icono
  'nota #a58320':'onda-notas kate org.kde.kate kwrite org.kde.kwrite accessories-text-editor', 'libro #8a6234':'okular org.kde.okular',
  'musica #c23a58':'elisa org.kde.elisa', 'monitor #2b8570':'utilities-system-monitor org.kde.plasma-systemmonitor ksysguardd',
  'mic #d9432f':'onda-grabadora', 'solnube #2f86c4':'onda-clima', 'fecha #c23a58':'onda-calendario', 'alarma #d08a16':'onda-alarmas', 'calc #4a5fa8':'onda-calculadora accessories-calculator org.kde.kcalc kcalc', 'foto #3f77a6':'gwenview org.kde.gwenview',
- 'caja #8f5a2a':'ark org.kde.ark', 'camara #50505e':'spectacle org.kde.spectacle', 'camara #3d4a63':'onda-camara', 'globo #1f8a66':'onda-traductor', 'pincel #ad3f78':'kolourpaint org.kde.kolourpaint',
+ 'caja #8f5a2a':'ark org.kde.ark', 'camara #50505e':'spectacle org.kde.spectacle', 'celular #2f9a55':'onda-android', 'camara #3d4a63':'onda-camara', 'globo #1f8a66':'onda-traductor', 'pincel #ad3f78':'kolourpaint org.kde.kolourpaint',
  'vent #1787a8':'onda-centro', 'pegar #6b45a8':'onda-portapapeles klipper', 'equipo #2370a0':'onda-revisar', 'escudo #1f8a66':'onda-defensa', 'estrella #7a4bb0':'onda-bienvenida', 'papelera #5b5068':'user-trash user-trash-full',
 }
 ESFERA = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="a" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#ffc9b4"/><stop offset=".28" stop-color="#ff7a5c"/><stop offset=".66" stop-color="#c8372a"/><stop offset="1" stop-color="#5a1f52"/></radialGradient>'

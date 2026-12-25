@@ -42,4 +42,5 @@ app(onda-calendario Calendario.qml "Calendario" onda-calendario org.onda.Calenda
 app(onda-grabadora Grabadora.qml "Grabadora" onda-grabadora org.onda.Grabadora)
 app(onda-traductor Traductor.qml "Traductor" onda-traductor org.onda.Traductor)
 app(onda-camara Camara.qml "Cámara" onda-camara org.onda.Camara)
+app(onda-android Android.qml "Android" onda-android org.onda.Android)
 app(onda-tareas Tareas.qml "Tareas" onda-tareas org.onda.Tareas)

@@ -443,6 +443,21 @@ def traduce(a):
     except (ValueError, IndexError): raise Mal("El traductor no contestó") from None
     if d.get("error"): raise Mal(d["error"])
     dame(d) or print(d["t"])
+def android(a):
+    """android [abre | instala ARCHIVO.apk | quita APP | apaga | APP]|Las apps del celular en la PC"""
+    d = pieza("android.py", "estado")
+    if not a:
+        if dame(d): return
+        if not d["hay"]: raise Mal("Android no está instalado")
+        print("Android está " + ("despierto" if d["prendido"] else "dormido" if d["listo"] else "preparándose")); return tabla([(x["nombre"], x["id"]) for x in d["apps"] if not x["propia"]])
+    if a[0] == "instala" and len(a) > 1: r = pieza("android.py", "instala", os.path.abspath(os.path.expanduser(" ".join(a[1:]))), espera=420); return dame(r) or print(verde("✓"), "Instalada", r["instalada"]["nombre"])
+    if a == ["apaga"]: r = pieza("android.py", "apaga"); return dame(r) or print(verde("✓"), "Android apagado")
+    if a == ["abre"]: r = pieza("android.py", "completo", espera=200); return dame(r) or print(verde("✓"), "Android abierto")
+    from entiende import plano
+    q = a[0] == "quita" and len(a) > 1; n = plano(" ".join(a[1:] if q else a)); x = next((x for x in d["apps"] if n in (plano(x["nombre"]), x["id"].lower())), None) or next((x for x in d["apps"] if n in plano(x["nombre"])), None)
+    if not x: raise Mal("No tienes esa app de Android")
+    if q and not pregunta(f"¿Quito {x['nombre']}?"): return
+    r = pieza("android.py", "quita" if q else "abre", x["id"], espera=240); dame(r) or print(verde("✓"), "Quitada" if q else "Abierta", x["nombre"])
 def nota(a):
     """nota [TEXTO]|Anota algo, o mira tus notas"""
     if a: r = pieza("notas.py", "agrega", " ".join(a)); return dame(r) or print(verde("✓"), "Anotado")
@@ -533,7 +548,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [android, modo, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":
