@@ -25,7 +25,7 @@ jobs:
           xorriso -osirrox on -indev "$T/onda.iso" -extract "$(grep vmlinuz "$T/l")" "$T/live/vmlinuz" -extract "$(grep initrd "$T/l")" "$T/live/initrd" 2>/dev/null; ls -l "$T/live"
       - if: inputs.frecuencia != ''
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh run download ${{ inputs.frecuencia }} --repo "$GITHUB_REPOSITORY" -n Frecuencia-Linux --dir f && mkdir -p "$TALLER/f" && mv f/*.deb "$TALLER/f/frecuencia.deb"
+        run: gh run download ${{ inputs.frecuencia }} --repo "$GITHUB_REPOSITORY" -n Frecuencia-Linux --dir f && mkdir -p "$TALLER/f" && mv f/*.deb "$TALLER/f/frecuencia.deb" && cp pc/pruebas/senal.py "$TALLER/f/"
       - name: Probar
         env: { ARREGLOS: "${{ inputs.arreglos }}" }
         run: cd pc/pruebas && python3 -u ${{ inputs.guion }}.py
