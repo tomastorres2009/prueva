@@ -2,5 +2,4 @@
 Type=Application
 Name=Calculadora
 Exec=onda-calculadora
-NoDisplay=true
 X-KDE-Shortcuts=Launch (1)

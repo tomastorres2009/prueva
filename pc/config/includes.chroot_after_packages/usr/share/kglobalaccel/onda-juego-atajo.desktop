@@ -2,5 +2,4 @@
 Type=Application
 Name=Barra de juego
 Exec=dbus-send --session --type=method_call --dest=org.onda.Isla /org/onda/Isla org.onda.Isla.Barra
-NoDisplay=true
 X-KDE-Shortcuts=Meta+G

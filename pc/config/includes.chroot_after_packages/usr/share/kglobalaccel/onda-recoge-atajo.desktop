@@ -2,5 +2,4 @@
 Type=Application
 Name=Recoger texto de la pantalla
 Exec=/usr/bin/python3 -I /usr/lib/onda/portapapeles.py recoge
-NoDisplay=true
 X-KDE-Shortcuts=Meta+Shift+T
