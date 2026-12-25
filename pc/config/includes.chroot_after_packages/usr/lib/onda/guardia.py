@@ -79,6 +79,22 @@ def sistema(*orden, espera=60):
 NO_MIRA = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".heic", ".gif", ".mp4", ".mkv", ".webm", ".mov", ".mp3", ".m4a", ".ogg", ".flac", ".wav", ".txt", ".md", ".crdownload", ".part", ".partial", ".tmp")
 
 
+NOMBRES_NO = ("mimeinfo.cache", ".directory", "user-dirs.dirs")   # los reescribe el escritorio a cada rato
+
+
+def de_fabrica(r):
+    """Un acceso directo igual, letra por letra, a uno que ya instalo el sistema (por ejemplo el del instalador en el Escritorio)."""
+    if not r.endswith(".desktop"): return False
+    try:
+        with open(r, "rb") as f: b = f.read(65536)
+        for x in glob.glob("/usr/share/applications/*.desktop") + glob.glob("/etc/xdg/autostart/*.desktop"):
+            if os.path.getsize(x) == len(b):
+                with open(x, "rb") as f:
+                    if f.read() == b: return True
+    except OSError: pass
+    return False
+
+
 class Llegadas:
     """La vigilancia liviana: el nucleo avisa cuando algo queda escrito en las carpetas de entrada y ahi se revisa. Se maneja igual que el proceso de clamonacc."""
     def __init__(self, g, carpetas):
@@ -125,9 +141,9 @@ class Llegadas:
             for r in l:
                 try: s = os.lstat(r)
                 except OSError: continue
-                if stat.S_ISDIR(s.st_mode) or stat.S_ISREG(s.st_mode) and 0 < s.st_size <= 200 << 20: v.append(r)
+                if stat.S_ISDIR(s.st_mode) and os.listdir(r) or stat.S_ISREG(s.st_mode) and 0 < s.st_size <= 200 << 20 and os.path.basename(r) not in NOMBRES_NO and not de_fabrica(r): v.append(r)
             if not v: return
-            self.g.uso = time.time()
+            self.g.uso = time.time(); print("llegadas:", len(v), "por revisar, el primero", os.path.basename(v[0])[:60], flush=True)
             p = subprocess.run(["clamdscan", "--fdpass", "--infected", "--no-summary", "--", *v], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, errors="replace", timeout=900)
             for x in p.stdout.splitlines():
                 m = re.match(r"^(/.+): (\S+) FOUND$", x.strip())

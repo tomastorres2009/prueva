@@ -51,7 +51,7 @@ systemctl disable docker.service || true
 systemctl disable containerd.service lxc.service lxc-net.service lxc-monitord.service NetworkManager-wait-online.service 2>/dev/null || true
 # El avisador de la Tienda ocupaba 175 MB todo el tiempo: lo reemplaza onda-tienda.timer, que actualiza y se va.
 f=/etc/xdg/autostart/org.kde.discover.notifier.desktop
-if [ -e $f ]; then dpkg-divert --local --rename --divert $f.distrib --add $f || exit 1; fi
+if [ -e $f ]; then dpkg-divert --local --rename --divert /usr/share/onda/tienda-avisador.kde --add $f || exit 1; fi   # fuera de esa carpeta: systemd prende todo lo que haya ahi, tenga el nombre que tenga
 systemctl --global mask app-org.kde.discover.notifier@autostart.service || exit 1
 printf '[Desktop Entry]\nType=Application\nName=Tienda\nExec=true\nHidden=true\n' > $f
 # El motor del antivirus duerme en su enchufe: onda-guardia decide si se queda despierto segun la memoria.
