@@ -55,7 +55,7 @@ def despierta():
     while time.time() < fin:
         if prendido() and corre("waydroid", "prop", "get", "sys.boot_completed", espera=10).stdout.strip().endswith("1"): return
         time.sleep(1.5)
-    raise SystemExit(json.dumps({"error": "Android no terminó de despertar"}, ensure_ascii=False))
+    print(json.dumps({"error": "Android no terminó de despertar"}, ensure_ascii=False)); raise SystemExit(1)
 
 
 def main(a):
