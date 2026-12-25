@@ -21,6 +21,8 @@ jobs:
         run: |
           cd frecuencia && npm ci --no-audit --no-fund && node node_modules/electron/install.js && npx electron-builder --linux deb --publish never
           cp sale/Frecuencia-Linux-*.deb "../pc/config/packages.chroot/frecuencia_$(node -p "require('./package.json').version")_amd64.deb"; cd .. && rm -rf frecuencia/node_modules frecuencia/sale; ls -la pc/config/packages.chroot
+      - name: Anotar los archivos de Onda
+        run: python3 pc/herramientas/manifiesto.py pc/config/includes.chroot_after_packages
       - name: Armar
         run: |
           sudo docker run --rm --privileged -v "$PWD/pc:/receta:ro" -v /mnt:/mnt -v "$PWD/salida:/salida" debian:trixie sh -ec '

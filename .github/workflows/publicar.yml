@@ -1,0 +1,35 @@
+# Publica una actualización de Onda: arma los archivos, los firma y cambia la línea que mira cada PC.
+name: Publicar actualización de Onda
+on:
+  workflow_dispatch:
+    inputs:
+      version: { description: "Versión nueva, por ejemplo 0.13.1", required: true }
+      nota: { description: "Qué trae, en una frase", required: true }
+      frecuencia: { description: "Número del armado de Frecuencia, si también cambia", required: false }
+permissions: { contents: write, actions: read }
+jobs:
+  publicar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}", V: "${{ inputs.version }}", NOTA: "${{ inputs.nota }}", FREC: "${{ inputs.frecuencia }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda, path: onda }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: main }
+      - name: Armar y firmar
+        env: { CLAVE: "${{ secrets.ONDA_FIRMA }}" }
+        run: |
+          [ -n "$CLAVE" ] || { echo "::error::Falta la clave ONDA_FIRMA en los secretos del repositorio"; exit 1; }
+          case "$V" in *[!0-9.]*|"") echo "::error::La versión va así: 0.13.1"; exit 1;; esac
+          umask 077; printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/k.pem"; F=
+          [ -z "$FREC" ] || { gh run download "$FREC" --repo "$GITHUB_REPOSITORY" -n Frecuencia-Linux --dir f; F=$(ls f/*.deb); }
+          python3 onda/pc/herramientas/publica.py "$V" "$NOTA" "$RUNNER_TEMP/k.pem" "https://github.com/$GITHUB_REPOSITORY/releases/download/onda-$V" sale $F
+          openssl pkey -in "$RUNNER_TEMP/k.pem" -pubout | cmp - onda/pc/config/includes.chroot_after_packages/usr/share/onda/firma.pub || { echo "::error::Esa clave no es la de Onda"; exit 1; }
+          rm "$RUNNER_TEMP/k.pem"
+      - name: Subir
+        run: |
+          gh release create "onda-$V" --repo "$GITHUB_REPOSITORY" --target onda --title "Onda $V" --notes "$NOTA" sale/onda-*.tar.xz sale/fondos-*.tar.xz sale/*.deb
+          mkdir -p main/actualizacion; cp sale/estable main/actualizacion/estable; cd main
+          git -c user.name=Onda -c user.email=noreply@frecuencia.org add actualizacion/estable
+          git -c user.name=Onda -c user.email=noreply@frecuencia.org commit -m "Onda $V"; git push
