@@ -7,11 +7,11 @@ Primero: 1, 2, 11, 31, 51, 57, 61, 91, 92.
 3. [x] Traer archivos desde Windows
 4. [x] Traer favoritos y claves del navegador — falta probar con tu Windows
 5. [x] Diagnóstico antes de instalar
-6. [x] Encendido más rápido — lo que más demoraba quitado; falta medirlo en tu PC
+6. [x] Encendido más rápido — en la PC virtual pasó de 15,6 a 12,6 segundos; falta medirlo en la tuya
 7. [ ] Reinstalar sin perder archivos — no: reinstalar conserva tus archivos solo si /home queda aparte; hay que diseñarlo con calma
 8. [x] Instalador explicado con dibujos
 9. [x] Revisar drivers del ASUS al primer encendido
-10. [x] Volver solo si una actualización no deja prender — falta verlo con una actualización rota de verdad
+10. [x] Volver solo si una actualización no deja prender — probado: con el escritorio roto a propósito volvió sola al quinto encendido
 11. [x] Modo claro completo
 12. [x] Claro u oscuro según la hora
 13. [x] Colores sacados del fondo
@@ -92,7 +92,7 @@ Primero: 1, 2, 11, 31, 51, 57, 61, 91, 92.
 88. [x] Diccionario al tocar
 89. [x] Pizarra
 90. [x] Entornos de programación
-91. [x] Menos memoria para 8 GB — unos 180 MB menos al encender
+91. [x] Menos memoria para 8 GB — en reposo pasó de 3,2 a 1,9 GB; el antivirus duerme y despierta con lo que llega
 92. [ ] Pruebas en el ASUS real — eres tú: instalar en el ASUS
 93. [x] Batería por aplicación — falta la batería de tu PC
 94. [x] Limitar la carga — falta tu PC
