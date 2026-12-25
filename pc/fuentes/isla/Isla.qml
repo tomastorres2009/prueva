@@ -192,7 +192,7 @@ Item {
         y: raiz.abierta ? 8 : 12
         readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos"].indexOf(raiz.estado) >= 0
         width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
-        color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? (cristal ? "#99901a20" : "#ff7a1a20") : cristal ? (raiz.detras || gustos.claro ? "#663a1545" : "#1fffffff") : raiz.jugando && gustos.vidrio ? "#c02a1634" : "#ff2a1634"
+        color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? (cristal ? "#99901a20" : "#ff7a1a20") : cristal ? (raiz.detras || gustos.claro ? "#80341240" : "#1fffffff") : raiz.jugando && gustos.vidrio ? "#c02a1634" : "#ff2a1634"
         // Sobre el fondo, el vidrio claro de los widgets; sobre una ventana (o con fondos claros), el de las ventanas. Jugando se apaga el desenfoque y sin vidrio va solida: transparente sin desenfoque no se lee.
         readonly property bool cristal: gustos.vidrio && !raiz.jugando
         border.width: 1; border.color: "#59ffffff"

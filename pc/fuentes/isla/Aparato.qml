@@ -19,7 +19,7 @@ Item {
         y: raiz.arriba ? raiz.height - height - 26 : raiz.height + 12
         Behavior on y { enabled: !capa.quieto; SpringAnimation { spring: 3.4; damping: 0.36; epsilon: 0.3 } }
         onYChanged: capa.forma(x, y, width, height, radius)
-        gradient: Gradient { GradientStop { position: 0; color: "#a0361a4a" } GradientStop { position: 1; color: "#a01c0e2a" } }
+        gradient: Gradient { GradientStop { position: 0; color: gustos.vidrio ? "#66361a4a" : "#f2361a4a" } GradientStop { position: 1; color: gustos.vidrio ? "#661c0e2a" : "#f21c0e2a" } }
         HoverHandler { id: encima }
         Letra { id: nom; y: 26; width: parent.width - 96; anchors.horizontalCenter: parent.horizontalCenter; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 23; font.weight: Font.DemiBold; text: raiz.d.nombre || "" }
         Rectangle { width: 32; height: 32; radius: 16; anchors { right: parent.right; top: parent.top; margins: 18 } color: zx.containsMouse ? "#50ffffff" : "#2effffff"; Accessible.role: Accessible.Button; Accessible.name: "Cerrar"; Accessible.onPressAction: raiz.baja()
