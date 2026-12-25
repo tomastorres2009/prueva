@@ -62,7 +62,8 @@ def revisa():
     try:
         with open("/proc/cmdline") as f: orden = f.read()
     except OSError: orden = ""
-    if "onda.seguro=2" in orden: dice("cuidado", "Entraste con gráficos básicos", "Antes no llegó al escritorio. Va más lento"); return False
+    if os.path.exists("/var/lib/onda/ya-volvi"): dice("listo", "Volví a como estaba antes", "La última actualización no dejaba encender"); return False
+    if "onda.seguro=2" in orden: dice("cuidado", "Entraste con gráficos básicos", "Antes no llegó al escritorio. En Defensa, Volver atrás, regresas a un punto bueno"); return False
     if "onda.seguro=1" in orden: dice("cuidado", "Entraste sin NVIDIA", "Antes no llegó al escritorio. Al reiniciar prueba de nuevo"); return False
     hay = any(v == "0x10de" for v in lee_todos("/sys/bus/pci/devices", "vendor", "class", "0x03"))
     if hay and not os.path.exists("/proc/driver/nvidia/version") and "nomodeset" not in orden and "nvidia" not in orden:

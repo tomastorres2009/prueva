@@ -2,6 +2,7 @@
 """El calendario: lo que tienes y los festivos. Los avisos los da el sistema, aunque la app este cerrada.
 
 calendario.py entre AAAA-MM-DD AAAA-MM-DD | viene [N] | pon JSON | quita ID | avisa
+calendario.py cuentas | suma ENLACE | resta ID | trae       calendarios de Google, Outlook o el que sea, por su direccion secreta (.ics)
 JSON: {id?, que, dia, hora ("" es todo el dia), repite: "" semana mes año, avisa: minutos antes o null, nota}
 """
 import datetime as D, json, os, re, subprocess, sys
@@ -45,10 +46,88 @@ def veces(e, de, a):
         if r == "semana" and x.weekday() == d.weekday() or r == "mes" and x.day == d.day or r == "año" and (x.month, x.day) == (d.month, d.day): v.append(x)
         x += D.timedelta(days=1)
     return v
+ICS = f"{B}/onda/calendarios.json"; CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "onda/calendarios")
+def cuentas():
+    try:
+        with open(ICS, encoding="utf-8") as f: v = json.load(f); return v if isinstance(v, list) else []
+    except (OSError, ValueError): return []
+def ponCuentas(v):
+    os.makedirs(os.path.dirname(ICS), exist_ok=True); f = os.open(ICS + ".n", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)      # el enlace es secreto: quien lo tenga ve el calendario
+    with os.fdopen(f, "w", encoding="utf-8") as g: json.dump(v, g, ensure_ascii=False)
+    os.replace(ICS + ".n", ICS)
+def baja(c):
+    import urllib.request
+    try:
+        with urllib.request.urlopen(urllib.request.Request(c["enlace"], headers={"user-agent": "Onda"}), timeout=20) as r: t = r.read(30_000_000).decode("utf-8", "replace")
+    except (OSError, ValueError): raise Mal("No pude abrir ese enlace. ¿Hay internet?") from None
+    if "BEGIN:VCALENDAR" not in t[:2000]: raise Mal("Ese enlace no es un calendario. Copia la dirección secreta en formato iCal")
+    os.makedirs(CACHE, mode=0o700, exist_ok=True)
+    with open(f"{CACHE}/{c['id']}.ics", "w", encoding="utf-8") as f: f.write(t)
+    return t
+def suma(u):
+    import hashlib
+    u = re.sub(r"^webcal:", "https:", u.strip())
+    if not re.fullmatch(r"https://[^\s\"'<>]{8,600}", u): raise Mal("Pega el enlace completo, empieza por https")
+    i = hashlib.sha256(u.encode()).hexdigest()[:12]; l = [x for x in cuentas() if x["id"] != i]; c = {"id": i, "enlace": u}; t = baja(c); m = re.search(r"^X-WR-CALNAME:(.+)$", t, re.M)
+    c["nombre"] = (m[1].strip() if m else "Calendario")[:60]; ponCuentas(l + [c]); return lasCuentas()
+def lasCuentas(): return {"l": [{"id": c["id"], "nombre": c["nombre"]} for c in cuentas()]}
+def resta(i):
+    ponCuentas([x for x in cuentas() if x["id"] != i]); f = f"{CACHE}/{re.sub(r'[^0-9a-f]', '', i)}.ics"
+    if os.path.exists(f): os.unlink(f)
+    return lasCuentas()
+def trae():
+    n = 0
+    for c in cuentas():
+        try: baja(c); n += 1
+        except Mal: pass
+    return {"si": True, "bien": n}
+def cuando(k, v):
+    """Fecha de iCalendar a hora de esta PC. Devuelve (momento sin zona, es todo el dia)."""
+    from zoneinfo import ZoneInfo
+    if "VALUE=DATE" in k and "DATE-TIME" not in k or re.fullmatch(r"\d{8}", v): return D.datetime.strptime(v[:8], "%Y%m%d"), True
+    t = D.datetime.strptime(v[:15], "%Y%m%dT%H%M%S"); m = re.search(r'TZID="?([^;:"]+)', k)
+    if v.endswith("Z"): return t.replace(tzinfo=D.timezone.utc).astimezone().replace(tzinfo=None), False
+    if m:
+        try: return t.replace(tzinfo=ZoneInfo(m[1])).astimezone().replace(tzinfo=None), False
+        except Exception: pass
+    return t, False
+def fuera(de, a):
+    """Lo de los calendarios de afuera entre dos dias, con sus repeticiones."""
+    from dateutil.rrule import rrulestr
+    r = []; d0 = D.datetime.combine(de, D.time()); d1 = D.datetime.combine(a, D.time(23, 59, 59))
+    for c in cuentas():
+        try:
+            with open(f"{CACHE}/{c['id']}.ics", encoding="utf-8") as f: t = re.sub(r"\r?\n[ \t]", "", f.read()).replace("\r", "")
+        except OSError: continue
+        ev = []; cambia = set()
+        for b in re.findall(r"BEGIN:VEVENT\n(.*?)END:VEVENT", t, re.S):
+            b = re.sub(r"BEGIN:VALARM.*?END:VALARM\n?", "", b, flags=re.S); p = {}
+            for x in b.splitlines():
+                k, _, v = x.partition(":")
+                if k.split(";")[0] == "EXDATE": p.setdefault("EXDATE", []).append((k, v))
+                elif _: p.setdefault(k.split(";")[0], (k, v))
+            if "DTSTART" not in p or p.get("STATUS", ("", ""))[1] == "CANCELLED": continue
+            ev.append(p)
+            if "RECURRENCE-ID" in p:
+                try: cambia.add((p.get("UID", ("", ""))[1], cuando(*p["RECURRENCE-ID"])[0]))
+                except ValueError: pass
+        for p in ev:
+            try:
+                s, dia_ = cuando(*p["DTSTART"]); fin = cuando(*p["DTEND"])[0] if "DTEND" in p else s; u = p.get("UID", ("", ""))[1]
+                if "RRULE" in p:
+                    q = re.sub(r"UNTIL=(\d{8})(T\d{6}Z?)?", lambda m: "UNTIL=" + m[1] + "T235959", p["RRULE"][1]); no = {cuando(k, y)[0] for k, v in p.get("EXDATE", []) for y in v.split(",")}
+                    l = [x for x in rrulestr(q, dtstart=s).between(d0, d1, inc=True) if x not in no and (u, x) not in cambia]
+                elif dia_: l = [s + D.timedelta(days=i) for i in range(max(1, min(60, (fin - s).days))) if d0 <= s + D.timedelta(days=i) <= d1]
+                else: l = [s] if d0 <= s <= d1 else []
+            except (ValueError, KeyError, TypeError, OverflowError): continue
+            n = re.sub(r"\\([,;\\])", r"\1", p.get("SUMMARY", ("", "Sin nombre"))[1]).replace("\\n", " ")[:120]
+            r += [{"id": "", "que": n, "cae": x.date().isoformat(), "hora": "" if dia_ else f"{x:%H:%M}", "afuera": c["nombre"]} for x in l[:400]]
+    return r
 def entre(de, a):
     de, a = dia(de), dia(a)
     if not 0 <= (a - de).days <= 400: raise Mal("Son demasiados días")
     l = [{**e, "cae": x.isoformat()} for e in lee() for x in veces(e, de, a)]
+    l += fuera(de, a)
     if aqui(): l += [{"que": n, "cae": x.isoformat(), "hora": "", "festivo": True} for y in range(de.year, a.year + 1) for x, n in festivos(y).items() if de <= x <= a]
     return {"l": sorted(l, key=lambda e: (e["cae"], e["hora"], e["que"]))}
 def viene(n=4):
@@ -99,6 +178,10 @@ def main(a):
         try: return pon(json.loads(a[1]))
         except (ValueError, AttributeError): raise Mal("Eso no lo entendí") from None
     if len(a) == 2 and a[0] == "quita": return quita(a[1])
+    if a == ["cuentas"]: return lasCuentas()
+    if len(a) == 2 and a[0] == "suma": return suma(a[1])
+    if len(a) == 2 and a[0] == "resta": return resta(a[1])
+    if a == ["trae"]: return trae()
     if a == ["avisa"]: return avisa()
     print(__doc__); sys.exit(2)
 if __name__ == "__main__":

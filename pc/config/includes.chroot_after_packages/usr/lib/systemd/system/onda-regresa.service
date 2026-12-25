@@ -1,0 +1,12 @@
+[Unit]
+Description=Vuelve al ultimo punto bueno si nada mas enciende
+ConditionKernelCommandLine=onda.seguro=2
+ConditionPathExists=!/run/live
+After=local-fs.target
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/onda/regresa.sh
+TimeoutStartSec=30min
+[Install]
+WantedBy=graphical.target

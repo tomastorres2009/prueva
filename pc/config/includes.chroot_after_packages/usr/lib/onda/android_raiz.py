@@ -30,12 +30,20 @@ def rehace():
     if r.returncode: falla("Android no aceptó el cambio")
 
 
+def dibujo():
+    """Sin una grafica que Android entienda (una maquina virtual, o solo NVIDIA), que dibuje con el procesador en vez de quedarse en negro."""
+    bueno = False
+    for u in glob.glob("/sys/class/drm/renderD*/device/uevent"):
+        with open(u) as f: bueno |= f.read().split("DRIVER=")[-1].split("\n")[0] in ("amdgpu", "radeon", "i915", "xe", "nouveau")
+    return {} if bueno else {"ro.hardware.egl": "swiftshader", "ro.hardware.gralloc": "default", "ro.hardware.vulkan": "pastel"}
+
+
 def prepara():
     if os.path.exists(CFG) and os.path.isdir(V + "/rootfs"): print("listo: Ya estaba"); return
     r = corre("waydroid", "init")
     if r.returncode or not os.path.exists(CFG): print((r.stdout + r.stderr)[-1500:], file=sys.stderr); falla("Android no se pudo preparar en este equipo")
     # Cada app en su ventana, y nada de sensores que una PC no tiene.
-    cfg({"persist.waydroid.multi_windows": "true"}); rehace(); print("listo: Android está preparado")
+    cfg({"persist.waydroid.multi_windows": "true", **dibujo()}); rehace(); print("listo: Android está preparado")
 
 
 def baja(url, sha, a):

@@ -63,7 +63,13 @@ Item { id: r
     Panel { id: pa; visible: r.ver.acelera; x: r.width - width - 28; y: 76 + (r.ver.monitor ? pm.height + 20 : 0); titulo: "Acelerar"; g: "rayo"; c: "#c98414"
         Letra { width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 14; opacity: 0.9; text: r.d.acelera ? "Turbo puesto, avisos callados y tareas de fondo en pausa." : "Pone turbo, calla los avisos y pausa tareas de fondo. Al soltarlo todo vuelve a como estaba." }
         Rectangle { width: parent.width; height: 42; radius: 14; color: r.d.acelera ? "#40ffffff" : az.containsMouse ? "#f0624c" : "#e2503a"; scale: az.pressed ? 0.97 : 1; Row { anchors.centerIn: parent; spacing: 9; Glifo { nombre: "rayo"; tam: 19; anchors.verticalCenter: parent.verticalCenter } Letra { text: r.d.acelera ? "Volver a lo normal" : "Acelerar este juego"; font.weight: Font.DemiBold } }
-            MouseArea { id: az; anchors.fill: parent; hoverEnabled: true; onClicked: barra.orden(["acelera", r.d.acelera ? "no" : "si"]) } } }
+            MouseArea { id: az; anchors.fill: parent; hoverEnabled: true; onClicked: barra.orden(["acelera", r.d.acelera ? "no" : "si"]) } }
+        Renglon { t: "Mira en el centro"; Interruptor { puesto: mira.puesta; onToque: v => mira.alterna() } }
+        Row { visible: mira.puesta; width: parent.width; spacing: 7
+            Repeater { model: [["abierta", "Abierta"], ["cruz", "Cruz"], ["punto", "Punto"], ["aro", "Aro"]]; Rectangle { required property var modelData; width: 60; height: 30; radius: 11; color: mira.forma === modelData[0] ? "#e2503a" : "#30ffffff"; Letra { anchors.centerIn: parent; text: parent.modelData[1]; font.pixelSize: 13 } MouseArea { anchors.fill: parent; onClicked: mira.pon("forma", parent.modelData[0]) } } } }
+        Row { visible: mira.puesta; spacing: 9
+            Repeater { model: ["#5dff7a", "#ff4a4a", "#ffe14a", "#4ad8ff", "#ff6af0", "#ffffff"]; Rectangle { required property string modelData; width: 26; height: 26; radius: 13; color: modelData; border.width: mira.color === modelData ? 3 : 1; border.color: "#ffffff"; MouseArea { anchors.fill: parent; onClicked: mira.pon("color", parent.modelData) } } }
+            Repeater { model: [["menos", -4], ["mas", 4]]; Rectangle { required property var modelData; width: 34; height: 26; radius: 10; color: "#30ffffff"; Letra { anchors.centerIn: parent; text: parent.modelData[1] < 0 ? "−" : "+" } MouseArea { anchors.fill: parent; onClicked: mira.pon("lado", mira.lado + parent.modelData[1]) } } } } }
     Rectangle { id: pie; anchors.horizontalCenter: parent.horizontalCenter; y: r.height - 88; width: fila.width + 30; height: 66; radius: 24; color: "#731c1230"; border.width: 1; border.color: "#66ffffff"
         MouseArea { anchors.fill: parent }
         Row { id: fila; anchors.centerIn: parent; spacing: 11

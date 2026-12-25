@@ -51,7 +51,7 @@ def estado():
 def despierta():
     if prendido(): return
     subprocess.Popen(["systemd-run", "--user", "--collect", "--quiet", "--unit=onda-android-sesion", "waydroid", "session", "start"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).wait()
-    fin = time.time() + 150
+    fin = time.time() + 240
     while time.time() < fin:
         if prendido() and corre("waydroid", "prop", "get", "sys.boot_completed", espera=10).stdout.strip().endswith("1"): return
         time.sleep(1.5)

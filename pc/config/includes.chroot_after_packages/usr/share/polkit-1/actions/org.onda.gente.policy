@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Onda</vendor>
+  <action id="org.onda.invitado">
+    <description>Guest mode</description>
+    <description xml:lang="es">Modo invitado</description>
+    <message>Authentication is required</message>
+    <message xml:lang="es">Escribe tu clave para cambiar el modo invitado</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/onda/invitado.sh</annotate>
+  </action>
+  <action id="org.onda.limites">
+    <description>Screen time</description>
+    <description xml:lang="es">Tiempo de pantalla</description>
+    <message>Authentication is required</message>
+    <message xml:lang="es">Escribe tu clave para cambiar el tiempo de pantalla</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/onda/limites.py</annotate>
+  </action>
+</policyconfig>

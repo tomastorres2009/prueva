@@ -1,1 +1,1 @@
-<RCC><qresource prefix="/"><file>Isla.qml</file><file>Barra.qml</file><file>Repisa.qml</file><file>Puntero.qml</file><file>Aparato.qml</file><file alias="Glifo.qml">../apps/Glifo.qml</file></qresource></RCC>
+<RCC><qresource prefix="/"><file>Isla.qml</file><file>Barra.qml</file><file>Repisa.qml</file><file>Puntero.qml</file><file>Mira.qml</file><file>Aparato.qml</file><file alias="Glifo.qml">../apps/Glifo.qml</file></qresource></RCC>

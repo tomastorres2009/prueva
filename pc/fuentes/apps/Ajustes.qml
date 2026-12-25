@@ -12,6 +12,7 @@ Ventana {
         { id: "animaciones", dice: "Animaciones", glifo: "rayo", tono: "#c98414", sub: "Completas, ligeras o ninguna", busca: "movimiento rebote velocidad genio gelatina efectos lento rapido fluido rendimiento" },
         { id: "isla", dice: "Isla flotante", glifo: "isla", tono: "#33303f", sub: "Qué muestra y cuándo", busca: "isla musica bateria temporizador tamaño" },
         { id: "cuenta", dice: "Usuario y contraseña", glifo: "persona", tono: "#b0394f", sub: "Tú, tu clave y otras personas", busca: "cuenta usuario nombre foto contraseña clave cambiar persona agregar administrador invitado copia respaldo backup llavero" },
+        { id: "familia", en: "cuenta", dice: "Invitado y niños", glifo: "persona", tono: "#1f8a66", sub: "Prestar la PC sin mostrar lo tuyo", busca: "invitado prestar niños control parental tiempo pantalla limite horario hijos" },
         { id: "frecuencia", dice: "Cuenta de Frecuencia", glifo: "chat", tono: "#e2503a", sub: "Tus ajustes en cada PC", busca: "sincronizar cuenta entrar sesion nube equipos dispositivos exportar importar respaldo ajustes" },
         { id: "bloqueo", dice: "Bloqueo y seguridad", glifo: "candado", tono: "#1f8a66", sub: "Clave, permisos, protección", busca: "clave contraseña bloquear cortafuegos firewall permisos camara microfono disco cifrado" },
         { id: "avisos", dice: "Avisos", glifo: "campana", tono: "#d9432f", sub: "No molestar, lugar, apps", busca: "notificaciones no molestar sonido lugar duracion" },

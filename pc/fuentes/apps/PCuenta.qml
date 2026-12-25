@@ -99,6 +99,8 @@ Hoja {
                 RowLayout { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 10
                     Letra { Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.9; text: ar.text !== "" && ac.text !== ar.text ? "Las contraseñas no son iguales" : "" }
                     Boton { dice: h.yendo === "agrega" ? "Creando…" : "Crear cuenta"; fuerte: true; enabled: ag.sirve; onToque: ag.va() } } } } },
+        Tarjeta { titulo: "Prestar la PC"
+            Fila { linea: false; dice: "Invitado y niños"; abajo: "Una cuenta que se borra sola, y límites de tiempo"; flecha: true; onToque: ventana.pagina = "familia" } },
         Tarjeta { titulo: "Copia de mis archivos"
             Fila { dice: "Copias a un disco externo"; abajo: "Guarda versiones de tus carpetas"; flecha: true; onToque: ventana.abreKde("kcm_kup") } }
     ]

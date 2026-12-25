@@ -31,7 +31,7 @@ def personas():
     """La gente de verdad: ni cuentas de servicios ni la de root."""
     l = []
     for p in pwd.getpwall():
-        if 1000 <= p.pw_uid < 60000 and not p.pw_shell.endswith(("nologin", "false")):
+        if p.pw_name != "invitado" and 1000 <= p.pw_uid < 60000 and not p.pw_shell.endswith(("nologin", "false")):
             try: f = ficha(de(p.pw_name))
             except Mal: f = {"RealName": p.pw_gecos.split(",")[0], "AccountType": 0, "IconFile": ""}
             i = f.get("IconFile") or ""
@@ -51,7 +51,7 @@ def mira():
     except OSError: yo["solo"] = False
     try: yo["huella"] = len(pide("/net/reactivated/Fprint/Manager", "net.reactivated.Fprint.Manager", "GetDevices", None, "net.reactivated.Fprint", 4000)[0]) > 0
     except Mal: yo["huella"] = False
-    return {"yo": yo, "otras": [x for x in l if not x["yo"]]}
+    return {"invitado": any(p.pw_name == "invitado" for p in pwd.getpwall()), "yo": yo, "otras": [x for x in l if not x["yo"]]}
 
 
 def nombre_limpio(t):

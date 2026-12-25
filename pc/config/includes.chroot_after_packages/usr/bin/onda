@@ -458,14 +458,14 @@ def android(a):
         if dame(d): return
         if not d["hay"]: raise Mal("Android no está instalado")
         print("Android está " + ("despierto" if d["prendido"] else "dormido" if d["listo"] else "preparándose")); return tabla([(x["nombre"], x["id"]) for x in d["apps"] if not x["propia"]])
-    if a[0] == "instala" and len(a) > 1: r = pieza("android.py", "instala", os.path.abspath(os.path.expanduser(" ".join(a[1:]))), espera=420); return dame(r) or print(verde("✓"), "Instalada", r["instalada"]["nombre"])
+    if a[0] == "instala" and len(a) > 1: r = pieza("android.py", "instala", os.path.abspath(os.path.expanduser(" ".join(a[1:]))), espera=520); return dame(r) or print(verde("✓"), "Instalada", r["instalada"]["nombre"])
     if a == ["apaga"]: r = pieza("android.py", "apaga"); return dame(r) or print(verde("✓"), "Android apagado")
-    if a == ["abre"]: r = pieza("android.py", "completo", espera=200); return dame(r) or print(verde("✓"), "Android abierto")
+    if a == ["abre"]: r = pieza("android.py", "completo", espera=320); return dame(r) or print(verde("✓"), "Android abierto")
     from entiende import plano
     q = a[0] == "quita" and len(a) > 1; n = plano(" ".join(a[1:] if q else a)); x = next((x for x in d["apps"] if n in (plano(x["nombre"]), x["id"].lower())), None) or next((x for x in d["apps"] if n in plano(x["nombre"])), None)
     if not x: raise Mal("No tienes esa app de Android")
     if q and not pregunta(f"¿Quito {x['nombre']}?"): return
-    r = pieza("android.py", "quita" if q else "abre", x["id"], espera=240); dame(r) or print(verde("✓"), "Quitada" if q else "Abierta", x["nombre"])
+    r = pieza("android.py", "quita" if q else "abre", x["id"], espera=320); dame(r) or print(verde("✓"), "Quitada" if q else "Abierta", x["nombre"])
 def piensa(a):
     """piensa [resume ARCHIVO | corrige | significa PALABRA | pregunta "TEXTO" CARPETA]|Resumir, corregir y buscar en tus archivos"""
     if not a or a[0] not in ("resume", "corrige", "significa", "pregunta", "pantalla"): raise Mal("Va: onda piensa resume tarea.pdf")

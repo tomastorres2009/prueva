@@ -1,0 +1,6 @@
+[Unit]
+Description=Tiempo de pantalla
+ConditionPathExists=/etc/onda/limites.json
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/onda/limites.py cuida

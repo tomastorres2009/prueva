@@ -6,6 +6,7 @@ G=/boot/grub/onda.env; [ "$(stat -c %s "$G" 2>/dev/null)" = 1024 ] || exit 0
   p=$(pgrep -xo plasmashell) && sleep 25 && [ "$(pgrep -xo plasmashell)" = "$p" ] && break
   sleep 5
 done
+rm -f /var/lib/onda/no-llego; find /var/lib/onda -maxdepth 1 -name ya-volvi -mmin +1440 -delete 2>/dev/null
 T=$(mktemp) || exit 1; trap 'rm -f "$T"' EXIT; cp "$G" "$T"
 if grep -q 'onda\.seguro=' /proc/cmdline; then grub-editenv "$T" set onda_intentos=1; else grub-editenv "$T" unset onda_intentos; fi
 # En su mismo lugar del disco: grub-editenv lo escribiria en otro y GRUB podria leer el viejo tras un corte (ver 06_onda).

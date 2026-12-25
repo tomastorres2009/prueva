@@ -274,6 +274,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Repisa(const QStringList &l) { QVariantList v; for (const QString &x : l.mid(0, 40)) if (const QUrl u = QUrl::fromUserInput(x); u.isValid() && (!u.isLocalFile() || QFileInfo::exists(u.toLocalFile()))) v << u; if (v.isEmpty() != l.isEmpty()) return; Q_EMIT repisa(v); }
     Q_SCRIPTABLE void Subtitulo(const QString &json) { Q_EMIT subtitulo(json.left(4000)); }
     Q_SCRIPTABLE void Barra() { Q_EMIT barra(); }
+    Q_SCRIPTABLE void Mira() { Q_EMIT mira(); }
     Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }
     // Lo avisa el guion de KWin. Se apaga lo que gasta grafica y al salir vuelve justo lo que habia.
     Q_SCRIPTABLE void Juego(bool si)
@@ -308,6 +309,7 @@ public Q_SLOTS:
 Q_SIGNALS:
     void juego(bool si);
     void barra();
+    void mira();
     void repisa(const QVariantList &urls);
     void puntero(int x, int y, const QString &texto);
     void subtitulo(const QString &json);
@@ -645,6 +647,40 @@ public:
     }
 };
 
+// La mira de los juegos: un cuadrito al centro, encima de todo y sin recibir clics. Se guarda como la dejaste.
+class CapaMira : public QQuickView
+{
+    Q_OBJECT
+    Q_PROPERTY(QString forma READ forma NOTIFY cambio)
+    Q_PROPERTY(QString color READ color NOTIFY cambio)
+    Q_PROPERTY(int lado READ lado NOTIFY cambio)
+    Q_PROPERTY(bool puesta READ isVisible NOTIFY cambio)
+public:
+    CapaMira()
+    {
+        setColor(Qt::transparent);
+        setFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus | Qt::WindowTransparentForInput | Qt::BypassWindowManagerHint);
+        setTitle(u"Mira"_s); setResizeMode(SizeRootObjectToView); resize(80, 80);
+        if (QGuiApplication::platformName().startsWith("wayland"_L1)) {
+            auto *l = LayerShellQt::Window::get(this);
+            l->setLayer(LayerShellQt::Window::LayerOverlay);
+            l->setExclusiveZone(-1);
+            l->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
+            l->setScope(u"onda-puntero"_s);       // sin anclas queda al centro exacto
+        } else { const QRect g = QGuiApplication::primaryScreen()->geometry(); setPosition(g.center() - QPoint(39, 39)); }
+        connect(this, &QWindow::visibleChanged, this, &CapaMira::cambio);
+    }
+    QString forma() const { return s.value(u"Mira/forma"_s, u"abierta"_s).toString(); }
+    QString color() const { const QString c = s.value(u"Mira/color"_s).toString(); return QColor::isValidColorName(c) ? c : u"#5dff7a"_s; }
+    int lado() const { return qBound(8, s.value(u"Mira/lado"_s, 26).toInt(), 60); }
+    Q_INVOKABLE void pon(const QString &k, const QVariant &v) { static const QStringList q{u"forma"_s, u"color"_s, u"lado"_s}; if (q.contains(k)) { s.setValue(u"Mira/"_s + k, v); Q_EMIT cambio(); } }
+    Q_INVOKABLE void alterna() { if (isVisible()) hide(); else { show(); KWindowEffects::enableBlurBehind(this, true, QRegion(0, 0, 1, 1)); } }
+Q_SIGNALS:
+    void cambio();
+private:
+    QSettings s{QStandardPaths::writableLocation(QStandardPaths::ConfigLocation) + u"/onda-mira.ini"_s, QSettings::IniFormat};
+};
+
 // Tarjeta del aparato que se conecta, abajo al centro. No roba el teclado de lo que se este haciendo.
 class CapaAparato : public QQuickView
 {
@@ -730,9 +766,14 @@ int main(int argc, char **argv)
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));
     if (v.status() == QQuickView::Error) return 1;
+    CapaMira mira;
     BarraJuego barra;
+    barra.rootContext()->setContextProperty(u"mira"_s, &mira);
     barra.rootContext()->setContextProperty(u"barra"_s, &barra);
     barra.setSource(QUrl(u"qrc:/Barra.qml"_s));
+    mira.rootContext()->setContextProperty(u"mira"_s, &mira);
+    mira.setSource(QUrl(u"qrc:/Mira.qml"_s));
+    QObject::connect(alertas, &Alertas::mira, &mira, &CapaMira::alterna);
     CapaPuntero punta;
     punta.rootContext()->setContextProperty(u"capa"_s, &punta);
     punta.setSource(QUrl(u"qrc:/Puntero.qml"_s));
