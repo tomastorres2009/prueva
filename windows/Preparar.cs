@@ -135,14 +135,15 @@ static class Trabajo
         }
         finally { SetThreadExecutionState(0x80000000); }
     }
-    static FileStream Disco(uint n, bool escribe)
+    static FileStream Disco(uint n, bool escribe) { return Abre(@"\\.\PhysicalDrive" + n, escribe); }
+    public static FileStream Abre(string n, bool escribe)
     {
         // Sin memoria intermedia al leer: asi la comprobacion lee la USB de verdad.
         for (int i = 0; ; i++)
         {
-            var h = CreateFile(@"\\.\PhysicalDrive" + n, escribe ? 0xC0000000 : 0x80000000, 3, IntPtr.Zero, 3, escribe ? 0x80000000 : 0x20000000, IntPtr.Zero);
+            var h = CreateFile(n, escribe ? 0xC0000000 : 0x80000000, 3, IntPtr.Zero, 3, escribe ? 0x80000000 : 0x20000000, IntPtr.Zero);
             if (!h.IsInvalid) return new FileStream(h, escribe ? FileAccess.ReadWrite : FileAccess.Read, 1);
-            if (i == 8) throw new Aviso("Windows no me deja usar la USB (" + new Win32Exception(Marshal.GetLastWin32Error()).Message + "). Cierra lo que la esté usando.");
+            if (i == 8) throw new Aviso("Windows no me deja usarlo (" + new Win32Exception(Marshal.GetLastWin32Error()).Message + "). Cierra lo que la esté usando.");
             Thread.Sleep(700);
         }
     }
@@ -274,7 +275,7 @@ class Ventana : Form
             string mal = null;
             Action<string, double> dice = (p, k) => { if (p != paso) vista = 0; paso = p; parte = k; };
             try { if (sin) SinUsb.Pon(im, gb << 30, dice, () => !corta); else Trabajo.Haz(im, u, dice, () => !corta); }
-            catch (Aviso e) { mal = e.Message; } catch (IOException) { mal = sin ? "Windows no pudo leer o copiar el archivo." : "Se perdió la conexión con la USB. Conéctala bien y vuelve a empezar."; } catch (UnauthorizedAccessException) { mal = "Windows no me dejó escribir."; } catch (ManagementException) { mal = sin ? "Windows no pudo preparar el disco." : "Windows no pudo preparar la USB."; }
+            catch (Aviso e) { mal = e.Message; } catch (IOException) { mal = sin ? "Windows no pudo leer o copiar el archivo." : "Se perdió la conexión con la USB. Conéctala bien y vuelve a empezar."; } catch (UnauthorizedAccessException) { mal = "Windows no me dejó escribir."; } catch (ManagementException) { mal = sin ? "Windows no pudo preparar el disco." : "Windows no pudo preparar la USB."; } catch (Exception e) { mal = "Algo falló: " + e.Message; }
             BeginInvoke((Action)(() => { andando = false; listo = mal == null; nota = mal ?? ""; if (sin && !listo) { MiraDisco(); si.Checked = false; } Al(); if (listo) { Activate(); System.Media.SystemSounds.Asterisk.Play(); } }));
         }) { IsBackground = true }.Start();
     }
@@ -310,7 +311,7 @@ class Ventana : Form
         else
         {
             Caja(g, 112, 98); Caja(g, 222, 160); Paso(g, 128, "1", im != null); Letra(g, im != null ? im.Nombre : "El archivo de Onda", 12, FontStyle.Bold, 104, 130, 390, 26, Color.White); Letra(g, im != null ? "Listo, " + (im.Largo / 1e9).ToString("0.0") + " GB" + (im.Huella != null ? ". Se revisa antes de empezar" : "") : "Búscalo donde lo descargaste (.zip o .iso)", 10, FontStyle.Regular, 104, 157, 390, 42, claro);
-            Paso(g, 238, "2", si.Checked); if (disco.No != null) { Letra(g, "No se puede en este disco", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, disco.No, 10, FontStyle.Regular, 104, 267, 520, 60, Color.FromArgb(255, 200, 97)); }
+            Paso(g, 238, "2", si.Checked && disco.No == null); if (disco.No != null) { Letra(g, "No se puede en este disco", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, disco.No, 10, FontStyle.Regular, 104, 267, 520, 60, Color.FromArgb(255, 200, 97)); }
             else { Letra(g, barra.Valor == 0 ? "Solo para probar, sin instalar" : barra.Valor + " GB para instalar Onda", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, barra.Tope < barra.Minimo ? "Para instalarla hacen falta 60 GB más. Libera espacio en Windows si quieres." : "A Windows le quedan " + ((disco.Libre - SinUsb.Copia(im == null ? 5800000000L : im.Largo) >> 30) - barra.Valor) + " GB libres", 10, FontStyle.Regular, 104, 299, 520, 26, claro); }
         }
         Letra(g, nota != "" ? nota : disco.Cifrado ? "Tu disco tiene BitLocker. Busca tu clave de recuperación en aka.ms/myrecoverykey antes de seguir." : "Si no se completa, todo vuelve a como estaba. Aun así, guarda antes una copia de lo importante.", 10, FontStyle.Regular, 40, 392, 600, 46, nota != "" || disco.Cifrado ? Color.FromArgb(255, 200, 97) : claro);

@@ -183,7 +183,7 @@ class SinUsb
                         h.TransformFinalBlock(trae, 0, 0); o.Flush(true); sumas[va] = BitConverter.ToString(h.Hash).Replace("-", "").ToLowerInvariant();
                     }
                 }
-                hecho = 0; foreach (var x in sumas) { long n = new FileInfo(x.Key).Length; long van = hecho; using (var o = Fresco(x.Key)) if (Trabajo.Suma(o, 0, n, p => dice("Comprobando la copia", (van + p * n) / total), sigue) != x.Value) throw new Aviso("La copia no quedó igual."); hecho += n; }
+                hecho = 0; foreach (var x in sumas) { long n = new FileInfo(x.Key).Length; long van = hecho; if (Relee(x.Key, n, p => dice("Comprobando la copia", (van + p * n) / total), sigue) != x.Value) throw new Aviso("La copia no quedó igual."); hecho += n; }
                 foreach (var g in new[] { g1, g2 }) { var p = Partes(m.Disco).First(x => Id(x) == g); Llama(p, "SetAttributes", "Windows no pudo esconder el espacio", "NoDefaultDriveLetter", true); Llama(p, "RemoveAccessPath", "Windows no soltó la letra", "AccessPath", Convert.ToChar(p["DriveLetter"]) + ":\\"); }
                 var q = Partes(m.Disco).First(x => Id(x) == g1); Ultima = Placa.Entrada(Convert.ToUInt32(q["PartitionNumber"]), N(q["Offset"]) / m.Sector, N(q["Size"]) / m.Sector, g1); if (Prueba == null) Placa.Agrega(Ultima);
                 using (var k = Registry.LocalMachine.CreateSubKey(Llave)) k.SetValue("listo", "si"); tocado = false;
@@ -193,12 +193,19 @@ class SinUsb
         {
             if (!tocado) throw; dice("Dejando todo como estaba", 0.5); string mal = "";
             try { Quita(); var c = Win(); if (N(c["Size"]) < antes) Llama(c, "Resize", "", "Size", (ulong)antes); } catch (Exception) { mal = " Quedó un pedazo del disco sin usar; abre otra vez este programa para devolverlo."; }
-            if (e is Aviso || e is IOException || e is UnauthorizedAccessException || e is ManagementException || e is InvalidOperationException) throw new Aviso((e is Aviso ? e.Message : "Windows no me dejó terminar.") + (mal == "" ? " Tu disco volvió a como estaba." : mal)); throw;
+            throw new Aviso((e is Aviso ? e.Message : "Algo falló: " + e.Message) + (mal == "" ? " Tu disco volvió a como estaba." : mal));
         }
         finally { Trabajo.SetThreadExecutionState(0x80000000); }
     }
-    // Lee del disco y no de la memoria, para que la comprobacion sirva
-    static FileStream Fresco(string f) { try { var s = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read, 1, (FileOptions)0x20000000); s.Read(new byte[4 << 20], 0, 4 << 20); s.Seek(0, SeekOrigin.Begin); return s; } catch (IOException) { } catch (ArgumentException) { } return new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16); }
+    // Lee del disco y no de la memoria, para que la comprobacion sirva. Sin memoria intermedia hay que pedir siempre trozos enteros, tambien el ultimo.
+    static string Relee(string ruta, long n, Action<double> va, Func<bool> sigue)
+    {
+        using (var h = SHA256.Create()) using (var f = Trabajo.Abre(ruta, false))
+        {
+            var b = new byte[4 << 20]; long t = 0; while (t < n) { if (!sigue()) throw new Aviso("Se detuvo."); int k = f.Read(b, 0, b.Length); if (k <= 0) break; h.TransformBlock(b, 0, k, null, 0); t += k; va((double)t / n); }
+            h.TransformFinalBlock(b, 0, 0); return t == n ? BitConverter.ToString(h.Hash).Replace("-", "").ToLowerInvariant() : "";
+        }
+    }
     // Borra solo lo que puso este programa y le devuelve a Windows lo que quede libre al lado
     public static void Quita()
     {
