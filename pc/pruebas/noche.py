@@ -33,6 +33,12 @@ P("celular", "onda celular", r"No hay un celular")
 P("revisar equipo", "onda-revisar", r"Internet")
 P("comandos", "onda ayuda | wc -l; onda mira; sleep 1", r"\d\d")
 time.sleep(1); m.foto("mira"); V("onda mira")
+P("pilas", "cd ~/Descargas; touch a.jpg b.jpg c.pdf d.pdf; onda archivos ordena ~/Descargas; ls; onda archivos deshace; ls", r"Fotos.*a\.jpg")
+# El control como teclado: un control de mentira escribe en Notas
+import pathlib
+b64 = base64.b64encode(pathlib.Path(__file__).with_name("mandovirtual.py").read_bytes()).decode()
+m.sh(f"echo {b64} | base64 -d > /tmp/mv.py; rm -f /tmp/aprieta; systemd-run --quiet --collect python3 -u /tmp/mv.py; sleep 2; ls /dev/input/event*", 20); V("onda-notas nueva"); time.sleep(7)
+P("control como teclado", "$Y/mandoteclas.py pon a H; $Y/mandoteclas.py pon b O; $Y/mandoteclas.py si | head -c 40; sleep 3; echo a b y x > /tmp/aprieta; sleep 4; $Y/mandoteclas.py no | head -c 40; sleep 1; cat ~/Documentos/Notas/Nota*.txt", r"ho[re]{2}", 40); m.foto("control-escribe"); m.sh("pkill onda-notas; echo fuera >> /tmp/aprieta")
 # Invitado y tiempo de pantalla, como administrador
 r = m.sh("/usr/lib/onda/invitado.sh si; id invitado; passwd -S invitado; ls -la /home/invitado | head -5; touch /home/invitado/secreto; systemctl start user@$(id -u invitado); ls /home/invitado/secreto; systemctl stop user@$(id -u invitado); ls -A /home/invitado | head -3; /usr/lib/onda/invitado.sh no; id invitado", 60) or ""
 if r.count("No such file") + r.count("No existe") < 1 or "uid=" not in r: MAL.append("invitado")

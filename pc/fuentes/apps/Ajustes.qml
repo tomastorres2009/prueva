@@ -19,6 +19,7 @@ Ventana {
         { id: "avisos", dice: "Avisos", glifo: "campana", tono: "#d9432f", sub: "No molestar, lugar, apps", busca: "notificaciones no molestar sonido lugar duracion" },
         { id: "pantalla", dice: "Pantalla y sonido", glifo: "pantalla", tono: "#6b45a8", sub: "Brillo, frecuencia, parlantes", busca: "brillo hz frecuencia resolucion escala luz nocturna monitor volumen microfono parlantes auriculares" },
         { id: "rendimiento", dice: "Rendimiento y juegos", glifo: "rayo", tono: "#c9661a", sub: "Modos, gráfica, teclado", busca: "turbo silencioso equilibrado fps nvidia grafica temperatura ram juegos steam luces teclado" },
+        { id: "mando", en: "rendimiento", dice: "Control como teclado", glifo: "juego", tono: "#7a55c0", sub: "Botones a tu gusto", busca: "control mando joystick xbox play botones remapear teclas mouse" },
         { id: "bateria", dice: "Batería", glifo: "pila", tono: "#4b8f2f", sub: "Ahorro, límite de carga", busca: "energia carga limite suspender tapa ahorro" },
         { id: "apps", dice: "Apps", glifo: "apps", tono: "#1787a8", sub: "Predeterminadas, al encender", busca: "aplicaciones navegador predeterminado inicio espacio instalar" },
         { id: "teclado", dice: "Teclado y panel", glifo: "teclado", tono: "#6c6a7c", sub: "Atajos, gestos, idioma", busca: "una mano ventana flotante burbuja atajos distribucion español touchpad tocar mouse raton idioma" },

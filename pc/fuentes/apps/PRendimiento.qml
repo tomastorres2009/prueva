@@ -17,6 +17,7 @@ Hoja {
             FilaSi { dice: "Mostrar FPS en los juegos"; abajo: "Desde la próxima vez que entres"; puesto: sis.existe(h.rutaFps); onCambia: v => { puesto = v
                 sis.corre(v ? "mkdir -p ~/.config/plasma-workspace/env && printf 'export MANGOHUD=1\\n' > ~/.config/plasma-workspace/env/onda-fps.sh" : "rm -f ~/.config/plasma-workspace/env/onda-fps.sh") } }
             Fila { dice: "Steam"; valor: "Abrir"; flecha: true; onToque: sis.abre(["/usr/games/steam"]) }
+            Fila { dice: "Control como teclado y mouse"; abajo: "Para juegos que no lo entienden"; flecha: true; onToque: ventana.pagina = "mando" }
             Fila { dice: "Controles de juego"; flecha: true; onToque: ventana.abreKde("kcm_gamecontroller") } }
     ]
 }
