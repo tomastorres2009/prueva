@@ -162,8 +162,12 @@ def pega(p, t, texto):
     lee = lambda *o: subprocess.run(["wl-paste", *o], capture_output=True, timeout=5).stdout
     def pone(x, *o): subprocess.run(["wl-copy", *o], input=x, timeout=5)
     tipos = lee("-l").decode(errors="replace").split("\n"); tipo = next((x for x in tipos if x.startswith("text/plain")), tipos[0].strip()); antes = lee("-n", "-t", tipo) if tipo else b""
-    pone(texto.encode()); pone(texto.encode(), "-p"); time.sleep(.15)
-    aprieta(p, t, ["Shift", "Insert"]); time.sleep(.5)
+    pone(texto.encode()); pone(texto.encode(), "-p")
+    for o in ((), ("-p",)):   # que ya este listo en los dos lados antes de pegar
+        for _ in range(20):
+            if lee("-n", *o) == texto.encode(): break
+            time.sleep(.05)
+    aprieta(p, t, ["Shift", "Insert"]); time.sleep(1.5)   # el programa lo pide a su ritmo: devolver antes lo de antes haria que pegue lo viejo
     if antes: pone(antes, "-t", tipo)
     else: pone(b"", "-c")
     pone(b"", "-p", "-c")
