@@ -103,6 +103,9 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
     var yendose by remember { mutableStateOf(false) }
     val salida by animateFloatAsState(if (yendose) 0f else 1f, tween(320, easing = FastOutSlowInEasing), label = "salida") { if (yendose) alSalir() }
     val salirSuave = { preguntar = false; yendose = true }
+    // El teclado, apaisado, se lleva más de media pantalla
+    val alTeclado = WindowInsets.ime.getBottom(LocalDensity.current); val aire = with(LocalDensity.current) { 12.dp.toPx() }
+    val sube by animateFloatAsState(if (alTeclado > 0 && Escribiendo.abajo > 0f) (Escribiendo.abajo + aire - (Trasfondo.pantalla.height - alTeclado)).coerceAtLeast(0f) else 0f, spring(.9f, 500f), label = "sube")
     val lejos by animateFloatAsState(if (cajon || preguntar) 1f else 0f, spring(.9f, 260f), label = "lejos")
     Box(Modifier.fillMaxSize().background(Color.Black).graphicsLayer { alpha = salida; scaleX = .9f + .1f * salida; scaleY = scaleX }) {
         Box(Modifier.fillMaxSize().graphicsLayer { scaleX = if (e.ligeras) 1f else 1f + .045f * lejos; scaleY = scaleX }) { FondoVivo(e) }
@@ -110,7 +113,7 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { if (isla || cajon || control) { isla = false; cajon = false; control = false } else { if (!minimo) ajustes = false; if (!pcMinimo) pc = false } } }
             .pointerInput(Unit) { var t = 0f; detectVerticalDragGestures(onDragStart = { t = 0f }, onDragEnd = { if (t < -60.dp.toPx()) cajon = true else if (t > 60.dp.toPx()) { cajon = false; if (!minimo) ajustes = false; if (!pcMinimo) pc = false } }) { _, d -> t += d } })
         val seguro = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp)
-        Box(seguro) {
+        Box(seguro.graphicsLayer { translationY = -sube }) {
             if (e.fps) Txt("${e.cuadros.roundToInt()} FPS", Modifier.padding(top = 13.dp).align(Alignment.TopEnd), peso = 600)
             if (e.verPendientes) Pendientes(e, Modifier.padding(start = 196.dp, top = 58.dp).width(236.dp))
             Column(Modifier.padding(top = 58.dp).width(184.dp), Arrangement.spacedBy(12.dp)) {
@@ -121,16 +124,18 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
                 }
             }
         }
+        Box(Modifier.fillMaxSize().graphicsLayer { translationY = -sube }) {
         Ventana(ajustes, minimo, "Ajustes", "ajustes", Color(0xFF6C6A7C), { ajustes = false }, { minimo = true }) { Ajustes(e, salirSuave, irPc = irPc) }
         Ventana(pc, pcMinimo, "Mi PC", "pc", Color(0xFF2F73C4), { pc = false }, { pcMinimo = true }) { MiPc(e, { leerCodigo(c, e::abrirPc) { e.avisoPc = it } }, e::abrirPc) }
+        }
         AnimatedVisibility(cajon, enter = fadeIn(tween(180)) + slideInVertically(spring(.78f, 380f)) { it / 3 } + scaleIn(spring(.78f, 380f), .9f, TransformOrigin(.5f, 1f)),
-            exit = fadeOut(tween(170)) + slideOutVertically(tween(210, easing = FastOutLinearInEasing)) { it / 3 } + scaleOut(tween(210), .92f, TransformOrigin(.5f, 1f))) { Cajon(e, seguro) { cajon = false } }
+            exit = fadeOut(tween(170)) + slideOutVertically(tween(210, easing = FastOutLinearInEasing)) { it / 3 } + scaleOut(tween(210), .92f, TransformOrigin(.5f, 1f))) { Cajon(e, seguro, alTeclado) { cajon = false } }
         Barra(e, cajon, ajustes, !minimo, pc, !pcMinimo, Modifier.align(Alignment.BottomCenter), { isla = false; control = false; cajon = !cajon }, hora, { isla = false; cajon = false; control = !control },
             { if (ajustes && !minimo) minimo = true else irAjustes() }) { if (pc && !pcMinimo) pcMinimo = true else irPc() }
         AnimatedVisibility(control, Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(end = 12.dp, bottom = 74.dp), enter = fadeIn(tween(150)) + scaleIn(spring(.74f, 460f), .8f, TransformOrigin(1f, 1f)), exit = fadeOut(tween(130)) + scaleOut(tween(170), .88f, TransformOrigin(1f, 1f))) {
             Control(e, Modifier, irAjustes) { control = false; preguntar = true }
         }
-        Isla(e, isla, fecha, Modifier.align(Alignment.TopCenter), pedir, escuchar, { control = false; isla = !isla }, { isla = false; preguntar = true }, irAjustes)
+        if (!(cajon && alTeclado > 0)) Isla(e, isla, fecha, Modifier.align(Alignment.TopCenter), pedir, escuchar, { control = false; isla = !isla }, { isla = false; preguntar = true }, irAjustes)
         AnimatedVisibility(preguntar, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
             Box(Modifier.fillMaxSize().background(Color(0x66000000)).toque(rebota = false) { preguntar = false }, Alignment.Center) {
                 Column(Modifier.animateEnterExit(scaleIn(spring(.68f, 420f), .8f), scaleOut(tween(150), .9f)).width(360.dp).tapa().vidrio(28.dp, VENTANA, 16.dp).padding(22.dp), Arrangement.spacedBy(6.dp)) {
@@ -244,12 +249,13 @@ private fun IconoApp(a: App, e: Estado, m: Modifier, alAbrir: () -> Unit = {}, a
 }
 
 @Composable
-private fun Cajon(e: Estado, zona: Modifier, cerrar: () -> Unit) {
+private fun Cajon(e: Estado, zona: Modifier, teclado: Int, cerrar: () -> Unit) {
+    val apretado = teclado > 0; val bajo = with(LocalDensity.current) { teclado.toDp() }; val arriba by animateDpAsState(if (apretado) 6.dp else 50.dp, spring(.9f, 500f), label = "arriba")
     var q by remember { mutableStateOf("") }; var g by remember { mutableIntStateOf(0) }; var menu by remember { mutableStateOf<App?>(null) }
     val foco = LocalFocusManager.current
     val l = remember(q, g, e.apps) { val b = plano(q); val otro = comoEnLaPc(b, e.apps); e.apps.filter { if (q.isNotBlank()) plano(it.nombre).contains(b) || it === otro else g == 0 || it.grupo == GRUPOS[g] } }
     Box(zona, Alignment.TopCenter) {
-        Column(Modifier.padding(top = 50.dp, bottom = 76.dp).widthIn(max = 740.dp).fillMaxSize().pointerInput(Unit) { detectTapGestures { menu = null; foco.clearFocus() } }.vidrio(32.dp, Color(0x70141230), 14.dp).padding(18.dp, 14.dp, 18.dp, 0.dp)) {
+        Column(Modifier.padding(top = arriba, bottom = if (apretado) bajo + 5.dp else 76.dp).widthIn(max = 740.dp).fillMaxSize().pointerInput(Unit) { detectTapGestures { menu = null; foco.clearFocus() } }.vidrio(if (apretado) 26.dp else 32.dp, if (apretado) VENTANA else Color(0x70141230), 14.dp).padding(if (apretado) 10.dp else 18.dp, if (apretado) 8.dp else 14.dp, if (apretado) 10.dp else 18.dp, 0.dp)) {
             Row(Modifier.fillMaxWidth().height(42.dp).vidrio(21.dp, CLARO).padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Icono("lupa", 19.dp)
                 Box(Modifier.weight(1f), Alignment.CenterStart) {
@@ -259,6 +265,10 @@ private fun Cajon(e: Estado, zona: Modifier, cerrar: () -> Unit) {
                 }
                 if (q.isNotEmpty()) Redondo("cerrar", "Borrar búsqueda", 26.dp) { q = "" }
             }
+            if (apretado) { Spacer(Modifier.height(7.dp)); Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {   // con el teclado abierto, lo que se encontró va en una fila a la vista
+                l.take(20).forEach { a -> Column(Modifier.width(78.dp).padding(top = 2.dp), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) { IconoApp(a, e, Modifier.size(46.dp), cerrar) { foco.clearFocus(); menu = a }; Txt(a.nombre, tam = 12.sp, peso = 500, centro = true) } }
+                if (q.isNotBlank()) Column(Modifier.width(78.dp).padding(top = 2.dp).toque("Buscar “${q.trim()}” en Google") { e.buscarEnGoogle(q.trim()); cerrar() }, Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) { Ficha("lupa", e.acento, 46.dp); Txt("En Google", tam = 12.sp, peso = 500, centro = true) }
+            }; return@Column }
             Spacer(Modifier.height(10.dp))
             if (q.isBlank()) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(7.dp)) {
                 GRUPOS.forEachIndexed { i, n -> Box(Modifier.height(38.dp).toque { g = i; menu = null }.vidrio(12.dp, if (i == g) ELEGIDO else CLARO).padding(horizontal = 14.dp), Alignment.Center) { Txt(n, peso = if (i == g) 600 else 500) } }

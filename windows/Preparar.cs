@@ -13,6 +13,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32.SafeHandles;
@@ -20,20 +21,74 @@ using Microsoft.Win32.SafeHandles;
 [assembly: AssemblyTitle("Preparar Onda")]
 [assembly: AssemblyProduct("Onda")]
 [assembly: AssemblyCompany("Tomás Torres")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 class Aviso : Exception { public Aviso(string t) : base(t) { } }
 
-// La imagen: un .iso suelto, o el .zip tal como lo baja GitHub (guardado sin comprimir), que se lee por dentro sin copiarlo.
+// Varios archivos leídos como si fueran uno solo, sin juntarlos en el disco: así no hacen falta otros 7 GB libres.
+class Trozos : Stream
+{
+    readonly List<Imagen> l; readonly long total; long pos; FileStream f; int cual = -1; long ini;
+    public Trozos(List<Imagen> partes) { l = partes; total = l.Sum(p => p.Largo); }
+    public override int Read(byte[] b, int desde, int n)
+    {
+        if (pos >= total || n == 0) return 0;
+        if (cual < 0 || pos < ini || pos >= ini + l[cual].Largo)
+        {
+            if (f != null) f.Dispose(); cual = 0; ini = 0; while (pos >= ini + l[cual].Largo) ini += l[cual++].Largo;
+            f = new FileStream(l[cual].Ruta, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan);
+        }
+        f.Position = l[cual].Desde + pos - ini; int k = f.Read(b, desde, (int)Math.Min(n, ini + l[cual].Largo - pos)); pos += k; return k;
+    }
+    public override long Seek(long d, SeekOrigin o) { pos = d + (o == SeekOrigin.Current ? pos : o == SeekOrigin.End ? total : 0); return pos; }
+    public override long Position { get { return pos; } set { pos = value; } }
+    public override long Length { get { return total; } }
+    public override bool CanRead { get { return true; } }
+    public override bool CanSeek { get { return true; } }
+    public override bool CanWrite { get { return false; } }
+    public override void Flush() { }
+    public override void SetLength(long n) { throw new NotSupportedException(); }
+    public override void Write(byte[] b, int d, int n) { throw new NotSupportedException(); }
+    protected override void Dispose(bool si) { if (si && f != null) f.Dispose(); base.Dispose(si); }
+}
+
+// La imagen: un .iso suelto, el .zip tal como lo baja GitHub (guardado sin comprimir), que se lee por dentro sin copiarlo,
+// o los pedazos «onda-0.20-parte-03-de-15.zip», que se buscan solos en la carpeta del que se eligió.
 class Imagen
 {
-    public string Ruta, Nombre, Huella; public long Desde, Largo;
+    public string Ruta, Nombre, Huella, Entera; public long Desde, Largo; public List<Imagen> Partes;
+    static readonly Regex Pedazo = new Regex(@"^(.+)-parte-(\d+)-de-(\d+)[^\\/]*\.zip$", RegexOptions.IgnoreCase);   // lo de antes de .zip puede traer « (1)» si se bajó dos veces
+    public static bool EsPedazo(string ruta) { return Pedazo.IsMatch(Path.GetFileName(ruta)); }
+    public Stream Flujo() { return Partes != null ? (Stream)new Trozos(Partes) : new FileStream(Ruta, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan); }
+    // Si la suma no da, dice cuál pedazo repetir: bajar 500 MB no es lo mismo que bajar todo.
+    public void Comprueba(string suma, Func<bool> sigue)
+    {
+        if (Huella == null || Huella == suma) return;
+        if (Partes != null) for (int i = 0; i < Partes.Count; i++) using (var f = Partes[i].Flujo()) if (Partes[i].Huella != Trabajo.Suma(f, Partes[i].Desde, Partes[i].Largo, p => { }, sigue)) throw new Aviso("El pedazo " + (i + 1) + " llegó dañado. Bórralo y baja solo ese otra vez. No se tocó nada.");
+        throw new Aviso("La descarga llegó dañada. Vuelve a bajarla. No se tocó nada.");
+    }
+    static string Lista(List<int> l) { return l.Count == 1 ? l[0].ToString() : string.Join(", ", l.Take(l.Count - 1)) + " y " + l[l.Count - 1]; }
+    static Imagen Junta(string ruta)
+    {
+        var m = Pedazo.Match(Path.GetFileName(ruta)); int de = int.Parse(m.Groups[3].Value); if (de < 1 || de > 99) throw new Aviso("Ese archivo no es de Onda.");
+        var r = new Imagen { Ruta = ruta, Partes = new List<Imagen>() }; var faltan = new List<int>(); var malos = new List<int>();
+        var hay = Directory.GetFiles(Path.GetDirectoryName(Path.GetFullPath(ruta)), "*.zip").Select(x => new { x, k = Pedazo.Match(Path.GetFileName(x)) }).Where(x => x.k.Success && x.k.Groups[1].Value.Equals(m.Groups[1].Value, StringComparison.OrdinalIgnoreCase) && int.Parse(x.k.Groups[3].Value) == de).ToList();
+        for (int i = 1; i <= de; i++)
+        {
+            Imagen p = null; var estos = hay.Where(x => int.Parse(x.k.Groups[2].Value) == i).Select(x => x.x).OrderByDescending(File.GetLastWriteTime).ToList();
+            foreach (var x in estos) try { var q = new Imagen { Ruta = x }; using (var f = new FileStream(x, FileMode.Open, FileAccess.Read, FileShare.Read)) q.DeZip(f); p = q; break; } catch (Aviso) { } catch (IOException) { }
+            if (p != null) r.Partes.Add(p); else (estos.Count > 0 ? malos : faltan).Add(i);
+        }
+        if (malos.Count > 0) throw new Aviso((malos.Count == 1 ? "El pedazo " + malos[0] + " quedó a medias. Bórralo y bájalo" : "Los pedazos " + Lista(malos) + " quedaron a medias. Bórralos y bájalos") + " otra vez." + (faltan.Count > 0 ? " También " + (faltan.Count == 1 ? "falta el " : "faltan ") + Lista(faltan) + "." : ""));
+        if (faltan.Count > 0) throw new Aviso((faltan.Count == 1 ? "Falta el pedazo " + faltan[0] + ". Ponlo" : "Faltan los pedazos " + Lista(faltan) + ". Ponlos") + " en la misma carpeta y toca Buscar otra vez.");
+        r.Largo = r.Partes.Sum(p => p.Largo); r.Huella = r.Partes.Select(p => p.Entera).FirstOrDefault(h => h != null); r.Nombre = m.Groups[1].Value + ".iso"; return r;
+    }
     public static Imagen Abre(string ruta)
     {
-        var r = new Imagen { Ruta = ruta, Nombre = Path.GetFileName(ruta) };
-        using (var f = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.Read))
+        var r = EsPedazo(ruta) ? Junta(ruta) : new Imagen { Ruta = ruta, Nombre = Path.GetFileName(ruta) };
+        using (var f = r.Flujo())
         {
-            if (ruta.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) r.DeZip(f); else r.Largo = f.Length;
+            if (r.Partes != null) { } else if (ruta.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) r.DeZip((FileStream)f); else r.Largo = f.Length;
             var m = new byte[6]; f.Seek(r.Desde + 32768, SeekOrigin.Begin);
             if (r.Largo < 40000 || f.Read(m, 0, 6) != 6 || Encoding.ASCII.GetString(m, 1, 5) != "CD001") throw new Aviso("Ese archivo no es la imagen de Onda, o la descarga quedó a medias.");
             f.Seek(r.Desde + 510, SeekOrigin.Begin); if (f.ReadByte() != 0x55 || f.ReadByte() != 0xAA) throw new Aviso("Esa imagen no sirve para una USB.");
@@ -60,9 +115,9 @@ class Imagen
                 if (id == 1) { if (pesa == 0xffffffff) { pesa = BitConverter.ToInt64(ex, k); k += 8; } if (guardado == 0xffffffff) { guardado = BitConverter.ToInt64(ex, k); k += 8; } if (cab == 0xffffffff) cab = BitConverter.ToInt64(ex, k); }
                 q += 4 + t; }
             var h = new byte[30]; f.Seek(cab, SeekOrigin.Begin); Lee(f, h); long ini = cab + 30 + BitConverter.ToUInt16(h, 26) + BitConverter.ToUInt16(h, 28);
-            if (nombre.EndsWith(".iso", StringComparison.OrdinalIgnoreCase))
+            if (nombre.EndsWith(".iso", StringComparison.OrdinalIgnoreCase) || nombre.EndsWith(".parte", StringComparison.OrdinalIgnoreCase))
             { if (BitConverter.ToUInt16(c, 10) != 0) throw new Aviso("Descomprime primero el zip y elige el archivo .iso."); Nombre = Path.GetFileName(nombre); Desde = ini; Largo = pesa; if (ini + pesa > f.Length) throw new Aviso("La descarga quedó a medias."); }
-            else if (nombre.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase) && BitConverter.ToUInt16(c, 10) == 0 && pesa >= 64 && pesa < 1000) { var s = new byte[64]; f.Seek(ini, SeekOrigin.Begin); Lee(f, s); Huella = Encoding.ASCII.GetString(s).ToLowerInvariant(); }
+            else if (nombre.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase) && BitConverter.ToUInt16(c, 10) == 0 && pesa >= 64 && pesa < 1000) { var s = new byte[64]; f.Seek(ini, SeekOrigin.Begin); Lee(f, s); string h64 = Encoding.ASCII.GetString(s).ToLowerInvariant(); if (nombre.EndsWith(".iso.sha256", StringComparison.OrdinalIgnoreCase)) { Entera = h64; if (Huella == null) Huella = h64; } else Huella = h64; }
             donde += 46 + ln + le + lc;
         }
         if (Largo == 0) throw new Aviso("Dentro de ese zip no está la imagen de Onda.");
@@ -122,10 +177,10 @@ static class Trabajo
         try
         {
             string suma;
-            using (var f = new FileStream(im.Ruta, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan))
+            using (var f = im.Flujo())
             {
                 dice("Revisando la descarga", 0); suma = Suma(f, im.Desde, im.Largo, p => dice("Revisando la descarga", p), sigue);
-                if (im.Huella != null && im.Huella != suma) throw new Aviso("La descarga llegó dañada. Vuelve a bajarla; la USB no se tocó.");
+                im.Comprueba(suma, sigue);
                 // Entre elegir y empezar pudieron cambiar la USB: se busca de nuevo y tiene que ser la misma.
                 var ahora = Usb.Todas().FirstOrDefault(u => u.Numero == usb.Numero && u.Id == usb.Id && u.Pesa == usb.Pesa);
                 if (ahora == null) throw new Aviso("Ya no veo esa USB. Conéctala otra vez.");
@@ -245,13 +300,19 @@ class Ventana : Form
     {
         try
         {
-            string des = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
-            foreach (var f in new[] { Path.GetDirectoryName(Application.ExecutablePath), des }.Where(Directory.Exists).SelectMany(d => Directory.GetFiles(d, "onda-*.*")).Where(x => x.EndsWith(".iso") || x.EndsWith(".zip")).OrderByDescending(File.GetLastWriteTime)) try { im = Imagen.Abre(f); break; } catch (Aviso) { } catch (IOException) { }
+            string des = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), falta = null; var ya = new HashSet<string>();
+            var donde = new[] { Path.GetDirectoryName(Application.ExecutablePath), des, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) }.Where(Directory.Exists).Distinct().ToList(); donde.AddRange(donde.SelectMany(d => Directory.GetDirectories(d, "onda*")).ToList());
+            foreach (var f in donde.SelectMany(d => Directory.GetFiles(d, "onda-*.*")).Where(x => x.EndsWith(".iso") || x.EndsWith(".zip")).OrderByDescending(File.GetLastWriteTime))
+            {
+                bool ped = Imagen.EsPedazo(f); if (ped && !ya.Add(Path.GetDirectoryName(f) + Regex.Replace(Path.GetFileName(f), "-parte-.*", ""))) continue;   // los 15 son la misma imagen: con mirar uno basta
+                try { im = Imagen.Abre(f); break; } catch (Aviso e) { if (ped && falta == null) falta = e.Message; } catch (IOException) { }
+            }
+            if (im == null && falta != null) nota = falta;
         }
         catch (UnauthorizedAccessException) { }
         Al();
     }
-    void Elige() { using (var d = new OpenFileDialog { Title = "Elige el archivo de Onda", Filter = "Onda (*.iso;*.zip)|*.iso;*.zip" }) if (d.ShowDialog(this) == DialogResult.OK) { try { im = Imagen.Abre(d.FileName); nota = ""; } catch (Aviso e) { im = null; nota = e.Message; } catch (IOException) { im = null; nota = "No pude abrir ese archivo."; } if (sin) MiraDisco(); Al(); } }
+    void Elige() { using (var d = new OpenFileDialog { Title = "Elige el archivo de Onda. Si son pedazos, elige cualquiera", Filter = "Onda (*.iso;*.zip)|*.iso;*.zip" }) if (d.ShowDialog(this) == DialogResult.OK) { try { im = Imagen.Abre(d.FileName); nota = ""; } catch (Aviso e) { im = null; nota = e.Message; } catch (IOException) { im = null; nota = "No pude abrir ese archivo."; } if (sin) MiraDisco(); Al(); } }
     void Usbs()
     {
         List<Usb> l; try { l = Usb.Todas(); } catch (ManagementException) { return; }
@@ -316,7 +377,7 @@ class Ventana : Form
         if (andando || listo) { Anillo(g); return; }
         if (sin && disco != null) { PintaSin(g, claro); return; }
         Caja(g, 112, 98); Caja(g, 222, 160);
-        Paso(g, 128, "1", im != null); Letra(g, im != null ? im.Nombre : "El archivo de Onda", 12, FontStyle.Bold, 104, 130, 390, 26, Color.White); Letra(g, im != null ? "Listo, " + (im.Largo / 1e9).ToString("0.0") + " GB" + (im.Huella != null ? ". Se revisa antes de empezar" : "") : "Búscalo donde lo descargaste (.zip o .iso)", 10, FontStyle.Regular, 104, 157, 390, 42, claro);
+        Paso(g, 128, "1", im != null); Letra(g, im != null ? im.Nombre : "El archivo de Onda", 12, FontStyle.Bold, 104, 130, 390, 26, Color.White); Letra(g, im != null ? "Listo, " + (im.Largo / 1e9).ToString("0.0") + " GB" + (im.Partes != null ? " en " + im.Partes.Count + " pedazos" : "") + (im.Huella != null ? ". Se revisa antes de empezar" : "") : "Búscalo donde lo descargaste. Si son pedazos, elige cualquiera", 10, FontStyle.Regular, 104, 157, 390, 42, claro);
         Paso(g, 238, "2", cual.SelectedIndex >= 0 && si.Checked);
         if (usbs.Count == 0) { Letra(g, "Conecta una USB de 8 GB o más", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, "Aparece sola aquí. Usa una que puedas borrar.", 10, FontStyle.Regular, 104, 267, 520, 30, claro); }
         else Letra(g, "Se comprueba al terminar. Tus otros discos no se tocan.", 10, FontStyle.Regular, 104, 292, 520, 26, claro);
@@ -327,7 +388,7 @@ class Ventana : Form
         if (disco.Hecho) { Caja(g, 112, 150); Paso(g, 128, "1", true); Letra(g, "La copia ya está en tu disco", 12, FontStyle.Bold, 104, 130, 520, 26, Color.White); Letra(g, "Toca «Reiniciar en Onda» para abrirla una vez. Windows sigue siendo lo que prende siempre. Cuando no la necesites, toca «Quitar copia» y Windows recupera ese espacio.", 10, FontStyle.Regular, 104, 157, 520, 90, claro); }
         else
         {
-            Caja(g, 112, 98); Caja(g, 222, 160); Paso(g, 128, "1", im != null); Letra(g, im != null ? im.Nombre : "El archivo de Onda", 12, FontStyle.Bold, 104, 130, 390, 26, Color.White); Letra(g, im != null ? "Listo, " + (im.Largo / 1e9).ToString("0.0") + " GB" + (im.Huella != null ? ". Se revisa antes de empezar" : "") : "Búscalo donde lo descargaste (.zip o .iso)", 10, FontStyle.Regular, 104, 157, 390, 42, claro);
+            Caja(g, 112, 98); Caja(g, 222, 160); Paso(g, 128, "1", im != null); Letra(g, im != null ? im.Nombre : "El archivo de Onda", 12, FontStyle.Bold, 104, 130, 390, 26, Color.White); Letra(g, im != null ? "Listo, " + (im.Largo / 1e9).ToString("0.0") + " GB" + (im.Partes != null ? " en " + im.Partes.Count + " pedazos" : "") + (im.Huella != null ? ". Se revisa antes de empezar" : "") : "Búscalo donde lo descargaste. Si son pedazos, elige cualquiera", 10, FontStyle.Regular, 104, 157, 390, 42, claro);
             Paso(g, 238, "2", si.Checked && disco.No == null); if (disco.No != null) { Letra(g, "No se puede en este disco", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, disco.No, 10, FontStyle.Regular, 104, 267, 520, 60, Color.FromArgb(255, 200, 97)); }
             else { Letra(g, barra.Valor == 0 ? "Solo para probar, sin instalar" : barra.Valor + " GB para instalar Onda", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, barra.Tope < barra.Minimo ? "Para instalarla hacen falta 60 GB más. Libera espacio en Windows si quieres." : "A Windows le quedan " + ((disco.Libre - SinUsb.Copia(im == null ? 5800000000L : im.Largo) >> 30) - barra.Valor) + " GB libres", 10, FontStyle.Regular, 104, 299, 520, 26, claro); }
         }
@@ -351,7 +412,7 @@ class Ventana : Form
     public void Fotos(string a)
     {
         ShowInTaskbar = false; Show(); Application.DoEvents(); mira.Stop(); Action<string> toma = n => { Al(); Refresh(); Application.DoEvents(); using (var b = new Bitmap(Width, Height)) { DrawToBitmap(b, new Rectangle(0, 0, Width, Height)); b.Save(Path.Combine(a, n + ".png")); } };
-        usbs.Clear(); cual.Items.Clear(); im = null; toma("1"); im = new Imagen { Nombre = "onda-0.8.iso", Largo = 5711104000, Huella = "x" }; usbs = new List<Usb> { new Usb { Nombre = "Kingston DataTraveler 3.0", Id = "a", Pesa = 31000000000 } }; cual.Items.Add(usbs[0].ToString()); cual.SelectedIndex = 0; si.Checked = true; toma("2");
+        usbs.Clear(); cual.Items.Clear(); im = null; nota = "Los pedazos 7 y 12 quedaron a medias. Bórralos y bájalos otra vez. También faltan 14 y 15."; toma("0-pedazos"); nota = ""; toma("1"); im = new Imagen { Nombre = "onda-0.8.iso", Largo = 5711104000, Huella = "x" }; usbs = new List<Usb> { new Usb { Nombre = "Kingston DataTraveler 3.0", Id = "a", Pesa = 31000000000 } }; cual.Items.Add(usbs[0].ToString()); cual.SelectedIndex = 0; si.Checked = true; toma("2");
         andando = true; paso = "Pasando Onda a la USB"; parte = vista = 0.46; toma("3"); andando = false; listo = true; toma("4"); listo = false;
         sin = true; disco = new SinUsb { Cabe = 330L << 30, Libre = 400L << 30 }; barra.Tope = 330; barra.Valor = 165; si.Checked = true; toma("5-sin-usb"); disco.Cifrado = true; toma("6-bitlocker"); disco.No = "No hay espacio: libera unos 12 GB en Windows y vuelve."; toma("7-no-cabe"); disco = new SinUsb { Hecho = true }; toma("8-ya-esta"); andando = true; paso = "Copiando Onda al disco"; toma("9-copia"); andando = false; listo = true; toma("10-lista");
     }
@@ -363,6 +424,12 @@ static class Programa
     [STAThread] static int Main(string[] a)
     {
         if (a.Length == 2 && a[0] == "--fotos") { Application.EnableVisualStyles(); new Ventana().Fotos(a[1]); return 0; }
+        // Solo abre la imagen y la suma, sin escribir en ningun lado
+        if (a.Length == 2 && a[0] == "--revisa")
+        {
+            try { var im = Imagen.Abre(a[1]); string s; using (var f = im.Flujo()) s = Trabajo.Suma(f, im.Desde, im.Largo, p => { }, () => true); im.Comprueba(s, () => true); File.AppendAllText("prueba.txt", "BIEN " + im.Nombre + " " + im.Largo + " " + s + (im.Huella == s ? " comprobada" : " sin suma") + "\r\n"); return 0; }
+            catch (Aviso e) { File.AppendAllText("prueba.txt", "NO: " + e.Message + "\r\n"); return 3; }
+        }
         // Sin ventana, solo para la prueba automatica con un disco virtual.
         if (a.Length == 3 && a[0] == "--prueba")
         {

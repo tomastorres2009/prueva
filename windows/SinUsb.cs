@@ -159,9 +159,9 @@ class SinUsb
         Trabajo.SetThreadExecutionState(0x80000001); long antes = 0; bool tocado = false;
         try
         {
-            using (var f = new FileStream(im.Ruta, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16))
+            using (var f = im.Flujo())
             {
-                dice("Revisando la descarga", 0); string suma = Trabajo.Suma(f, im.Desde, im.Largo, p => dice("Revisando la descarga", p), sigue); if (im.Huella != null && im.Huella != suma) throw new Aviso("La descarga llegó dañada. Vuelve a bajarla; tu disco no se tocó.");
+                dice("Revisando la descarga", 0); string suma = Trabajo.Suma(f, im.Desde, im.Largo, p => dice("Revisando la descarga", p), sigue); im.Comprueba(suma, sigue);
                 var iso = new Adentro(f, im); if (Mias(m.Disco).Count > 0) Quita();   // restos de un intento que se corto
                 dice("Haciendo espacio", 0.02); var c = Win(); antes = N(c["Size"]); long ini = N(c["Offset"]), copia = Copia(im.Largo), queda = (antes - copia - paraOnda) / MB * MB, fin = (ini + antes) / MB * MB;
                 tocado = true; Llama(c, "Resize", "Windows no pudo soltar ese espacio. Reinicia la PC y vuelve a intentarlo", "Size", (ulong)queda);

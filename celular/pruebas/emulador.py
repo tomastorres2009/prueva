@@ -20,12 +20,24 @@ def nodos():
         except (ValueError, X.ParseError): time.sleep(1.5)
     return []
 def centro(x): a, b, c, d = map(int, re.findall(r"-?\d+", x.get("bounds"))); return (a + c) // 2, (b + d) // 2
-def busca(t, l=None): return next((x for x in (l or nodos()) if t in (x.get("text"), x.get("content-desc"))), None) or next((x for x in (l or nodos()) if t.lower() in (x.get("text") + x.get("content-desc")).lower()), None)
+def busca(t):
+    l = nodos(); a = [x for x in l if t in (x.get("text"), x.get("content-desc"))] or [x for x in l if t.lower() in (x.get("text") + x.get("content-desc")).lower()]; return a[0] if a else None
+def teclado(): m = re.search(r"mInputShown=(\w+)", sh("dumpsys input_method")); return bool(m) and m[1] == "true"
+def a_la_vista(t):
+    """Que no quede debajo del teclado."""
+    x = busca(t)
+    if x is None: return False
+    m = re.search(r"ime.*?frame=\[\d+,(\d+)\]", sh("dumpsys window InsetsState 2>/dev/null; dumpsys window | grep -iE 'type=ime.*frame'")); tope = int(m[1]) if m else 10 ** 6; y = centro(x)[1]; print("   ", t, "en", y, "| teclado desde", tope); return y < tope
 def toca(t, espera=1.6):
     x = busca(t)
     if x is None: print("   no esta:", t, "|", [y.get("text") or y.get("content-desc") for y in nodos() if y.get("text") or y.get("content-desc")][:40], flush=True); va(f"encuentra «{t}»", False); return False
     sh("input tap %d %d" % centro(x)); time.sleep(espera); return True
-def escribe(t): sh("input text '" + t.replace(" ", "%s") + "'"); time.sleep(.8)
+def escribe(t, espera=True):
+    """El emulador va lento: se espera a que el texto termine de aparecer antes de seguir."""
+    sh("input text '" + t.replace(" ", "%s") + "'"); time.sleep(.8)
+    for _ in range(12 if espera else 0):
+        if any(t in x.get("text") for x in nodos()): return
+        time.sleep(.6)
 def viva(): return bool(sh(f"pidof {P}").strip())
 def ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("192.0.2.1", 9)); return s.getsockname()[0]
@@ -51,18 +63,19 @@ sh("settings put secure immersive_mode_confirmations confirmed; settings put glo
 va("se instala la 0.2", "Success" in adb("install", VIEJA, t=240)); sh(f"am start -n {P}/.Principal"); time.sleep(9); foto("la-vieja"); [toca(t, 2) for t in ("Got it", "Entendido") if busca(t) is not None]; sh(f"am force-stop {P}")
 va("la nueva se instala encima, sin borrar nada", "Success" in adb("install", "-r", NUEVA, t=240)); va("queda en la 0.20", "versionName=0.20" in sh(f"dumpsys package {P} | grep versionName")); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS")
 sh(f"am start -n {P}/.Principal"); time.sleep(12); foto("escritorio"); va("abre", viva() and busca("Cajón de aplicaciones") is not None)
-toca("Cajón de aplicaciones", 3); foto("cajon"); toca("Buscar apps"); escribe("camara"); foto("busca-sin-tilde"); va("encuentra Cámara o Camera sin tilde", any(x.get("content-desc") in ("Cámara", "Camera", "Camara") for x in nodos()) or "Camera" not in sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"))
-sh("input keyevent 4"); time.sleep(1); busca("Buscar apps") is not None and sh("input keyevent 4"); time.sleep(1.5)
+toca("Cajón de aplicaciones", 3); foto("cajon"); toca("Buscar apps"); escribe("calen"); time.sleep(1.5); foto("busca"); va("lo encontrado se ve con el teclado abierto", teclado() and a_la_vista("Calendar"))
+toca("Calendar", 5); va("y se abre con un toque", "calendar" in sh("dumpsys activity activities | grep -m1 topResumedActivity").lower()); foto("abierta"); sh(f"am start -n {P}/.Principal"); time.sleep(3); sh("input keyevent 4" if busca("Buscar apps") is not None else "true"); time.sleep(1.5)
+toca("Agregar algo", 2.5); foto("pendiente"); va("se ve donde se escribe el pendiente", a_la_vista("Agregar algo")); escribe("comprar pan"); sh("input keyevent 66"); time.sleep(2); va("lo anota", busca("comprar pan") is not None); sh("input keyevent 111"); time.sleep(1)
 toca("Centro de control", 2.5); foto("control"); va("el centro de control se ve entero", busca("Salir") is not None); sh("input keyevent 4"); time.sleep(1.5)
 
 # ---- ver y manejar la PC
-toca("Mi PC", 3); foto("mi-pc"); toca("O pega aquí el enlace"); escribe("https://google.com/"); sh("input keyevent 66"); time.sleep(1.5); foto("rechaza"); va("no abre un enlace de internet", busca("Ese código no es de una PC") is not None)
-toca("O pega aquí el enlace"); sh("input keyevent --longpress 67; for i in $(seq 30); do input keyevent 67; done"); escribe(f"http://{ip()}:47801/{LLAVE}/"); sh("input keyevent 66"); time.sleep(9); foto("la-pc"); va("muestra la pantalla de la PC", vistas[0] == 1)
+toca("Mi PC", 3); foto("mi-pc"); toca("O pega aquí el enlace", 3); foto("pegar"); va("se ve donde se pega el enlace", a_la_vista("O pega aquí el enlace")); escribe("https://google.com/"); sh("input keyevent 66"); time.sleep(1.5); foto("rechaza"); va("no abre un enlace de internet", busca("Ese código no es de una PC") is not None)
+toca("O pega aquí el enlace"); escribe(f"http://{ip()}:47801/{LLAVE}/"); sh("input keyevent 66"); time.sleep(9); foto("la-pc"); va("muestra la pantalla de la PC", vistas[0] == 1)
 a, b = sorted(map(int, re.findall(r"\d+", sh("wm size").split("\n")[0])))   # apaisado: b de ancho
 pedidos.clear(); sh(f"input tap {b // 2} {a // 2}"); time.sleep(1.5); c = [x for x in pedidos if x["q"] == "clic"]; print("   ", c); va("un toque es un clic en el centro", bool(c) and abs(c[0]["x"] - .5) < .03 and abs(c[0]["y"] - .5) < .05)
 pedidos.clear(); sh(f"input swipe {b // 2} {a // 2} {b // 2} {a // 2} 900"); time.sleep(1.5); va("mantener es clic derecho", any(x["q"] == "clic" and x.get("b") == "der" for x in pedidos))
 pedidos.clear(); toca("Menú de inicio"); va("el boton de inicio", any(x.get("k") == "Super" for x in pedidos))
-pedidos.clear(); toca("Teclado", 3); foto("teclado"); escribe("hola"); sh("input keyevent 66"); time.sleep(1.5); print("   ", pedidos[:12]); va("escribe en la PC", "".join(x.get("t", "") for x in pedidos if x["q"] == "texto").replace(" ", "") == "hola" or "".join(x.get("k", "") for x in pedidos if x["q"] == "tecla").lower().startswith("hola"))
+pedidos.clear(); toca("Teclado", 3); foto("teclado"); escribe("hola", False); sh("input keyevent 66"); time.sleep(1.5); print("   ", pedidos[:12]); va("escribe en la PC", "".join(x.get("t", "") for x in pedidos if x["q"] == "texto").replace(" ", "") == "hola" or "".join(x.get("k", "") for x in pedidos if x["q"] == "tecla").lower().startswith("hola"))
 sh("input keyevent 4"); time.sleep(1.5); busca("Volver a Onda") is not None and va("volver cierra primero el teclado", True)
 sh("input keyevent 3"); time.sleep(4); va("al salir de Onda deja de mirar", vistas[0] == 0); sh(f"am start -n {P}/.Principal"); time.sleep(6); foto("de-vuelta"); va("al volver sigue mirando", vistas[0] == 1)
 toca("Volver a Onda", 3); time.sleep(2); foto("cerrada"); va("se cierra", vistas[0] == 0 and busca("Leer el código de la PC") is not None)
@@ -71,7 +84,7 @@ toca("O pega aquí el enlace"); escribe(f"http://{ip()}:47801/{'x' * 20}/"); sh(
 # ---- pasar archivos, con el programa de verdad
 os.makedirs("/tmp/pc", exist_ok=True); open("/tmp/pc/Canción de mañana.txt", "w").write("desde la PC\n" * 2000); os.makedirs("/tmp/casa/Descargas", exist_ok=True)
 os.makedirs("/tmp/casa/.config", exist_ok=True); open("/tmp/casa/.config/user-dirs.dirs", "w").write('XDG_DOWNLOAD_DIR="$HOME/Descargas"\n')
-destino = "/tmp/casa/Descargas"; q = subprocess.Popen([sys.executable, f"{L}/compartir.py", "qr", "/tmp/pc/Canción de mañana.txt"], stdout=subprocess.PIPE, text=True, env={**os.environ, "HOME": "/tmp/casa"}); enlace = ""
+destino = "/tmp/casa/Descargas"; q = subprocess.Popen([sys.executable, f"{L}/compartir.py", "qr", "/tmp/pc/Canción de mañana.txt"], stdout=subprocess.PIPE, text=True, env={**os.environ, "HOME": "/tmp/casa", "PYTHONPATH": os.path.dirname(os.path.dirname(__import__("segno").__file__))}); enlace = ""
 for _ in range(20):
     d = json.loads(q.stdout.readline() or "{}")
     if d.get("enlace"): enlace = d["enlace"]; print("   destino", d.get("destino")); destino = d["destino"]; break

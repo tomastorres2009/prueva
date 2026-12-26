@@ -82,7 +82,7 @@ fun MiPc(e: Estado, leer: () -> Unit, abrir: (String) -> Unit) = Row(Modifier.fi
     Column(Modifier.weight(1f).fillMaxHeight().vidrio(20.dp).padding(17.dp, 13.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
         Txt("Conectar", tam = 15.sp, peso = 600)
         Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).toque(f = leer).vidrio(18.dp, e.acento.copy(alpha = .8f)).padding(15.dp, 10.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) { Icono("qr", 26.dp); Txt("Leer el código de la PC", tam = 15.sp, peso = 600, lineas = 2) }
-        CampoTexto(enlace, { enlace = it.take(160) }, "O pega aquí el enlace", Modifier.fillMaxWidth(), ImeAction.Go) { foco.clearFocus(); if (enlace.isNotBlank()) { abrir(enlace); enlace = "" } }
+        CampoTexto(enlace, { enlace = it.take(160) }, "O pega aquí el enlace", Modifier.fillMaxWidth(), ImeAction.Go, enlace = true) { foco.clearFocus(); if (enlace.isNotBlank()) { abrir(enlace); enlace = "" } }
         if (e.avisoPc.isNotEmpty()) Txt(e.avisoPc, tam = 13.sp, peso = 500, lineas = 4)
     }
 }

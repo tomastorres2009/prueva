@@ -16,13 +16,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -57,12 +61,17 @@ fun Control(e: Estado, m: Modifier, irAjustes: () -> Unit, salir: () -> Unit) = 
     Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) { Boton("Ajustes", m = Modifier.weight(1f), f = irAjustes); Boton("Salir", m = Modifier.weight(1f), f = salir) }
 }
 
+/** Hasta dónde llega el campo en el que se está escribiendo. El escritorio sube lo justo para que el teclado no lo tape. */
+object Escribiendo { var abajo by mutableFloatStateOf(0f) }
+
 @Composable
-fun CampoTexto(v: String, cambia: (String) -> Unit, pista: String, m: Modifier = Modifier, accion: ImeAction = ImeAction.Done, listo: () -> Unit) = Box(m.height(40.dp).vidrio(20.dp, CLARO).padding(horizontal = 15.dp), Alignment.CenterStart) {
+fun CampoTexto(v: String, cambia: (String) -> Unit, pista: String, m: Modifier = Modifier, accion: ImeAction = ImeAction.Done, enlace: Boolean = false, listo: () -> Unit) { var reposo by remember { mutableFloatStateOf(0f) }; var aqui by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { if (aqui) Escribiendo.abajo = 0f } }
+    Box(m.height(40.dp).onGloballyPositioned { if (!aqui) reposo = it.boundsInRoot().bottom }.onFocusChanged { if (it.hasFocus != aqui) { aqui = it.hasFocus; Escribiendo.abajo = if (aqui) reposo else 0f } }.vidrio(20.dp, CLARO).padding(horizontal = 15.dp), Alignment.CenterStart) {
     if (v.isEmpty()) Txt(pista, tam = 14.sp, color = SUAVE)
     BasicTextField(v, cambia, Modifier.fillMaxWidth().semantics { contentDescription = pista }, singleLine = true, textStyle = TextStyle(Color.White, 14.sp, fontFamily = ONEST), cursorBrush = SolidColor(Color.White),
-        keyboardOptions = KeyboardOptions(imeAction = accion), keyboardActions = KeyboardActions { listo() })
-}
+        keyboardOptions = KeyboardOptions(imeAction = accion, keyboardType = if (enlace) KeyboardType.Uri else KeyboardType.Text, autoCorrectEnabled = if (enlace) false else null), keyboardActions = KeyboardActions { listo() })
+} }
 
 /** Widget de pendientes: se tachan con un toque y se guardan en el celular. */
 @Composable
