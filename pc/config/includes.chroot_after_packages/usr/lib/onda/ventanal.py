@@ -71,7 +71,9 @@ class Portal:
         s = self.pide(self.RD, "Start", "(osa{sv})", (self.sesion, ""), {}).get("streams") or []
         if not s: raise Mal("KDE no mostró ninguna pantalla")
         self.nodo, p = s[0][0], s[0][1]; self.ancho, self.alto = p.get("size", (1920, 1080))
-        r, l = self.bus.call_with_unix_fd_list_sync(self.N, self.O, self.SC, "OpenPipeWireRemote", V("(oa{sv})", (self.sesion, {})), GLib.VariantType("(h)"), Gio.DBusCallFlags.NONE, 10000, None, None); self.fd = l.get(r.unpack()[0])
+    def abre(self):
+        """La puerta a PipeWire. Cada vez que se arma la imagen hace falta una nueva."""
+        r, l = self.bus.call_with_unix_fd_list_sync(self.N, self.O, self.SC, "OpenPipeWireRemote", self.L.Variant("(oa{sv})", (self.sesion, {})), self.L.VariantType("(h)"), self.G.DBusCallFlags.NONE, 10000, None, None); return l.get(r.unpack()[0])
     def pide(self, inter, met, firma, args, op):
         self.n += 1; t = f"onda{self.n}"; op["handle_token"] = self.L.Variant("s", t); r = []; b = self.L.MainLoop()
         ruta = f"{self.O}/request/{self.bus.get_unique_name()[1:].replace('.', '_')}/{t}"
@@ -94,14 +96,22 @@ class Imagen:
         import gi
         gi.require_version("Gst", "1.0")
         from gi.repository import Gst
-        Gst.init(None); self.Gst, self.foto, self.n, self.c = Gst, b"", 0, threading.Condition()
-        self.t = Gst.parse_launch(f"pipewiresrc fd={p.fd} path={p.nodo} do-timestamp=true keepalive-time=500 always-copy=true ! videorate drop-only=true max-rate=24 ! videoconvert ! videoscale ! video/x-raw,format=I420,width={min(1600, p.ancho)},pixel-aspect-ratio=1/1 ! jpegenc quality=68 ! appsink name=s emit-signals=true max-buffers=1 drop=true sync=false")
-        self.t.get_by_name("s").connect("new-sample", self.llega); self.t.get_bus().add_signal_watch(); self.error = ""; self.t.get_bus().connect("message::error", lambda b, m: setattr(self, "error", str(m.parse_error())))
+        Gst.init(None); self.Gst, self.p, self.foto, self.n, self.c, self.fallos, self.error, self.si, self.t = Gst, p, b"", 0, threading.Condition(), [], "", False, None; self.arma()
+    def arma(self):
+        # El tamaño va completo: si se le deja a GStreamer calcular el alto, lo reduce a un renglon
+        p = self.p; a = min(1600, p.ancho) // 2 * 2; b = max(2, round(a * p.alto / p.ancho / 2) * 2)
+        self.t = self.Gst.parse_launch(f"pipewiresrc fd={p.abre()} path={p.nodo} do-timestamp=true keepalive-time=500 always-copy=true ! videorate drop-only=true max-rate=24 ! videoconvert ! videoscale add-borders=false ! video/x-raw,format=I420,width={a},height={b} ! jpegenc quality=68 ! appsink name=s emit-signals=true max-buffers=1 drop=true sync=false")
+        self.t.get_by_name("s").connect("new-sample", self.llega); b = self.t.get_bus(); b.add_signal_watch(); b.connect("message::error", self.falla)
+    def falla(self, b, m):
+        """Al cambiar la resolucion o despertar la captura se corta: se arma otra vez. Si insiste, se deja."""
+        e = str(m.parse_error()[0]); print(e, file=sys.stderr, flush=True); b.remove_signal_watch(); self.t.set_state(self.Gst.State.NULL); h = time.monotonic(); self.fallos = [x for x in self.fallos if h - x < 60] + [h]
+        if len(self.fallos) > 5: self.error = e; return
+        self.arma(); self.anda(self.si)
     def llega(self, s):
         b = s.emit("pull-sample").get_buffer()
         with self.c: self.foto = b.extract_dup(0, b.get_size()); self.n += 1; self.c.notify_all()
         return self.Gst.FlowReturn.OK
-    def anda(self, si): self.t.set_state(self.Gst.State.PLAYING if si else self.Gst.State.PAUSED)
+    def anda(self, si): self.si = si; self.t.set_state(self.Gst.State.PLAYING if si else self.Gst.State.PAUSED)
     def sigue(self, n):
         with self.c:
             if self.n == n: self.c.wait(1)
