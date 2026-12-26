@@ -13,11 +13,18 @@ dpkg-query -W -f '${Version}' firmware-mediatek | grep -q '^202[6-9]' || { echo 
 viejo=$(basename "$(readlink -f /vmlinuz)" | sed 's/^vmlinuz-//'); case $viejo in 6.12.*) ;; *) echo "no reconozco el núcleo estable: $viejo"; exit 1;; esac
 V=$(apt-cache show linux-image-amd64 | awk '/^Version:/{b=/bpo13/} /^Depends:/&&b{print; exit}' | grep -o 'linux-image-[0-9][^ ,]*' | sed 's/linux-image-//')
 [ -n "$V" ] || { echo "no encontré el núcleo nuevo"; exit 1; }
-apt-get install -y -t trixie-backports "linux-image-$V" "linux-headers-$V"
+# El paquete que trae las actualizaciones del estable se deja quieto: si pasara a backports, el 6.12 se quedaria sin parches de seguridad.
+apt-mark hold linux-image-amd64 linux-headers-amd64
+apt-get install -y linux-base/trixie-backports linux-sysctl-defaults/trixie-backports "linux-image-$V" "linux-headers-$V"
+apt-mark unhold linux-image-amd64 linux-headers-amd64
+for p in linux-image-amd64 linux-headers-amd64; do case "$(dpkg-query -W -f '${Version}' $p)" in 6.12.*) ;; *) echo "$p dejo de seguir al estable"; exit 1;; esac; done
 # Sin estos módulos no se ofrece: la gráfica quedaría en negro
 for m in nvidia nvidia-drm v4l2loopback asus-armoury amdgpu mt7921e rtw89_8852be; do modinfo -k "$V" -n $m >/dev/null 2>&1 || { echo "al núcleo $V le falta $m"; dkms status; tail -40 /var/lib/dkms/*/*/build/make.log 2>/dev/null; exit 1; }; done
 # Aparte hasta instalar: la imagen que arranca desde la USB lleva uno solo. Lo pone en su sitio nucleo.sh.
-D=/usr/lib/onda/nucleo; mkdir -p $D; mv "/boot/vmlinuz-$V" "/boot/config-$V" "/boot/System.map-$V" $D/; rm -f "/boot/initrd.img-$V"
+D=/usr/lib/onda/nucleo; mkdir -p $D; mv "/boot/vmlinuz-$V" $D/; rm -f "/boot/initrd.img-$V"
+# Estos dos no siempre estan en /boot: los nucleos nuevos los guardan con sus modulos
+for f in config System.map; do if [ -e "/boot/$f-$V" ]; then mv "/boot/$f-$V" $D/; elif [ -e "/usr/lib/modules/$V/$f" ]; then cp "/usr/lib/modules/$V/$f" "$D/$f-$V"; fi; done
+[ -s "$D/config-$V" ] || { echo "falta la configuracion del núcleo $V"; exit 1; }
 ln -sfn "boot/vmlinuz-$viejo" /vmlinuz; ln -sfn "boot/initrd.img-$viejo" /initrd.img; rm -f /vmlinuz.old /initrd.img.old
 apt-mark manual "linux-image-$viejo" "linux-image-$V" "linux-headers-$V" >/dev/null
 [ "$(ls /boot/vmlinuz-* | wc -l)" = 1 ]
