@@ -323,6 +323,10 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Mira() { Q_EMIT mira(); }
     Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }
     // Lo avisa el guion de KWin. Se apaga lo que gasta grafica y al salir vuelve justo lo que habia.
+    Q_SCRIPTABLE void JuegoEs(const QString &clase, const QString &titulo)
+    {
+        QProcess::startDetached(u"/usr/bin/python3"_s, clase.isEmpty() ? QStringList{u"-I"_s, u"/usr/lib/onda/juego.py"_s, u"sale"_s} : QStringList{u"-I"_s, u"/usr/lib/onda/juego.py"_s, u"entra"_s, clase.left(80), titulo.left(80)});
+    }
     Q_SCRIPTABLE void Juego(bool si)
     {
         const QSettings a(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/ondarc"_s, QSettings::IniFormat);

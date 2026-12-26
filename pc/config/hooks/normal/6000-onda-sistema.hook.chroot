@@ -7,10 +7,10 @@ dpkg-divert --quiet --local --no-rename --divert /usr/lib/os-release.debian --ad
 [ -f /usr/lib/os-release.debian ] || cp /usr/lib/os-release /usr/lib/os-release.debian
 ln -sf ../usr/lib/os-release /etc/os-release
 cat > /usr/lib/os-release <<'O'
-PRETTY_NAME="Onda 0.17 (basado en Debian 13)"
+PRETTY_NAME="Onda 0.18 (basado en Debian 13)"
 NAME="Onda"
 VERSION_ID="13"
-VERSION="0.17 (trixie)"
+VERSION="0.18 (trixie)"
 VERSION_CODENAME=trixie
 DEBIAN_VERSION_FULL=13
 ID=debian
@@ -91,6 +91,9 @@ gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
 update-initramfs -u -k all
 apt-get purge -y needrestart >/dev/null 2>&1 || true
 apt-get clean
+
+# El segundo núcleo pasa a su sitio dentro de lo recién instalado, antes de armar el menú de encendido
+sed -i 's/^  - bootloader-config$/  - onda-nucleo\n  - bootloader-config/' /etc/calamares/settings.conf; grep -q '^  - onda-nucleo$' /etc/calamares/settings.conf || exit 1
 
 # El reloj de la placa se deja como lo usa Windows (hora local): asi conviven en la misma PC sin correrse 5 horas.
 # El instalador lo pasaria a UTC, por eso se le quita ese paso; el resto lo hace 9990-onda-reloj.

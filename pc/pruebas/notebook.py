@@ -26,5 +26,24 @@ va("curva", "gpu", "90:50,40:10,30:0,60:0,70:0,80:0,90:0,95:0"); t = [int(lee(f"
 ve("curva sin sentido", "error" in va("curva", "cpu", "1;rm -rf /") and "error" in va("curva", "../x", "30:0"))
 va("luz", "3", "respira", "ff8040", "lento"); ve("luz", lee("/sys/class/leds/asus::kbd_backlight/kbd_rgb_mode") == "0 1 255 128 64 0" and lee("/sys/class/leds/asus::kbd_backlight/brightness") == "3" and va("mira")["luz"]["tono"] == "ff8040"); ve("luz sin sentido", "error" in va("luz", "3", "fijo", "zzz", "lento"))
 pon(H + "3/pwm1_enable", 2); pon("/sys/class/leds/asus::kbd_backlight/kbd_rgb_mode", ""); subprocess.run([sys.executable, "-B", M, "--sys", S, "aplica"]); ve("al despertar vuelve todo", lee(H + "3/pwm1_enable") == "1" and "255 128 64" in lee("/sys/class/leds/asus::kbd_backlight/kbd_rgb_mode"))
+# Armoury con el nucleo nuevo
+A = "/sys/class/firmware-attributes/asus-armoury/attributes/"
+for n, x, a, b, f in (("ppt_pl1_spl", 45, 15, 80, 45), ("nv_dynamic_boost", 5, 5, 25, 15), ("nv_temp_target", 87, 75, 87, 87)):
+    for k, y in (("current_value", x), ("min_value", a), ("max_value", b), ("default_value", f)): pon(A + n + "/" + k, y)
+for n, x in (("gpu_mux_mode", 1), ("dgpu_disable", 0), ("panel_overdrive", 0), ("boot_sound", 1)): pon(A + n + "/current_value", x)
+q = va("placa"); ve("sin AMD no ofrece apagar la NVIDIA", q["grafica"]["puede"] == ["mixta", "nvidia"] if q["grafica"] else True)
+pon("/sys/bus/pci/devices/0000:05:00.0/vendor", "0x1002"); pon("/sys/bus/pci/devices/0000:05:00.0/class", "0x030000")
+q = va("placa"); ve("ve lo de la placa", q["grafica"] == {"hoy": "mixta", "puede": ["mixta", "nvidia", "integrada"], "pedida": ""} and q["rapida"] is False and q["suena"] is True and [y["id"] for y in q["vatios"]] == ["ppt_pl1_spl", "nv_dynamic_boost", "nv_temp_target"])
+va("pantalla", "si"); va("sonido", "no"); ve("pantalla rapida y sin sonido", lee(A + "panel_overdrive/current_value") == "1" and lee(A + "boot_sound/current_value") == "0")
+va("vatios", "ppt_pl1_spl", "300"); ve("la potencia no pasa del maximo de ASUS", lee(A + "ppt_pl1_spl/current_value") == "80"); va("vatios", "ppt_pl1_spl", "1"); ve("ni baja del minimo", lee(A + "ppt_pl1_spl/current_value") == "15")
+ve("potencia sin sentido", "error" in va("vatios", "../x", "30") and "error" in va("vatios", "ppt_pl1_spl", "3;0")); pon(A + "ppt_pl1_spl/current_value", 45); subprocess.run([sys.executable, "-B", M, "--sys", S, "aplica"]); ve("al despertar vuelve la potencia", lee(A + "ppt_pl1_spl/current_value") == "15")
+va("vatios", "normal"); ve("potencia de fabrica", lee(A + "ppt_pl1_spl/current_value") == "45")
+va("grafica", "integrada"); ve("la NVIDIA no se apaga con la sesion abierta", lee(A + "dgpu_disable/current_value") == "0" and va("placa")["grafica"]["pedida"] == "integrada"); va("alapagar"); ve("se apaga al apagar la PC", lee(A + "dgpu_disable/current_value") == "1" and va("placa")["grafica"]["hoy"] == "integrada")
+ve("de integrada a NVIDIA pasa por mixta", "error" in va("grafica", "nvidia") and lee(A + "gpu_mux_mode/current_value") == "1"); va("grafica", "mixta"); va("alapagar"); ve("vuelve a prender", lee(A + "dgpu_disable/current_value") == "0"); va("grafica", "nvidia"); ve("directo a NVIDIA", lee(A + "gpu_mux_mode/current_value") == "0" and "error" in va("grafica", "integrada")); va("alapagar"); ve("con la pantalla en la NVIDIA nunca se apaga", lee(A + "dgpu_disable/current_value") == "0")
+# y con el estable, que los da sueltos y sin limites
+import shutil; shutil.rmtree(S + "/sys/class/firmware-attributes"); W = "/sys/devices/platform/asus-nb-wmi/"
+for n, x in (("gpu_mux_mode", 1), ("dgpu_disable", 0), ("panel_od", 0), ("ppt_pl1_spl", 45)): pon(W + n, x)
+q = va("placa"); va("pantalla", "si"); ve("nucleo estable", q["grafica"]["puede"] == ["mixta", "nvidia", "integrada"] and q["vatios"] == [] and lee(W + "panel_od") == "1" and not q["nucleo"])
+shutil.rmtree(S + W); q = va("placa"); ve("otra PC cualquiera", q["grafica"] is None and q["rapida"] is None and q["vatios"] == [] and "error" in va("pantalla", "si"))
 va("curva", "normal"); ve("volver a lo normal", lee(H + "3/pwm1_enable") == "2")
 print(f"{bien} bien, {mal} mal"); sys.exit(bool(mal))

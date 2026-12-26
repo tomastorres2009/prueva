@@ -70,6 +70,22 @@ class Imagen
     static void Lee(Stream f, byte[] b) { int n = 0, k; while (n < b.Length && (k = f.Read(b, n, b.Length - n)) > 0) n += k; if (n < b.Length) throw new Aviso("El archivo quedó a medias. Vuelve a descargarlo."); }
 }
 
+// Una PC que solo tiene NVIDIA no muestra bien Onda con Secure Boot prendido: Linux no carga ese driver hasta que la placa lo acepte.
+static class Grafica
+{
+    public static bool Seguro() { try { using (var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State")) return k != null && Convert.ToInt32(k.GetValue("UEFISecureBootEnabled", 0)) == 1; } catch (Exception) { return false; } }
+    public static bool SoloNvidia()
+    {
+        try
+        {
+            bool nv = false, otra = false;
+            using (var b = new ManagementObjectSearcher("SELECT PNPDeviceID FROM Win32_VideoController")) foreach (ManagementObject o in b.Get()) { string s = Convert.ToString(o["PNPDeviceID"]).ToUpperInvariant(); if (s.Contains("VEN_10DE")) nv = true; else if (s.Contains("VEN_1002") || s.Contains("VEN_8086")) otra = true; }
+            return nv && !otra;
+        }
+        catch (Exception) { return false; }
+    }
+    public static string Modelo() { try { using (var b = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem")) foreach (ManagementObject o in b.Get()) return Convert.ToString(o["Model"]).Split('_')[0].Trim(); } catch (Exception) { } return "Tu PC"; }
+}
 class Usb
 {
     public uint Numero; public string Nombre, Id; public long Pesa; public ManagementObject Cual;
@@ -281,6 +297,7 @@ class Ventana : Form
     }
     void Reinicia()
     {
+        if (Grafica.Seguro() && Grafica.SoloNvidia() && MessageBox.Show(this, Grafica.Modelo() + " solo tiene gráfica NVIDIA y Secure Boot está prendido. Así Onda abre, pero lenta y sin juegos hasta que lo arregles.\n\nTienes dos caminos:\n\n1. Instalar Onda y después tocar «Arreglar» en Bienvenida, Drivers y núcleo.\n2. Apagar Secure Boot en la BIOS antes de seguir. Primero guarda tu clave de recuperación de BitLocker: Windows te la puede pedir.\n\n¿Sigo ahora?", "Tu gráfica", MessageBoxButtons.YesNo, MessageBoxIcon.Information, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
         if (sin)
         {
             if (MessageBox.Show(this, "Guarda lo que tengas abierto. La PC se reinicia y abre Onda una sola vez.\n\nPara volver a Windows, reinicia desde Onda. Si la pantalla se queda negra, mantén presionado el botón de encendido 10 segundos y prende otra vez: vuelve Windows.", "Reiniciar en Onda", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;

@@ -1,0 +1,8 @@
+[Unit]
+Description=Cuenta si la PC no despertó
+After=graphical-session.target
+PartOf=graphical-session.target
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 12
+ExecStart=/usr/lib/onda/duerme.py cuenta

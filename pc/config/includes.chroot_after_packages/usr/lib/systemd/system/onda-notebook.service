@@ -1,11 +1,16 @@
 [Unit]
-Description=Ventiladores y luces de la notebook, como los dejo la persona
-ConditionPathExists=/etc/onda/notebook.json
-After=multi-user.target
+Description=Ventiladores, luces y potencia de la notebook, como los dejo la persona
+ConditionPathExists=|/etc/onda/notebook.json
+ConditionPathExists=|/sys/devices/platform/asus-nb-wmi
+Before=display-manager.service
+After=systemd-modules-load.service
 
 [Service]
 Type=oneshot
+RemainAfterExit=yes
 ExecStart=/usr/lib/onda/notebook.py aplica
+ExecStop=/usr/lib/onda/notebook.py alapagar
+TimeoutStopSec=30
 
 [Install]
 WantedBy=multi-user.target

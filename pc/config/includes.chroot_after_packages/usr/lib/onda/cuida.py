@@ -62,13 +62,16 @@ def revisa():
     try:
         with open("/proc/cmdline") as f: orden = f.read()
     except OSError: orden = ""
-    if os.path.exists("/var/lib/onda/ya-volvi"): dice("listo", "Volví a como estaba antes", "La última actualización no dejaba encender"); return False
+    if os.path.exists("/var/lib/onda/ya-volvi"): dice("bien", "Volví a como estaba antes", "La última actualización no dejaba encender"); return False
+    if os.path.exists("/run/onda/sin-grafica"):
+        seguro = b"\x01" == lee_bytes("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")[-1:]
+        dice("cuidado", "Tu gráfica no arrancó", "Secure Boot no la deja. Arréglalo en Bienvenida, Drivers" if seguro else "Entraste con gráficos básicos. Mira Bienvenida, Drivers"); return False
     if "onda.seguro=2" in orden: dice("cuidado", "Entraste con gráficos básicos", "Antes no llegó al escritorio. En Defensa, Volver atrás, regresas a un punto bueno"); return False
     if "onda.seguro=1" in orden: dice("cuidado", "Entraste sin NVIDIA", "Antes no llegó al escritorio. Al reiniciar prueba de nuevo"); return False
     hay = any(v == "0x10de" for v in lee_todos("/sys/bus/pci/devices", "vendor", "class", "0x03"))
     if hay and not os.path.exists("/proc/driver/nvidia/version") and "nomodeset" not in orden and "nvidia" not in orden:
         seguro = b"\x01" == lee_bytes("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")[-1:]
-        dice("cuidado", "NVIDIA no arrancó", "Apaga Secure Boot en la placa" if seguro else "Entra con otro núcleo, o revisa Drivers en Bienvenida")
+        dice("cuidado", "NVIDIA no arrancó", "Secure Boot no la deja. Arréglalo en Bienvenida, Drivers" if seguro else "Entra con otro núcleo, o revisa Drivers en Bienvenida")
     return False
 def lee_bytes(r):
     try:

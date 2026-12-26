@@ -186,6 +186,8 @@ def _(m, f): return [("luego", {"que": "nada", "min": 0})]
 def _(m, f): n = numero(m[1]) if m[1] else 0; return [("despierta", {"min": n * 60 if m[2] and m[2].startswith("hora") else n})]
 @regla(r"^(?:(?:es que|hoy|ahora|ya) )?(?:arregla(?:me)?|repara(?:me)?|revisa(?:me)?|no (?:tengo|hay|me (?:funciona|sirve|carga|anda)|funciona|sirve|carga|anda)|sin|falla)(?: (?:el|la|mi|los))? (internet|wifi|sonido|audio|bluetooth|impresora|isla|barra)\b|\bno se (?:escucha|oye)(?: nada)?\b|\bno (?:me )?imprime\b")
 def _(m, f): return [("arregla", {"que": {"wifi": "internet", "audio": "sonido", "isla": "escritorio", "barra": "escritorio"}.get(m[1], m[1]) or ("impresora" if "imprime" in m[0] else "sonido")})]
+@regla(r"^(?:usa|pon|ponme|cambia a|deja|quiero)(?: (?:la|solo la|solo|el modo de))*? (?:grafica |tarjeta )?(?:(mixta|hibrida)|(?:de )?(nvidia)|(integrada|amd|radeon))$|^(apaga|apagame) la (?:grafica )?nvidia$")
+def _(m, f): return [("grafica", {"que": "mixta" if m[1] else "nvidia" if m[2] else "integrada"})]
 @regla(r"^(?:formatea|formatear|borra)(?:me)? (?:la |una |mi )?(?:usb|memoria|memoria usb|pendrive)$")
 def _(m, f): return [("herramienta", {"que": "usb"})]
 @regla(r"^(?:escanea|escanear|escaneame)(?: (?:esto|una hoja|un documento|un papel|la hoja))?$")

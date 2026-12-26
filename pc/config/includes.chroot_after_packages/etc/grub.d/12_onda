@@ -1,5 +1,19 @@
 #!/bin/sh
 # Las mismas salidas, a mano. Vuelven a leer el menu con la opcion puesta: asi sirven para cualquier nucleo.
+# El otro nucleo que haya instalado, a un toque: si el wifi o la suspension fallan con uno, se prueba con el otro sin cambiar nada.
+otro=""
+if [ -r /usr/share/grub/grub-mkconfig_lib ] && [ -n "${GRUB_DEVICE_UUID:-}${GRUB_DEVICE:-}" ]; then
+  . /usr/share/grub/grub-mkconfig_lib
+  otro=$(/usr/lib/onda/nucleo.sh cuales | grep -v " ${GRUB_TOP_LEVEL##*/vmlinuz-}\$" | sort -r | head -1)
+fi
+if [ -n "$otro" ]; then
+  v=${otro#* }; case "$otro" in nuevo*) n="Onda con el núcleo nuevo (si falla el wifi o al despertar)";; juegos*) n="Onda con el núcleo para juegos";; *) n="Onda con el núcleo estable";; esac
+  d=$(make_system_path_relative_to_its_root /boot); r=${GRUB_DEVICE}; [ -z "${GRUB_DEVICE_UUID:-}" ] || [ ! -e "/dev/disk/by-uuid/$GRUB_DEVICE_UUID" ] || r="UUID=$GRUB_DEVICE_UUID"
+  echo 'if [ -z "${onda_forzar}" ]; then'
+  echo "menuentry \"$n\" --class onda {"
+  prepare_grub_to_access_device "$(grub-probe --target=device /boot)" | sed 's/^/\t/'
+  printf '\tlinux %s/vmlinuz-%s root=%s ro %s %s\n\tinitrd %s/initrd.img-%s\n}\nfi\n' "$d" "$v" "$r" "${GRUB_CMDLINE_LINUX:-}" "${GRUB_CMDLINE_LINUX_DEFAULT:-}" "$d" "$v"
+fi
 cat <<'EOF'
 if [ -z "${onda_forzar}" ]; then
 menuentry "Onda sin NVIDIA (si la pantalla queda negra)" --class onda {

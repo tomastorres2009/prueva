@@ -1,7 +1,6 @@
 [Unit]
 Description=Pantalla para los arranques de rescate
-ConditionKernelCommandLine=|onda.seguro=1
-ConditionKernelCommandLine=|onda.seguro=2
+After=systemd-modules-load.service systemd-udev-trigger.service
 Before=display-manager.service
 [Service]
 Type=oneshot

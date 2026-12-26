@@ -31,6 +31,7 @@ nucleo-juegos)
     nuevos=$(lista | grep -vxF "$antes"); if [ -n "$nuevos" ]; then apt purge $nuevos >>"$L" 2>&1; fi
     apaga; falla "XanMod todavía no va con tu driver de NVIDIA. No cambié nada"
   fi
+  /usr/lib/onda/nucleo.sh usa juegos >/dev/null
   echo "listo: XanMod $v instalado. Se usa la próxima vez que enciendas" ;;
 mesa-nueva)
   L=/var/log/onda-mesa.log; F=/etc/apt/sources.list.d/onda-mesa.list
@@ -65,7 +66,25 @@ nucleo-nuevo)
     [ "$v" = "$viejo" ] && falla "No se pudo bajar el núcleo. No cambié nada"
     falla "El núcleo nuevo todavía no va con tu driver de NVIDIA. No cambié nada"
   fi
+  apt-mark manual "linux-image-$viejo" >/dev/null 2>&1; /usr/lib/onda/nucleo.sh usa nuevo >/dev/null || falla "Quedó instalado, pero no pude ponerlo de primero"
   echo "listo: Núcleo $v instalado. Se usa la próxima vez que enciendas" ;;
+usa-estable|usa-nuevo|usa-juegos)
+  echo "fase: Cambiando el menú de encendido"; v=$(/usr/lib/onda/nucleo.sh usa "${1#usa-}") || falla "Ese núcleo no está instalado"
+  echo "listo: Se usa el núcleo $v la próxima vez que enciendas" ;;
+firma-nvidia)
+  # Secure Boot solo deja entrar drivers firmados. Se crea una llave propia de esta PC (la que venia es igual en todas las copias de Onda),
+  # se firman con ella y se pide a la placa que la acepte. La persona lo confirma al encender, con el numero que sale aca.
+  command -v mokutil >/dev/null || falla "Falta mokutil"; [ -d /run/live ] && falla "Primero instala Onda"
+  L=/var/log/onda-firma.log; echo "fase: Creando la llave de esta PC"; cd /var/lib/dkms || falla "No encontré los drivers"
+  [ -e .onda-propia ] || { mv -f mok.key mok.key.vieja 2>/dev/null; mv -f mok.pub mok.pub.vieja 2>/dev/null; dkms generate_mok >"$L" 2>&1 && [ -s mok.key ] || { mv -f mok.key.vieja mok.key; mv -f mok.pub.vieja mok.pub; falla "No pude crear la llave"; }; rm -f mok.key.vieja mok.pub.vieja; chmod 600 mok.key; : > .onda-propia; }
+  for k in $(ls /lib/modules); do [ -e "/boot/vmlinuz-$k" ] || continue; echo "fase: Firmando los drivers del núcleo ${k%%+*}, tarda unos minutos"
+    dkms status 2>/dev/null | sed -n 's#^\([^/]*\)/\([^,]*\), .*#\1/\2#p' | sort -u | while read -r m; do dkms build "$m" -k "$k" --force >>"$L" 2>&1 && dkms install "$m" -k "$k" --force >>"$L" 2>&1; done
+    f=$(modinfo -k "$k" -n nvidia 2>/dev/null) && [ -n "$(modinfo -F sig_id "$f" 2>/dev/null)" ] || falla "No se pudieron firmar. No cambié la placa"
+    update-initramfs -u -k "$k" >>"$L" 2>&1; done
+  P=$(tr -dc 1-9 < /dev/urandom | head -c 8); T=$(mktemp); mokutil --generate-hash="$P" > "$T" 2>>"$L" && mokutil --import mok.pub --hash-file "$T" >>"$L" 2>&1; r=$?; rm -f "$T"
+  [ $r = 0 ] || falla "La placa no aceptó la llave. Apaga Secure Boot en la BIOS"
+  mkdir -p /etc/onda; printf '%s\n' "$P" > /etc/onda/numero-firma; chmod 644 /etc/onda/numero-firma
+  echo "listo: Anota este número: $P. Reinicia y en la pantalla azul elige Enroll MOK, Continue, Yes, y escríbelo" ;;
 quita-oficina) apt purge 'libreoffice-*' >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: LibreOffice quitado" ;;
 quita-programar) apt purge docker.io docker-cli docker-compose openjdk-21-jdk-headless esptool postgresql-client code >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: Herramientas de programar quitadas" ;;
 quita-firefox) apt purge firefox-esr firefox-esr-l10n-es-ar >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: Firefox quitado" ;;

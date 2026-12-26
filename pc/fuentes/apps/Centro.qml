@@ -3,7 +3,7 @@ import QtQuick.Window
 Ventana { id: app
     nombre: "Centro de tu PC"; prefijo: "K"; buscador: ""; inicio: "pc"
     readonly property var ventana: app; property var d: null; property string nota: ""; property bool sopla: false
-    secciones: [ { id: "pc", dice: "Mi PC", glifo: "equipo", tono: "#e2402c" }, { id: "ventiladores", dice: "Ventiladores", glifo: "vent", tono: "#1787a8" }, { id: "sonido", dice: "Sonido", glifo: "bocina", tono: "#7a55c0" }, { id: "luces", dice: "Luces", glifo: "teclado", tono: "#b54a86" },
+    secciones: [ { id: "pc", dice: "Mi PC", glifo: "equipo", tono: "#e2402c" }, { id: "ventiladores", dice: "Ventiladores", glifo: "vent", tono: "#1787a8" }, { id: "potencia", dice: "Potencia y gráficas", glifo: "rayo", tono: "#c98414" }, { id: "sonido", dice: "Sonido", glifo: "bocina", tono: "#7a55c0" }, { id: "luces", dice: "Luces", glifo: "teclado", tono: "#b54a86" },
         { id: ">pantalla", dice: "Pantalla", glifo: "pantalla", tono: "#4c9a3a" }, { id: ">bateria", dice: "Batería", glifo: "pila", tono: "#4c9a3a" }, { id: ">rendimiento", dice: "Juegos", glifo: "juego", tono: "#8a2850" }, { id: ">teclado", dice: "Teclas y atajos", glifo: "codigo", tono: "#6d6a80" } ].map(s => Object.assign({ sub: "", busca: "" }, s))
     function vaA(id) { if (id[0] === ">") sis.abre(["onda-ajustes", id.slice(1)]); else pagina = id }
     function json(t, x) { try { return JSON.parse(t) } catch (e) { return x } }

@@ -16,10 +16,12 @@ workspace.windowActivated.connect(revisar);
 revisar();
 
 // Modo juego: una ventana a pantalla completa y activa que no sea un navegador ni un reproductor.
-var jugando = false;
+var jugando = false, juegoEs = "";
 function pantallaLlena() {
     var w = workspace.activeWindow;
     var si = !!w && w.fullScreen && !/chrome|firefox|brave|edge|haruna|vlc|mpv|gwenview|okular|plasmashell|kscreenlocker|onda/i.test(String(w.resourceClass));
+    var es = si ? String(w.resourceClass || w.resourceName) : "";
+    if (es !== juegoEs) { juegoEs = es; callDBus("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "JuegoEs", es, es ? String(w.caption) : ""); }
     if (si !== jugando) { jugando = si; callDBus("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Juego", si); }
 }
 function sigueA(w) { if (w && w.fullScreenChanged) w.fullScreenChanged.connect(pantallaLlena); }

@@ -3,6 +3,7 @@
 
 Sin permisos:  notebook.py mira | sigue
 Con permisos (pkexec):  curva CUAL T:P,T:P,...(8)  |  curva normal  |  sopla  |  luz NIVEL MODO RRGGBB VELOCIDAD  |  aplica
+                        pantalla si|no  |  sonido si|no  |  grafica mixta|nvidia|integrada  |  vatios CUAL N  |  vatios normal  |  alapagar
 """
 import glob, json, os, re, signal, subprocess, sys, time
 S = ""; GUARDA = "/etc/onda/notebook.json"
@@ -71,7 +72,72 @@ def mira():
     return {"modelo": (m if m.upper().startswith(marca.upper()) else f"{marca} {m}").strip(), "asus": marca == "ASUS", "notebook": lee("/sys/class/dmi/id/chassis_type") in ("8", "9", "10", "14", "31", "32") or bateria() is not None, "cpu": {"nombre": n, "temp": t // 1000 if t else None, "uso": uso()}, "gpu": grafica(), "fans": ventiladores(), "curvas": curvas(), "luz": luces(), "bat": bateria()}
 
 
+# --- lo de Armoury Crate: ajustes que viven en la placa. El nucleo nuevo los da con sus limites (asus-armoury); el estable, sueltos (asus-nb-wmi).
+ARM = "/sys/class/firmware-attributes/asus-armoury/attributes/"; WMI = "/sys/devices/platform/asus-nb-wmi/"
+OTRO = {"panel_overdrive": "panel_od"}
+VATIOS = {"ppt_pl1_spl": "Procesador, siempre", "ppt_pl2_sppt": "Procesador, por momentos", "ppt_pl3_fppt": "Procesador, un instante", "ppt_apu_sppt": "Procesador integrado", "ppt_platform_sppt": "Toda la PC", "nv_dynamic_boost": "Gráfica, extra", "nv_tgp": "Gráfica", "nv_temp_target": "Gráfica, calor máximo"}
+def ruta(n):
+    for r in (f"{ARM}{n}/current_value", WMI + OTRO.get(n, n)):
+        if hay(r) and num(r) is not None: return r
+    return ""
+def tiene_amd(): return any(lee(d + "/vendor") in ("0x1002", "0x8086") and lee(d + "/class").startswith("0x03") for d in hay("/sys/bus/pci/devices/*"))
+def tiene_nvidia(): return any(lee(d + "/vendor") == "0x10de" and lee(d + "/class").startswith("0x03") for d in hay("/sys/bus/pci/devices/*"))
+def cual_grafica():
+    """gpu_mux_mode: 0 = la pantalla va directo a la NVIDIA, 1 = mixta. dgpu_disable: 1 = la NVIDIA apagada del todo."""
+    m, a = ruta("gpu_mux_mode"), ruta("dgpu_disable")
+    if num(a) == 1 if a else False: hoy = "integrada"
+    elif m and num(m) == 0: hoy = "nvidia"
+    elif not tiene_amd(): return None
+    else: hoy = "mixta"
+    puede = ["mixta"] + (["nvidia"] if m else []) + (["integrada"] if a and tiene_amd() else [])
+    q = guardado().get("grafica") or ""
+    return {"hoy": hoy, "puede": puede, "pedida": q if q in puede and q != hoy else ""} if len(puede) > 1 else None
+def vatios():
+    v = []
+    for n, dice in VATIOS.items():
+        d = ARM + n; x, a, b, f = (num(f"{d}/{k}") for k in ("current_value", "min_value", "max_value", "default_value"))
+        if None not in (x, a, b) and b > a: v.append({"id": n, "dice": dice, "hoy": x, "min": a, "max": b, "normal": f if f is not None and a <= f <= b else b, "es": "°" if n == "nv_temp_target" else " W", "mia": n in (guardado().get("vatios") or {})})
+    return v
+def placa():
+    p, s = ruta("panel_overdrive"), ruta("boot_sound")
+    return {"grafica": cual_grafica(), "rapida": num(p) == 1 if p else None, "suena": num(s) == 1 if s else None, "vatios": vatios(), "nucleo": bool(hay(ARM[:-1]))}
+
+
 # --- cambiar (con permisos)
+def interruptor(n, si):
+    if si not in ("si", "no"): raise Mal("Va si o no")
+    r = ruta(n)
+    if not r: raise Mal("Tu PC no deja cambiar eso")
+    pon(r, int(si == "si"))
+def grafica_quiero(q):
+    c = cual_grafica()
+    if not c or q not in c["puede"]: raise Mal("Tu PC no deja cambiar de gráfica")
+    # La pantalla nunca se queda sin quien la dibuje: para apagar la NVIDIA, antes tiene que mandar la integrada.
+    m = ruta("gpu_mux_mode"); a = ruta("dgpu_disable")
+    if q == "nvidia" and a and num(a) == 1: raise Mal("Primero pasa a Mixta y reinicia")
+    if q == "integrada" and m and num(m) == 0: raise Mal("Primero pasa a Mixta y reinicia")
+    if m and q in ("mixta", "nvidia") and num(m) != (q == "mixta"): pon(m, int(q == "mixta"))
+    anota(grafica=q)
+def alapagar():
+    """Prender o apagar la NVIDIA con la sesion abierta la cuelga: se deja para cuando ya no hay pantalla que cuidar."""
+    q = guardado().get("grafica"); a = ruta("dgpu_disable"); m = ruta("gpu_mux_mode")
+    if not a or q not in ("mixta", "integrada") or not tiene_amd() or (m and num(m) == 0): return
+    v = int(q == "integrada")
+    if num(a) == v: return
+    if v: subprocess.run(["modprobe", "-r", "nvidia_drm", "nvidia_modeset", "nvidia_uvm", "nvidia"], capture_output=True, timeout=20)
+    pon(a, v)
+def vatio(n, x, guarda=True):
+    f = next((y for y in vatios() if y["id"] == n), None)
+    if not f or not re.fullmatch(r"\d{1,3}", str(x)): raise Mal("Tu PC no deja cambiar esa potencia")
+    # Solo dentro de lo que ASUS puso para este modelo
+    x = max(f["min"], min(f["max"], int(x))); pon(f"{ARM}{n}/current_value", x)
+    if guarda: anota(vatios={**(guardado().get("vatios") or {}), n: x})
+def vatios_normal():
+    for y in vatios():
+        if y["mia"]: pon(f"{ARM}{y['id']}/current_value", y["normal"])
+    anota(vatios={})
+def aplica_vatios():
+    for n, x in (guardado().get("vatios") or {}).items(): vatio(n, x, False)
 def curva(cual, t):
     d = sensor("asus_custom_fan_curve")
     if not d: raise Mal("Esta PC no deja cambiar los ventiladores")
@@ -117,7 +183,7 @@ def aplica_curvas():
 def aplica():
     """Al encender y al despertar: el equipo olvida las curvas y los colores."""
     g = guardado()
-    for f in (aplica_curvas, lambda: luz(g["luz"]["nivel"], g["luz"]["modo"], g["luz"]["tono"], g["luz"]["vel"]) if g.get("luz") else None):
+    for f in (aplica_curvas, aplica_vatios, lambda: luz(g["luz"]["nivel"], g["luz"]["modo"], g["luz"]["tono"], g["luz"]["vel"]) if g.get("luz") else None):
         try: f()
         except (Mal, OSError, KeyError): pass
 
@@ -135,6 +201,13 @@ def main(a):
         elif a == ["curva", "normal"]: curva("normal", ""); anota(curvas={})
         elif a == ["sopla"]: sopla()
         elif len(a) == 5 and a[0] == "luz": luz(*a[1:]); anota(luz=dict(zip(("nivel", "modo", "tono", "vel"), a[1:])))
+        elif a == ["placa"]: print(json.dumps(placa(), ensure_ascii=False))
+        elif len(a) == 2 and a[0] == "pantalla": interruptor("panel_overdrive", a[1])
+        elif len(a) == 2 and a[0] == "sonido": interruptor("boot_sound", a[1])
+        elif len(a) == 2 and a[0] == "grafica": grafica_quiero(a[1])
+        elif a == ["vatios", "normal"]: vatios_normal()
+        elif len(a) == 3 and a[0] == "vatios": vatio(a[1], a[2])
+        elif a == ["alapagar"]: alapagar()
         elif a == ["aplica"]: aplica()
         else: print(__doc__); return 2
     except Mal as e: print(json.dumps({"error": str(e)}, ensure_ascii=False)); return 1

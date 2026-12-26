@@ -8,12 +8,14 @@ wifi=false; ls -d /sys/class/net/*/wireless >/dev/null 2>&1 && wifi=true
 bt=false; ls -d /sys/class/bluetooth/hci* >/dev/null 2>&1 && bt=true
 cod=false; ffmpeg -hide_banner -decoders 2>/dev/null | grep -q ' hevc ' && cod=true
 s32=false; dpkg --print-foreign-architectures 2>/dev/null | grep -q i386 && s32=true
-bpo=false; [ -e /etc/apt/sources.list.d/onda-nucleo.list ] && bpo=true
+N=$(/usr/lib/onda/nucleo.sh cuales 2>/dev/null); bpo=false; case "$N" in *nuevo*) bpo=true;; esac
+usa=estable; read -r usa < /etc/onda/nucleo 2>/dev/null; seg=false; [ "$(od -An -t u1 -j4 -N1 /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c 2>/dev/null | tr -d ' ')" = 1 ] && seg=true
+sola=false; [ $hay_nv = true ] && ! printf '%s' "$gpu" | grep -qiE 'amd|ati |radeon|intel' && sola=true
 jue=false; dpkg -s linux-xanmod-lts-x64v3 >/dev/null 2>&1 && jue=true
 mes=false; [ -s /etc/apt/sources.list.d/onda-mesa.list ] && mes=true
 mver=$(dpkg-query -W -f '${Version}' libgl1-mesa-dri:amd64 2>/dev/null | sed 's/[-~+].*//')
 q() { dpkg -s "$1" >/dev/null 2>&1 && echo true || echo false; }
 voz=false; [ -d /usr/lib/onda/voz ] && voz=true
 fp=$(flatpak list --app --columns=application 2>/dev/null | sed 's/.*/"&"/' | paste -sd, -)
-printf '{"modelo":"%s","cpu":"%s","gpu":"%s","nvidia":%s,"driver":"%s","nucleo":"%s","reciente":%s,"juegos":%s,"mesaNueva":%s,"mesa":"%s","wifi":%s,"bt":%s,"codecs":%s,"juegos32":%s,"flathub":%s,"oficina":%s,"docker":%s,"firefox":%s,"voz":%s,"memoria":%s,"apps":[%s]}\n' \
- "$(s "$(cat /sys/class/dmi/id/product_name 2>/dev/null)")" "$(s "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1)")" "$(s "$gpu")" $hay_nv "$nv" "$(uname -r)" $bpo $jue $mes "$mver" $wifi $bt $cod $s32 "$(flatpak remotes --columns=name 2>/dev/null | grep -q flathub && echo true || echo false)" "$(q libreoffice-core)" "$(q docker.io)" "$(q firefox-esr)" $voz "$(free -m | awk '/^Mem/{print $3}')" "$fp"
+printf '{"usa":"%s","seguro":%s,"solaNvidia":%s,"modelo":"%s","cpu":"%s","gpu":"%s","nvidia":%s,"driver":"%s","nucleo":"%s","reciente":%s,"juegos":%s,"mesaNueva":%s,"mesa":"%s","wifi":%s,"bt":%s,"codecs":%s,"juegos32":%s,"flathub":%s,"oficina":%s,"docker":%s,"firefox":%s,"voz":%s,"memoria":%s,"apps":[%s]}\n' \
+ "$(s "$usa")" $seg $sola "$(s "$(cat /sys/class/dmi/id/product_name 2>/dev/null)")" "$(s "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1)")" "$(s "$gpu")" $hay_nv "$nv" "$(uname -r)" $bpo $jue $mes "$mver" $wifi $bt $cod $s32 "$(flatpak remotes --columns=name 2>/dev/null | grep -q flathub && echo true || echo false)" "$(q libreoffice-core)" "$(q docker.io)" "$(q firefox-esr)" $voz "$(free -m | awk '/^Mem/{print $3}')" "$fp"

@@ -1,0 +1,6 @@
+---
+type:       "job"
+name:       "onda-nucleo"
+interface:  "process"
+command:    "/usr/lib/onda/nucleo.sh instala"
+timeout:    900

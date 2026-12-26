@@ -1,0 +1,8 @@
+[Unit]
+Description=Mira si la última vez la PC se durmió y no despertó
+ConditionPathExists=/var/lib/onda/durmiendo
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/onda/duerme.py enciende
+[Install]
+WantedBy=multi-user.target

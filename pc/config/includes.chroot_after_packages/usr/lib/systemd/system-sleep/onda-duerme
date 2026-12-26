@@ -1,0 +1,4 @@
+#!/bin/sh
+# Deja anotado que se durmio; al despertar lo borra. Si al prender sigue anotado, no desperto.
+case "$1" in pre) /usr/lib/onda/duerme.py antes "$2";; post) case "$2" in *hibernate*) ;; *) /usr/lib/onda/duerme.py despues;; esac;; esac
+exit 0

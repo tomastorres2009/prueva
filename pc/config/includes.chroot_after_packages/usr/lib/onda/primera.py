@@ -75,12 +75,25 @@ def lee_bytes(r):
     except OSError: return b""
 
 
+def otro_nucleo(d, mal, hice):
+    """El wifi no aparece con el nucleo estable: se prueba una vez con el nuevo. Si tampoco anda, se vuelve al estable."""
+    N = "/usr/lib/onda/nucleo.sh"
+    if VIVO: return ""
+    viejo = os.uname().release.startswith("6.12."); hay = "nuevo " in corre(N, "cuales")[1]; q = d.get("prueba", "")
+    if "el wifi" in mal and not q and viejo and hay and lee("/etc/onda/nucleo") in ("", "estable") and corre(N, "usa", "nuevo", espera=180)[0] == 0: mal.append("reinicia-wifi"); return "probando"
+    if q == "probando" and not viejo:
+        if "el wifi" not in mal: hice.append("el wifi"); return "sirvio"
+        corre(N, "usa", "estable", espera=180); return "no-sirvio"
+    return q
+
+
 def raiz():
     if os.geteuid(): sys.exit("Va como administrador")
     d = ficha(); n = d.get("veces", 0) + 1
+    if not VIVO and glob.glob("/usr/lib/onda/nucleo/vmlinuz-*"): corre("/usr/lib/onda/nucleo.sh", "pon", espera=900)
     if d.get("listo") or n > 5: return
-    hice = []; mal = servicios(hice) + radios(hice) + grafica(hice)
-    guarda({"veces": n, "hice": hice, "mal": mal, "listo": not mal, "cuando": int(time.time()), "contado": False}); print("hice:", hice, "falta:", mal)
+    hice = []; mal = servicios(hice) + radios(hice) + grafica(hice); q = otro_nucleo(d, mal, hice)
+    guarda({"veces": n, "hice": hice, "mal": mal, "listo": not mal, "cuando": int(time.time()), "contado": False, "prueba": q}); print("hice:", hice, "falta:", mal)
 
 
 # --- lo de cada sesion
@@ -121,6 +134,8 @@ def sesion():
     with open(cf, "w") as f: f.write("99" if not mal else str(min(veces + 1, 99 if veces >= 3 else 98)))
     u = lambda l: l[0] if len(l) == 1 else ", ".join(l[:-1]) + " y " + l[-1]
     if mal: a = ("cuidado", "Falta " + (mal[0]["dice"] if len(mal) == 1 else f"revisar {len(mal)} cosas"), (mal[0]["arreglo"] if len(mal) == 1 else u([x["dice"] for x in mal])) + ". Míralo en Bienvenida")
+    if "reinicia-wifi" in d.get("mal", []): a = ("cuidado", "Reinicia para probar tu wifi", "Dejé listo un núcleo más nuevo que quizás sí lo conoce")
+    elif mal: pass
     elif "reinicia" in d.get("mal", []): a = ("cuidado", "Reinicia para estrenar tu gráfica", "Ya quedó lista la NVIDIA")
     else: a = ("bien", "Todo funciona en tu PC", ("Arreglé " + (u(l) if len(l := list(dict.fromkeys(hice))) < 3 else f"{len(l)} cosas que venían mal")) if hice else "Revisé gráfica, wifi, Bluetooth y sonido")
     print(json.dumps({"hice": hice, "mal": [x["dice"] for x in mal], "suena": suena, "aviso": a}, ensure_ascii=False), flush=True)

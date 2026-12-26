@@ -7,9 +7,8 @@ internet.py gasto                 datos del mes, segun vnstat
 internet.py avisa                 lo llama el reloj cada hora: avisa una vez al mes si se paso del tope
 internet.py zona si|no            prende o apaga el wifi que reparte esta PC
 internet.py qr mia|zona           el wifi en un codigo QR
-internet.py arregla               prueba en orden que falla, y lo que puede lo arregla
 """
-import ctypes, json, os, re, secrets, shutil, signal, socket, subprocess, sys, threading, time, urllib.request
+import ctypes, json, os, re, secrets, signal, socket, subprocess, sys, threading, time, urllib.request
 SITIO = "https://speed.cloudflare.com"
 AGENTE = {"User-Agent": "Onda/0.7"}
 CONF = os.path.expanduser("~/.config/onda-internet.json")
@@ -164,26 +163,6 @@ def qr(cual):
     di(nombre=n, qr=["".join("1" if x else "0" for x in f) for f in q.matrix]); return 0
 
 
-def arregla():
-    def prueba(h, p, t=4):
-        try: socket.create_connection((h, p), t).close(); return True
-        except OSError: return False
-    def nombres():
-        try: socket.getaddrinfo("debian.org", 443); return True
-        except OSError: return False
-    def paso(t, bien): di(paso=t, bien=bien); return bien
-    if corre("nmcli", "radio", "wifi")[1].strip() == "disabled" and not salida(): corre("nmcli", "radio", "wifi", "on"); time.sleep(6)
-    if not paso("Conectada a una red", bool(salida())):
-        corre("nmcli", "networking", "off"); time.sleep(1); corre("nmcli", "networking", "on"); time.sleep(8)
-        if not paso("Conexión reiniciada", bool(salida())): di(fin="Elige tu wifi otra vez o revisa el cable"); return 1
-    sale, nom = prueba("1.1.1.1", 443) or prueba("9.9.9.9", 443), nombres()
-    paso("El módem da internet", sale); paso("Encuentra las páginas", nom)
-    if sale and nom: di(fin="Tu conexión está bien"); return 0
-    corre("resolvectl", "flush-caches"); corre("nmcli", "networking", "off"); time.sleep(1); corre("nmcli", "networking", "on"); time.sleep(8)
-    ok = nombres() and (prueba("1.1.1.1", 443) or prueba("9.9.9.9", 443)); paso("Conexión reiniciada", ok)
-    di(fin="Arreglado, ya tienes internet" if ok else "El problema parece del módem: apágalo 30 segundos y préndelo"); return 0 if ok else 1
-
-
 def main(a):
     ctypes.CDLL(None).prctl(1, signal.SIGTERM)
     if a == ["vivo"]: vivo()
@@ -194,7 +173,6 @@ def main(a):
     if len(a) == 2 and a[0] == "zona" and a[1] in ("si", "no"): return zona(a[1] == "si")
     if len(a) == 3 and a[0] == "llama" and 1 <= len(a[1].encode()) <= 32 and 8 <= len(a[2]) <= 63 and a[2].isascii(): conf(zona=a[1], clave=a[2]); return 0
     if len(a) == 2 and a[0] == "qr" and a[1] in ("mia", "zona"): return qr(a[1])
-    if a == ["arregla"]: return arregla()
     return 2
 
 

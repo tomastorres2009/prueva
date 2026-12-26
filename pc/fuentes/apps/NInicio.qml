@@ -55,9 +55,7 @@ Item { id: h
                 Fila { dice: "Red"; valor: app.red.wifi ? app.red.wifi.nombre : app.red.cable ? "Por cable" : "Sin conexión" }
                 Fila { visible: !!app.red.wifi; dice: "Banda"; valor: app.red.wifi ? app.red.wifi.red : "" }
                 Fila { visible: !!app.red.wifi; dice: "Compartir con código QR"; Boton { dice: "Mostrar"; onToque: sis.sigue("qr", app.motor.concat(["qr", "mia"])) } }
-                Fila { dice: "Arreglar la conexión"; Boton { dice: app.arreglando ? "Revisando…" : "Revisar"; enabled: !app.arreglando; onToque: app.arregla() } }
-                Repeater { model: app.pasos; Fila { required property var modelData; dice: modelData.paso; Glifo { nombre: modelData.bien ? "si" : "x"; tam: 18; grosor: 2.4; anchors.verticalCenter: parent ? parent.verticalCenter : undefined } } }
-                Letra { visible: app.fin !== ""; Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 10; wrapMode: Text.Wrap; text: app.fin; font.weight: Font.DemiBold }
+                Fila { dice: "Arreglar la conexión"; abajo: "Busca qué falla y lo repara"; flecha: true; onToque: sis.abre(["onda-herramientas", "arregla:internet"]) }
                 Fila { dice: "Cambiar de red"; flecha: true; onToque: sis.abre(["onda-ajustes", "red"]) } }
             Letra { visible: app.nota !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: app.nota; font.pixelSize: 14 } } } }
     // El codigo del wifi, por encima de todo.

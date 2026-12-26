@@ -187,8 +187,9 @@ def analiza(a):
 
 
 def red(a):
-    """red [mide | qr | zona si/no | arregla]|Velocidad, wifi en QR y arreglos"""
+    """red [mide | qr | zona si/no | arregla | carpetas | comparte CARPETA | quita NOMBRE]|Velocidad, wifi en QR y carpetas para otras PC"""
     q = a[0] if a else ""
+    if q in ("carpetas", "comparte", "quita"): return carpetas_en_red(a)
     if q == "mide":
         d = {}
         for x in renglones("internet.py", "mide"):
@@ -199,10 +200,8 @@ def red(a):
         return dame(d) or print(f"Bajada {fuerte(d['bajada'])} Mbps   Subida {fuerte(d['subida'])} Mbps   Respuesta {fuerte(d['respuesta'])} ms")
     if q == "qr": d = pieza("internet.py", "qr", "mia"); return dame(d) or (dibuja(d["qr"]), print(d["nombre"]))
     if q == "zona" and len(a) == 2: d = pieza("internet.py", "zona", "si" if si_no(a[1]) else "no"); return dame(d) or print(verde("✓"), "Zona wifi", "encendida" if si_no(a[1]) else "apagada")
-    if q == "arregla":
-        for x in renglones("internet.py", "arregla"): print(x["fin"] if "fin" in x else f"{verde('✓') if x['bien'] else rojo('✗')} {x['paso']}")
-        return
-    if q: raise Mal("Prueba con: mide, qr, zona o arregla")
+    if q == "arregla": return arregla(["internet"])
+    if q: raise Mal("Prueba con: mide, qr, zona, arregla, carpetas, comparte o quita")
     d = next(renglones("internet.py", "vivo")); g = pieza("internet.py", "gasto"); w = d.get("wifi"); d["gasto"] = g
     dame(d) or tabla([("Red", w["nombre"] if w else "Cable" if d["cable"] else rojo("sin conexión"), f"{w['red']}, señal {w['senal']} %" if w else ""), ("Este mes", f"{g['mes'] / 1e9:.1f} GB".replace(".", ",") if g.get("mes") else "sin datos", ""), ("Última medida", f"{g['ultima']['bajada']} Mbps" if g.get("ultima") else "nunca", "onda red mide")])
 
@@ -365,6 +364,39 @@ def luces(a):
     n = n if n is not None else d["nivel"] or d["max"]
     if corre("pkexec", "/usr/lib/onda/notebook.py", "luz", str(n), d["modo"], d["tono"], d["vel"]).returncode: raise Mal("No se pudo cambiar")
     print(verde("✓"), "Luces")
+
+
+def grafica(a):
+    """grafica [mixta | nvidia | integrada]|Qué gráfica usa la notebook. Cambia al reiniciar"""
+    N = {"mixta": "Mixta", "nvidia": "Solo NVIDIA", "integrada": "Solo la integrada"}
+    if a:
+        if a[0] not in N: raise Mal("Va: mixta, nvidia o integrada")
+        r = corre("pkexec", "/usr/lib/onda/notebook.py", "grafica", a[0])
+        if r.returncode: raise Mal(json.loads(r.stdout or "{}").get("error") or "No se pudo cambiar")
+    g = pieza("notebook.py", "placa")["grafica"]
+    if not g: raise Mal("Tu PC no deja cambiar de gráfica")
+    dame(g) or print("Gráfica:", fuerte(N[g["hoy"]]) + (f". Al reiniciar: {N[g['pedida']]}" if g["pedida"] else ""))
+
+
+def potencia(a):
+    """potencia [NOMBRE VATIOS | normal]|Cuánta potencia usan el procesador y la gráfica"""
+    if a and corre("pkexec", "/usr/lib/onda/notebook.py", "vatios", *a[:2]).returncode: raise Mal("Tu PC no deja cambiar esa potencia")
+    v = pieza("notebook.py", "placa")["vatios"]
+    if not v: raise Mal("Tu PC no deja cambiar la potencia. Con el núcleo nuevo puede que sí")
+    dame(v) or tabla([(x["id"], f"{x['hoy']}{x['es']}", tenue(f"{x['dice']}, de {x['min']} a {x['max']}")) for x in v])
+
+
+def nucleo(a):
+    """nucleo [estable | nuevo | juegos]|Con qué núcleo enciende la PC"""
+    if a:
+        if a[0] not in ("estable", "nuevo", "juegos"): raise Mal("Va: estable, nuevo o juegos")
+        r = corre("pkexec", "/usr/lib/onda/cambia.sh", "usa-" + a[0], espera=300)
+        if r.returncode: raise Mal((r.stdout.strip().split("error: ") + ["No se pudo cambiar"])[1])
+    try:
+        with open("/etc/onda/nucleo") as f: q = f.read().strip()
+    except OSError: q = "estable"
+    l = [x.split() for x in corre("/usr/lib/onda/nucleo.sh", "cuales").stdout.splitlines()]; u = os.uname().release
+    dame([{"rama": r, "version": v, "primero": r == q, "enUso": v == u} for r, v in l]) or tabla([(r, v, "en uso" if v == u else "al reiniciar" if r == q else "") for r, v in l])
 
 
 def musica(a):
@@ -655,8 +687,9 @@ def emoji(a):
     from entiende import plano
     with open("/usr/share/onda/emojis.json") as f: q = plano(" ".join(a)); l = [x[:2] for x in json.load(f)["l"] if q in plano(x[1] + " " + x[2])][:24]
     dame(l) or (tabla([(x[0], x[1]) for x in l]) if l else print("No encontré ninguno con eso"))
-def red(a):
-    """red [comparte CARPETA | quita NOMBRE]|Carpetas que ven las otras PC de la casa"""
+def carpetas_en_red(a):
+    """Las que ven las otras PC de la casa"""
+    if a[0] == "carpetas": a = []
     if len(a) == 2 and a[0] == "comparte":
         import getpass
         k = getpass.getpass("Clave para la red (vacía si ya la pusiste): ") if sys.stdin.isatty() else sys.stdin.read()
@@ -717,7 +750,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [arregla, usb, escanea, red, dns, color, emoji, luego, despierta, android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [grafica, potencia, nucleo, arregla, usb, escanea, red, dns, color, emoji, luego, despierta, android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

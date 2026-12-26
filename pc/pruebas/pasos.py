@@ -44,3 +44,26 @@ sudo sgdisk -n1:2048:+260M -t1:ef00 -c1:'EFI system partition' -n2:0:+16M -t2:0c
 sudo partprobe /dev/nbd0; sleep 1; sudo mkfs.vfat -F32 -n SYSTEM /dev/nbd0p1; sudo mkntfs -Q -L Windows /dev/nbd0p3; sudo mkntfs -Q -L WinRE /dev/nbd0p4
 mkdir -p /tmp/w; sudo mount /dev/nbd0p1 /tmp/w; sudo mkdir -p /tmp/w/EFI/Microsoft/Boot /tmp/w/EFI/Boot; echo windows | sudo tee /tmp/w/EFI/Microsoft/Boot/bootmgfw.efi /tmp/w/EFI/Microsoft/Boot/BCD /tmp/w/EFI/Boot/bootx64.efi >/dev/null; sudo umount /tmp/w
 sudo mount -t ntfs-3g /dev/nbd0p3 /tmp/w; sudo mkdir -p /tmp/w/Windows/System32 /tmp/w/Users/Tomas; echo 'mi archivo' | sudo tee /tmp/w/Users/Tomas/nota.txt; sudo touch /tmp/w/Windows/System32/winload.efi; sudo umount /tmp/w; sync; sudo qemu-nbd -d /dev/nbd0""", shell=True, check=True)
+
+
+def mano(m):
+    """P(orden): la corre como la persona, dentro de su sesion, y devuelve lo que dijo."""
+    import base64
+    def P(o, espera=60, calla=False):
+        b = base64.b64encode(f"export NO_COLOR=1 LANG=es_CO.UTF-8; ( {o} ) >/tmp/sal 2>&1; touch /tmp/fin".encode()).decode(); m.sh("rm -f /tmp/sal /tmp/fin; true", calla=True); m.abre("bash", "-c", f"'echo {b} | base64 -d | bash'"); print("#", o[:150], flush=True)
+        return m.sh(f"for i in $(seq {espera}); do [ -e /tmp/fin ] && break; sleep 1; done; cat /tmp/sal | cut -c1-300 | tail -40", espera + 20, calla)
+    return P
+def cuenta():
+    malos = []
+    def va(dice, ok): print(("BIEN  " if ok else "MAL  ") + dice, flush=True); ok or malos.append(dice)
+    def fin():
+        print("MALOS:", malos, flush=True)
+        if malos: raise SystemExit("fallaron: " + ", ".join(malos))
+    return va, fin
+def al_dia(m):
+    """Pone encima de la ISO los archivos y programas mas nuevos de la receta."""
+    if os.environ.get("ARREGLOS") != "si": return
+    R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/includes.chroot_after_packages"); subprocess.run(["tar", "-C", R, "--exclude=zz.tgz", "--exclude=./etc/calamares", "--exclude=./usr/share/wallpapers", "-czf", f"{AQUI}/zz.tgz", "."], check=True); subprocess.run(["mv", f"{AQUI}/zz.tgz", R + "/zz.tgz"], check=True); m.trae("zz.tgz")
+    m.sh("tar -C / -xzf /zz.tgz --no-same-owner; python3 -I /usr/lib/onda/colores_claro.py /usr/share/plasma/plasmoids/org.onda.*; systemctl daemon-reload", 90)
+    m.sh("cd /tmp; for p in onda-isla onda-ajustes; do F=$(curl -s http://10.0.2.2:8124/ | grep -o \"${p}_[0-9.]*_amd64.deb\" | sort -V | tail -1); curl -fsS http://10.0.2.2:8124/$F -o $F && dpkg -i $F 2>&1 | tail -1; done; pkill -x onda-isla", 200); m.abre("onda-isla")
+    m.como("dbus-send --session --type=method_call --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript string:onda-isla"); m.como("dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure")

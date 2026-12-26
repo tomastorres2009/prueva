@@ -64,6 +64,11 @@ Item { id: r
         Letra { width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 14; opacity: 0.9; text: r.d.acelera ? "Turbo puesto, avisos callados y tareas de fondo en pausa." : "Pone turbo, calla los avisos y pausa tareas de fondo. Al soltarlo todo vuelve a como estaba." }
         Rectangle { width: parent.width; height: 42; radius: 14; color: r.d.acelera ? "#40ffffff" : az.containsMouse ? "#f0624c" : "#e2503a"; scale: az.pressed ? 0.97 : 1; Row { anchors.centerIn: parent; spacing: 9; Glifo { nombre: "rayo"; tam: 19; anchors.verticalCenter: parent.verticalCenter } Letra { text: r.d.acelera ? "Volver a lo normal" : "Acelerar este juego"; font.weight: Font.DemiBold } }
             MouseArea { id: az; anchors.fill: parent; hoverEnabled: true; onClicked: barra.orden(["acelera", r.d.acelera ? "no" : "si"]) } }
+        Column { visible: !!r.d.este; width: parent.width; spacing: 7
+            Letra { width: parent.width; text: r.d.este ? "Siempre en " + r.d.este.nombre : ""; font.pixelSize: 14; opacity: 0.9 }
+            Row { spacing: 7; Repeater { model: [["", "Como esté"], ["power-saver", "Silencio"], ["balanced", "Medio"], ["performance", "Turbo"]]
+                Rectangle { required property var modelData; readonly property bool es: !!r.d.este && r.d.este.modo === modelData[0]; width: 68; height: 30; radius: 11; color: es ? "#e2503a" : "#30ffffff"; Accessible.role: Accessible.RadioButton; Accessible.name: modelData[1]; Accessible.checked: es
+                    Letra { anchors.centerIn: parent; text: parent.modelData[1]; font.pixelSize: 12 } MouseArea { anchors.fill: parent; onClicked: barra.orden(["perfil", parent.modelData[0] || "normal"]) } } } } }
         Renglon { t: "Mira en el centro"; Interruptor { puesto: mira.puesta; onToque: v => mira.alterna() } }
         Row { visible: mira.puesta; width: parent.width; spacing: 7
             Repeater { model: [["abierta", "Abierta"], ["cruz", "Cruz"], ["punto", "Punto"], ["aro", "Aro"]]; Rectangle { required property var modelData; width: 60; height: 30; radius: 11; color: mira.forma === modelData[0] ? "#e2503a" : "#30ffffff"; Letra { anchors.centerIn: parent; text: parent.modelData[1]; font.pixelSize: 13 } MouseArea { anchors.fill: parent; onClicked: mira.pon("forma", parent.modelData[0]) } } } }

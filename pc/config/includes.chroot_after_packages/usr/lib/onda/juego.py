@@ -2,6 +2,7 @@
 """Motor de la barra de juego (Windows + G). Lo maneja la isla; cada orden es fija.
 
 juego.py mira                 -> una linea JSON por segundo con el uso de la PC y el sonido por app
+juego.py entra CLASE TITULO | sale   (lo avisa la isla) | perfil power-saver|balanced|performance|normal
 juego.py foto | graba | para | repite si|no | rescata | acelera si|no | volumen ID 0..100 | instala
 """
 import datetime, glob, json, os, re, shutil, signal, subprocess, sys, time
@@ -9,6 +10,7 @@ import datetime, glob, json, os, re, shutil, signal, subprocess, sys, time
 GSR = "com.dec05eba.gpu_screen_recorder"
 RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 ANTES = f"{RUN}/onda-acelera.json"
+ESTE = f"{RUN}/onda-juego.json"; MODOS = os.path.expanduser("~/.config/onda/juegos-modo.json"); PERFILES = ("power-saver", "balanced", "performance")
 
 
 def corre(*o, espera=15):
@@ -85,7 +87,7 @@ def mira():
         m = {l.split(":")[0]: int(l.split()[1]) for l in lee("/proc/meminfo").split("\n")[:5]}
         g, t = grafica(); gr, rep = grabador(); n += 1
         if not hay and n % 5 == 0: hay = tiene()
-        try: print(json.dumps({"cpu": uso, "cpuT": calor(), "gpu": g, "gpuT": t, "ram": round((m["MemTotal"] - m["MemAvailable"]) / 1048576, 1), "sonidos": sonidos(), "graba": bool(gr), "repite": bool(rep), "tiene": hay, "acelera": os.path.exists(ANTES)}, ensure_ascii=False), flush=True)
+        try: print(json.dumps({"cpu": uso, "cpuT": calor(), "gpu": g, "gpuT": t, "ram": round((m["MemTotal"] - m["MemAvailable"]) / 1048576, 1), "sonidos": sonidos(), "graba": bool(gr), "repite": bool(rep), "tiene": hay, "este": {"nombre": e["nombre"], "modo": ficha(MODOS).get(e["id"], "")} if (e := ficha(ESTE)) else None, "acelera": os.path.exists(ANTES)}, ensure_ascii=False), flush=True)
         except BrokenPipeError: return
 
 
@@ -135,6 +137,39 @@ def rescata():
     else: dice("info", "Primero activa «Guardar lo que acaba de pasar»")
 
 
+# --- cada juego con su modo: al entrar lo pone, al salir vuelve el que habia ---
+def ficha(r):
+    try: d = json.loads(lee(r)); return d if isinstance(d, dict) else {}
+    except ValueError: return {}
+def escribe(r, d):
+    os.makedirs(os.path.dirname(r), exist_ok=True)
+    with open(r + ".n", "w") as f: json.dump(d, f, ensure_ascii=False)
+    os.replace(r + ".n", r)
+def modo_puesto(): return corre("powerprofilesctl", "get").stdout.strip()
+def entra(clase, titulo):
+    clase = clase.strip()[:80] or titulo.strip()[:80]
+    if not clase: return
+    e = ficha(ESTE)
+    if e.get("id") != clase: e = {"id": clase, "nombre": titulo.strip()[:60] or clase, "antes": e.get("antes") or modo_puesto()}
+    e["fuera"] = 0; escribe(ESTE, e); q = ficha(MODOS).get(clase)
+    if q in PERFILES and q != modo_puesto(): corre("powerprofilesctl", "set", q); dice("bien", {"power-saver": "Silencioso", "balanced": "Equilibrado", "performance": "Turbo"}[q] + " para este juego", e["nombre"])
+def sale():
+    e = ficha(ESTE)
+    if not e: return
+    # Mirar otra ventana un momento no es cerrar el juego
+    t = e["fuera"] = time.time(); escribe(ESTE, e); time.sleep(30); e = ficha(ESTE)
+    if e.get("fuera") != t: return
+    os.unlink(ESTE)
+    if ficha(MODOS).get(e["id"]) in PERFILES and e.get("antes") in PERFILES and not os.path.exists(ANTES): corre("powerprofilesctl", "set", e["antes"])
+def perfil(q):
+    e = ficha(ESTE); m = ficha(MODOS)
+    if not e: return dice("info", "Abre un juego primero")
+    if q == "normal": m.pop(e["id"], None); q = e.get("antes")
+    elif q in PERFILES: m[e["id"]] = q
+    escribe(MODOS, m)
+    if q in PERFILES: corre("powerprofilesctl", "set", q)
+
+
 # --- acelerar: guarda como estaba todo y al soltar lo devuelve ---
 def cfg(a, g, k): return corre("kreadconfig6", "--file", a, "--group", g, "--key", k).stdout.strip()
 
@@ -157,6 +192,9 @@ def acelera(si):
 def main(a):
     if a == ["mira"]: mira()
     elif a in (["foto"], ["graba"], ["para"], ["rescata"]): globals()[a[0]]()
+    elif len(a) == 3 and a[0] == "entra": entra(a[1], a[2])
+    elif a == ["sale"]: sale()
+    elif len(a) == 2 and a[0] == "perfil" and a[1] in (*PERFILES, "normal"): perfil(a[1])
     elif len(a) == 2 and a[0] in ("repite", "acelera") and a[1] in ("si", "no"): globals()[a[0]](a[1] == "si")
     elif len(a) == 3 and a[0] == "volumen" and a[1].isdigit() and a[2].isdigit(): corre("pactl", "set-sink-input-volume", a[1], f"{min(100, int(a[2]))}%")
     elif a == ["instala"]:

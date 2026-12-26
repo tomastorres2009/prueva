@@ -347,6 +347,10 @@ def luego(que, min=0):
     d = _pieza("herramientas.py", "luego", *(["nada"] if que == "nada" else [que, str(int(min))]))
     if not d["luego"]: return "Listo, ya no se apaga"
     return f"{ {'apaga': 'La apago', 'suspende': 'La duermo', 'reinicia': 'La reinicio'}[que]} en {f'{int(min)} minutos' if min % 60 else f'{int(min // 60)} hora' + 's' * (min > 60)}. Te aviso un minuto antes"
+def grafica(que):
+    r = subprocess.run(["pkexec", "/usr/lib/onda/notebook.py", "grafica", que], capture_output=True, text=True, timeout=60)
+    if r.returncode: return json.loads(r.stdout or "{}").get("error") or "Tu PC no deja cambiar de gráfica"
+    return {"mixta": "Listo, mixta", "nvidia": "Listo, solo la NVIDIA", "integrada": "Listo, la NVIDIA se apaga"}[que] + ". Cambia cuando reinicies"
 def despierta(min=0): _pieza("herramientas.py", "despierta", str(int(min)) if min else "siempre"); return f"Me quedo despierta {int(min)} minutos" if min else "Me quedo despierta hasta que lo quites en Herramientas"
 def arregla(que): suelta("onda-herramientas", "arregla:" + que); return "Voy a revisarlo. Mira la pantalla"
 def herramienta(que): suelta("onda-herramientas", que); return "Conecta la memoria y elígela" if que == "usb" else "Pon la hoja en el escáner"
@@ -614,7 +618,7 @@ FORMA = {
     "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
     "alarma": {"h": entero(0, 23), "m": entero(0, 59), "dias?": lambda x: isinstance(x, list) and len(x) <= 7 and all(isinstance(d, int) and 0 <= d < 7 for d in x)}, "alarmas": {}, "clima": {"cuando?": uno("hoy", "mañana")}, "agenda": {"cuando?": uno("hoy", "mañana", "viene", "festivo")}, "agendar": {"que": texto, "dia": lambda x: isinstance(x, str) and bool(re.fullmatch(r"\d{4}-\d\d-\d\d", x)), "hora?": lambda x: isinstance(x, str) and bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", x))}, "grabar": {}, "pensar": {"que": uno("resume", "corrige", "significa", "pantalla", "pregunta"), "dato?": texto}, "leer": {}, "dictar": {}, "trabajo": {"que": uno("guarda", "abre", "esconde"), "nombre": texto}, "barra": {"que": uno("pantallas", "carpeta"), "cual?": uno("descargas", "documentos", "fotos", "imagenes")}, "estudiar": {"si": si_no}, "abrir_en": {"app": uno("horario", "pizarra", "escanear")}, "aspecto": {"cual": uno("claro", "oscuro", "hora")}, "android": {"que": uno("apaga", "completo")}, "subtitulos": {"si": si_no}, "traduce": {"texto": texto, "a?": uno("en", "es")}, "traducir_pantalla": {}, "leer_qr": {}, "moneda": {"n": entero(0, 1e13), "de": uno(*MONEDAS), "a": uno(*MONEDAS)},
     "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},
-    "luego": {"que": uno("apaga", "suspende", "reinicia", "nada"), "min": entero(0, 1440)}, "despierta": {"min": entero(0, 1440)}, "arregla": {"que": uno("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas")}, "herramienta": {"que": uno("usb", "escaner")}, "color": {}, "emojis": {},
+    "luego": {"que": uno("apaga", "suspende", "reinicia", "nada"), "min": entero(0, 1440)}, "despierta": {"min": entero(0, 1440)}, "grafica": {"que": uno("mixta", "nvidia", "integrada")}, "arregla": {"que": uno("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas")}, "herramienta": {"que": uno("usb", "escaner")}, "color": {}, "emojis": {},
 }
 
 

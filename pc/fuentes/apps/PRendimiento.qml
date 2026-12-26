@@ -5,7 +5,7 @@ Hoja {
     readonly property string rutaFps: sis.casa() + "/.config/plasma-workspace/env/onda-fps.sh"
     izquierda: [
         Tarjeta { titulo: "Tu PC"
-            Fila { dice: "Centro de tu PC"; abajo: "Silencioso o Turbo, ventiladores, sonido y luces"; flecha: true; onToque: sis.abre(["onda-centro"]) }
+            Fila { dice: "Centro de tu PC"; abajo: "Silencioso o Turbo, ventiladores, gráficas, potencia y luces"; flecha: true; onToque: sis.abre(["onda-centro"]) }
             Fila { dice: "Un modo para cada situación"; abajo: "Enchufada, con batería o batería baja"; flecha: true; onToque: ventana.abreKde("kcm_powerdevilprofilesconfig") }
             Fila { dice: "Ver qué está abierto"; flecha: true; onToque: sis.abre(["onda-tareas"]) } }
     ]
