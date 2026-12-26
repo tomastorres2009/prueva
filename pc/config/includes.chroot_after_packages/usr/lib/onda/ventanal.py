@@ -165,7 +165,7 @@ def sirve():
         def log_message(self, *a): pass
         def pasa(self):
             """La llave en la direccion, desde la casa, y un solo aparato a la vez."""
-            ip = ipaddress.ip_address(self.client_address[0].removeprefix("::ffff:")); q = self.path.split("/")
+            ip = ipaddress.ip_address(self.client_address[0].removeprefix("::ffff:")); q = self.path.split("?")[0].split("/")
             if len(q) != 3 or not secrets.compare_digest(q[1].encode(), llave.encode()) or not (ip.is_private or ip.is_loopback): self.manda(404, b"", "text/plain"); return None
             with candado:
                 if quien["ip"] and quien["ip"] != str(ip) and (quien["mira"] or time.monotonic() - quien["ultimo"] < 15): self.manda(403, "Otro aparato ya está mirando".encode(), "text/plain; charset=utf-8"); return None
