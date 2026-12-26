@@ -3,7 +3,7 @@
 # Nada de esto borra archivos de la persona. La consola pide usuario y clave, como siempre.
 export TERM=linux LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
 export NEWT_COLORS='root=white,magenta window=white,black border=magenta,black title=brightmagenta,black textbox=white,black button=white,red actbutton=white,brightred compactbutton=white,black listbox=white,black actlistbox=white,magenta sellistbox=brightmagenta,black actsellistbox=white,brightmagenta'
-mount -o remount,rw / 2>/dev/null; plymouth quit 2>/dev/null; dmesg -n 1 2>/dev/null; clear
+mount -o remount,rw / 2>/dev/null; plymouth quit 2>/dev/null; dmesg -n 1 2>/dev/null; chvt 1 2>/dev/null; clear
 T="Reparar Onda"
 elige() { whiptail --title "$T" "$@" 3>&1 1>&2 2>&3; }
 dice() { whiptail --title "$T" --ok-button "Listo" --msgbox "$1" 12 70; }
