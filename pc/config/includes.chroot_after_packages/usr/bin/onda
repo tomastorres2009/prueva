@@ -648,7 +648,6 @@ def escanea(a):
 def color(a):
     """color|Saca un color de cualquier parte de la pantalla"""
     r = pieza("herramientas.py", "color", espera=130)
-    if r.get("color") and not TTY and not JSON: corre("notify-send", "-a", "Onda", "-i", "onda-herramientas", r["color"], "Copiado, pégalo con Ctrl + V")
     dame(r) or print(verde("✓") + f" {r['color']}  copiado" if r.get("color") else "No elegiste ninguno")
 def emoji(a):
     """emoji [PALABRA]|Panel de emojis, o los que tengan que ver con una palabra"""

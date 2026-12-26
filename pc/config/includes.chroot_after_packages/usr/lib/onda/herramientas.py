@@ -337,7 +337,7 @@ def color():
     v = int(v[0] if isinstance(v, tuple) else v)
     c = f"#{v & 0xFFFFFF:06X}"; l = [c] + [x for x in lee_colores() if x != c]; os.makedirs(os.path.dirname(COL), exist_ok=True)
     with open(COL + ".n", "w") as f: json.dump(l[:24], f)
-    os.replace(COL + ".n", COL); lanza("wl-copy", "-f", c); dice(listo=True, color=c, l=l[:24])
+    os.replace(COL + ".n", COL); lanza("wl-copy", "-f", c); isla(c, "Copiado, pégalo con Ctrl + V", "bien"); dice(listo=True, color=c, l=l[:24])
 
 
 # ---------------------------------------------------------------- apagar luego, no dormirse
@@ -358,7 +358,8 @@ def anota(r, **d):
     with open(r + ".n", "w") as f: json.dump({"pid": os.getpid(), **d}, f)
     os.replace(r + ".n", r)
 QUE = {"apaga": ("La PC se apaga", "poweroff"), "suspende": ("La PC se duerme", "suspend"), "reinicia": ("La PC se reinicia", "reboot")}
-def isla(t, a): corre("notify-send", "-a", "Onda", "-i", "onda-herramientas", "-u", "critical", t, a)
+def isla(t, a, tipo="peligro"):
+    if corre("busctl", "--user", "call", "org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", "s", json.dumps({"tipo": tipo, "titulo": t, "texto": a}, ensure_ascii=False))[0]: corre("notify-send", "-a", "Onda", "-i", "onda-herramientas", "-u", "critical", t, a)
 def espera_luego(que, minutos):
     fin = time.time() + float(minutos) * 60; anota(LUEGO, que=que, fin=fin); aviso = False
     while (q := fin - time.time()) > 0:
