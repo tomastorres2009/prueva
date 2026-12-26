@@ -31,9 +31,6 @@ python3 -I -c 'import sys; sys.path[:0] = ["/usr/lib/onda/voz", "/usr/lib/onda/e
 rm -rf /usr/lib/onda/esparki/__pycache__
 systemctl enable bluetooth docker.socket NetworkManager sddm fstrim.timer || true
 # La bandeja no repite lo que ya muestra el panel rápido. Se desvía el archivo para que una actualización no lo pise.
-# Al conectar una memoria avisa la isla; el cuadro de discos de KDE queda en la bandeja, pero ya no se abre solo encima de todo
-D=/usr/share/plasma/plasmoids/org.kde.plasma.devicenotifier/contents/config/main.xml
-sed -i '/name="popupOnNewDevice"/,/<\/entry>/s/<default>true/<default>false/' $D && grep -A3 popupOnNewDevice $D | grep -q '<default>false'
 M=/usr/share/plasma/plasmoids/org.kde.plasma.private.systemtray/contents/config/main.xml
 [ -e "$M.kde" ] || { dpkg-divert --quiet --local --rename --divert "$M.kde" --add "$M"; cp "$M.kde" "$M"; }
 python3 - "$M" <<'PY'
@@ -48,6 +45,7 @@ PY
 [ -x /opt/Frecuencia/frecuencia ] && [ -e /usr/share/icons/hicolor/512x512/apps/frecuencia.png ] || { echo "falta Frecuencia"; exit 1; }
 # Lo que Onda cambia de otros programas: bloqueo, nombres, dock, traductor. Es lo mismo que corre cada actualización.
 sh /usr/lib/onda/asienta.sh
+grep -A3 popupOnNewDevice /usr/share/plasma/plasmoids/org.kde.plasma.devicenotifier/contents/config/main.xml | grep -q '<default>false'
 # Docker arranca cuando se usa; el sintetizador MIDI no hace falta encendido siempre
 systemctl disable docker.service || true
 # Docker trae a containerd consigo cuando se usa; Android pone su propia red. Nadie los necesita en cada encendido.

@@ -32,3 +32,6 @@ if [ -x /usr/bin/waydroid ]; then
   ufw allow in on waydroid0 to any port 53 >/dev/null 2>&1 || true; ufw allow in on waydroid0 to any port 67 proto udp >/dev/null 2>&1 || true
   ufw route allow in on waydroid0 >/dev/null 2>&1 || true
 fi
+# Al conectar una memoria avisa la isla: el cuadro de discos de KDE sigue en la bandeja, pero no se abre solo encima de todo
+D=/usr/share/plasma/plasmoids/org.kde.plasma.devicenotifier/contents/config/main.xml
+[ ! -f $D ] || sed -i '/name="popupOnNewDevice"/,/<\/entry>/s/<default>true/<default>false/' $D
