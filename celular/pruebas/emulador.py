@@ -111,7 +111,7 @@ def hay(*q):
     l = [y.get("text") + "|" + y.get("content-desc") for y in nodos()]; return [x for x in q if any(x.lower() in y.lower() for y in l)]
 def la_isla(): toca(next((y.get("text") for y in nodos() if re.match(r"\w{3} \d+ \w{3}$", y.get("text"))), "la isla"), 2.5)   # «Sáb 26 dic»; el reloj dice «Sábado 26»
 toca("Cerrar", 2); la_isla(); foto("isla"); va("la isla abre a Esparki", busca("Dime qué necesitas") is not None)
-toca("Escríbeme: abre YouTube", 2); escribe("que hora es"); sh("input keyevent 66"); time.sleep(1.2); foto("contesta"); va("Esparki contesta", bool(hay("Son las"))); time.sleep(9); va("y la isla vuelve a su sitio", not hay("Son las"))
+toca("Escríbeme: abre YouTube", 2); escribe("que hora es"); sh("input keyevent 66"); foto("contesta"); va("Esparki contesta", any(hay("Son las") for _ in range(4))); time.sleep(9); va("y la isla vuelve a su sitio", not hay("Son las"))
 la_isla(); toca("Hablar con Esparki", 3); foto("microfono"); va("Android pregunta por el micrófono", bool(hay("record audio", "grabar audio", "While using", "Mientras")))
 for t in ("While using the app", "Mientras se usa la app", "Mientras la app está en uso"):
     if busca(t) is not None: toca(t, 2); break
