@@ -1,8 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja {
-    izquierda: Tarjeta { titulo: "Novedades de la 0.13"
-        Repeater { model: ["Frecuencia viene instalada, con sus avisos y llamadas", "Chrome y las demás apps abren mucho más rápido", "Portapapeles: todo lo que copiaste, con Windows + V", "Saca el texto de cualquier cosa en la pantalla", "Gestos del panel táctil con tres y cuatro dedos", "Calculadora que pasa pesos a dólares", "Alarmas que suenan con la ventana cerrada", "Calendario con los festivos de Colombia", "Notas que se pegan en la pantalla", "Grabadora que escribe lo que se dijo, sin internet", "Clima de tu ciudad por horas y por días", "Traductor de español e inglés sin internet", "Cámara con fotos, videos y códigos QR", "Subtítulos en vivo en la isla, con el inglés en español", "Copias de tus archivos en otro disco", "Quedarte solo con Onda cuando quieras borrar Windows", "Las versiones nuevas de Onda se descargan solas", "Todo esto también por voz y con el comando onda"]
+    izquierda: Tarjeta { titulo: "Novedades de la 0.18"
+        Repeater { model: ["Las teclas AURA y Armoury de tu notebook ASUS funcionan", "Elige qué gráfica trabaja y cuánta potencia usa", "Cada juego con su modo, que se pone solo", "Dos núcleos: si uno falla con tu equipo, entras con el otro", "Si la gráfica no arranca, igual llegas al escritorio", "Si no despierta bien, deja de dormirse y te avisa", "60 Hz sin cargador, para que la batería dure más", "El brillo no cambia: Onda prueba otra forma", "Avisa cuando un disco empieza a fallar", "Manda las fallas con un código, aunque no haya internet", "Ajustes como recién instalados, y volver a los de antes", "Ver y manejar esta PC desde el celular", "Las apps del celular en la PC, con Android", "Desbloquear la PC con tu celular", "Contestar mensajes desde la isla", "Todo esto también por voz y con el comando onda"]
             Fila { required property string modelData; dice: modelData } } }
     derecha: [ Tarjeta { titulo: "Quién la hace"
         Fila { dice: "Creador"; valor: "Tomás Torres" }
