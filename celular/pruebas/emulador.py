@@ -33,11 +33,14 @@ def toca(t, espera=1.6):
     if x is None: print("   no esta:", t, "|", [y.get("text") or y.get("content-desc") for y in nodos() if y.get("text") or y.get("content-desc")][:40], flush=True); va(f"encuentra «{t}»", False); return False
     sh("input tap %d %d" % centro(x)); time.sleep(espera); return True
 def escribe(t, espera=True):
-    """El emulador va lento: se espera a que el texto termine de aparecer antes de seguir."""
-    sh("input text '" + t.replace(" ", "%s") + "'"); time.sleep(.8)
-    for _ in range(12 if espera else 0):
-        if any(t in x.get("text") for x in nodos()): return
-        time.sleep(.6)
+    """El emulador va lento y pierde letras si van todas juntas: van de a poco y se comprueba lo que quedó."""
+    for intento in range(4 if espera else 1):
+        for i in range(0, len(t), 8): sh("input text '" + t[i:i + 8].replace(" ", "%s") + "'"); time.sleep(.35)
+        if not espera: return time.sleep(.8)
+        for _ in range(6):
+            if any(t in x.get("text") for x in nodos()): return
+            time.sleep(.6)
+        print("    quedó mal escrito:", [x.get("text") for x in nodos() if x.get("class", "").endswith("EditText")], flush=True); sh("input keycombination 113 29; input keyevent 67"); time.sleep(.8)
 def viva(): return bool(sh(f"pidof {P}").strip())
 def ip():
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("192.0.2.1", 9)); return s.getsockname()[0]
