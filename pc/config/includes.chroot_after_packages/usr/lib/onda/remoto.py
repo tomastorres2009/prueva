@@ -7,7 +7,8 @@ pasar a los de la misma casa. Cuando alguien entra, la isla lo dice.
 """
 import json, os, re, secrets, shutil, signal, socket, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "esparki"))
-C = os.path.expanduser("~/.config/onda/remoto"); DATOS = f"{C}/entrada.json"; PUERTO = 3389; UNIDAD = "onda-remoto"
+C = os.path.expanduser("~/.config/onda/remoto"); DATOS = f"{C}/entrada.json"; PUERTO = 3389
+APPID = "org.kde.krdpserver"; UNIDAD = f"app-{APPID}@onda.service"   # el portal de KDE reconoce al programa por el nombre de su servicio
 APP = "https://play.google.com/store/apps/details?id=com.microsoft.rdc.androidx"
 class Mal(Exception): pass
 
@@ -34,6 +35,11 @@ def estado():
     return d
 
 
+def permiso(si):
+    """El interruptor es el permiso: sin esto, KDE preguntaria en la pantalla de la PC cada vez, y quien entra desde el celular no esta ahi."""
+    p = ("org.freedesktop.impl.portal.PermissionStore", "/org/freedesktop/impl/portal/PermissionStore", "org.freedesktop.impl.portal.PermissionStore")
+    if si: return corre("busctl", "--user", "call", *p, "SetPermission", "sbssas", "kde-authorized", "true", "remote-desktop", APPID, "1", "yes")[0] == 0
+    return corre("busctl", "--user", "call", *p, "DeletePermission", "sss", "kde-authorized", "remote-desktop", APPID)[0] == 0
 def prende():
     if not shutil.which("krdpserver"): raise Mal("Falta la pieza krdp. Actualiza Onda")
     if andando(): return estado()
@@ -48,6 +54,7 @@ def prende():
     c = subprocess.run(["pkexec", "/usr/lib/onda/raiz.py", "remoto", "si"], stdin=subprocess.DEVNULL, capture_output=True, timeout=300).returncode
     if c in (126, 127): raise Mal("Sin tu clave no puedo abrir la entrada")
     if c: raise Mal("El cortafuegos no me dejó")
+    if not permiso(True): raise Mal("KDE no dio el permiso para mostrar la pantalla")
     corre("systemd-run", "--user", "--collect", "--quiet", "--unit", UNIDAD, "-p", "PartOf=graphical-session.target", "-p", "TimeoutStopSec=5", "/usr/bin/python3", "-I", os.path.abspath(__file__), "sirve")
     for _ in range(60):
         if abierto(): return estado()
@@ -55,7 +62,7 @@ def prende():
         if _ > 8 and not andando(): break
     apaga(); raise Mal("El escritorio remoto no quiso abrir")
 def apaga():
-    corre("systemctl", "--user", "stop", UNIDAD)
+    corre("systemctl", "--user", "stop", UNIDAD); permiso(False)
     subprocess.run(["pkexec", "/usr/lib/onda/raiz.py", "remoto", "no"], stdin=subprocess.DEVNULL, capture_output=True, timeout=300)
     if os.path.exists(DATOS): os.unlink(DATOS)
     return estado()
@@ -68,8 +75,7 @@ def sirve():
         try: pide("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", json.dumps({"tipo": "cuidado", "titulo": t, "texto": x}, ensure_ascii=False), espera=3)
         except Fallo: pass
     with open(DATOS) as f: d = json.load(f)
-    p = subprocess.Popen(["krdpserver", "--plasma", "--username", d["usuario"], "--password", d["clave"], "--port", str(PUERTO), "--certificate", f"{C}/cert.pem", "--certificate-key", f"{C}/llave.pem"], stdin=subprocess.DEVNULL,
-                         env={**os.environ, "QT_QPA_PLATFORM": "wayland", "QT_QUICK_BACKEND": "software"})   # por X11 no existe la captura de pantalla y se veria todo negro
+    p = subprocess.Popen(["krdpserver", "--username", d["usuario"], "--password", d["clave"], "--port", str(PUERTO), "--certificate", f"{C}/cert.pem", "--certificate-key", f"{C}/llave.pem"], stdin=subprocess.DEVNULL)
     signal.signal(signal.SIGTERM, lambda *a: (p.terminate(), sys.exit(0))); hay = []
     while p.poll() is None:
         time.sleep(3); q = quienes()
