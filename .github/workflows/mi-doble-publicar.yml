@@ -5,7 +5,7 @@ name: Publicar Mi Doble para PC
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "Versión de Mi Doble", required: true, default: "42" }
+      version: { description: "Versión de Mi Doble", required: true, default: "43" }
 permissions: { contents: write, actions: read }
 jobs:
   publicar:
@@ -23,7 +23,7 @@ jobs:
           cd sale && sha256sum * > SHA256SUMS.txt && ls -la && cat SHA256SUMS.txt
       - name: Publicar
         run: |
-          tag="mi-doble-v${{ inputs.version }}"
+          tag="mi-doble-pc"  # siempre el mismo: los enlaces de descarga no cambian nunca
           printf 'Mi Doble %s para computadora.\n\n- Windows 10/11 (64 bits): Mi-Doble-Windows.exe. Si Windows avisa «protegió su PC», tocá «Más información» y «Ejecutar de todas formas».\n- Linux: Mi-Doble-Linux.deb (Ubuntu, Debian, Mint…) o Mi-Doble-Linux.AppImage.\n\nLa app de Android está en https://github.com/tomastorres2009/Mi-doble\n' "${{ inputs.version }}" > notas.md
           gh release delete "$tag" -R "$REPO" -y --cleanup-tag 2>/dev/null || true
           gh release create "$tag" -R "$REPO" --title "Mi Doble ${{ inputs.version }} para computadora" --notes-file notas.md --latest=false sale/*
