@@ -122,7 +122,7 @@ class Imagen:
             return self.n, self.foto
 
 
-TECLAS = {"Backspace": 0xff08, "Tab": 0xff09, "Enter": 0xff0d, "Escape": 0xff1b, "Delete": 0xffff, "ArrowLeft": 0xff51, "ArrowUp": 0xff52, "ArrowRight": 0xff53, "ArrowDown": 0xff54, "Home": 0xff50, "End": 0xff57, "Super": 0xffeb, "Ctrl": 0xffe3, "Alt": 0xffe9, "Shift": 0xffe1}
+TECLAS = {"Backspace": 0xff08, "Tab": 0xff09, "Enter": 0xff0d, "Escape": 0xff1b, "Delete": 0xffff, "Insert": 0xff63, "ArrowLeft": 0xff51, "ArrowUp": 0xff52, "ArrowRight": 0xff53, "ArrowDown": 0xff54, "Home": 0xff50, "End": 0xff57, "Super": 0xffeb, "Ctrl": 0xffe3, "Alt": 0xffe9, "Shift": 0xffe1}
 MUERTAS = {"\u0301": 0xfe51, "\u0300": 0xfe50, "\u0302": 0xfe52, "\u0303": 0xfe53, "\u0308": 0xfe57, "\u0327": 0xfe5b}
 def simbolo(c): n = ord(c); return 0x20ac if c == "€" else n if 0x20 <= n <= 0x7e or 0xa0 <= n <= 0xff else 0x01000000 + n
 class Teclado:
@@ -157,19 +157,28 @@ class Teclado:
         d = unicodedata.normalize("NFD", c)
         if len(d) == 2 and MUERTAS.get(d[1]) in self.donde and simbolo(d[0]) in self.donde: return [self.donde[MUERTAS[d[1]]], self.donde[simbolo(d[0])]]
         return []
+def pega(p, t, texto):
+    """Todo de una, por el portapapeles, y despues vuelve lo que habia copiado. Mayuscula + Insertar pega en las ventanas y tambien en la terminal."""
+    lee = lambda *o: subprocess.run(["wl-paste", *o], capture_output=True, timeout=5).stdout
+    def pone(x, *o): subprocess.run(["wl-copy", *o], input=x, timeout=5)
+    tipos = lee("-l").decode(errors="replace").split("\n"); tipo = next((x for x in tipos if x.startswith("text/plain")), tipos[0].strip()); antes = lee("-n", "-t", tipo) if tipo else b""
+    pone(texto.encode()); pone(texto.encode(), "-p"); time.sleep(.15)
+    aprieta(p, t, ["Shift", "Insert"]); time.sleep(.5)
+    if antes: pone(antes, "-t", tipo)
+    else: pone(b"", "-c")
+    pone(b"", "-p", "-c")
 def escribe(p, t, texto):
-    """Lo que el teclado puede, tecla por tecla. Si trae algo que no puede (un emoji), todo junto por el portapapeles."""
+    """Letra por letra cuando se teclea. Si llega de golpe con tildes, o trae algo que el teclado no tiene (un emoji), se pega:
+    los programas arman las tildes por otro camino y, de corrido, se adelantan a las letras sueltas."""
     g = [t.golpes(c) for c in texto]
-    if not all(g): subprocess.run(["wl-copy"], input=texto, text=True, timeout=5); aprieta(p, t, ["Ctrl", "v"]); return
+    if not all(g) or (len(g) > 1 and any(len(y) > 1 for y in g)): pega(p, t, texto); return
     for y in g:
-        # Los programas arman las tildes por un camino mas corto que las letras sueltas: sin este respiro se adelantan a las que venian antes
-        time.sleep(.06 if len(y) > 1 else .006)
         for k, n in y:
             con = [m for b, m in ((1, 42), (2, 100)) if n & b]   # mayuscula, Alt Gr
             for m in con: p.tecla(m, True)
             p.tecla(k, True); p.tecla(k, False)
             for m in reversed(con): p.tecla(m, False)
-        if len(y) > 1: time.sleep(.06)
+        time.sleep(.006)
 def aprieta(p, t, l):
     l = [x[0] for x in (t.donde.get(TECLAS[k] if k in TECLAS else simbolo(k.lower())) for k in l) if x]
     for k in l: p.tecla(k, True)
