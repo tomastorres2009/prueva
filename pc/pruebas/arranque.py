@@ -8,7 +8,7 @@ malos = []
 def va(dice, ok): print(("BIEN  " if ok else "MAL  ") + dice, flush=True); ok or malos.append(dice)
 def entra(n):
     m.hasta("systemctl is-active sddm | grep -x active", "entrada", 150); time.sleep(14); m.foto(f"entrada-{n}"); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 120); m.foto(f"adentro-{n}")
-m = Maquina(d, None, "arranque"); m.n = 40; m.prende(); entra(1)
+m = Maquina(d, None, "arranque"); m.n = 40; m.prende(); time.sleep(12); entra(1)
 for k in range(16):
     time.sleep(4)
     if m.sh("cat /home/tomas/.config/onda/primera 2>/dev/null", calla=True): break
@@ -17,7 +17,7 @@ r = m.sh("cat /var/lib/onda/primera.json; echo; cat /home/tomas/.config/onda/pri
 va("la red volvio", "NetworkManager enabled active" in r and "conectado" in r or "connected" in r); va("la impresora volvio", "cups.socket enabled active" in r); va("los modos de energia volvieron", "power-profiles-daemon enabled active" in r); va("la isla aparecio", "onda-isla" in r.split("clamav-daemon.socket")[-1]); va("lo conto", '"aviso"' in r and "Todo funciona" in r)
 print(m.como("python3 -I /usr/lib/onda/revisa.py | head -c 4000")); m.apaga()
 # La segunda vez ya no revisa ni avisa: quien apague algo a proposito lo encuentra apagado
-m = Maquina(d, None, "arranque"); m.n = 60; m.prende(); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 150); m.sh("systemctl disable --now cups.socket; systemctl start onda-primera"); entra(2); time.sleep(50); m.foto("segunda-vez")
+m = Maquina(d, None, "arranque"); m.n = 60; m.prende(); time.sleep(12); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 150); m.sh("systemctl disable --now cups.socket; systemctl start onda-primera"); entra(2); time.sleep(50); m.foto("segunda-vez")
 va("la segunda vez respeta lo apagado", "inactive" in m.sh("systemctl is-active cups.socket"))
 va("cada cosa arranco", m.sh("systemctl --failed --no-legend | grep -v '^$' | wc -l", calla=True).strip() == "0"); m.sh("systemd-analyze; systemctl --failed --no-legend; journalctl -b -p 3 --no-pager | grep -v audit | cut -c1-180 | sort -k5 | uniq -f4 | tail -15"); m.apaga()
 print("MALOS:", malos, flush=True)
