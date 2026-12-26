@@ -1,0 +1,26 @@
+name: Probar un núcleo nuevo
+# Arma los módulos de NVIDIA y los demás de Onda contra el núcleo nuevo de Debian, para saber si se puede ofrecer.
+on: { workflow_dispatch: { inputs: { nvidia: { description: "Rama de NVIDIA", default: "595" } } } }
+permissions: { contents: read }
+jobs:
+  probar:
+    runs-on: ubuntu-24.04
+    container: debian:trixie
+    timeout-minutes: 60
+    steps:
+      - run: |
+          set -x; export DEBIAN_FRONTEND=noninteractive
+          sed -i 's/^Components:.*/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
+          apt-get update -qq; apt-get install -y -qq curl ca-certificates gpg kmod >/dev/null
+          N=https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64
+          curl -fsSL -o /usr/share/keyrings/nvidia.asc $N/8793F200.pub
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/nvidia.asc] $N/ /" > /etc/apt/sources.list.d/nvidia.list
+          echo "deb https://deb.debian.org/debian trixie-backports main contrib non-free-firmware" > /etc/apt/sources.list.d/bp.list
+          apt-get update -qq; apt-cache search nvidia-driver-pinning | sort | tail -12
+          apt-get install -y -qq nvidia-driver-pinning-${{ inputs.nvidia }}
+          apt-get install -y -qq -t trixie-backports linux-image-amd64 linux-headers-amd64 >/dev/null 2>&1; ls /lib/modules
+          apt-get install -y nvidia-kernel-open-dkms v4l2loopback-dkms 2>&1 | tail -30
+          dkms status; K=$(ls /lib/modules | sort -V | tail -1); find /lib/modules/$K/updates -name '*.ko*'
+          for f in /var/lib/dkms/*/*/build/make.log; do echo "== $f"; grep -nE "error|Error" $f | head -30; tail -5 $f; done
+          for m in asus-armoury asus-wmi asus-nb-wmi amdgpu mt7921e rtw89_8852be nvidia; do modinfo -k $K $m 2>/dev/null | grep -E '^(filename|description|version|signer)' ; done
+          du -sh /lib/modules/$K /boot; apt-cache policy asusctl | head -4
