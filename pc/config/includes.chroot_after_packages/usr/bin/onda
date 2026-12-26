@@ -637,7 +637,10 @@ def portapapeles(a):
 
 
 def ajustes(a):
-    """ajustes [guarda ARCHIVO | trae ARCHIVO]|Lleva tu Onda a otra PC en un archivo"""
+    """ajustes [guarda ARCHIVO | trae ARCHIVO | nuevos | vuelve]|Lleva tu Onda a otra PC en un archivo, o déjala como recién instalada"""
+    if a in (["nuevos"], ["vuelve"]):
+        if a == ["nuevos"] and not pregunta("¿Dejo los ajustes como recién instalados? Tus archivos, apps y cuentas no se tocan"): return
+        d = pieza("estreno.py", "pide" if a == ["nuevos"] else "vuelve"); return dame(d) or print(verde("✓"), "Cierra la sesión y vuelve a entrar para terminar")
     if len(a) != 2 or a[0] not in ("guarda", "trae"): raise Mal("Va: onda ajustes guarda mi-onda.onda")
     r = os.path.abspath(os.path.expanduser(a[1] if a[1].endswith(".onda") or a[0] == "trae" else a[1] + ".onda"))
     if a[0] == "guarda" and os.path.exists(r) and not pregunta(f"{os.path.basename(r)} ya existe. ¿Lo reemplazo?"): return

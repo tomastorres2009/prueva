@@ -2,8 +2,7 @@
 from pasos import *
 def ve(f):
     """El centro de la ventana del cliente no puede ser negro."""
-    from PIL import Image
-    i = Image.open(f).convert("L"); w, h = i.size; c = i.crop((int(w * .3), int(h * .3), int(w * .7), int(h * .7))); return sum(1 for x in c.getdata() if x > 24) > c.size[0] * c.size[1] * .3
+    r = subprocess.run(["convert", f, "-gravity", "center", "-crop", "40%x40%+0+0", "+repage", "-colorspace", "Gray", "-threshold", "10%", "-format", "%[fx:mean]", "info:"], capture_output=True, text=True).stdout; return float(r or 0) > .3
 va, fin = cuenta(); m = Maquina(disco("remoto"), f"{AQUI}/onda.iso", "remoto"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(55); P = mano(m); m.sh("pkill onda-bienvenida"); al_dia(m); time.sleep(8)
 sal = lambda: m.sh("cat /tmp/sal", calla=True)
 m.sh("export DEBIAN_FRONTEND=noninteractive; apt-get update 2>&1 | tail -1; command -v krdpserver || apt-get install -y krdp 2>&1 | tail -1; systemctl --global mask app-org.kde.krdpserver.service; systemctl --user -M onda@ daemon-reload; systemctl --user -M onda@ stop app-org.kde.krdpserver.service; apt-get install -y --no-install-recommends freerdp3-x11 2>&1 | tail -1; ls /usr/bin/*freerdp*; systemctl --user -M onda@ status app-org.kde.krdpserver.service --no-pager | head -5", 400)
