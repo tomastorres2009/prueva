@@ -39,7 +39,7 @@ class Maquina:
 
     def foto(self, dice):
         self.n += 1; f = f"{FOTOS}/{self.nombre}-{self.n:02d}-{dice}"; self.qmp("screendump", filename=f + ".ppm"); time.sleep(.4)
-        subprocess.run(["convert", f + ".ppm", "-quality", "82", f + ".jpg"]); os.unlink(f + ".ppm"); print(f"[{time.time() - self.t0:.0f}s] foto {dice}", flush=True)
+        subprocess.run(["convert", f + ".ppm", "-quality", "82", f + ".jpg"]); os.unlink(f + ".ppm"); print(f"[{time.time() - self.t0:.0f}s] foto {dice}", flush=True); return f + ".jpg"
 
     def clic(self, x, y, espera=1.2, doble=False):
         ev = lambda *e: self.qmp("input-send-event", events=list(e))
