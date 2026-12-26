@@ -4,7 +4,7 @@
 salidas.py lista          JSON
 salidas.py pon ID...      una: queda esa. Varias: suenan todas
 """
-import json, re, subprocess, sys, time
+import functools, json, re, subprocess, sys, time
 JUNTA = "onda_juntas"
 
 
@@ -19,7 +19,13 @@ def modulos(): return [m for m in cosas("modules") if m.get("name") == "module-c
 
 
 # Algunas placas no dicen su nombre: PulseAudio manda «(null)».
-def limpio(s): d = (s.get("description") or "").strip(); return d if d and d != "(null)" else "Bocinas"
+def limpio(s): d = (s.get("description") or "").strip(); return d if d and d != "(null)" else de_verdad().get(s["name"], "Bocinas")
+@functools.cache
+def de_verdad():
+    """pactl tambien manda «(null)» si el nombre tiene tildes («Estéreo»). PipeWire lo dice bien."""
+    try: l = json.loads(subprocess.run(["pw-dump", "-N"], capture_output=True, text=True, timeout=10).stdout)
+    except (OSError, ValueError, subprocess.TimeoutExpired): return {}
+    return {q["node.name"]: q["node.description"] for y in l if (q := (y.get("info") or {}).get("props") or {}).get("media.class") == "Audio/Sink" and q.get("node.name") and q.get("node.description")}
 
 
 def lista():

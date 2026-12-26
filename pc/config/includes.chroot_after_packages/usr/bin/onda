@@ -623,7 +623,7 @@ def arregla(a):
         if r.get("error"): raise Mal(r["error"])
         v.append(r)
         if JSON or r.get("fin"): continue
-        print(tenue("  " + r["paso"] + "…") if "paso" in r else f"{verde('✓')} {r['bien']}" if "bien" in r else f"{verde('✓')} {fuerte(r['hice'])}" if "hice" in r else f"{ambar('!')} {r['falta']}" + (f". {tenue(r['abajo'])}" if r.get("abajo") else ""))
+        print(tenue("  " + r["paso"] + "…") if "paso" in r else f"{verde('✓')} {r['bien']}" if "bien" in r else f"{verde('✓')} {fuerte(r['hice'])}" if "hice" in r else f"{ambar('!')} {r['falta']}" + (f"{'' if r['falta'][-1] in '?!.' else '.'} {tenue(r['abajo'])}" if r.get("abajo") else ""))
     dame([x for x in v if "paso" not in x and not x.get("fin")])
 def usb(a):
     """usb [formatea N todo/fat/linux NOMBRE | graba N IMAGEN.iso | abre IMAGEN.iso]|Memorias USB e imágenes de disco"""

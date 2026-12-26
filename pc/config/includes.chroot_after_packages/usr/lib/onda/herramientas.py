@@ -16,7 +16,7 @@ class Mal(Exception): pass
 def dice(**d): print(json.dumps(d, ensure_ascii=False), flush=True)
 def corre(*o, espera=20, entra=None):
     """(codigo, lo que dijo). Nunca se cae: si el programa falta o tarda, el codigo no es 0."""
-    try: r = subprocess.run(o, capture_output=True, text=True, timeout=espera, input=entra, env={**os.environ, "LC_ALL": "C.UTF-8"}); return r.returncode, (r.stdout if o[0] == "pactl" else r.stdout + r.stderr).strip()   # pactl se queja de las tildes por el otro lado y daña el JSON
+    try: r = subprocess.run(o, capture_output=True, text=True, timeout=espera, input=entra, env={**os.environ, "LC_ALL": "C.UTF-8"}); return r.returncode, (r.stdout if o[0] in ("pactl", "pw-dump") else r.stdout + r.stderr).strip()   # pactl se queja de las tildes por el otro lado y daña el JSON
     except FileNotFoundError: return 127, ""
     except subprocess.TimeoutExpired: return 124, ""
 def xdg(q, d): return corre("xdg-user-dir", q)[1] or f"{C}/{d}"
@@ -76,6 +76,13 @@ def internet():
     bien("Tienes internet")
 
 
+def nombre(x):
+    d = (x.get("description") or "").strip()
+    return d if d and d != "(null)" else de_verdad().get(x["name"], "tus parlantes")
+def de_verdad():
+    """pactl daña los nombres con tildes; PipeWire los dice bien."""
+    try: return {q["node.name"]: q["node.description"] for y in json.loads(corre("pw-dump", "-N")[1]) if (q := (y.get("info") or {}).get("props") or {}).get("media.class") == "Audio/Sink" and q.get("node.description")}
+    except (ValueError, KeyError, TypeError): return {}
 def sonido():
     paso("Miro el programa del sonido")
     def salidas():
@@ -85,7 +92,7 @@ def sonido():
     if not s:
         corre("systemctl", "--user", "restart", "wireplumber", "pipewire", "pipewire-pulse", espera=40); time.sleep(4); s = salidas(); hice("Reinicié el sonido")
     if not s: return falta("No encuentro parlantes ni audífonos", "Reinicia la PC. Si usas audífonos USB, cámbialos de puerto")
-    bien("Encontré " + (s[0].get("description") or "una salida") + (f" y {len(s) - 1} más" if len(s) > 1 else ""))
+    bien("Encontré " + nombre(s[0]) + (f" y {len(s) - 1} más" if len(s) > 1 else ""))
     paso("Miro el volumen"); d = corre("pactl", "get-default-sink")[1]
     if d not in [x["name"] for x in s]: d = s[0]["name"]; corre("pactl", "set-default-sink", d); hice("Elegí por dónde suena, porque no había nada elegido")
     x = next(y for y in s if y["name"] == d); v = max([int(z["value_percent"].strip(" %")) for z in x.get("volume", {}).values()] or [100])
@@ -164,14 +171,15 @@ def programas():
 
 # ---------------------------------------------------------------- memorias USB
 def discos():
+    # NAME va de primero a proposito: sin el, lsblk no dice que particiones son de cada disco y no se sabria cual esta en uso
     """Solo lo que se puede sacar de la PC, y nunca el disco donde esta Onda o Windows."""
-    try: l = json.loads(corre("lsblk", "-J", "-b", "-o", "PATH,SIZE,MODEL,SERIAL,RM,HOTPLUG,TRAN,TYPE,RO,MOUNTPOINTS,LABEL,FSTYPE")[1])["blockdevices"]
+    try: l = json.loads(corre("lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,MODEL,SERIAL,RM,HOTPLUG,TRAN,TYPE,RO,MOUNTPOINTS,LABEL,FSTYPE")[1])["blockdevices"]
     except (ValueError, KeyError): return []
     v = []
     for x in l:
         todos = [x] + [z for y in x.get("children") or [] for z in [y] + (y.get("children") or [])]; m = [p for y in todos for p in y.get("mountpoints") or [] if p]
         if x["type"] != "disk" or not x.get("size") or not (x.get("tran") == "usb" or x.get("rm") or x.get("hotplug")): continue
-        if any(not p.startswith(("/media/", "/run/media/", "/mnt/")) for p in m): continue
+        if not all(isinstance(y.get("path"), str) for y in todos) or any(not p.startswith(("/media/", "/run/media/", "/mnt/")) for p in m): continue
         n = (x.get("model") or "").strip() or "Memoria USB"
         v.append({"id": hashlib.sha256(f"{n}|{x.get('serial')}|{x['size']}|{x['path']}".encode()).hexdigest()[:12], "nodo": x["path"], "modelo": n, "tam": x["size"], "candado": bool(x.get("ro")), "nombres": [y["label"] for y in todos if y.get("label")], "montado": m, "partes": [y["path"] for y in todos if any(y.get("mountpoints") or [])]})
     return v

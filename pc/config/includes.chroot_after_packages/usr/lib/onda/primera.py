@@ -122,7 +122,7 @@ def sesion():
     u = lambda l: l[0] if len(l) == 1 else ", ".join(l[:-1]) + " y " + l[-1]
     if mal: a = ("cuidado", "Falta " + (mal[0]["dice"] if len(mal) == 1 else f"revisar {len(mal)} cosas"), (mal[0]["arreglo"] if len(mal) == 1 else u([x["dice"] for x in mal])) + ". Míralo en Bienvenida")
     elif "reinicia" in d.get("mal", []): a = ("cuidado", "Reinicia para estrenar tu gráfica", "Ya quedó lista la NVIDIA")
-    else: a = ("bien", "Todo funciona en tu PC", ("Arreglé " + u(list(dict.fromkeys(hice)))) if hice else "Revisé gráfica, wifi, Bluetooth y sonido")
+    else: a = ("bien", "Todo funciona en tu PC", ("Arreglé " + (u(l) if len(l := list(dict.fromkeys(hice))) < 3 else f"{len(l)} cosas que venían mal")) if hice else "Revisé gráfica, wifi, Bluetooth y sonido")
     print(json.dumps({"hice": hice, "mal": [x["dice"] for x in mal], "suena": suena, "aviso": a}, ensure_ascii=False), flush=True)
     for _ in range(8):
         c = corre("busctl", "--user", "call", "org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", "s", json.dumps({"tipo": a[0], "titulo": a[1], "texto": a[2]}, ensure_ascii=False))[0]
