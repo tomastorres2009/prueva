@@ -13,7 +13,7 @@ terminal-font: "Unifont Regular 16"
   selected_item_color = "#ffffff"
   item_height = 30
   item_padding = 6
-  item_spacing = 20
+  item_spacing = 28
   icon_width = 0
   icon_height = 0
   item_icon_space = 0
