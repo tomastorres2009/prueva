@@ -22,7 +22,7 @@ for l in "M+S+R M+A+R M+E M+D M+L M+Tab M+M M+R M+P M+X M+I M+S M+A M+K M+N M+Q 
     *mo, t = l.split("+"); n = sum({"S": S, "C": C, "A": A, "M": M}[z] for z in mo) | (E.get(t) or ord(t)); print("ATAJO", l.replace("M+", "Win+", 1) if l[0] == "M" else l, "=>", " / ".join(T.get(n, ["(nada)"])))
 """
 r = P(f"echo {base64.b64encode(G.encode()).decode()} | base64 -d > /tmp/g.py; python3 /tmp/g.py", 60, True); r = m.sh("cat /tmp/sal", 20, True); print(r)
-Q = {"Win+E": "Archivos", "Win+S": "Buscar", "Win+Q": "Buscar", "Win+R": "Buscar", "Win+A": "", "Win+N": "", "Win+H": "Dictar", "Win+K": "Red", "Win+U": "Accesibilidad", "Win+X": "Herramientas", "Win+C": "Esparki", "Win+M": "KWin", "Win+Tab": "general", "Win+Arriba": "Maximizar", "Win+Abajo": "Minimizar", "Win+C+D": "Escritorio nuevo", "Win+C+F4": "Cerrar este", "Win+S+R": "Resumir", "C+S+Esc": "Tareas", "Win+Esc": "Tareas"}
+Q = {"Win+E": "Archivos", "Win+S": "Buscar", "Win+Q": "Buscar", "Win+R": "Buscar", "Win+A": "Panel r", "Win+N": "Hora", "Win+H": "Dictar", "Win+K": "Red", "Win+U": "Accesibilidad", "Win+X": "Herramientas", "Win+C": "Esparki", "Win+M": "KWin", "Win+Tab": "general", "Win+Arriba": "Maximizar", "Win+Abajo": "Minimizar", "Win+C+D": "Escritorio nuevo", "Win+C+F4": "Cerrar este", "Win+S+R": "Resumir", "C+S+Esc": "Tareas", "Win+Esc": "Tareas"}
 for t, quiere in Q.items():
     l = next((l.split("=> ")[1] for l in r.splitlines() if f" {t} =>" in l), "(nada)"); va(f"{t} es de {quiere or 'su widget'} y de nadie mas", quiere.lower() in l.lower() and " / " not in l and "(nada)" not in l)
 m.sh("ls -la /home/onda; find /home/onda -maxdepth 1 -name '$*' -printf '%f %u %TT\\n'; journalctl -b --no-pager | grep -i 'atajos' | tail -5 | cut -c1-200")

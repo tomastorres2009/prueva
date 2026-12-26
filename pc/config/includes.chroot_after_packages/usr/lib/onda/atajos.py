@@ -39,7 +39,7 @@ def sesion():
         for q, (menos, mas) in MUDA.items():
             if q not in hay or bool(menos) != pierde: continue
             _, _, tiene, fabrica = hay[q]
-            if set(tiene) - set(fabrica) - set(mas): continue   # la persona ya lo cambio: se respeta
+            if set(tiene) - set(fabrica) - set(mas) - set(menos): continue   # la persona ya lo cambio: se respeta
             quiere = [t for t in tiene if t not in menos] + [t for t in mas if t not in tiene]
             if quiere != tiene: pon(q, quiere)
     for d, teclas in NUESTRO.items():
