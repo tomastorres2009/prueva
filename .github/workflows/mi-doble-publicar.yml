@@ -5,7 +5,7 @@ name: Publicar Mi Doble para PC
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "Versión de Mi Doble", required: true, default: "43" }
+      version: { description: "Versión de Mi Doble", required: true, default: "44" }
 permissions: { contents: write, actions: read }
 jobs:
   publicar:
