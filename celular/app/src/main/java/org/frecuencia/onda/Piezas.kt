@@ -86,13 +86,17 @@ fun Icono(n: String, tam: Dp = 20.dp, color: Color = Color.White, m: Modifier = 
 fun Ficha(n: String, color: Color, tam: Dp = 26.dp) = Box(Modifier.size(tam).clip(RoundedCornerShape(27))
     .background(Brush.verticalGradient(listOf(lerp(color, Color.White, .3f), color))), Alignment.Center) { Icono(n, tam * .56f) }
 
+/** El logo. [vueltas] hace correr la ola: en cualquier número entero queda quieta en su sitio. */
 @Composable
-fun Logo(tam: Dp) {
-    val ola = remember { PathParser().parsePathString("M0,30c8,-13 16,-13 24,0s16,13 24,0v18H0z").toPath() }
-    val linea = remember { PathParser().parsePathString("M7,25c6,-13 11,-13 17,0s11,13 17,0").toPath() }
+fun Logo(tam: Dp, vueltas: Float = 0f) {
+    val p = remember { Path() }
     Canvas(Modifier.size(tam).clip(RoundedCornerShape(31))) {
+        val f = vueltas * 6.2831855f
         drawRect(Color(0xFFD9432F))
-        scale(size.width / 48f, Offset.Zero) { drawPath(ola, Color(0xFF7D2440)); drawPath(linea, Color(0xFFFFF3E6), style = Stroke(5f, cap = StrokeCap.Round)) }
+        scale(size.width / 48f, Offset.Zero) {
+            p.rewind(); p.moveTo(0f, 48f); for (i in 0..32) { val x = i * 1.5f; p.lineTo(x, 30f - 9.4f * kotlin.math.sin(x * .1309f + f)) }; p.lineTo(48f, 48f); p.close(); drawPath(p, Color(0xFF7D2440))
+            p.rewind(); for (i in 0..34) { val y = 25f - 9.4f * kotlin.math.sin(i * .1848f + f); if (i == 0) p.moveTo(7f, y) else p.lineTo(7f + i, y) }; drawPath(p, Color(0xFFFFF3E6), style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
     }
 }
 

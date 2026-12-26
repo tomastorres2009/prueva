@@ -4,7 +4,7 @@ val firma = Properties().apply { rootProject.file("firma/firma.properties").take
 android {
     namespace = "org.frecuencia.onda"
     compileSdk = 36
-    defaultConfig { applicationId = "org.frecuencia.onda"; minSdk = 29; targetSdk = 36; versionCode = 20; versionName = "0.20" }
+    defaultConfig { applicationId = "org.frecuencia.onda"; minSdk = 29; targetSdk = 36; versionCode = 21; versionName = "0.21" }
     signingConfigs {
         if (firma.isNotEmpty()) create("onda") {
             storeFile = rootProject.file("firma/onda.p12"); storeType = "PKCS12"

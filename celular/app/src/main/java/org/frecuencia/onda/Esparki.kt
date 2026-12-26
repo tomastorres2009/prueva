@@ -1,17 +1,5 @@
 package org.frecuencia.onda
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.unit.Dp
 import java.text.Normalizer
 
 /** Lo que Esparki entiende sin internet. Lo que no reconoce se ofrece como búsqueda, nunca se inventa. */
@@ -95,18 +83,4 @@ private fun distancia(a: String, b: String): Int {
     var f = IntArray(b.length + 1) { it }
     for (i in 1..a.length) { val g = IntArray(b.length + 1); g[0] = i; for (k in 1..b.length) g[k] = minOf(g[k - 1] + 1, f[k] + 1, f[k - 1] + if (a[i - 1] == b[k - 1]) 0 else 1); f = g }
     return f[b.length]
-}
-
-private val OLA_LLENA = PathParser().parsePathString("M4.3,36C13,19 22,20 32,32s19,13 27.7,-4A28,28 0 0,1 4.3,36z").toPath()
-private val OLA = PathParser().parsePathString("M4.6,36C13,19 22,20 32,32s19,13 27.5,-4").toPath()
-
-/** La esfera de Esparki, igual a la de la PC. */
-@Composable
-fun Esfera(tam: Dp, m: Modifier = Modifier) = Canvas(m.size(tam)) {
-    scale(size.width / 64f, Offset.Zero) {
-        val c = Offset(32f, 32f)
-        drawCircle(Brush.radialGradient(0f to Color(0xFFFFC9B4), .28f to Color(0xFFFF7A5C), .66f to Color(0xFFC8372A), 1f to Color(0xFF5A1F52), center = Offset(24f, 19f), radius = 48f), 28f, c)
-        drawPath(OLA_LLENA, Brush.verticalGradient(listOf(Color(0x008F6FA8), Color(0xD98F6FA8)), 24f, 60f))
-        drawPath(OLA, Color.White, style = Stroke(3f, cap = StrokeCap.Round)); drawCircle(Color(0xBFFFFFFF), 27.4f, c, style = Stroke(1.2f))
-    }
 }

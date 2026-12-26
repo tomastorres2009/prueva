@@ -76,9 +76,18 @@ class Oido:
             p.kill(); p.wait()
 
 
+PASO = 0.065   # el servicio deja pasar uno cada 60 ms
+
+
+def sobre(muestras, ritmo):
+    """Que tan fuerte suena cada trocito, de 0 a 1 comparado con lo mas fuerte de la frase."""
+    n = max(1, int(ritmo * PASO)); m = list(muestras); r = [(sum(x * x for x in m[i:i + n]) / len(m[i:i + n])) ** 0.5 for i in range(0, len(m), n)]
+    t = max(r + [0.04]); return [min(1.0, x / t) ** 0.75 for x in r]
+
+
 class Boca:
     def __init__(self):
-        self.tts = None; self.proceso = None; self.candado = threading.Lock(); self.turno = 0
+        self.tts = None; self.proceso = None; self.candado = threading.Lock(); self.turno = 0; self.nivel = None   # recibe de 0 a 1 que tan fuerte suena, mientras suena
 
     def prepara(self):
         if self.tts is None:
@@ -99,8 +108,19 @@ class Boca:
                 if yo != self.turno: return
                 b = array.array("h", (int(max(-1, min(1, x)) * 32000) for x in a.samples)).tobytes()
                 self.proceso = subprocess.Popen(["paplay", "--raw", "--format=s16le", f"--rate={a.sample_rate}", "--channels=1", "--client-name=Esparki"], stdin=subprocess.PIPE, stderr=subprocess.DEVNULL)
+                if self.nivel: threading.Thread(target=self.mueve, args=(self.proceso, sobre(a.samples, a.sample_rate)), daemon=True).start()
                 try: self.proceso.communicate(b, timeout=90)
                 except (subprocess.TimeoutExpired, BrokenPipeError): self.proceso.kill()
+
+    def mueve(self, proceso, niveles):
+        """Avisa el volumen de cada momento al compas de lo que suena, para la ola de la isla."""
+        t0 = time.monotonic() + 0.1   # lo que tarda en salir el primer sonido
+        while proceso.poll() is None:
+            i = int((time.monotonic() - t0) / PASO)
+            if i >= len(niveles): break
+            if i >= 0: self.nivel(niveles[i])
+            time.sleep(PASO)
+        self.nivel(0.0)
 
     def calla(self):
         self.turno += 1

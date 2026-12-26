@@ -46,7 +46,7 @@ class Esparki(dbus.service.Object):
         self.pendientes = lee(f"{GUARDA}/recordatorios.json", [])
         self.oculto = False; self.permiso = 0   # por debajo; hasta cuando vale «te autorizo a todo»
         self.espera = None                     # accion delicada sin confirmar: [(que, datos)]
-        self.oido, self.boca = voz.Oido(), voz.Boca()
+        self.oido, self.boca = voz.Oido(), voz.Boca(); self.boca.nivel = self.nivel
         self.corta = threading.Event(); self.oyendo = False
         self.fase = "nada"; self.t_fase = 0; self.ultimo_nivel = 0
         self.cola = queue.Queue()              # un solo hilo hace las cosas, en orden

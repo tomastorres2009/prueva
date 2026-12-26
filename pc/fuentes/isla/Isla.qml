@@ -133,14 +133,6 @@ Item {
             }
         }
     }
-    // La esfera de Esparki: respira cuando oye y gira despacio cuando piensa.
-    component Esfera: Item {
-        id: e; property real lado: 104; property real voz: 0; property bool gira: false
-        width: lado; height: lado
-        Rectangle { anchors.centerIn: parent; width: e.lado * (1.1 + e.voz * 0.3); height: width; radius: width / 2; color: "#ff6a4a"; opacity: 0.16 + e.voz * 0.2; Behavior on width { NumberAnimation { duration: 90 } } }
-        Image { id: bola; anchors.fill: parent; source: "file:///usr/share/icons/Onda/scalable/apps/onda-esparki.svg"; sourceSize: Qt.size(260, 260); smooth: true
-            RotationAnimation on rotation { running: e.gira; from: 0; to: 360; duration: 2600; loops: Animation.Infinite; onRunningChanged: if (!running) bola.rotation = 0 } }
-    }
     component Dibujo: Shape { // simbolo de linea dentro de una loseta de color
         property string traza; width: 24; height: 24; preferredRendererType: Shape.CurveRenderer
         ShapePath { strokeColor: "#ffffff"; strokeWidth: 2; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: traza } }
@@ -315,7 +307,7 @@ Item {
         }
         Capa {
             de: "piensa"
-            Esfera { id: piE; x: 9; lado: 28; gira: raiz.estado === "piensa"; anchors.verticalCenter: parent.verticalCenter }
+            Esfera { id: piE; x: 9; lado: 28; ligera: true; ola: raiz.estado === "piensa" ? "piensa" : ""; anchors.verticalCenter: parent.verticalCenter }
             Letra { id: piT; anchors { left: piE.right; leftMargin: 11; right: parent.right; rightMargin: 46; verticalCenter: parent.verticalCenter } text: esparki.texto || "Pensando" }
             Onda { anchors { right: parent.right; rightMargin: 17; verticalCenter: parent.verticalCenter } alto: 16; viva: raiz.estado === "piensa" }
         }
@@ -327,7 +319,7 @@ Item {
             Connections { target: esparki; function onNivel(n) { const b = capaE.barras.slice(0, 16); b.unshift(n); const m = b.slice(0, 17); capaE.barras = m.slice(1).reverse().concat(m) } }
             Column {
                 id: hablaCol; anchors.horizontalCenter: parent.horizontalCenter; y: 18; width: 452; spacing: 12
-                Esfera { lado: esparki.fase === "oye" ? 104 : 64; anchors.horizontalCenter: parent.horizontalCenter; voz: esparki.fase === "oye" ? Math.min(1, capaE.barras[16] || 0) : 0; Behavior on lado { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } } }
+                Esfera { lado: esparki.fase === "oye" ? 104 : esparki.fase === "habla" ? 84 : 64; anchors.horizontalCenter: parent.horizontalCenter; ligera: gustos.quieto; ola: raiz.estado !== "esparki" ? "" : esparki.fase === "oye" || esparki.fase === "habla" ? esparki.fase : esparki.fase === "pregunta" && !gustos.quieto ? "mece" : ""; voz: capaE.barras[16] || 0; Behavior on lado { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } } }
                 Row { visible: esparki.fase === "oye"; anchors.horizontalCenter: parent.horizontalCenter; height: 38; spacing: 5
                     Repeater { model: 33
                         Rectangle { required property int index; width: 4; radius: 2; color: "#ffffff"; anchors.verticalCenter: parent.verticalCenter; opacity: 1 - Math.abs(index - 16) / 26

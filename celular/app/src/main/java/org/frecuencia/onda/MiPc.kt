@@ -122,7 +122,7 @@ fun PantallaPc(enlace: String, e: Estado, cerrar: () -> Unit) {
         } }, Modifier.fillMaxSize().then(if (pantalla) Modifier else Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(top = 52.dp)), onRelease = { it.stopLoading(); it.loadUrl("about:blank"); it.destroy() })
         AnimatedVisibility(carga || falla.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
             Column(Modifier.fillMaxSize().background(Color(0xFF1B0F2C)).padding(40.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-                Esfera(58.dp); Txt(if (falla.isEmpty()) "Buscando tu PC" else "No se pudo conectar", tam = 20.sp, peso = 600)
+                Esfera(58.dp, ola = if (falla.isEmpty()) Ola.PIENSA else Ola.QUIETA); Txt(if (falla.isEmpty()) "Buscando tu PC" else "No se pudo conectar", tam = 20.sp, peso = 600)
                 if (falla.isNotEmpty()) { Txt(falla, Modifier.widthIn(max = 440.dp), color = SUAVE, lineas = 3, centro = true)
                     Row(Modifier.padding(top = 6.dp), Arrangement.spacedBy(10.dp)) { Boton("Volver") { cerrar() }; Boton("Probar otra vez", e.acento.copy(alpha = .85f)) { falla = ""; carga = true; hoja?.loadUrl(enlace) } } }
             }

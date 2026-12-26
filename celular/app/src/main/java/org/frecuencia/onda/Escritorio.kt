@@ -60,6 +60,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -89,15 +90,17 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
         while (true) { val t = withFrameNanos { it }; n++; if (t - t0 >= 1_000_000_000L) { e.cuadros = n * 1e9f / (t - t0); n = 0; t0 = t } }
     }
     LaunchedEffect(Unit) { if (inicio) { delay(1700); inicio = false }; listo() }
-    LaunchedEffect(e.responde) { e.responde?.let { delay(2200L + it.length * 55); e.responde = null } }
+    LaunchedEffect(e.responde) { e.responde?.let { delay(if (e.habla) 2000L else 2200L + it.length * 55); withTimeoutOrNull(20_000) { while (e.porHablar || e.ola == Ola.HABLA) delay(150) }; e.responde = null } }   // no se guarda a mitad de la frase
     // De a una ventana adelante: la otra baja a la barra
     val irAjustes = { cajon = false; control = false; isla = false; ajustes = true; minimo = false; if (pc) pcMinimo = true }
     val irPc = { cajon = false; control = false; isla = false; pc = true; pcMinimo = false; if (ajustes) minimo = true }
     val pedir = { t: String -> isla = false; when (e.pide(t)) { "ajustes" -> irAjustes(); "pc" -> irPc(); "inicio" -> cajon = true; "salir" -> preguntar = true } }
-    // El dictado lo hace el servicio de voz del celular: Onda no pide el micrófono ni guarda el audio.
+    // Primero oye la isla misma; si el celular no deja o la persona no da el micrófono, sale el dictado de siempre.
     val oido = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(pedir) }
-    val escuchar = { runCatching { oido.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO").putExtra(RecognizerIntent.EXTRA_PROMPT, "Dime")) }.onFailure { isla = true; e.decir("No encontré el dictado. Escríbeme") }; Unit }
-    BackHandler { when { e.enPc != null -> e.enPc = null; preguntar -> preguntar = false; control -> control = false; isla -> isla = false; cajon -> cajon = false; pc && !pcMinimo -> pc = false; ajustes && !minimo -> ajustes = false; else -> preguntar = true } }
+    val dictado = { runCatching { oido.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO").putExtra(RecognizerIntent.EXTRA_PROMPT, "Dime")) }.onFailure { isla = true; e.decir("No encontré el dictado. Escríbeme") }; Unit }
+    val micro = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { si -> if (si) e.oir(pedir, dictado) else dictado() }
+    val escuchar = { control = false; cajon = false; isla = false; when { !e.puedeOir() -> dictado(); c.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED -> e.oir(pedir, dictado); else -> micro.launch(android.Manifest.permission.RECORD_AUDIO) } }
+    BackHandler { when { e.enPc != null -> e.enPc = null; e.ola == Ola.OYE || e.ola == Ola.PIENSA -> e.dejarDeOir(); preguntar -> preguntar = false; control -> control = false; isla -> isla = false; cajon -> cajon = false; pc && !pcMinimo -> pc = false; ajustes && !minimo -> ajustes = false; else -> preguntar = true } }
 
     // Al salir, el escritorio se achica y se apaga antes de cerrar
     var yendose by remember { mutableStateOf(false) }
@@ -115,7 +118,8 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
         val seguro = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp)
         Box(seguro.graphicsLayer { translationY = -sube; Escribiendo.sube = sube }) {
             if (e.fps) Txt("${e.cuadros.roundToInt()} FPS", Modifier.padding(top = 13.dp).align(Alignment.TopEnd), peso = 600)
-            if (e.verPendientes) Pendientes(e, Modifier.padding(start = 196.dp, top = 58.dp).width(236.dp), puede = !(isla || cajon || control || preguntar || ajustes && !minimo || pc && !pcMinimo))   // detrás de otra cosa no se lleva el teclado
+            val tapados by animateFloatAsState(if (isla || e.ola != Ola.QUIETA || e.responde != null) 1f else 0f, spring(.9f, 420f), label = "tapados")   // la isla grande les cae encima: se apartan en vez de quedar cortados
+            if (e.verPendientes) Pendientes(e, Modifier.padding(start = 196.dp, top = 58.dp).width(236.dp).graphicsLayer { alpha = 1f - tapados; scaleX = 1f - .06f * tapados; scaleY = scaleX }, puede = !(isla || cajon || control || preguntar || ajustes && !minimo || pc && !pcMinimo))   // detrás de otra cosa no se lleva el teclado
             Column(Modifier.padding(top = 58.dp).width(184.dp), Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.fillMaxWidth().vidrio(24.dp, sombra = 8.dp).padding(18.dp, 14.dp)) { Txt(fecha.substringBefore(" de "), tam = 14.sp, color = SUAVE); Txt(hora, tam = 46.sp, peso = 600) }
                 Column(Modifier.fillMaxWidth().vidrio(24.dp, sombra = 8.dp).padding(18.dp, 13.dp), Arrangement.spacedBy(8.dp)) {
@@ -135,7 +139,7 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
         AnimatedVisibility(control, Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(end = 12.dp, bottom = 74.dp), enter = fadeIn(tween(150)) + scaleIn(spring(.74f, 460f), .8f, TransformOrigin(1f, 1f)), exit = fadeOut(tween(130)) + scaleOut(tween(170), .88f, TransformOrigin(1f, 1f))) {
             Control(e, Modifier, irAjustes) { control = false; preguntar = true }
         }
-        if (!(cajon && alTeclado > 0)) Isla(e, isla, fecha, Modifier.align(Alignment.TopCenter), pedir, escuchar, { control = false; isla = !isla }, { isla = false; preguntar = true }, irAjustes)
+        if (!(cajon && alTeclado > 0)) Isla(e, isla, fecha, Modifier.align(Alignment.TopCenter), pedir, escuchar, { control = false; if (e.ola == Ola.OYE || e.ola == Ola.PIENSA) e.dejarDeOir() else if (e.responde != null) { e.callar(); e.responde = null } else isla = !isla }, { isla = false; preguntar = true }, irAjustes)
         AnimatedVisibility(preguntar, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
             Box(Modifier.fillMaxSize().background(Color(0x66000000)).toque(rebota = false) { preguntar = false }, Alignment.Center) {
                 Column(Modifier.animateEnterExit(scaleIn(spring(.68f, 420f), .8f), scaleOut(tween(150), .9f)).width(360.dp).tapa().vidrio(28.dp, VENTANA, 16.dp).padding(22.dp), Arrangement.spacedBy(6.dp)) {
@@ -148,7 +152,7 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
         AnimatedVisibility(inicio, enter = EnterTransition.None, exit = fadeOut(tween(520)) + scaleOut(tween(520, easing = FastOutSlowInEasing), 1.25f)) {
             val a = remember { Animatable(0f) }; LaunchedEffect(Unit) { a.animateTo(1f, tween(1500, easing = FastOutSlowInEasing)) }
             Column(Modifier.fillMaxSize().background(Color(0xFF1C0D17)).toque("Iniciando Onda", false) { inicio = false }, Arrangement.Center, Alignment.CenterHorizontally) {
-                Logo(88.dp); Spacer(Modifier.height(18.dp)); Txt("Onda", tam = 28.sp, peso = 600); Spacer(Modifier.height(20.dp))
+                Logo(88.dp, if (e.ligeras) 0f else a.value * 2); Spacer(Modifier.height(18.dp)); Txt("Onda", tam = 28.sp, peso = 600); Spacer(Modifier.height(20.dp))
                 Box(Modifier.size(150.dp, 5.dp).clip(CircleShape).background(Color(0x26FFFFFF))) { Box(Modifier.fillMaxHeight().fillMaxWidth(a.value).background(e.acento)) }
             }
         }
@@ -301,15 +305,20 @@ private fun Isla(e: Estado, abierta: Boolean, fecha: String, m: Modifier, pedir:
     var enchufe by remember { mutableStateOf(false) }; var antes by remember { mutableStateOf(e.cargando) }
     LaunchedEffect(e.cargando) { if (e.cargando && !antes) { enchufe = true; antes = true; delay(3000); enchufe = false }; antes = e.cargando }
     val poca = e.bateria in 1..15 && !e.cargando
-    val que = when { abierta -> if (musica) "sonando" else "esparki"; dice != null -> "dice"; enchufe -> "carga"; poca -> "poca"; musica -> "musica"; else -> "quieta" }
-    val (an, al) = when (que) { "sonando" -> 390 to 150; "esparki" -> 430 to 158; "dice" -> 380 to 60; "quieta" -> 156 to 36; else -> 230 to 36 }
+    val oye = e.ola == Ola.OYE || e.ola == Ola.PIENSA
+    val que = when { oye -> "oye"; abierta -> if (musica) "sonando" else "esparki"; dice != null -> "dice"; enchufe -> "carga"; poca -> "poca"; musica -> "musica"; else -> "quieta" }
+    val (an, al) = when (que) { "sonando" -> 390 to 150; "esparki" -> 430 to 158; "oye" -> 400 to 172; "dice" -> 400 to 78; "quieta" -> 156 to 36; else -> 230 to 36 }
     val w by animateDpAsState(an.dp, spring(.72f, 420f), label = "ancho"); val h by animateDpAsState(al.dp, spring(.76f, 420f), label = "alto")
     Box(m.padding(top = 7.dp).size(w, h).combinedClickable(remember { MutableInteractionSource() }, null, onClickLabel = "Abrir la isla", onLongClickLabel = "Salir de Onda", onLongClick = mantener, onClick = tocar)
         .vidrio(if (h > 44.dp) 30.dp else 18.dp, if (h > 44.dp) Color(0x9E181230) else TARJETA, 10.dp)) {
         AnimatedContent(que, transitionSpec = { fadeIn(tween(160, 60)) togetherWith fadeOut(tween(90)) }, label = "isla") { q ->
             val chica = Modifier.fillMaxSize().padding(start = 7.dp, end = 14.dp)
             when (q) {
-                "dice" -> Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Esfera(36.dp); Txt(dice.orEmpty(), Modifier.weight(1f), 14.sp, 500, lineas = 2) }
+                "dice" -> { var ultimo by remember { mutableStateOf("") }; dice?.let { ultimo = it }
+                    Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { Esfera(50.dp, ola = if (e.ola == Ola.HABLA) Ola.HABLA else Ola.QUIETA, ligera = e.ligeras, nivel = e::nivel); Txt(ultimo, Modifier.weight(1f), 15.sp, 500, lineas = 3) } }
+                "oye" -> { var ultima by remember { mutableStateOf(Ola.OYE) }; if (oye) ultima = e.ola
+                    Column(Modifier.fillMaxSize().padding(18.dp, 14.dp), Arrangement.SpaceBetween, Alignment.CenterHorizontally) { Esfera(74.dp, ola = ultima, ligera = e.ligeras, nivel = e::nivel)
+                        Txt(e.dictado.replaceFirstChar { it.uppercase() }.ifEmpty { if (ultima == Ola.OYE) "Te escucho" else "Entendiendo" }, tam = 16.sp, peso = 600, centro = true, lineas = 2); Txt("Toca la isla para cancelar", tam = 12.sp, color = SUAVE) } }
                 "carga" -> Row(chica, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Ficha("rayo", Color(0xFF3F9A5B), 24.dp); Txt("Cargando", Modifier.weight(1f), 13.sp, 500); Txt("${e.bateria} %", tam = 13.sp, peso = 600) }
                 "poca" -> Row(chica, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Ficha("bateria", Color(0xFFC9302C), 24.dp); Txt("Queda poca batería", Modifier.weight(1f), 13.sp, 500); Txt("${e.bateria} %", tam = 13.sp, peso = 600) }
                 "musica" -> Row(chica, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) { Tapa(e, 24); Txt(e.cancion.orEmpty(), Modifier.weight(1f), 13.sp, 500); Onditas(e.sonando && !e.ligeras, e.acento) }
@@ -319,7 +328,7 @@ private fun Isla(e: Estado, abierta: Boolean, fecha: String, m: Modifier, pedir:
                 }
                 "esparki" -> { var t by remember { mutableStateOf("") }; val foco = LocalFocusManager.current
                     Column(Modifier.fillMaxSize().padding(16.dp, 13.dp), Arrangement.SpaceBetween) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Esfera(44.dp); Column(Modifier.weight(1f)) { Txt("Dime qué necesitas", tam = 17.sp, peso = 600); Txt("Soy Esparki", tam = 13.sp, color = SUAVE) }; Redondo("mic", "Hablar con Esparki", 42.dp, e.acento.copy(alpha = .85f), escuchar) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Esfera(44.dp, ola = if (e.ligeras) Ola.QUIETA else Ola.MECE); Column(Modifier.weight(1f)) { Txt("Dime qué necesitas", tam = 17.sp, peso = 600); Txt("Soy Esparki", tam = 13.sp, color = SUAVE) }; Redondo("mic", "Hablar con Esparki", 42.dp, e.acento.copy(alpha = .85f), escuchar) }
                         CampoTexto(t, { t = it.take(200) }, "Escríbeme: abre YouTube", Modifier.fillMaxWidth(), ImeAction.Send) { foco.clearFocus(); if (t.isNotBlank()) pedir(t); t = "" }
                         if (!e.permisoMusica) Box(Modifier.toque(f = irAjustes)) { Txt("Activar la música en la isla", tam = 13.sp, peso = 500) } else Txt("Mantén apretada la isla para salir", tam = 13.sp, color = SUAVE)
                     } }

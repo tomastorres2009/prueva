@@ -47,10 +47,10 @@ class PantallasTest {
             val v = r.activity.window.decorView; val nodo = android.graphics.RenderNode("x").apply { setPosition(0, 0, v.width, v.height) }
             v.draw(nodo.beginRecording()); nodo.endRecording()
             android.media.ImageReader.newInstance(v.width, v.height, android.graphics.PixelFormat.RGBA_8888, 1).use { l ->
-                android.graphics.HardwareRenderer().apply { setSurface(l.surface); setContentRoot(nodo); createRenderRequest().setWaitForPresent(true).syncAndDraw(); }
+                val h = android.graphics.HardwareRenderer().apply { setSurface(l.surface); setContentRoot(nodo); createRenderRequest().setWaitForPresent(true).syncAndDraw() }
                 l.acquireNextImage().use { m -> val pl = m.planes[0]; val w = pl.rowStride / pl.pixelStride
                     val b = Bitmap.createBitmap(w, v.height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(pl.buffer) }
-                    File("/tmp/cap/$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
+                    File("/tmp/cap/$n.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }; h.destroy(); nodo.discardDisplayList()
             }
         }
     }
@@ -90,6 +90,57 @@ class PantallasTest {
         e.pide("recuérdame comprar pan"); assertEquals("Comprar pan", e.pendientes[0].que); foto("12")
         e.pide("volumen al 50"); assertEquals(.5f, e.volumen, .01f); assertEquals("ajustes", e.pide("abre los ajustes")); assertEquals("salir", e.pide("salir de onda"))
         e.ponerLigeras(true); assertFalse(e.videoActivo)
+    }
+    @Test fun laOlaSigueLaVoz() {
+        val m = Movimiento()
+        fun van(seg: Float, o: Ola, n: (Float) -> Float) { var t = 0f; while (t < seg) { m.paso(.016f, o, n(t)); t += .016f; assertTrue(m.alto in 0f..1f && m.viva in 0f..1f) } }
+        assertTrue(m.quieta); assertEquals("quieta es la ola del logo", 23.8f, ola(20f, 0f, 0f, 0f), .1f); assertEquals(40.2f, ola(44f, 0f, 0f, 0f), .1f)
+        van(1f, Ola.OYE) { 0f }; assertTrue("sin voz casi no se levanta", m.alto < .01f); val f = m.fase; van(.3f, Ola.OYE) { .9f }; assertTrue("con voz sube rápido", m.alto > .85f); assertNotEquals(f, m.fase)
+        van(1.2f, Ola.HABLA) { .9f }; assertTrue(m.aros.isNotEmpty()); van(4f, Ola.QUIETA) { 1f }; assertTrue("vuelve a ser el logo y deja de gastar", m.quieta)
+        for (x in 4..60) for (k in 0..12) assertTrue(ola(x.toFloat(), k * .52f, 1f, 1f) in 6f..58f)   // no se sale de la esfera
+        // La voz sale en pedazos cortados en cualquier parte, y la ola va con lo que suena, no con lo que llega
+        val s = Sobre(); s.formato(16000, 2, 1); val pcm = ByteArray(32000 * 2) { i -> val n = i / 2; val v = if (n in 16000..23999) (kotlin.math.sin(n * .3) * 12000).toInt() else 0; val b = if (i % 2 == 0) v else v shr 8; b.toByte() }
+        var i = 0; for (k in generateSequence(1) { it * 7 % 997 + 1 }) { if (i >= pcm.size) break; val h = minOf(pcm.size, i + k); s.llega(pcm.copyOfRange(i, h)); i = h }
+        assertEquals("antes de sonar no se mueve", 0f, s.en(5000), 0f); s.suena(5000); assertEquals(0f, s.en(5500), .02f); assertTrue(s.en(6250) > .9f); assertEquals(0f, s.en(6700), .02f); assertEquals(0f, s.en(99999), 0f)
+        val sin = Sobre(); sin.formato(22050, 0, 1); sin.llega(ByteArray(9000)); sin.suena(100); assertTrue("si el motor no entrega el sonido, igual se mueve", (1..40).map { sin.en(100L + it * 50) }.let { it.max() - it.min() > .15f })
+    }
+    @Test fun oyeEnLaIsla() {
+        r.mainClock.autoAdvance = false; val e = preparar(); val app = c as android.app.Application
+        val pm = shadowOf(c.packageManager); val k = ComponentName("com.voz", "com.voz.Oye"); pm.addServiceIfNotPresent(k); pm.addIntentFilterForService(k, IntentFilter("android.speech.RecognitionService")); assertTrue(e.puedeOir())
+        shadowOf(app).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        fun toca() { r.onNode(hasClickAction() and SemanticsMatcher("isla") { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.OnClick)?.label == "Abrir la isla" }).performClick(); paso() }
+        toca(); foto("40"); r.onNodeWithContentDescription("Hablar con Esparki").performClick(); paso(); assertEquals(Ola.OYE, e.ola)
+        fun oye() = shadowOf(org.robolectric.shadows.ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        fun b(t: String) = android.os.Bundle().apply { putStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(t)) }
+        oye().triggerOnReadyForSpeech(android.os.Bundle()); r.onNodeWithText("Te escucho").assertExists(); foto("41")
+        oye().triggerOnRmsChanged(9f); oye().triggerOnPartialResults(b("abre el reloj")); paso(500); foto0("42"); assertTrue(e.nivel() > .8f); r.onNodeWithText("Abre el reloj").assertExists()
+        oye().triggerOnEndOfSpeech(); paso(300); assertEquals(Ola.PIENSA, e.ola); foto0("43")
+        oye().triggerOnResults(b("abre el reloj")); paso(); assertEquals(Ola.QUIETA, e.ola); assertEquals("com.e", shadowOf(app).nextStartedActivity.component!!.packageName)
+        // Se cancela tocándola, y si el servicio de voz no se deja usar, sale el dictado de siempre
+        paso(4000); e.oir({ fail() }, { fail() }); paso(); toca(); assertEquals(Ola.QUIETA, e.ola); var otro = 0; e.oir({ fail() }, { otro++ }); oye().triggerOnError(android.speech.SpeechRecognizer.ERROR_CLIENT); paso(); assertEquals(1, otro); assertEquals(Ola.QUIETA, e.ola)
+        e.oir({ fail() }, { fail() }); oye().triggerOnError(android.speech.SpeechRecognizer.ERROR_NO_MATCH); paso(); assertTrue(e.responde!!.startsWith("No te oí"))
+    }
+    /** Graba la isla cuadro por cuadro. Solo cuando se pide: ONDA_PELICULA=carpeta. */
+    @Test fun pelicula() {
+        val d = File(System.getenv("ONDA_PELICULA") ?: return).apply { mkdirs() }; r.mainClock.autoAdvance = false; val e = preparar(); e.anotar("Comprar pan"); e.ponerFondo("aurora"); paso(); Thread.sleep(4000); paso(3000); var n = 0
+        fun corre(seg: Double, cada: (Double) -> Unit = {}) { repeat((seg * 30).toInt()) { i -> cada(i / 30.0); shadowOf(android.os.Looper.getMainLooper()).idle(); android.os.SystemClock.setCurrentTimeMillis(android.os.SystemClock.uptimeMillis() + 33); r.mainClock.advanceTimeBy(33); foto0("p"); File("/tmp/cap/p.png").renameTo(File(d, "%04d.png".format(n++))) } }
+        val oyente = Estado::class.java.getDeclaredField("alEscuchar").apply { isAccessible = true }.get(e) as android.speech.RecognitionListener; val hablante = Estado::class.java.getDeclaredField("alHablar").apply { isAccessible = true }.get(e) as android.speech.tts.UtteranceProgressListener
+        fun silabas(t: Double) = (kotlin.math.abs(kotlin.math.sin(t * 9.5)) * (.55 + .45 * kotlin.math.sin(t * 2.3 + .6))).coerceAtLeast(.0)
+        fun b(t: String) = android.os.Bundle().apply { putStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(t)) }
+        corre(.5); e.oir({ corre(0.0); e.decir("Tienes 30 por ciento de batería") }, {}); shadowOf(android.os.Looper.getMainLooper()).idle(); oyente.onReadyForSpeech(null); corre(.9) { oyente.onRmsChanged(-2f) }
+        val dicho = listOf("cuánta", "cuánta batería", "cuánta batería me", "cuánta batería me queda"); corre(2.4) { t -> oyente.onRmsChanged((silabas(t) * 11).toFloat()); oyente.onPartialResults(b(dicho[(t / .6).toInt().coerceAtMost(3)])) }
+        oyente.onEndOfSpeech(); corre(.9); oyente.onResults(b("cuánta batería me queda"))
+        shadowOf(org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance()).onInitListener.onInit(android.speech.tts.TextToSpeech.SUCCESS); corre(.3)
+        hablante.onBeginSynthesis("e", 16000, android.media.AudioFormat.ENCODING_PCM_16BIT, 1); hablante.onAudioAvailable("e", ByteArray(16000 * 2 * 26 / 10) { i -> val k = i / 2; val v = (kotlin.math.sin(k * .3) * 14000 * silabas(k / 16000.0)).toInt(); val x = if (i % 2 == 0) v else v shr 8; x.toByte() })
+        hablante.onStart("e"); corre(2.7); hablante.onDone("e"); corre(1.8)
+    }
+    @Test fun hablaConLaOla() {
+        r.mainClock.autoAdvance = false; val e = preparar(); e.decir("Son las 5 y 24. Tienes 30 por ciento de batería"); paso()
+        val t = shadowOf(org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance()); t.onInitListener.onInit(android.speech.tts.TextToSpeech.SUCCESS); paso(200); assertEquals("Son las 5 y 24. Tienes 30 por ciento de batería", t.lastSpokenText)
+        val l = Estado::class.java.getDeclaredField("alHablar").apply { isAccessible = true }.get(e) as android.speech.tts.UtteranceProgressListener
+        l.onBeginSynthesis("e", 16000, android.media.AudioFormat.ENCODING_PCM_16BIT, 1); l.onAudioAvailable("e", ByteArray(320000) { i -> val n = i / 2; val v = (kotlin.math.sin(n * .3) * 9000 * (.6 + .4 * kotlin.math.sin(n * .002))).toInt(); val b = if (i % 2 == 0) v else v shr 8; b.toByte() })
+        l.onStart("e"); paso(300); assertEquals(Ola.HABLA, e.ola); repeat(8) { android.os.SystemClock.setCurrentTimeMillis(android.os.SystemClock.uptimeMillis() + 90); paso(90) }; assertTrue(e.nivel() > .3f); foto0("44")
+        paso(5000); assertNotNull("no se guarda mientras habla", e.responde); l.onDone("e"); paso(); assertEquals(Ola.QUIETA, e.ola); paso(3000); assertNull(e.responde)
     }
     @Test fun soloSeAbreUnaPcDeLaCasa() {
         val k = "Ab3_-xY9kLmN0pQr"

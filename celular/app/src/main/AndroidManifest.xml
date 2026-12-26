@@ -3,6 +3,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Solo para «Mi PC»: la única dirección a la que Onda se conecta es la de tu computadora, en el wifi de la casa -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Solo mientras la isla te escucha, después de tocar el micrófono -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -12,6 +15,7 @@
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="https" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
     <application android:label="Onda" android:icon="@mipmap/ic_onda" android:theme="@style/Onda" android:allowBackup="false" android:hardwareAccelerated="true" android:networkSecurityConfig="@xml/red">
         <!-- El lector de códigos trae el envío de estadísticas de uso a Google: fuera -->

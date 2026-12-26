@@ -64,7 +64,7 @@ FOTO = open(f"{R}/web/escritorio.jpg", "rb").read(); s = http.server.ThreadingHT
 print("Android", sh("getprop ro.build.version.release").strip(), "| API", sh("getprop ro.build.version.sdk").strip(), "| pantalla", sh("wm size").strip(), sh("wm density").strip())
 sh("settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1; settings put global window_animation_scale 1; svc power stayon true; input keyevent 82"); adb("logcat", "-c")
 va("se instala la 0.2", "Success" in adb("install", VIEJA, t=240)); sh(f"am start -n {P}/.Principal"); time.sleep(9); foto("la-vieja"); [toca(t, 2) for t in ("Got it", "Entendido") if busca(t) is not None]; sh(f"am force-stop {P}")
-va("la nueva se instala encima, sin borrar nada", "Success" in adb("install", "-r", NUEVA, t=240)); va("queda en la 0.20", "versionName=0.20" in sh(f"dumpsys package {P} | grep versionName")); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS")
+va("la nueva se instala encima, sin borrar nada", "Success" in adb("install", "-r", NUEVA, t=240)); va("queda en la 0.21", "versionName=0.21" in sh(f"dumpsys package {P} | grep versionName")); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS")
 sh(f"am start -n {P}/.Principal"); time.sleep(12); foto("escritorio"); va("abre", viva() and busca("Cajón de aplicaciones") is not None)
 toca("Cajón de aplicaciones", 3); foto("cajon"); toca("Buscar apps"); escribe("calen"); time.sleep(1.5); foto("busca"); va("lo encontrado se ve con el teclado abierto", teclado() and a_la_vista("Calendar"))
 toca("Calendar", 5); va("y se abre con un toque", "calendar" in sh("dumpsys activity activities | grep -m1 topResumedActivity").lower()); foto("abierta"); sh(f"am start -n {P}/.Principal"); time.sleep(3); sh("input keyevent 4" if busca("Buscar apps") is not None else "true"); time.sleep(1.5)
@@ -104,6 +104,16 @@ sh("input keyevent 4"); time.sleep(3); va("atras vuelve a Onda", busca("Leer el 
 toca("Leer el código de la PC", 5); foto("lector"); va("el lector no la tumba", viva()); sh("input keyevent 4"); time.sleep(3)
 
 # ---- Ajustes, Esparki y salir
-sh(f"am start -n {P}/.Principal"); time.sleep(3); toca("Ajustes", 3); foto("ajustes"); toca("Acerca de", 2.5); foto("acerca"); va("dice la version", busca("Onda 0.20") is not None)
+sh(f"am start -n {P}/.Principal"); time.sleep(3); toca("Ajustes", 3); foto("ajustes"); toca("Acerca de", 2.5); foto("acerca"); va("dice la version", busca("Onda 0.21") is not None)
+def hay(*q):
+    l = [y.get("text") + "|" + y.get("content-desc") for y in nodos()]; return [x for x in q if any(x.lower() in y.lower() for y in l)]
+toca("Cerrar", 2); toca("Sáb" if busca("Sáb") is not None else sh("LANG=es date +%a").strip()[:3], 2.5); foto("isla"); va("la isla abre a Esparki", busca("Dime qué necesitas") is not None)
+toca("Escríbeme: abre YouTube", 2); escribe("que hora es"); sh("input keyevent 66"); time.sleep(1.2); foto("contesta"); va("Esparki contesta", bool(hay("Son las"))); time.sleep(9); va("y la isla vuelve a su sitio", not hay("Son las")); sh("input keyevent 111")
+toca(next((y.get("text") for y in nodos() if re.match(r"\w{3} \d+ \w{3}$", y.get("text"))), "Sáb"), 2.5); toca("Hablar con Esparki", 3); foto("microfono"); va("Android pregunta por el micrófono", bool(hay("record audio", "grabar audio", "While using", "Mientras")))
+for t in ("While using the app", "Mientras se usa la app", "Mientras la app está en uso"):
+    if busca(t) is not None: toca(t, 2); break
+v = []
+for i in range(5): foto("oye"); v += hay("Te escucho", "Entendiendo", "No te oí", "Sin internet no te entiendo", "No encontré el dictado", "Toca la isla para cancelar", "Google", "Speech"); time.sleep(1.5)
+print("    al hablarle:", sorted(set(v)), "| servicio de voz:", sh("settings get secure voice_recognition_service").strip(), sh("cmd package query-services -a android.speech.RecognitionService --brief | tail -3").split()); va("la isla oye, o dice por qué no puede", bool(v)); va("sigue viva", viva())
 e = adb("logcat", "-d", "-b", "crash", t=60); open(f"{S}/fallas.txt", "w").write(e); print(e[-3000:]); va("ninguna caida", P not in e); open(f"{S}/todo.txt", "w").write(adb("logcat", "-d", t=60)[-400000:])
 print("memoria:", re.sub(r" +", " ", sh(f"dumpsys meminfo {P} | grep -E 'TOTAL PSS|TOTAL:'").strip())); print("MALOS:", malos); sys.exit(bool(malos))

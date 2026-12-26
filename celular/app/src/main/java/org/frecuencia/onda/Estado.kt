@@ -140,16 +140,69 @@ class Estado(private val c: Context) {
 
     // --- Esparki ---
     var responde by mutableStateOf<String?>(null)
+    var ola by mutableStateOf(Ola.QUIETA); private set
+    var dictado by mutableStateOf(""); private set      // lo que se le va entendiendo a la persona
+    var porHablar by mutableStateOf(false); private set
+    private val sobre = Sobre(); @Volatile private var microfono = 0f
+    /** Qué tan fuerte suena ahora la voz, de 0 a 1: la de la persona mientras oye y la de Esparki mientras habla. */
+    fun nivel() = if (ola == Ola.OYE) microfono else if (ola == Ola.HABLA) sobre.en(android.os.SystemClock.uptimeMillis()) else 0f
+    private val mano = android.os.Handler(android.os.Looper.getMainLooper())
     private var voz: android.speech.tts.TextToSpeech? = null; private var vozLista = false
+    private val alHablar = object : android.speech.tts.UtteranceProgressListener() {
+        override fun onBeginSynthesis(id: String?, hz: Int, formato: Int, canales: Int) = sobre.formato(hz, if (formato == android.media.AudioFormat.ENCODING_PCM_16BIT) 2 else 0, canales)
+        override fun onAudioAvailable(id: String?, b: ByteArray?) { b?.let(sobre::llega) }
+        override fun onStart(id: String?) { mano.post { sobre.suena(android.os.SystemClock.uptimeMillis() + 60); porHablar = false; if (ola != Ola.OYE) ola = Ola.HABLA } }
+        override fun onDone(id: String?) = acaba()
+        @Deprecated("Lo pide Android") override fun onError(id: String?) = acaba()
+        override fun onStop(id: String?, cortada: Boolean) = acaba()
+        private fun acaba() { mano.post { porHablar = false; if (ola == Ola.HABLA) ola = Ola.QUIETA } }
+    }
     fun decir(t: String) {
         responde = t
         if (!habla) return
-        val v = voz
-        if (v == null) voz = runCatching { android.speech.tts.TextToSpeech(c) { ok -> vozLista = ok == android.speech.tts.TextToSpeech.SUCCESS; if (vozLista) { voz?.language = Locale("es", "CO"); responde?.let(::suena) } } }.getOrNull()
+        val v = voz; porHablar = v == null || vozLista
+        if (v == null) voz = runCatching { android.speech.tts.TextToSpeech(c) { ok -> vozLista = ok == android.speech.tts.TextToSpeech.SUCCESS; if (vozLista) { voz?.language = Locale("es", "CO"); voz?.setOnUtteranceProgressListener(alHablar); responde?.let(::suena) } else porHablar = false } }.getOrNull().also { if (it == null) porHablar = false }
         else if (vozLista) suena(t)
     }
-    private fun suena(t: String) { voz?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "e") }
-    fun cerrarVoz() { voz?.shutdown(); voz = null; vozLista = false }
+    private fun suena(t: String) { if (voz?.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "e") != android.speech.tts.TextToSpeech.SUCCESS) porHablar = false }
+    fun callar() { voz?.stop(); porHablar = false; if (ola == Ola.HABLA) ola = Ola.QUIETA }
+    fun cerrarVoz() { dejarDeOir(); oido?.destroy(); oido = null; voz?.shutdown(); voz = null; vozLista = false }
+
+    // Oír aquí mismo. Lo entiende el servicio de voz del celular; Onda recibe solo el texto y no guarda el audio.
+    private var oido: android.speech.SpeechRecognizer? = null; private var alOir: ((String) -> Unit)? = null; private var sinOido: (() -> Unit)? = null
+    private val tarda = Runnable { otroOido() }
+    fun puedeOir() = runCatching { android.speech.SpeechRecognizer.isRecognitionAvailable(c) }.getOrDefault(false)
+    /** [sinOido] abre el dictado de siempre, con su propia ventana, si el del celular no deja usarse desde aquí. */
+    fun oir(alOir: (String) -> Unit, sinOido: () -> Unit) {
+        callar(); responde = null; dictado = ""; microfono = 0f; this.alOir = alOir; this.sinOido = sinOido; ola = Ola.OYE
+        val bien = runCatching {
+            val o = oido ?: android.speech.SpeechRecognizer.createSpeechRecognizer(c).also { oido = it; it.setRecognitionListener(alEscuchar) }
+            o.startListening(Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "es-CO").putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, c.packageName))
+        }.isSuccess
+        if (bien) mano.postDelayed(tarda, 5000) else otroOido()
+    }
+    fun dejarDeOir() { mano.removeCallbacks(tarda); alOir = null; sinOido = null; microfono = 0f; if (ola == Ola.OYE || ola == Ola.PIENSA) { ola = Ola.QUIETA; runCatching { oido?.cancel() } } }
+    private fun otroOido() { val f = sinOido; dejarDeOir(); runCatching { oido?.destroy() }; oido = null; f?.invoke() }
+    private val alEscuchar = object : android.speech.RecognitionListener {
+        override fun onReadyForSpeech(b: android.os.Bundle?) = mano.removeCallbacks(tarda)
+        override fun onBeginningOfSpeech() = mano.removeCallbacks(tarda)
+        override fun onRmsChanged(db: Float) { mano.removeCallbacks(tarda); microfono = ((db + 1.5f) / 11f).coerceIn(0f, 1f) }   // los servicios de voz mandan entre -2 y 10
+        override fun onBufferReceived(b: ByteArray?) {}
+        override fun onEndOfSpeech() { microfono = 0f; if (ola == Ola.OYE && alOir != null) ola = Ola.PIENSA }
+        override fun onPartialResults(b: android.os.Bundle?) { texto(b)?.let { if (alOir != null) dictado = it } }
+        override fun onEvent(q: Int, b: android.os.Bundle?) {}
+        override fun onResults(b: android.os.Bundle?) { val f = alOir ?: return; val t = texto(b) ?: dictado; dejarDeOir(); if (t.isBlank()) decir("No te entendí. ¿Me lo repites?") else f(t) }
+        override fun onError(q: Int) {
+            if (alOir == null) return
+            when (q) {
+                android.speech.SpeechRecognizer.ERROR_NO_MATCH, android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> { val t = dictado; val f = alOir; dejarDeOir(); if (t.isNotBlank()) f?.invoke(t) else decir("No te oí. Toca el micrófono y háblame") }
+                android.speech.SpeechRecognizer.ERROR_NETWORK, android.speech.SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> { dejarDeOir(); decir("Sin internet no te entiendo. Escríbeme") }
+                else -> otroOido()
+            }
+        }
+        private fun texto(b: android.os.Bundle?) = b?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+    }
     private fun intento(i: Intent, bien: String) = decir(if (runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) bien else "Este celular no tiene con qué hacerlo")
 
     /** Hace lo pedido y contesta. Devuelve lo que tiene que hacer la pantalla: "ajustes", "pc", "inicio", "salir" o nada. */
@@ -289,7 +342,7 @@ class Estado(private val c: Context) {
         c.getSystemService(NotificationManager::class.java).cancel(1)
     }
     fun pausar() {
-        enPantalla = false; responde = null; runCatching { camaras.unregisterTorchCallback(alPrender) }
+        enPantalla = false; dejarDeOir(); callar(); responde = null; runCatching { camaras.unregisterTorchCallback(alPrender) }
         runCatching { c.unregisterReceiver(receptor) }; runCatching { c.unregisterReceiver(receptorApps) }
         runCatching { sesiones.removeOnActiveSessionsChangedListener(alCambiar) }; control?.unregisterCallback(rc); control = null
     }
