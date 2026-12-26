@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Archivos
+Exec=onda-archivos
+X-KDE-Shortcuts=Meta+E

@@ -23,6 +23,7 @@ Ventana {
         { id: "juegos", dice: "Juegos", glifo: "juego", tono: "#8a2850", sub: "Steam, Heroic, Proton", busca: "" },
         { id: "corre", dice: "¿Corre en Onda?", glifo: "lupa", tono: "#c98414", sub: "Averigua antes de instalar", busca: "" },
         { id: "apps", dice: "Apps", glifo: "apps", tono: "#2f73c4", sub: "Las más pedidas", busca: "" },
+        { id: "vienes", dice: "¿Vienes de Windows?", glifo: "bajar", tono: "#2370a0", sub: "Dónde quedó cada cosa", busca: "" },
         { id: "programar", dice: "Programar", glifo: "codigo", tono: "#1f8a66", sub: "Proyectos listos para empezar", busca: "" },
         { id: "nucleo", dice: "Drivers y núcleo", glifo: "rayo", tono: "#c98414", sub: "Gráfica al día", busca: "" },
         { id: "limpieza", dice: "Limpieza", glifo: "hoja", tono: "#1f8a66", sub: "Quita lo que no uses", busca: "" },

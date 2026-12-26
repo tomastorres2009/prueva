@@ -732,6 +732,18 @@
 "sub": "Las más pedidas"
 },
 {
+"id": "bienvenida:vienes",
+"orden": [
+"onda-bienvenida",
+"vienes"
+],
+"dice": "¿Vienes de Windows?",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Dónde quedó cada cosa"
+},
+{
 "id": "bienvenida:programar",
 "orden": [
 "onda-bienvenida",

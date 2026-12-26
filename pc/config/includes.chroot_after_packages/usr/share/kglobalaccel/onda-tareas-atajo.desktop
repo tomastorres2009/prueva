@@ -2,4 +2,4 @@
 Type=Application
 Name=Tareas
 Exec=onda-tareas
-X-KDE-Shortcuts=Ctrl+Shift+Esc
+X-KDE-Shortcuts=Ctrl+Shift+Esc,Meta+Esc
