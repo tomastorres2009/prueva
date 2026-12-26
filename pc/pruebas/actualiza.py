@@ -1,0 +1,21 @@
+"""De la version que ya tiene la gente a la de esta receta, por el mismo camino que en una PC de verdad: mira la linea firmada, descarga, guarda un punto, instala y reinicia."""
+from pasos import *
+PC = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); va, fin = cuenta(); A = f"{AQUI}/act"; V = open(f"{PC}/config/includes.chroot_after_packages/usr/share/onda/version").read().strip()
+# Una clave solo para esta prueba: la de verdad no sale de donde esta guardada
+subprocess.run(f"openssl genpkey -algorithm ed25519 -out {AQUI}/k.pem && mkdir -p {A} && python3 {PC}/herramientas/publica.py {V} 'Mira tu PC desde el celular' {AQUI}/k.pem http://127.0.0.1:8127 {A} && openssl pkey -in {AQUI}/k.pem -pubout -out {A}/firma.pub && ls -la {A}", shell=True, check=True)
+subprocess.Popen(["python3", "-m", "http.server", "8126", "-d", A], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+d = disco("actualiza"); m = Maquina(d, f"{AQUI}/onda.iso", "actualiza"); al_instalador(m); m.clic(641, 325); time.sleep(3); usuario_e_instala(m); deja_consola(m); m.apaga()
+def entra(n):
+    m = Maquina(d, None, "actualiza"); m.n = n; m.prende(); time.sleep(25); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 200); time.sleep(12); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 180); time.sleep(50); m.sh("pkill onda-bienvenida"); return m
+m = entra(40); P = mano(m); antes = m.sh("cat /usr/share/onda/version", 15).strip(); print("empieza en", antes)
+# Lo de la persona: un ajuste suyo, un archivo de /etc cambiado a mano y sus documentos
+P("echo mio > ~/Documentos/mio.txt; onda aspecto claro; onda nota no me borres"); m.sh("echo '# lo cambie yo' >> /etc/sysctl.d/99-onda.conf 2>/dev/null; ls /etc/sysctl.d; F=$(dpkg -S /etc/xdg/kdeglobals 2>/dev/null); sed -i '$a # lo cambie yo' /etc/xdg/kwinrc; tail -1 /etc/xdg/kwinrc")
+m.sh("mkdir -p /root/act && cd /root/act && for f in $(curl -s http://10.0.2.2:8126/ | grep -o 'href=\"[^\"]*' | cut -d'\"' -f2); do curl -fsS http://10.0.2.2:8126/$f -o $f; done; ls -la; cp firma.pub /usr/share/onda/firma.pub; systemd-run --quiet --unit=lineaprueba python3 -m http.server 8127 --bind 127.0.0.1 -d /root/act; mkdir -p /etc/onda; echo '{\"linea\": \"http://127.0.0.1:8127/estable\"}' > /etc/onda/nueva.conf", 200)
+m.sh("systemctl start onda-nueva.service; systemctl status onda-nueva.service --no-pager | tail -5; cat /var/lib/onda/nueva.json", 300); time.sleep(6); m.foto("aviso"); va("la encuentra y la descarga sola", '"lista": true' in m.sh("/usr/lib/onda/nueva.py estado"))
+m.abre("onda-ajustes", "actualizar"); time.sleep(8); m.foto("ajustes-actualizar"); m.sh("pkill -f ^onda-ajustes")
+r = m.sh("/usr/lib/onda/nueva.py instala 2>&1", 2400); va("se instala sin errores", '"fin": true' in r and "error" not in r); va("queda en la nueva", m.sh("cat /usr/share/onda/version").strip().endswith(V)); va("guardo un punto", "Antes de Onda" in m.sh("/usr/lib/onda/puntos.py lista; cat /timeshift/snapshots/*/info.json | grep comments", 60)); va("respeta lo que cambie en el sistema", "lo cambie yo" in m.sh("tail -1 /etc/xdg/kwinrc"))
+time.sleep(5); m.foto("recien-puesta"); m.sh("systemctl --failed --no-legend; dpkg -l | grep -E 'onda-|gstreamer1.0-pipewire'; dpkg --audit"); m.apaga()
+m = entra(60); P = mano(m); m.foto("reiniciada"); va("sigue en la nueva", m.sh("cat /usr/share/onda/version").strip().endswith(V)); va("nada fallo", not m.sh("systemctl --failed --no-legend").strip()); va("la isla esta", m.sh("pgrep -x onda-isla").strip() != "")
+x = P("cat ~/Documentos/mio.txt; onda aspecto; onda nota | head -4"); va("mis archivos siguen", "mio" in x); va("mis ajustes siguen", "laro" in x); va("mis notas siguen", "no me borres" in x)
+va("lo nuevo funciona", "http" in P("onda remoto si; sleep 8; onda remoto; onda remoto no", 90)); m.sh("grep -c -i windows /boot/grub/grub.cfg; systemctl cat rescue.service | grep reparar; journalctl -b --no-pager | grep -E '\\.qml:[0-9]+' | cut -c1-200 | sort | uniq -c | tail -8"); m.abre("onda-ajustes", "general"); time.sleep(8); m.foto("ajustes")
+va("ya no ofrece nada", '"lista": false' in m.sh("systemctl start onda-nueva.service; /usr/lib/onda/nueva.py estado", 120)); m.apaga(True); fin()
