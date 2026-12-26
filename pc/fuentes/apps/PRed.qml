@@ -5,10 +5,6 @@ import org.kde.bluezqt as BluezQt
 Hoja {
     id: h
     property string abierta: ""
-    // Escritorio remoto: lo maneja remoto.py. La clave es nueva cada vez y solo se ve aca.
-    property var rem: ({ hay: true, si: false, direccion: "", usuario: "", clave: "", quien: [], qr: [] }); property bool remAnda: false; property string remNota: ""
-    function remoto(q) { if (q !== "estado") { remAnda = true; remNota = "" } sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/remoto.py", q], t => { h.remAnda = false; try { h.rem = JSON.parse(t.trim().split("\n").pop()); h.remNota = h.rem.error || (h.rem.hay ? "" : "Falta la pieza krdp") } catch (e) { } }) }
-    Component.onCompleted: remoto("estado"); Timer { interval: 5000; repeat: true; running: h.rem.si && !h.remAnda; onTriggered: h.remoto("estado") }
     readonly property bool bt: BluezQt.Manager.bluetoothOperational; readonly property var radio: BluezQt.Manager.usableAdapter
     Red.EnabledConnections { id: radios }
     Red.Handler { id: manejo }
@@ -55,15 +51,6 @@ Hoja {
             Fila { dice: "Internet"; valor: "Velocidad, datos y zona wifi"; flecha: true; onToque: sis.abre(["onda-internet"]) }
             Fila { dice: "Conectar tu celular"; abajo: "Por el wifi de la casa"; Boton { dice: "Buscar"; onToque: ventana.enlaza("celular") } }
             Fila { dice: "Mi celular por cable"; abajo: "Su pantalla, su cámara y su micrófono"; flecha: true; onToque: ventana.pagina = "celular" }
-            FilaSi { dice: "Ver esta PC desde el celular"; abajo: h.remNota || (h.remAnda ? "Un momento" : h.rem.si ? (h.rem.quien.length ? "Alguien la está viendo" : "Prendido, solo en tu casa") : "Escritorio remoto, solo en tu casa"); puesto: h.rem.si; enabled: h.rem.hay && !h.remAnda; onCambia: v => h.remoto(v ? "prende" : "apaga") }
-            Pliegue { abierto: h.rem.si
-                RowLayout { Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.topMargin: 8; Layout.bottomMargin: 12; spacing: 16
-                    CodigoQr { Layout.preferredWidth: 132; Layout.preferredHeight: 132; filas: h.rem.qr; dice: "Código para bajar Windows App en el celular" }
-                    ColumnLayout { Layout.fillWidth: true; spacing: 5
-                        Letra { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 14; text: "Baja «Windows App» con el código y agrega esta PC:" }
-                        Letra { text: h.rem.direccion || "Conéctate a una red"; font.pixelSize: 17; font.weight: Font.DemiBold }
-                        Letra { text: "Usuario  " + h.rem.usuario; font.pixelSize: 15 }
-                        Letra { text: "Clave  " + h.rem.clave; font.pixelSize: 15; font.weight: Font.DemiBold } } } }
             Fila { dice: "Carpetas en la red"; valor: "Para otras PC"; flecha: true; onToque: sis.abre(["onda-herramientas", "red"]) }
             Fila { dice: "Compartir archivos"; valor: "Celular, memoria o código QR"; flecha: true; onToque: sis.abre(["onda-compartir"]) } }
     ]

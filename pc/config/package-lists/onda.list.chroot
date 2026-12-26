@@ -26,8 +26,6 @@ git gh curl wget ca-certificates gnupg build-essential cmake pkg-config python3 
 gamemode mangohud
 # AppImage con doble clic, y enviar o recibir por Bluetooth
 libfuse2t64 bluez-obexd
-# Escritorio remoto (apagado hasta que la persona lo prende)
-krdp
 qt6-style-kvantum
 qt5-style-kvantum
 util-linux-extra
