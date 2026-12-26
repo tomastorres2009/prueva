@@ -47,3 +47,23 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: ia-datos, path: s, retention-days: 7 }
+  lista:
+    if: inputs.parte == 'examen'
+    runs-on: ubuntu-24.04
+    outputs: { m: "${{ steps.x.outputs.m }}" }
+    steps: [ { id: x, env: { M: "${{ inputs.modelos }}" }, run: "echo m=$(jq -cn --arg m \"$M\" '$m|split(\" \")') >> $GITHUB_OUTPUT" } ]
+  examen:
+    needs: lista
+    strategy: { fail-fast: false, matrix: { modelo: "${{ fromJSON(needs.lista.outputs.m) }}" } }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env: { M: "${{ matrix.modelo }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda, sparse-checkout: "pc/pruebas\npc/config/includes.chroot_after_packages/usr/lib/onda" }
+      - run: |
+          sudo apt-get install -y -qq python3-gi python3-dbus >/dev/null; mkdir m; curl -fsSL "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-linux-amd64.tar.zst" | tar --zstd -x -C m --exclude='lib/ollama/cuda*'
+          export OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 OLLAMA_NO_CLOUD=1; (m/bin/ollama serve > serve.txt 2>&1 &); sleep 4; m/bin/ollama pull "$M" > /dev/null 2>&1; mkdir s; N=$(echo "$M" | tr ':/' '__'); /usr/bin/python3 pc/pruebas/ia_examen.py "$M" 2>&1 | tee "s/$N.txt"; echo "N=$N" >> $GITHUB_ENV
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "ia-${{ env.N }}", path: s, retention-days: 7 }
