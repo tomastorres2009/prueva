@@ -13,9 +13,11 @@ PlasmoidItem {
     Settings { id: gustoHora; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Hora" }
     readonly property var idioma: Qt.locale()
     function mayus(t) { return t.charAt(0).toUpperCase() + t.slice(1) }
-    // Un solo despertar por minuto, alineado al cambio de minuto.
-    Timer { interval: 60000 - (Date.now() % 60000) + 40; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: { raiz.ahora = new Date(); gustoHora.sync(); raiz.formato = String(gustoHora.value("h24", false)) === "true" ? "HH:mm" : "h:mm ap"; interval = 60000 - (Date.now() % 60000) + 40 } }
+    // Se mira cada pocos segundos y solo se repinta al cambiar el minuto. Esperar el minuto justo fallaba: si el aviso llegaba un
+    // instante antes, o la PC despertaba o corregia la hora, el reloj quedaba atras un minuto entero.
+    property bool puesta: false
+    Timer { interval: 4000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: { const n = new Date(); if (Math.floor(n / 60000) === Math.floor(raiz.ahora / 60000) && raiz.puesta) return; raiz.puesta = true; raiz.ahora = n; gustoHora.sync(); raiz.formato = String(gustoHora.value("h24", false)) === "true" ? "HH:mm" : "h:mm ap" } }
     toolTipMainText: mayus(ahora.toLocaleDateString(idioma, "dddd, d 'de' MMMM 'de' yyyy"))
     toolTipSubText: ""
 

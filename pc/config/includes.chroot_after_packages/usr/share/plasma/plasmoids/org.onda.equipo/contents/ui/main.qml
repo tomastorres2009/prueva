@@ -14,8 +14,9 @@ PlasmoidItem {
     // 24 horas: se elige en Ajustes, en Fecha y hora. Se relee con cada minuto.
     property string formato: "h:mm ap"
     Settings { id: gustoHora; location: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation) + "/ondarc"; category: "Hora" }
-    Timer { interval: 60000 - (Date.now() % 60000) + 40; running: true; repeat: true; triggeredOnStart: true
-        onTriggered: { raiz.ahora = new Date(); gustoHora.sync(); raiz.formato = String(gustoHora.value("h24", false)) === "true" ? "HH:mm" : "h:mm ap"; interval = 60000 - (Date.now() % 60000) + 40 } }
+    property bool puesta: false
+    Timer { interval: 4000; running: true; repeat: true; triggeredOnStart: true
+        onTriggered: { const n = new Date(); if (Math.floor(n / 60000) === Math.floor(raiz.ahora / 60000) && raiz.puesta) return; raiz.puesta = true; raiz.ahora = n; gustoHora.sync(); raiz.formato = String(gustoHora.value("h24", false)) === "true" ? "HH:mm" : "h:mm ap" } }
     component Tarjeta: Rectangle {
         radius: 26; border.width: 1.2; border.color: "#70ffffff"
         gradient: Gradient { GradientStop { position: 0; color: "#4affffff" } GradientStop { position: 0.35; color: "#26ffffff" } GradientStop { position: 1; color: "#38ffffff" } }
