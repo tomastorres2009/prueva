@@ -9,7 +9,7 @@ cual() { ls /boot/vmlinuz-* 2>/dev/null | sed 's/.*vmlinuz-//' | sort -V | while
 case "${1:-}" in
 instala)
   # Lo llama el instalador desde afuera: se busca donde quedo montado el sistema nuevo. Si algo falla, primera.py lo intenta al encender.
-  r=$(findmnt -rno TARGET | grep -E '^/tmp/calamares-root-[^/]*$' | head -1); [ -n "$r" ] && chroot "$r" /usr/lib/onda/nucleo.sh pon instalando; exit 0 ;;
+  r=$(findmnt -rno TARGET | grep -E '^/tmp/calamares-root-[^/]*$' | head -1); [ -n "$r" ] && { chroot "$r" /usr/lib/onda/equipos.py pon; chroot "$r" /usr/lib/onda/nucleo.sh pon instalando; }; exit 0 ;;
 pon)
   modo=${2:-}
   set -- "$D"/vmlinuz-*; [ -e "$1" ] || exit 0; v=${1##*/vmlinuz-}

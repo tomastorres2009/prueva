@@ -3,7 +3,7 @@
 
 No revisa cada rato: el bus avisa cuando KWin se va o vuelve.
 """
-import collections, json, os, subprocess, sys, time
+import collections, json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "esparki"))
 from gi.repository import Gio, GLib
 from recado import Fallo, pide
@@ -63,7 +63,7 @@ def revisa():
         with open("/proc/cmdline") as f: orden = f.read()
     except OSError: orden = ""
     if os.path.exists("/var/lib/onda/ya-volvi"): dice("bien", "Volví a como estaba antes", "La última actualización no dejaba encender"); return False
-    if os.path.exists("/run/onda/sin-grafica"):
+    if os.path.exists("/run/onda/sin-grafica") and "onda.seguro" not in orden:
         seguro = b"\x01" == lee_bytes("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")[-1:]
         dice("cuidado", "Tu gráfica no arrancó", "Secure Boot no la deja. Arréglalo en Bienvenida, Drivers" if seguro else "Entraste con gráficos básicos. Mira Bienvenida, Drivers"); return False
     if "onda.seguro=2" in orden: dice("cuidado", "Entraste con gráficos básicos", "Antes no llegó al escritorio. En Defensa, Volver atrás, regresas a un punto bueno"); return False
@@ -73,6 +73,30 @@ def revisa():
         seguro = b"\x01" == lee_bytes("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")[-1:]
         dice("cuidado", "NVIDIA no arrancó", "Secure Boot no la deja. Arréglalo en Bienvenida, Drivers" if seguro else "Entra con otro núcleo, o revisa Drivers en Bienvenida")
     return False
+def enchufe(bus=None, quien=None, ruta=None, interfaz=None, senal=None, datos=None):
+    """Sin cargador, la pantalla de la notebook puede bajar a 60 Hz: gasta bastante menos. Al enchufar vuelve a como estaba."""
+    if datos is not None and "OnBattery" not in datos.unpack()[1]: return
+    if corre("kreadconfig6", "--file", "ondarc", "--group", "Bateria", "--key", "hz60") != "true": return
+    try: sin = pide("org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.DBus.Properties", "Get", "org.freedesktop.UPower", "OnBattery", sistema=True)
+    except (Fallo, TypeError): sin = "true" in corre("busctl", "get-property", "org.freedesktop.UPower", "/org/freedesktop/UPower", "org.freedesktop.UPower", "OnBattery")
+    if sin and os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "onda-juego.json")): return   # en medio de un juego no se toca
+    try: l = json.loads(corre("kscreen-doctor", "-j"))["outputs"]
+    except (ValueError, KeyError): return
+    g = os.path.expanduser("~/.config/onda/hz")
+    for o in l:
+        if not o.get("enabled") or not re.match(r"eDP|LVDS|DSI", o["name"]): continue
+        m = {x["id"]: x for x in o["modes"]}; hoy = m.get(o["currentModeId"])
+        if not hoy: continue
+        if sin and hoy["refreshRate"] > 75:
+            q = [x for x in m.values() if x["size"] == hoy["size"] and 58 < x["refreshRate"] < 62]
+            if q:
+                os.makedirs(os.path.dirname(g), exist_ok=True)
+                with open(g, "w") as f: f.write(hoy["name"])
+                corre("kscreen-doctor", f"output.{o['name']}.mode.{q[0]['name']}")
+        elif not sin and os.path.exists(g):
+            with open(g) as f: n = f.read().strip()
+            os.unlink(g)
+            if any(x["name"] == n for x in m.values()): corre("kscreen-doctor", f"output.{o['name']}.mode.{n}")
 def lee_bytes(r):
     try:
         with open(r, "rb") as f: return f.read(64)
@@ -86,4 +110,7 @@ if __name__ == "__main__":
     Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.KWin", Gio.BusNameWatcherFlags.NONE, kwin, None)
     Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.plasmashell", Gio.BusNameWatcherFlags.NONE, plasma, None)
     GLib.timeout_add_seconds(int(os.environ.get("ONDA_CUIDA", "30")), revisa)
+    sistema = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    sistema.signal_subscribe("org.freedesktop.UPower", "org.freedesktop.DBus.Properties", "PropertiesChanged", "/org/freedesktop/UPower", None, Gio.DBusSignalFlags.NONE, enchufe)
+    GLib.timeout_add_seconds(15, lambda: enchufe() and False)
     GLib.MainLoop().run()

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Centro de tu PC
+Exec=onda-centro
+X-KDE-Shortcuts=Launch (5),Launch (3)

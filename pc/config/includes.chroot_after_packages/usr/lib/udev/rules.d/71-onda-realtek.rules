@@ -1,0 +1,2 @@
+# La tarjeta wifi Realtek nunca se corta del todo al dormir: de ese estado no siempre vuelve
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10ec", ATTR{class}=="0x028000", ATTR{d3cold_allowed}="0"

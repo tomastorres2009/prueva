@@ -90,6 +90,7 @@ def otro_nucleo(d, mal, hice):
 def raiz():
     if os.geteuid(): sys.exit("Va como administrador")
     d = ficha(); n = d.get("veces", 0) + 1
+    if not VIVO: corre("/usr/lib/onda/equipos.py", "pon", espera=90)
     if not VIVO and glob.glob("/usr/lib/onda/nucleo/vmlinuz-*"): corre("/usr/lib/onda/nucleo.sh", "pon", espera=900)
     if d.get("listo") or n > 5: return
     hice = []; mal = servicios(hice) + radios(hice) + grafica(hice); q = otro_nucleo(d, mal, hice)

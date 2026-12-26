@@ -1,4 +1,4 @@
 #!/bin/sh
-# Deja anotado que se durmio; al despertar lo borra. Si al prender sigue anotado, no desperto.
+# Deja anotado que se durmio. Al despertar queda en duda hasta que alguien use la PC: si se apaga a la fuerza antes, no desperto bien.
 case "$1" in pre) /usr/lib/onda/duerme.py antes "$2";; post) case "$2" in *hibernate*) ;; *) /usr/lib/onda/duerme.py despues;; esac;; esac
 exit 0

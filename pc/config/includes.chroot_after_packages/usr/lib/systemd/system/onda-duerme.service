@@ -1,8 +1,11 @@
 [Unit]
-Description=Mira si la última vez la PC se durmió y no despertó
-ConditionPathExists=/var/lib/onda/durmiendo
+Description=Mira si la última vez la PC se durmió y no despertó bien
+After=local-fs.target dbus.service systemd-logind.service
 [Service]
 Type=oneshot
+RemainAfterExit=yes
 ExecStart=/usr/lib/onda/duerme.py enciende
+ExecStop=/usr/lib/onda/duerme.py apaga
+TimeoutStopSec=15
 [Install]
 WantedBy=multi-user.target

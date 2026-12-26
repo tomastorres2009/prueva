@@ -351,11 +351,17 @@ def sonido(a):
 
 
 def luces(a):
-    """luces [0 a 3] [COLOR] [fijo | respira | colores | destello]|Luces del teclado"""
+    """luces [0 a 3] [COLOR] [fijo | respira | colores | destello | sigue]|Luces del teclado"""
     d = pieza("notebook.py", "mira")["luz"]
     if not d: raise Mal("Este teclado no tiene luces")
     if not a: return dame(d) or print("Luces", d["nivel"], "de", d["max"])
     C = {"rojo": "e2503a", "naranja": "ff8a3c", "amarillo": "ffd23c", "verde": "4fd06a", "celeste": "2fc8d8", "azul": "3b82ff", "morado": "8a5cff", "rosa": "ff4fb0", "blanco": "ffffff"}; n = None
+    if a == ["sigue"]:
+        # La tecla AURA: cada toque pasa al efecto que sigue; en Fijo, ademas, cambia de color
+        E = ["fijo", "respira", "colores", "destello"]; T = list(C.values()); k = E.index(d["modo"]) if d["modo"] in E else 0
+        d["modo"] = E[(k + 1) % 4]
+        if d["modo"] == "fijo": d["tono"] = T[(T.index(d["tono"]) + 1) % len(T)] if d["tono"] in T else T[0]
+        a = [d["modo"]]; corre("busctl", "--user", "call", "org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", "s", json.dumps({"tipo": "info", "titulo": {"fijo": "Luz fija", "respira": "Respira", "colores": "Cambia de color", "destello": "Destello"}[d["modo"]], "texto": "Luces del teclado"}, ensure_ascii=False), espera=5)
     for x in map(str.lower, a):
         if re.fullmatch(r"\d", x): n = min(int(x), d["max"])
         elif x in C or re.fullmatch(r"#?[0-9a-f]{6}", x): d["tono"] = C.get(x, x.lstrip("#"))

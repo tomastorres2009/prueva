@@ -10,8 +10,9 @@ Hoja {
     property var gasto: []; property string desde: ""
     function leeGasto() { sis.corre("cat ${XDG_RUNTIME_DIR}/onda-gasto.json 2>/dev/null", t => { try { const g = JSON.parse(t); const s = Object.values(g.l).reduce((a, b) => a + b, 0); h.gasto = s < 1 ? [] : Object.keys(g.l).map(k => ({ n: k, v: g.l[k] / s })).filter(x => x.v >= 0.02).sort((a, b) => b.v - a.v).slice(0, 7); h.desde = Qt.formatTime(new Date(g.desde * 1000), "h:mm ap") + ", bajó " + Math.max(0, g.carga - g.ahora) + " %" } catch (e) { h.gasto = [] } }) }
     Timer { interval: 30000; repeat: true; running: true; onTriggered: h.leeGasto() }
-    property var duerme: ({ plan: "", fallos: 0 }); function leeDuerme() { sis.corre("/usr/lib/onda/duerme.py estado", t => { try { h.duerme = JSON.parse(t) } catch (e) {} }) }
-    Component.onCompleted: { leeDuerme(); leeLimite(); leeGasto() }
+    property bool rapida: false; function leeRapida() { sis.corre("kscreen-doctor -j", t => { try { h.rapida = JSON.parse(t).outputs.some(o => o.enabled && /^(eDP|LVDS|DSI)/.test(o.name) && o.modes.some(m => m.refreshRate > 75)) } catch (e) {} }) }
+    property var duerme: ({ plan: "", fallos: 0, sabido: false }); property bool probando: false; property string notaDuerme: ""; function leeDuerme() { sis.corre("/usr/lib/onda/duerme.py estado", t => { try { h.duerme = JSON.parse(t) } catch (e) {} }) }
+    Component.onCompleted: { leeRapida(); leeDuerme(); leeLimite(); leeGasto() }
     readonly property var alCerrar: [{ id: "1", dice: "Suspender" }, { id: "64", dice: "Apagar pantalla" }, { id: "32", dice: "Bloquear" }, { id: "8", dice: "Apagar la PC" }, { id: "0", dice: "Nada" }]
     readonly property var minutos: [{ id: "120", dice: "2 minutos" }, { id: "300", dice: "5 minutos" }, { id: "600", dice: "10 minutos" }, { id: "1800", dice: "30 minutos" }]
     component Tiempo: FilaMenu { property string grupo; opciones: h.minutos; elegida: String(sis.lee("powerdevilrc", grupo + ">Display", "TurnOffDisplayIdleTimeoutSec", grupo === "AC" ? 600 : 300)); onElige: v => { elegida = v; h.guarda(grupo + ">Display", "TurnOffDisplayIdleTimeoutSec", Number(v)) } }
@@ -31,15 +32,18 @@ Hoja {
             Fila { dice: "Salud y consumo"; flecha: true; onToque: sis.abre(["kinfocenter", "kcm_energyinfo"]) } },
         Tarjeta { titulo: "Apagar la pantalla"
             Tiempo { dice: "Con batería"; grupo: "Battery" }
-            Tiempo { dice: "Enchufada"; grupo: "AC" } }
+            Tiempo { dice: "Enchufada"; grupo: "AC" }
+            FilaSi { visible: h.rapida; dice: "60 Hz sin cargador"; abajo: "La pantalla gasta menos. Al enchufar vuelve sola"; archivo: "ondarc"; grupo: "Bateria"; clave: "hz60"; onCambia: sis.corre("systemctl --user restart onda-cuida") } }
     ]
     derecha: [
         Tarjeta { visible: b.hasBatteries; titulo: "Quién la gasta"
             Repeater { model: h.gasto; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData.n; valor: Math.round(modelData.v * 100) + " %"; Rectangle { width: 90; height: 7; radius: 3.5; color: "#33ffffff"; anchors.verticalCenter: parent.verticalCenter; Rectangle { height: 7; radius: 3.5; width: parent.width * modelData.v; color: "#6fcf5f" } } } }
             Fila { linea: h.gasto.length > 0; dice: h.gasto.length ? "Desde las " + h.desde : "Aún no hay datos"; abajo: h.gasto.length ? "Se calcula por el procesador que usa cada uno" : "Desenchúfala un rato y míralo aquí" } },
-        Tarjeta { visible: h.duerme.plan !== ""; titulo: "Esta PC no despertó"
-            Fila { linea: false; dice: ({ nucleo: "Estoy probando con otro núcleo", pantalla: "Ya no se duerme, solo se bloquea", mira: "Si pasa otra vez, dejo de dormirla" })[h.duerme.plan] || ""; abajo: h.duerme.fallos > 1 ? "Pasó " + h.duerme.fallos + " veces" : "Pasó una vez"
-                Boton { dice: "Dormir como siempre"; onToque: sis.ejecuta(["pkexec", "/usr/lib/onda/duerme.py", "normal"], () => { h.leeDuerme(); for (const g of ["AC", "Battery"]) h.guarda(g + ">SuspendAndShutdown", "LidAction", 1) }) } } },
+        Tarjeta { visible: h.duerme.plan !== ""; titulo: h.duerme.sabido && !h.duerme.fallos ? "Dormir en tu modelo" : "Esta PC no despertó bien"
+            Fila { linea: false; dice: ({ nucleo: "Estoy probando con otro núcleo", pantalla: "Se bloquea en vez de dormirse", mira: "Si pasa otra vez, dejo de dormirla" })[h.duerme.plan] || ""; abajo: h.notaDuerme || (h.duerme.fallos ? (h.duerme.fallos > 1 ? "Falló " + h.duerme.fallos + " veces" : "Falló una vez") : "Con solo NVIDIA, a veces la pantalla no vuelve")
+                Boton { visible: h.duerme.plan !== "pantalla"; dice: "Olvidar"; onToque: sis.ejecuta(["pkexec", "/usr/lib/onda/duerme.py", "normal"], () => h.leeDuerme()) }
+                Boton { visible: h.duerme.plan === "pantalla"; dice: h.probando ? "¿Seguro?" : "Probar"; onToque: { if (!h.probando) { h.probando = true; return } h.probando = false; h.notaDuerme = "Se duerme y vuelve sola en 20 segundos"; sis.ejecuta(["pkexec", "/usr/lib/onda/duerme.py", "prueba"], t => { try { h.notaDuerme = JSON.parse(t).error || "Entra con tu clave para confirmar que volvió" } catch (e) { h.notaDuerme = "" } h.leeDuerme() }) } } }
+            Letra { visible: h.probando; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; text: "Guarda lo que tengas abierto. Si la pantalla queda negra más de un minuto, mantén el botón de encendido 10 segundos: Onda lo anota y no la vuelve a dormir." } },
         Tarjeta { titulo: "Al cerrar la tapa"
             Tapa { dice: "Con batería"; grupo: "Battery" }
             Tapa { dice: "Enchufada"; grupo: "AC" } },

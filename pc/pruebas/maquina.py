@@ -87,6 +87,14 @@ class Maquina:
         """Lo abre dentro de su sesion, igual que si hubiera tocado el icono."""
         return self.como("systemd-run --user --collect --quiet " + " ".join(orden))
 
+    def trae_a(self, de, a):
+        """Un archivo de pc/ a cualquier lugar de adentro, por la consola."""
+        import base64
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", de), "rb") as f: b = base64.b64encode(f.read()).decode()
+        self.sh(f"rm -f {a}.b", calla=True)
+        for i in range(0, len(b), 900): self.sh(f"printf %s {b[i:i + 900]} >> {a}.b", 20, True)
+        return self.sh(f"base64 -d {a}.b > {a}; wc -c {a}", 20)
+
     def trae(self, *rutas):
         """Pone en la PC archivos de la receta mas nuevos que los de la ISO. El taller los sirve por la red de la maquina."""
         if not getattr(Maquina, "sirve", None): Maquina.sirve = subprocess.Popen(["python3", "-m", "http.server", "8123", "-d", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/includes.chroot_after_packages")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); subprocess.Popen(["python3", "-m", "http.server", "8124", "-d", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../config/packages.chroot")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
