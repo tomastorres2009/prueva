@@ -28,7 +28,7 @@ sealed interface Orden {
     data class Anotar(val que: String) : Orden
     data class Ir(val a: String) : Orden
     data class Llamar(val numero: String) : Orden
-    data object Hora : Orden; data object Bateria : Orden; data object Ajustes : Orden; data object Inicio : Orden; data object Salir : Orden; data object Ayuda : Orden
+    data object Hora : Orden; data object Bateria : Orden; data object Ajustes : Orden; data object Pc : Orden; data object Inicio : Orden; data object Salir : Orden; data object Ayuda : Orden
 }
 
 fun plano(t: String) = Normalizer.normalize(t.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("[¿?¡!.,;]+"), " ").replace(Regex("\\s+"), " ").trim()
@@ -42,7 +42,9 @@ private fun original(dicho: String, resto: String): String { val p = dicho.trim(
 fun entiende(dicho: String): Orden? {
     val t = plano(dicho).replace(Regex("^(?:(?:oye|hola|ey|ok) )?(?:esparki|sparky|esparqui|sparki) ?"), "").replace(Regex("^(?:por favor |me puedes |puedes |podrias |quiero que )+"), "").removeSuffix(" por favor")
     fun r(e: String) = Regex(e).matchEntire(t)?.groupValues
-    r("(?:abre|abreme|abrir|entra a|lanza) (?:la app |la aplicacion )?(?:de )?(?:el |la |los )?(ajustes|configuracion)")?.let { return Orden.Ajustes }
+    r("(?:abre|abreme|abrir|entra a|lanza) (?:la app |la aplicacion )?(?:de )?(?:el |la |los )?(ajustes|configuracion|panel de control|personalizacion)")?.let { return Orden.Ajustes }
+    r("(?:conecta|conectate|conectame|muestra|muestrame|ver|abre|abreme|maneja|manejar|controla|controlar|entra)(?: con| a)? (?:la |el |mi |al )?(?:pantalla de (?:la |mi )?)?(?:pc|compu|computador|computadora|portatil|notebook)")?.let { return Orden.Pc }
+    r("(?:manda|mandale|pasa|pasale|envia|enviale|comparte|comparteme) (?:un |una |unos |unas |mis |este |esta )?(?:archivos?|fotos?|videos?|documentos?) (?:a |con )(?:la |el |mi )?(?:pc|compu|computador|computadora|portatil|notebook)")?.let { return Orden.Pc }
     r("(?:abre|muestra|muestrame|ver) (?:el |mis |las )?(?:cajon|inicio|apps|aplicaciones|menu)")?.let { return Orden.Inicio }
     r("(?:pon|agrega|anade|fija|ancla) (.+?) (?:en|a) la barra")?.let { return Orden.Fijar(it[1]) }
     r("(?:abre|abreme|abrir|entra a|lanza|inicia) (?:la app |la aplicacion )?(?:de )?(.+)")?.let { return Orden.Abrir(it[1]) }
@@ -71,10 +73,20 @@ fun entiende(dicho: String): Orden? {
     return null
 }
 
+/** Cómo se llaman las cosas en una PC con Windows, y qué app del celular hace lo mismo. */
+private val COMO_EN_LA_PC = mapOf(
+    listOf("explorador", "explorador de archivos", "administrador de archivos", "mi pc", "este equipo", "mis documentos") to listOf("archivos", "administrador de archivos", "gestor de archivos", "mis archivos", "files"),
+    listOf("bloc de notas", "notepad", "notas rapidas", "onenote") to listOf("notas", "keep notas", "google keep", "keep"), listOf("tienda", "microsoft store", "tienda de aplicaciones") to listOf("play store", "google play store"),
+    listOf("navegador", "edge", "internet explorer", "internet") to listOf("chrome", "firefox", "navegador"), listOf("correo", "outlook", "email") to listOf("gmail", "correo", "outlook"), listOf("fotos", "visor de fotos") to listOf("galeria", "fotos", "google fotos"),
+    listOf("word", "excel", "powerpoint", "office") to listOf("microsoft 365", "documentos", "hojas de calculo", "presentaciones"), listOf("reproductor", "windows media") to listOf("musica", "spotify", "youtube music"), listOf("mapas") to listOf("maps", "google maps"),
+    listOf("copilot", "chatgpt", "asistente") to listOf("claude", "chatgpt", "gemini", "copilot"),
+)
+fun comoEnLaPc(dicho: String, apps: List<App>): App? { val q = plano(dicho); return COMO_EN_LA_PC.entries.find { q in it.key }?.value?.firstNotNullOfOrNull { n -> apps.find { plano(it.nombre) == n } } }
+
 /** La app que más se parece a lo dicho: exacta, que empiece igual, que lo contenga, o a una o dos letras de distancia. */
 fun buscarApp(dicho: String, apps: List<App>): App? {
     val q = plano(dicho).replace(Regex("^(?:el|la|los|las|mi) "), ""); if (q.isEmpty()) return null
-    val j = q.replace(" ", "")
+    val j = q.replace(" ", ""); apps.find { plano(it.nombre) == q }?.let { return it }; comoEnLaPc(q, apps)?.let { return it }
     return apps.map { a -> val n = plano(a.nombre); val s = n.replace(" ", "")
         a to when { n == q || s == j -> 0; n.startsWith(q) || s.startsWith(j) -> 1; j.length > 2 && s.contains(j) -> 2; else -> distancia(j, s).let { if (it <= (j.length / 4).coerceIn(0, 2)) 2 + it else 99 } }
     }.filter { it.second < 99 }.minByOrNull { it.second }?.first

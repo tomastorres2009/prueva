@@ -91,6 +91,29 @@ class PantallasTest {
         e.pide("volumen al 50"); assertEquals(.5f, e.volumen, .01f); assertEquals("ajustes", e.pide("abre los ajustes")); assertEquals("salir", e.pide("salir de onda"))
         e.ponerLigeras(true); assertFalse(e.videoActivo)
     }
+    @Test fun soloSeAbreUnaPcDeLaCasa() {
+        val k = "Ab3_-xY9kLmN0pQr"
+        assertEquals("http://192.168.1.20:47801/$k/", enlaceDePc(" http://192.168.1.20:47801/$k/ ")); assertEquals("http://10.0.0.5:47801/$k/", enlaceDePc("http://10.0.0.5:47801/$k")); assertEquals("http://172.20.10.3:47800/$k", enlaceDePc("http://172.20.10.3:47800/$k"))
+        listOf("https://www.google.com", "http://8.8.8.8:47801/$k/", "http://192.168.1.20:80/$k/", "http://192.168.1.20:47801/", "http://192.168.1.20:47801/$k/../x", "http://192.168.1.999:47801/$k/", "http://172.40.0.1:47801/$k/", "http://192.168.1.20:47801@malo.com/$k/", "javascript:alert(1)", "http://192.168.1.20:47801/$k/?x=1", "").forEach { assertNull(it, enlaceDePc(it)) }
+        val b = "http://192.168.1.20:47801/$k/"; assertTrue(mismaPc(b, b + "v?123")); assertTrue(mismaPc(b, b)); assertFalse(mismaPc(b, "http://192.168.1.20:47801/otra/")); assertFalse(mismaPc(b, "http://192.168.1.20:47801/${k}x/")); assertFalse(mismaPc(b, "https://google.com/"))
+        assertEquals("Canción de mañana.mp3", nombreDeBajada("attachment; filename*=UTF-8''Canci%C3%B3n%20de%20ma%C3%B1ana.mp3", b, null)); assertEquals("_.._x", nombreDeBajada("attachment; filename*=UTF-8''%2F..%2Fx", b, null)); assertEquals("apk", nombreDeBajada("attachment; filename*=UTF-8''.apk", b, null))
+    }
+    @Test fun miPc() {
+        r.mainClock.autoAdvance = false; val e = preparar()
+        r.onNodeWithContentDescription("Mi PC").performClick(); foto("20"); r.onNodeWithText("Leer el código de la PC").assertExists()
+        r.onNodeWithContentDescription("O pega aquí el enlace").performTextInput("https://www.google.com"); r.onNodeWithContentDescription("O pega aquí el enlace").performImeAction(); foto("21"); assertNull(e.enPc); r.onNodeWithText("Ese código no es de una PC con Onda en tu wifi.").assertExists()
+        r.onNodeWithContentDescription("Ajustes").performClick(); paso(1200); r.onNodeWithText("Apariencia").assertExists(); r.onNodeWithText("Leer el código de la PC").assertDoesNotExist()   // de a una ventana
+        assertEquals("pc", e.pide("conéctame a mi PC")); r.onNodeWithContentDescription("Mi PC").performClick(); paso(1200); r.onNodeWithText("Leer el código de la PC").assertExists()
+        r.onNodeWithContentDescription("O pega aquí el enlace").performTextInput("http://192.168.1.20:47801/Ab3_-xY9kLmN0pQr/"); r.onNodeWithContentDescription("O pega aquí el enlace").performImeAction(); paso(1200); foto("22")
+        assertEquals("http://192.168.1.20:47801/Ab3_-xY9kLmN0pQr/", e.enPc); r.onNodeWithContentDescription("Volver a Onda").performClick(); paso(1200); assertNull(e.enPc)
+    }
+    @Test fun buscaSinTildesYComoEnLaPc() {
+        r.mainClock.autoAdvance = false; val e = preparar(); r.onNodeWithContentDescription("Cajón de aplicaciones").performClick(); paso()
+        r.onNodeWithContentDescription("Buscar apps o en Google").performTextInput("camara"); paso(); r.onNodeWithContentDescription("Cámara").assertExists()
+        r.onNodeWithContentDescription("Buscar apps o en Google").performTextReplacement("bloc de notas"); foto("23"); r.onNodeWithContentDescription("Notas").assertExists()
+        assertEquals("Chrome", buscarApp("internet explorer", e.apps)!!.nombre); assertEquals("Gmail", buscarApp("el correo", e.apps)!!.nombre)
+        r.onNodeWithContentDescription("Cajón de aplicaciones").performClick(); paso(); r.onNodeWithContentDescription("Centro de control").performClick(); foto("24"); r.onNodeWithText("Salir").assertExists()
+    }
     @Test fun dockAlDeslizar() {
         r.mainClock.autoAdvance = false; val e = preparar(); paso()
         val n = r.onNodeWithContentDescription("Instagram"); n.performTouchInput { down(center); moveBy(androidx.compose.ui.geometry.Offset(60f, 0f)); moveBy(androidx.compose.ui.geometry.Offset(30f, 0f)) }; foto("13")
@@ -100,7 +123,7 @@ class PantallasTest {
         mapOf("sube el volumen" to Orden.Volumen(null, 20), "Pon el volumen al 30 por ciento" to Orden.Volumen(30, 0), "prende la linterna" to Orden.Linterna(true), "apaga la linterna por favor" to Orden.Linterna(false),
             "pon un temporizador de diez minutos" to Orden.Temporizador(600), "temporizador de 30 segundos" to Orden.Temporizador(30), "pon una alarma a las 6 y media de la mañana" to Orden.Alarma(6, 30), "alarma para las 7 de la noche" to Orden.Alarma(19, 0),
             "¿Qué hora es?" to Orden.Hora, "cuánta batería tengo" to Orden.Bateria, "pausa la música" to Orden.Musica(0), "siguiente canción" to Orden.Musica(1), "pon el fondo de la aurora" to Orden.Fondo("aurora"),
-            "busca recetas de Ñoquis" to Orden.Buscar("recetas de Ñoquis"), "llévame al Parque Simón Bolívar" to Orden.Ir("Parque Simón Bolívar"), "llama al 300 123 4567" to Orden.Llamar("3001234567"), "ábreme la cámara" to Orden.Abrir("la camara"), "muéstrame mis apps" to Orden.Inicio, "cuéntame algo" to null, "mata a todos" to null
+            "busca recetas de Ñoquis" to Orden.Buscar("recetas de Ñoquis"), "llévame al Parque Simón Bolívar" to Orden.Ir("Parque Simón Bolívar"), "llama al 300 123 4567" to Orden.Llamar("3001234567"), "ábreme la cámara" to Orden.Abrir("la camara"), "muéstrame mis apps" to Orden.Inicio, "conecta con mi PC" to Orden.Pc, "Oye Esparki, muéstrame la pantalla de la computadora" to Orden.Pc, "pásale una foto a la PC" to Orden.Pc, "abre el panel de control" to Orden.Ajustes, "abre pcsx2" to Orden.Abrir("pcsx2"), "cuéntame algo" to null, "mata a todos" to null
         ).forEach { (t, o) -> assertEquals(t, o, entiende(t)) }
     }
     @Test fun tocarAfueraCierraLaVentana() {

@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun Deslizador(n: String, dice: String, v: Float, f: (Float) -> Unit) {
     val cambia by rememberUpdatedState(f)
-    BoxWithConstraints(Modifier.fillMaxWidth().height(44.dp).clip(RoundedCornerShape(15.dp)).background(Color(0x33FFFFFF))
+    BoxWithConstraints(Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(14.dp)).background(Color(0x33FFFFFF))
         .semantics { contentDescription = dice; progressBarRangeInfo = ProgressBarRangeInfo(v, 0f..1f); setProgress { cambia(it.coerceIn(0f, 1f)); true } }
         .pointerInput(Unit) { awaitEachGesture { val d = awaitFirstDown(); cambia((d.position.x / size.width).coerceIn(0f, 1f)); horizontalDrag(d.id) { it.consume(); cambia((it.position.x / size.width).coerceIn(0f, 1f)) } } }, Alignment.CenterStart) {
         Box(Modifier.fillMaxHeight().width(maxWidth * v).background(Color(0xE6FFFFFF)))
@@ -39,13 +39,13 @@ fun Deslizador(n: String, dice: String, v: Float, f: (Float) -> Unit) {
 }
 
 @Composable
-private fun Mando(n: String, t: String, on: Boolean, acento: Color, m: Modifier, f: () -> Unit) = Column(m.toque(f = f).semantics(mergeDescendants = true) { stateDescription = if (on) "activado" else "apagado" }, Arrangement.spacedBy(5.dp), Alignment.CenterHorizontally) {
-    Box(Modifier.size(46.dp).then(if (on) Modifier.clip(CircleShape).background(acento) else Modifier.vidrio(23.dp, CLARO)), Alignment.Center) { Icono(n, 21.dp) }; Txt(t, tam = 12.sp, peso = 500)
+private fun Mando(n: String, t: String, on: Boolean, acento: Color, m: Modifier, f: () -> Unit) = Column(m.toque(f = f).semantics(mergeDescendants = true) { stateDescription = if (on) "activado" else "apagado" }, Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
+    Box(Modifier.size(42.dp).then(if (on) Modifier.clip(CircleShape).background(acento) else Modifier.vidrio(21.dp, CLARO)), Alignment.Center) { Icono(n, 20.dp) }; Txt(t, tam = 12.sp, peso = 500)
 }
 
 /** Centro de control. Android no deja que una app apague el wifi o el Bluetooth: esos dos abren su panel. */
 @Composable
-fun Control(e: Estado, m: Modifier, irAjustes: () -> Unit, salir: () -> Unit) = Column(m.width(296.dp).tapa().vidrio(28.dp, VENTANA, 16.dp).padding(16.dp), Arrangement.spacedBy(11.dp)) {
+fun Control(e: Estado, m: Modifier, irAjustes: () -> Unit, salir: () -> Unit) = Column(m.width(296.dp).tapa().vidrio(28.dp, VENTANA, 16.dp).padding(14.dp), Arrangement.spacedBy(9.dp)) {
     Row { Mando(if (e.red == "Sin conexión") "sinred" else "wifi", if (e.red == "Sin conexión") "Internet" else e.red, e.red != "Sin conexión", e.acento, Modifier.weight(1f)) { e.ajusteAndroid(Settings.Panel.ACTION_INTERNET_CONNECTIVITY) }
         Mando("bt", "Bluetooth", false, e.acento, Modifier.weight(1f)) { e.ajusteAndroid(Settings.ACTION_BLUETOOTH_SETTINGS) }
         Mando("luz", "Linterna", e.linterna, e.acento, Modifier.weight(1f)) { e.ponerLinterna(!e.linterna) } }

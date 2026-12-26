@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -70,7 +71,7 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
     var inicio by remember { mutableStateOf(arranque) }
     var cajon by remember { mutableStateOf(false) }
     var ajustes by remember { mutableStateOf(false) }; var minimo by remember { mutableStateOf(false) }
-    var control by remember { mutableStateOf(false) }
+    var control by remember { mutableStateOf(false) }; var pc by remember { mutableStateOf(false) }; var pcMinimo by remember { mutableStateOf(false) }
     var isla by remember { mutableStateOf(false) }; var preguntar by remember { mutableStateOf(false) }
     var hora by remember { mutableStateOf("") }; var fecha by remember { mutableStateOf("") }
     LaunchedEffect(e.enPantalla) {
@@ -89,11 +90,14 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
     }
     LaunchedEffect(Unit) { if (inicio) { delay(1700); inicio = false }; listo() }
     LaunchedEffect(e.responde) { e.responde?.let { delay(2200L + it.length * 55); e.responde = null } }
-    val pedir = { t: String -> isla = false; when (e.pide(t)) { "ajustes" -> { cajon = false; ajustes = true; minimo = false }; "inicio" -> cajon = true; "salir" -> preguntar = true } }
+    // De a una ventana adelante: la otra baja a la barra
+    val irAjustes = { cajon = false; control = false; isla = false; ajustes = true; minimo = false; if (pc) pcMinimo = true }
+    val irPc = { cajon = false; control = false; isla = false; pc = true; pcMinimo = false; if (ajustes) minimo = true }
+    val pedir = { t: String -> isla = false; when (e.pide(t)) { "ajustes" -> irAjustes(); "pc" -> irPc(); "inicio" -> cajon = true; "salir" -> preguntar = true } }
     // El dictado lo hace el servicio de voz del celular: Onda no pide el micrófono ni guarda el audio.
     val oido = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r -> r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let(pedir) }
     val escuchar = { runCatching { oido.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-CO").putExtra(RecognizerIntent.EXTRA_PROMPT, "Dime")) }.onFailure { isla = true; e.decir("No encontré el dictado. Escríbeme") }; Unit }
-    BackHandler { when { preguntar -> preguntar = false; control -> control = false; isla -> isla = false; cajon -> cajon = false; ajustes && !minimo -> ajustes = false; else -> preguntar = true } }
+    BackHandler { when { e.enPc != null -> e.enPc = null; preguntar -> preguntar = false; control -> control = false; isla -> isla = false; cajon -> cajon = false; pc && !pcMinimo -> pc = false; ajustes && !minimo -> ajustes = false; else -> preguntar = true } }
 
     // Al salir, el escritorio se achica y se apaga antes de cerrar
     var yendose by remember { mutableStateOf(false) }
@@ -103,8 +107,8 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
     Box(Modifier.fillMaxSize().background(Color.Black).graphicsLayer { alpha = salida; scaleX = .9f + .1f * salida; scaleY = scaleX }) {
         Box(Modifier.fillMaxSize().graphicsLayer { scaleX = if (e.ligeras) 1f else 1f + .045f * lejos; scaleY = scaleX }) { FondoVivo(e) }
         // Tocar cualquier lugar vacío cierra lo que esté abierto: primero la isla o el cajón, después la ventana
-        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { if (isla || cajon || control) { isla = false; cajon = false; control = false } else ajustes = false } }
-            .pointerInput(Unit) { var t = 0f; detectVerticalDragGestures(onDragStart = { t = 0f }, onDragEnd = { if (t < -60.dp.toPx()) cajon = true else if (t > 60.dp.toPx()) { cajon = false; ajustes = false } }) { _, d -> t += d } })
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { if (isla || cajon || control) { isla = false; cajon = false; control = false } else { if (!minimo) ajustes = false; if (!pcMinimo) pc = false } } }
+            .pointerInput(Unit) { var t = 0f; detectVerticalDragGestures(onDragStart = { t = 0f }, onDragEnd = { if (t < -60.dp.toPx()) cajon = true else if (t > 60.dp.toPx()) { cajon = false; if (!minimo) ajustes = false; if (!pcMinimo) pc = false } }) { _, d -> t += d } })
         val seguro = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp)
         Box(seguro) {
             if (e.fps) Txt("${e.cuadros.roundToInt()} FPS", Modifier.padding(top = 13.dp).align(Alignment.TopEnd), peso = 600)
@@ -117,16 +121,16 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
                 }
             }
         }
-        Ventana(ajustes, minimo, "Ajustes", "ajustes", Color(0xFF6C6A7C), { ajustes = false }, { minimo = true }) { Ajustes(e, salirSuave) }
+        Ventana(ajustes, minimo, "Ajustes", "ajustes", Color(0xFF6C6A7C), { ajustes = false }, { minimo = true }) { Ajustes(e, salirSuave, irPc = irPc) }
+        Ventana(pc, pcMinimo, "Mi PC", "pc", Color(0xFF2F73C4), { pc = false }, { pcMinimo = true }) { MiPc(e, { leerCodigo(c, e::abrirPc) { e.avisoPc = it } }, e::abrirPc) }
         AnimatedVisibility(cajon, enter = fadeIn(tween(180)) + slideInVertically(spring(.78f, 380f)) { it / 3 } + scaleIn(spring(.78f, 380f), .9f, TransformOrigin(.5f, 1f)),
             exit = fadeOut(tween(170)) + slideOutVertically(tween(210, easing = FastOutLinearInEasing)) { it / 3 } + scaleOut(tween(210), .92f, TransformOrigin(.5f, 1f))) { Cajon(e, seguro) { cajon = false } }
-        Barra(e, cajon, ajustes, !minimo, Modifier.align(Alignment.BottomCenter), { isla = false; control = false; cajon = !cajon }, hora, { isla = false; cajon = false; control = !control }) {
-            cajon = false; control = false; if (!ajustes) { ajustes = true; minimo = false } else minimo = !minimo
-        }
+        Barra(e, cajon, ajustes, !minimo, pc, !pcMinimo, Modifier.align(Alignment.BottomCenter), { isla = false; control = false; cajon = !cajon }, hora, { isla = false; cajon = false; control = !control },
+            { if (ajustes && !minimo) minimo = true else irAjustes() }) { if (pc && !pcMinimo) pcMinimo = true else irPc() }
         AnimatedVisibility(control, Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(end = 12.dp, bottom = 74.dp), enter = fadeIn(tween(150)) + scaleIn(spring(.74f, 460f), .8f, TransformOrigin(1f, 1f)), exit = fadeOut(tween(130)) + scaleOut(tween(170), .88f, TransformOrigin(1f, 1f))) {
-            Control(e, Modifier, { control = false; ajustes = true; minimo = false }) { control = false; preguntar = true }
+            Control(e, Modifier, irAjustes) { control = false; preguntar = true }
         }
-        Isla(e, isla, fecha, Modifier.align(Alignment.TopCenter), pedir, escuchar, { control = false; isla = !isla }, { isla = false; preguntar = true }, { isla = false; cajon = false; ajustes = true; minimo = false })
+        Isla(e, isla, fecha, Modifier.align(Alignment.TopCenter), pedir, escuchar, { control = false; isla = !isla }, { isla = false; preguntar = true }, irAjustes)
         AnimatedVisibility(preguntar, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
             Box(Modifier.fillMaxSize().background(Color(0x66000000)).toque(rebota = false) { preguntar = false }, Alignment.Center) {
                 Column(Modifier.animateEnterExit(scaleIn(spring(.68f, 420f), .8f), scaleOut(tween(150), .9f)).width(360.dp).tapa().vidrio(28.dp, VENTANA, 16.dp).padding(22.dp), Arrangement.spacedBy(6.dp)) {
@@ -135,6 +139,7 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
                 }
             }
         }
+        AnimatedContent(e.enPc, transitionSpec = { (fadeIn(tween(220)) + scaleIn(spring(.85f, 340f), .92f)) togetherWith (fadeOut(tween(180)) + scaleOut(tween(200), .94f)) }, label = "pc") { u -> if (u != null) PantallaPc(u, e) { e.enPc = null } else Spacer(Modifier) }
         AnimatedVisibility(inicio, enter = EnterTransition.None, exit = fadeOut(tween(520)) + scaleOut(tween(520, easing = FastOutSlowInEasing), 1.25f)) {
             val a = remember { Animatable(0f) }; LaunchedEffect(Unit) { a.animateTo(1f, tween(1500, easing = FastOutSlowInEasing)) }
             Column(Modifier.fillMaxSize().background(Color(0xFF1C0D17)).toque("Iniciando Onda", false) { inicio = false }, Arrangement.Center, Alignment.CenterHorizontally) {
@@ -178,7 +183,7 @@ fun Ventana(abierta: Boolean, minimo: Boolean, titulo: String, icono: String, co
                 val t = v.value; alpha = (t * 1.6f).coerceIn(0f, 1f)
                 if (volando) { scaleX = .22f + .78f * t; scaleY = .14f + .86f * t; transformOrigin = TransformOrigin(.5f, 1f); translationY = (1 - t) * (al - pos.value.y - hp - 20f) * (1 - g); translationX = (1 - t) * (an / 2 - pos.value.x - wp / 2) * (1 - g) }
                 else { scaleX = .88f + .12f * t; scaleY = scaleX }
-            }.tapa().vidrio(26.dp * (1 - g).coerceIn(0f, 1f), VENTANA, 14.dp)) {
+            }.then(if (minimo && v.value < .05f) Modifier.clearAndSetSemantics { } else Modifier).tapa().vidrio(26.dp * (1 - g).coerceIn(0f, 1f), VENTANA, 14.dp)) {
             Row(Modifier.fillMaxWidth().height(46.dp)
                 .pointerInput(Unit) { detectTapGestures(onDoubleTap = { grande = !grande }) }
                 .pointerInput(grande) {
@@ -196,7 +201,7 @@ fun Ventana(abierta: Boolean, minimo: Boolean, titulo: String, icono: String, co
 
 /** Barra completa, como la de la PC: apps al centro, internet y hora a la derecha. Al deslizar el dedo, los íconos crecen y al soltar se abre el elegido. */
 @Composable
-private fun Barra(e: Estado, cajon: Boolean, ajustes: Boolean, visible: Boolean, m: Modifier, abrirCajon: () -> Unit, hora: String, abrirControl: () -> Unit, abrirAjustes: () -> Unit) {
+private fun Barra(e: Estado, cajon: Boolean, ajustes: Boolean, visible: Boolean, pc: Boolean, pcVisible: Boolean, m: Modifier, abrirCajon: () -> Unit, hora: String, abrirControl: () -> Unit, abrirAjustes: () -> Unit, abrirPc: () -> Unit) {
     val t = listOf(36, 42, 46)[e.tamBarra].dp; val vista = LocalView.current
     val fijas = e.barra.toList().mapNotNull { id -> e.apps.find { it.id == id } }
     var dedo by remember { mutableStateOf<Offset?>(null) }; var ultimo by remember { mutableFloatStateOf(0f) }; val centros = remember { mutableStateMapOf<String, Float>() }
@@ -205,17 +210,14 @@ private fun Barra(e: Estado, cajon: Boolean, ajustes: Boolean, visible: Boolean,
     fun elegida() = dedo?.takeIf { it.y > -lejos }?.let { d -> fijas.minByOrNull { kotlin.math.abs((centros[it.id] ?: -9999f) - d.x) }?.takeIf { kotlin.math.abs((centros[it.id] ?: -9999f) - d.x) < paso * .7f } }
     Box(m.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 10.dp).padding(bottom = 8.dp).fillMaxWidth().height(58.dp).tapa()) {
         Box(Modifier.fillMaxSize().vidrio(25.dp, Color(0x4D3A2A58), 10.dp))
-        Row(Modifier.align(if (fijas.size > 6) Alignment.CenterStart else Alignment.Center).padding(start = if (fijas.size > 6) 10.dp else 0.dp).pointerInput(fijas, e.crece, e.ligeras) {
+        Row(Modifier.align(if (fijas.size > 5) Alignment.CenterStart else Alignment.Center).padding(start = if (fijas.size > 5) 10.dp else 0.dp).pointerInput(fijas, e.crece, e.ligeras) {
             if (e.crece && !e.ligeras) detectHorizontalDragGestures(onDragStart = { dedo = it; ultimo = it.x }, onDragCancel = { dedo = null }, onDragEnd = { val a = elegida(); dedo = null; a?.let { e.abrir(it, vista = vista) } }) { p, _ -> p.consume(); dedo = p.position; ultimo = p.position.x }
         }, Arrangement.spacedBy(9.dp), Alignment.CenterVertically) {
             Box(Modifier.size(t).toque("Cajón de aplicaciones", f = abrirCajon).vidrio(t * .27f, if (cajon) ELEGIDO else CLARO), Alignment.Center) { Icono("cajon", t * .55f) }
             fijas.forEach { a -> Box(Modifier.size(t).onGloballyPositioned { centros[a.id] = it.positionInParent().x + it.size.width / 2f }.graphicsLayer {
                 val d = ((centros[a.id] ?: 0f) - ultimo) / (paso * 1.5f); val k = 1f + .55f * fuerza * kotlin.math.exp(-d * d); scaleX = k; scaleY = k; transformOrigin = TransformOrigin(.5f, 1f) }) { IconoApp(a, e, Modifier.fillMaxSize()) } }
-            Box(contentAlignment = Alignment.BottomCenter) {
-                Box(Modifier.toque("Ajustes", f = abrirAjustes)) { Ficha("ajustes", Color(0xFF6C6A7C), t) }
-                val raya by animateDpAsState(if (!ajustes) 0.dp else if (visible) 14.dp else 6.dp, spring(.6f, 500f), label = "raya")
-                if (raya > 0.dp) Box(Modifier.offset(y = 5.dp).size(raya, 3.dp).clip(CircleShape).background(Color.White))
-            }
+            EnBarra("Mi PC", "pc", Color(0xFF2F73C4), t, pc, pcVisible, abrirPc)
+            EnBarra("Ajustes", "ajustes", Color(0xFF6C6A7C), t, ajustes, visible, abrirAjustes)
         }
         Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().toque("Centro de control", f = abrirControl).padding(horizontal = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Icono(when (e.red) { "Wifi" -> "wifi"; "Sin conexión" -> "sinred"; else -> "datos" }, 17.dp); Icono(if (e.cargando) "rayo" else "bateria", 17.dp)
@@ -223,6 +225,14 @@ private fun Barra(e: Estado, cajon: Boolean, ajustes: Boolean, visible: Boolean,
         }
         elegida()?.let { a -> val x = centros[a.id]; if (x != null) Box(Modifier.align(Alignment.TopCenter).offset(y = (-68).dp).vidrio(12.dp, Color(0xB3140C22)).padding(13.dp, 6.dp)) { Txt(a.nombre, tam = 13.sp, peso = 600) } }
     }
+}
+
+/** Lo propio de Onda en la barra, con la raya que dice si está abierto. */
+@Composable
+private fun EnBarra(n: String, icono: String, color: Color, t: androidx.compose.ui.unit.Dp, abierta: Boolean, visible: Boolean, f: () -> Unit) = Box(contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.toque(n, f = f)) { Ficha(icono, color, t) }
+    val raya by animateDpAsState(if (!abierta) 0.dp else if (visible) 14.dp else 6.dp, spring(.6f, 500f), label = "raya")
+    if (raya > 0.dp) Box(Modifier.offset(y = 5.dp).size(raya, 3.dp).clip(CircleShape).background(Color.White))
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -237,7 +247,7 @@ private fun IconoApp(a: App, e: Estado, m: Modifier, alAbrir: () -> Unit = {}, a
 private fun Cajon(e: Estado, zona: Modifier, cerrar: () -> Unit) {
     var q by remember { mutableStateOf("") }; var g by remember { mutableIntStateOf(0) }; var menu by remember { mutableStateOf<App?>(null) }
     val foco = LocalFocusManager.current
-    val l = remember(q, g, e.apps) { e.apps.filter { if (q.isNotBlank()) it.nombre.contains(q.trim(), true) else g == 0 || it.grupo == GRUPOS[g] } }
+    val l = remember(q, g, e.apps) { val b = plano(q); val otro = comoEnLaPc(b, e.apps); e.apps.filter { if (q.isNotBlank()) plano(it.nombre).contains(b) || it === otro else g == 0 || it.grupo == GRUPOS[g] } }
     Box(zona, Alignment.TopCenter) {
         Column(Modifier.padding(top = 50.dp, bottom = 76.dp).widthIn(max = 740.dp).fillMaxSize().pointerInput(Unit) { detectTapGestures { menu = null; foco.clearFocus() } }.vidrio(32.dp, Color(0x70141230), 14.dp).padding(18.dp, 14.dp, 18.dp, 0.dp)) {
             Row(Modifier.fillMaxWidth().height(42.dp).vidrio(21.dp, CLARO).padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
@@ -285,7 +295,7 @@ private fun Isla(e: Estado, abierta: Boolean, fecha: String, m: Modifier, pedir:
     val (an, al) = when (que) { "sonando" -> 390 to 150; "esparki" -> 430 to 158; "dice" -> 380 to 60; "quieta" -> 156 to 36; else -> 230 to 36 }
     val w by animateDpAsState(an.dp, spring(.72f, 420f), label = "ancho"); val h by animateDpAsState(al.dp, spring(.76f, 420f), label = "alto")
     Box(m.padding(top = 7.dp).size(w, h).combinedClickable(remember { MutableInteractionSource() }, null, onClickLabel = "Abrir la isla", onLongClickLabel = "Salir de Onda", onLongClick = mantener, onClick = tocar)
-        .vidrio(if (h > 44.dp) 30.dp else 18.dp, Color(0x9E0A0818), 10.dp)) {
+        .vidrio(if (h > 44.dp) 30.dp else 18.dp, if (h > 44.dp) Color(0x9E181230) else TARJETA, 10.dp)) {
         AnimatedContent(que, transitionSpec = { fadeIn(tween(160, 60)) togetherWith fadeOut(tween(90)) }, label = "isla") { q ->
             val chica = Modifier.fillMaxSize().padding(start = 7.dp, end = 14.dp)
             when (q) {

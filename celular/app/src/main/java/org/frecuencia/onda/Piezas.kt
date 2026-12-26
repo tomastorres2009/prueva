@@ -70,6 +70,8 @@ private val TRAZOS = mapOf(
     "bt" to "M7,7l10,10 -5,4V3l5,4L7,17", "luz" to "M8,3h8v4l-2,3v11h-4V10L8,7zM8,7h8M12,13v2", "luna" to "M20,14.500A8.500,8.500 0 1,1 9.500,4a7,7 0 0,0 10.500,10.500z",
     "sonido" to "M4,9v6h4l5,4V5L8,9zM16,9c1.500,2 1.500,4 0,6M18.500,6.500c3,4 3,7 0,11", "sol" to o(12.0, 12.0, 4.0) + "M12,2v2M12,20v2M2,12h2M20,12h2M5,5l1.500,1.500M17.500,17.500L19,19M5,19l1.500,-1.500M17.500,6.500L19,5",
     "mic" to "M9,5a3,3 0 0,1 6,0v6a3,3 0 0,1 -6,0zM5,11c0,9 14,9 14,0M12,18v3",
+    "pc" to "M3.500,5h17v11h-17zM9,20h6M12,16v4", "qr" to "M4,4h6v6H4zM14,4h6v6h-6zM4,14h6v6H4zM14,14h2.500v2.500M20,14v6h-6M7,7h0.010M17,7h0.010M7,17h0.010",
+    "archivo" to "M6,3h8l4,4v14H6zM14,3v4h4M9,13h6M9,17h4", "volver" to "M14.500,5l-7,7 7,7",
     "ventana" to "M4,5h16v14H4zM4,9h16", "fijar" to "M8,3h8l-1,7 3,3H6l3,-3zM12,13v8", "ok" to "M5,12l5,5 9,-10",
 )
 private val HECHOS = HashMap<String, Path>()

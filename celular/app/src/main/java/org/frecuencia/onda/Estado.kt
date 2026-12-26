@@ -88,6 +88,11 @@ class Estado(private val c: Context) {
     var cancion by mutableStateOf<String?>(null); var artista by mutableStateOf(""); var tapa by mutableStateOf<ImageBitmap?>(null); var sonando by mutableStateOf(false)
     var permisoMusica by mutableStateOf(false); var enPantalla by mutableStateOf(false)
     var cuadros by mutableFloatStateOf(0f)
+    /** La PC que se está viendo. No se guarda: la llave cambia cada vez y vence sola. */
+    var enPc by mutableStateOf<String?>(null); var avisoPc by mutableStateOf("")
+    fun abrirPc(t: String) { val u = enlaceDePc(t); if (u == null) avisoPc = "Ese código no es de una PC con Onda en tu wifi." else { avisoPc = ""; enPc = u } }
+    fun bajarDePc(u: String, nombre: String, tipo: String?) = runCatching { bajar(c, u, nombre, tipo) }.fold({ aviso("Bajando $nombre a Descargas") }, { aviso("No se pudo bajar $nombre") })
+    val version: String get() = runCatching { c.packageManager.getPackageInfo(c.packageName, 0).versionName }.getOrNull().orEmpty()
     val videoActivo get() = video && !ligeras && !(pausaBateria && !cargando && bateria in 1..20)
     private var control: MediaController? = null
     private val sesiones = c.getSystemService(MediaSessionManager::class.java)
@@ -147,7 +152,7 @@ class Estado(private val c: Context) {
     fun cerrarVoz() { voz?.shutdown(); voz = null; vozLista = false }
     private fun intento(i: Intent, bien: String) = decir(if (runCatching { c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess) bien else "Este celular no tiene con qué hacerlo")
 
-    /** Hace lo pedido y contesta. Devuelve lo que tiene que hacer la pantalla: "ajustes", "inicio", "salir" o nada. */
+    /** Hace lo pedido y contesta. Devuelve lo que tiene que hacer la pantalla: "ajustes", "pc", "inicio", "salir" o nada. */
     fun pide(dicho: String): String? {
         when (val o = entiende(dicho)) {
             is Orden.Abrir -> buscarApp(o.app, apps)?.let { responde = "Abriendo ${it.nombre}"; abrir(it) } ?: decir("No tienes una app llamada ${o.app}")
@@ -165,6 +170,7 @@ class Estado(private val c: Context) {
             Orden.Hora -> decir("Son las " + java.text.SimpleDateFormat(if (android.text.format.DateFormat.is24HourFormat(c)) "HH:mm" else "h:mm", Locale("es")).format(java.util.Date()))
             Orden.Bateria -> decir("Tienes $bateria por ciento" + if (cargando) " y está cargando" else "")
             Orden.Ayuda -> decir("Puedo abrir apps, buscar, anotar, poner alarmas, y manejar la música, el volumen y la linterna")
+            Orden.Pc -> { responde = null; return "pc" }
             Orden.Ajustes -> { responde = null; return "ajustes" }
             Orden.Inicio -> { responde = null; return "inicio" }
             Orden.Salir -> { responde = null; return "salir" }

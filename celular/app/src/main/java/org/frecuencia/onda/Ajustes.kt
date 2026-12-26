@@ -42,7 +42,7 @@ private fun Fila(t: String, s: String = "", d: @Composable () -> Unit) = Row(Mod
 private fun Llave(t: String, v: Boolean, e: Estado, s: String = "", f: (Boolean) -> Unit) = Fila(t, s) { Interruptor(v, e.acento, t, f) }
 
 @Composable
-fun Ajustes(e: Estado, alSalir: () -> Unit, inicial: Int = 0) {
+fun Ajustes(e: Estado, alSalir: () -> Unit, inicial: Int = 0, irPc: () -> Unit = {}) {
     var i by remember { mutableIntStateOf(inicial) }
     Row(Modifier.fillMaxSize().padding(8.dp, 0.dp, 8.dp, 8.dp)) {
         Column(Modifier.width(188.dp).fillMaxHeight().vidrio(20.dp, Color(0x73201638)).padding(7.dp).verticalScroll(rememberScrollState())) {
@@ -87,16 +87,18 @@ fun Ajustes(e: Estado, alSalir: () -> Unit, inicial: Int = 0) {
                         e.barra.toList().mapNotNull { id -> e.apps.find { it.id == id } }.forEach { a -> Row(Modifier.fillMaxWidth().height(48.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Image(a.icono, null, Modifier.size(30.dp)); Txt(a.nombre, Modifier.weight(1f)); Boton("Quitar") { e.fijar(a) } } }
                         Txt("Para sumar una, mantenla apretada en el cajón. Entran hasta 8.", Modifier.padding(top = 4.dp), 13.sp, color = SUAVE, lineas = 2) } }
                 2 -> { Tarjeta("Esparki") { Llave("Contestar con voz", e.habla, e, f = e::ponerHabla)
-                        Txt("Prueba con: abre WhatsApp, sube el volumen, prende la linterna, alarma a las 6 de la mañana, anota comprar pan, pon Gmail en la barra.", Modifier.padding(bottom = 4.dp), 13.sp, color = SUAVE, lineas = 4) }
+                        Txt("Prueba con: abre WhatsApp, sube el volumen, prende la linterna, conecta con mi PC, alarma a las 6 de la mañana, anota comprar pan, pon Gmail en la barra.", Modifier.padding(bottom = 4.dp), 13.sp, color = SUAVE, lineas = 4) }
                     Tarjeta("Música") { Llave("Mostrar lo que suena", e.islaMusica, e, f = e::ponerIslaMusica)
                         Fila("Permiso para ver la música", if (e.permisoMusica) "Listo" else "Android lo llama Acceso a notificaciones. Onda no lee tus avisos.") { if (!e.permisoMusica) Boton("Activar") { e.ajusteAndroid(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) } }
                         if (!e.permisoMusica) Fila("¿Aparece bloqueado?", "Abre la información de Onda, toca los tres puntos y elige Permitir ajustes restringidos.") { Boton("Abrir") { e.ajusteAndroid(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) } } }
                     Tarjeta("Gestos") { Fila("Tocarla", "Abre a Esparki o la música") {}; Fila("Mantenerla apretada", "Pregunta si quieres salir de Onda") {} } }
                 3 -> { Tarjeta("Al abrir una app") { Llave("Abrir en ventana (en prueba)", e.flotar, e, "Si HyperOS no lo permite, se abre completa", e::ponerFlotar) }
                     Tarjeta("Para volver a Onda") { Fila("Aviso para volver", "Queda arriba mientras usas otra app") { Boton("Permisos") { e.ajusteAndroid(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, true) } }; Txt("También puedes usar el gesto de atrás o abrir Onda de nuevo.", tam = 13.sp, color = SUAVE, lineas = 2) } }
-                4 -> { Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).vidrio(19.dp).padding(15.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Ficha("salir", Color(0xFFD9432F), 40.dp); Column(Modifier.weight(1f)) { Txt("Salir de Onda", tam = 16.sp, peso = 600); Txt("Tu celular vuelve a como estaba", tam = 13.sp, color = SUAVE) }; Boton("Salir", e.acento.copy(alpha = .85f), f = alSalir) }
+                4 -> { Tarjeta("Mi PC") { Fila("Conectar con tu PC", "Verla, manejarla o pasarle archivos con un código") { Boton("Abrir") { irPc() } } }
+                    Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).vidrio(19.dp).padding(15.dp, 13.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Ficha("salir", Color(0xFFD9432F), 40.dp); Column(Modifier.weight(1f)) { Txt("Salir de Onda", tam = 16.sp, peso = 600); Txt("Tu celular vuelve a como estaba", tam = 13.sp, color = SUAVE) }; Boton("Salir", e.acento.copy(alpha = .85f), f = alSalir) }
                     Tarjeta("Uso") { Llave("Mantener la pantalla encendida", e.despierta, e, f = e::ponerDespierta); Llave("Mostrar los FPS", e.fps, e, "Sirve para medir si va fluido", e::ponerFps) } }
-                else -> { Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).vidrio(19.dp).padding(15.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Logo(54.dp); Column { Txt("Onda 0.7", tam = 20.sp, peso = 600); Txt("Creado por Tomás Torres. Nombre y logo provisorios.", tam = 13.sp, color = SUAVE, lineas = 2) } }
+                else -> { Row(Modifier.fillMaxWidth().padding(bottom = 11.dp).vidrio(19.dp).padding(15.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Logo(54.dp); Column { Txt("Onda ${e.version}", tam = 20.sp, peso = 600); Txt("Creado por Tomás Torres. Nombre y logo provisorios.", tam = 13.sp, color = SUAVE, lineas = 2) } }
+                    Tarjeta("Lo nuevo de la 0.20") { listOf("Mi PC: mira y maneja tu PC, y pásale archivos, leyendo su código", "Busca sin tildes y con el nombre que tiene en la PC", "La isla ya es de vidrio, como en la PC").forEach { Txt(it, Modifier.padding(vertical = 3.dp), color = SUAVE, lineas = 2) } }
                     val (u, t) = remember { e.espacio() }
                     Tarjeta("Tu celular") { listOf("Modelo" to "${Build.MANUFACTURER} ${Build.MODEL}", "Android" to Build.VERSION.RELEASE, "Memoria RAM" to e.ram(), "Espacio usado" to "%.0f de %.0f GB".format(u, t), "Apps" to "${e.apps.size}").forEach { (a, b) -> Fila(a) { Txt(b, color = SUAVE) } } } }
             }

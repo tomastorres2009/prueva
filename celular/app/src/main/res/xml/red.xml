@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android no deja permitir solo las direcciones de la casa. El límite está en enlaceDePc(): sin eso la app no abre ningún enlace. -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>
