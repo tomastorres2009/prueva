@@ -1,7 +1,9 @@
 #!/bin/sh
 # El menu de encendido en español. Corre el guion original de GRUB (guardado al lado) y solo cambia los nombres que se ven;
 # si el original falla, falla igual, para que un menu a medias nunca reemplace al que servia.
-t=$("/usr/lib/onda/grub/$(basename "$0").original") || exit $?
+g=${1:-$(basename "$0")}
+[ "$g" != 30_os-prober ] || [ -n "${1:-}" ] || [ ! -x /etc/grub.d/11_windows ] || exit 0   # ya lo puso 11_windows, mas arriba
+t=$("/usr/lib/onda/grub/$g.original") || exit $?
 [ -n "$t" ] || exit 0
 printf '%s\n' "$t" | sed -E "/^[[:space:]]*(menuentry|submenu) /{
 s#'Advanced options for Onda GNU/Linux'#'Más opciones de Onda'#

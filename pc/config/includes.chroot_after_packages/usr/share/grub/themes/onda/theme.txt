@@ -6,14 +6,14 @@ terminal-font: "Unifont Regular 16"
   left = 50%-300
   top = 45%
   width = 600
-  height = 340
+  height = 44%
   item_font = "Onda Regular 20"
   selected_item_font = "Onda Regular 20"
   item_color = "#d8c8d6"
   selected_item_color = "#ffffff"
   item_height = 30
   item_padding = 6
-  item_spacing = 32
+  item_spacing = 20
   icon_width = 0
   icon_height = 0
   item_icon_space = 0

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Windows y los demas sistemas, justo despues de Onda. GRUB los pone al final, y ahi quedaban fuera de la vista: parecia que se habian borrado.
+exec /usr/lib/onda/grub/en-espanol 30_os-prober
