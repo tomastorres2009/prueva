@@ -32,7 +32,7 @@ const pedir = (puerto, ruta, clave, cuerpo) => new Promise((ok, no) => {
   const clave = fs.readFileSync(path.join(datos, "datos", "clave-computadora.txt"), "utf8").trim();
   di("la clave queda guardada en la carpeta del usuario", clave.length >= 20);
   const e = await pedir(puerto, "/api/estado", clave);
-  di("el panel responde con la clave", e.estado === 200 && e.json?.terminos?.vigente === 4, JSON.stringify(e.json?.terminos));
+  di("el panel responde con la clave", e.estado === 200 && e.json?.terminos?.vigente === 5, JSON.stringify(e.json?.terminos));
   di("y sin la clave, no", (await pedir(puerto, "/api/estado", "otra")).estado === 401);
   {
     // Desde la red (la IP de la placa, no 127.0.0.1) no tiene que contestar.
@@ -49,6 +49,7 @@ const pedir = (puerto, ruta, clave, cuerpo) => new Promise((ok, no) => {
   await v.evaluate(() => { try { ir("mas"); } catch {} });
   await espera(800);
   await v.screenshot({ path: path.join(F, "2-mas.png") });
+  di("tiene los estados (43)", await v.evaluate(() => !!document.getElementById("bloqueEstados") && !!document.getElementById("visorEstados")));
   di("agenda, programados, a todos e inventario", await v.evaluate(() => ["bloqueAgenda", "bloqueProgramados", "bloqueATodos", "bloqueInventario"].every((id) => document.getElementById(id))));
   // Un aviso del motor sale como notificación de la computadora.
   const crear = await pedir(puerto, "/api/agenda", clave, { accion: "crear", titulo: "Prueba de aviso", inicio: Date.now() + 10 * 6e4, avisarMin: 60 });
