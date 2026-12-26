@@ -28,7 +28,7 @@ class Maquina:
             o += ["-drive", f"file={self.iso},format=raw,readonly=on,if=none,id=u", "-device", "usb-storage,drive=u", "-kernel", f"{AQUI}/live/vmlinuz", "-initrd", f"{AQUI}/live/initrd",
                   "-append", f"boot=live components quiet splash username=onda user-fullname=Onda hostname=onda locales=es_CO.UTF-8 keyboard-layouts=latam timezone=America/Bogota utc=no systemd.debug_shell=ttyS1 {extra}"]
         self.p = subprocess.Popen(o, env={**os.environ, "TZ": "America/Bogota"}); time.sleep(2)
-        self.q = socket.socket(socket.AF_UNIX); self.q.connect(f"{AQUI}/qmp"); self.qf = self.q.makefile("rw"); self.qf.readline(); self.qmp("qmp_capabilities")
+        self.q = self._une("qmp"); self.qf = self.q.makefile("rw"); self.qf.readline(); self.qmp("qmp_capabilities")
         self.s = socket.socket(socket.AF_UNIX); self.s.connect(f"{AQUI}/ser"); self.s.settimeout(1); self.t0 = time.time()
 
     def qmp(self, que, **a):
@@ -86,6 +86,13 @@ class Maquina:
     def abre(self, *orden):
         """Lo abre dentro de su sesion, igual que si hubiera tocado el icono."""
         return self.como("systemd-run --user --collect --quiet " + " ".join(orden))
+
+    def _une(self, n):
+        """La maquina tarda un rato, a veces largo, en abrir su enchufe."""
+        for _ in range(120):
+            try: q = socket.socket(socket.AF_UNIX); q.connect(f"{AQUI}/{n}"); return q
+            except OSError: q.close(); time.sleep(.5)
+        raise SystemExit("la maquina no prendio")
 
     def trae_a(self, de, a):
         """Un archivo de pc/ a cualquier lugar de adentro, por la consola."""
