@@ -110,7 +110,8 @@ def sesion():
     hice = []; suena, toco = sonido(); toco and hice.append("el sonido")
     for p in ("plasmashell", "onda-isla"):
         if corre("pgrep", "-x", "-u", str(os.getuid()), p)[0]:
-            subprocess.Popen(["setsid", p], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(6); hice.append("la barra" if p == "plasmashell" else "la isla")
+            corre(*(("systemctl", "--user", "restart", "plasma-plasmashell") if p == "plasmashell" else ("systemd-run", "--user", "--collect", "--quiet", "--", p)), espera=60); time.sleep(6)
+            if corre("pgrep", "-x", "-u", str(os.getuid()), p)[0] == 0: hice.append("la barra" if p == "plasmashell" else "la isla")
     corre("systemctl", "--user", "reset-failed"); d = ficha(); hice = d.get("hice", []) + hice if not d.get("contado") else hice
     try: r = json.loads(corre("/usr/bin/python3", "-I", "/usr/lib/onda/revisa.py", espera=60)[1])
     except ValueError: r = {"l": []}
@@ -121,7 +122,7 @@ def sesion():
     u = lambda l: l[0] if len(l) == 1 else ", ".join(l[:-1]) + " y " + l[-1]
     if mal: a = ("cuidado", "Falta " + (mal[0]["dice"] if len(mal) == 1 else f"revisar {len(mal)} cosas"), (mal[0]["arreglo"] if len(mal) == 1 else u([x["dice"] for x in mal])) + ". Míralo en Bienvenida")
     elif "reinicia" in d.get("mal", []): a = ("cuidado", "Reinicia para estrenar tu gráfica", "Ya quedó lista la NVIDIA")
-    else: a = ("listo", "Todo funciona en tu PC", ("Arreglé " + u(list(dict.fromkeys(hice)))) if hice else "Revisé gráfica, wifi, Bluetooth y sonido")
+    else: a = ("bien", "Todo funciona en tu PC", ("Arreglé " + u(list(dict.fromkeys(hice)))) if hice else "Revisé gráfica, wifi, Bluetooth y sonido")
     print(json.dumps({"hice": hice, "mal": [x["dice"] for x in mal], "suena": suena, "aviso": a}, ensure_ascii=False), flush=True)
     for _ in range(8):
         c = corre("busctl", "--user", "call", "org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", "s", json.dumps({"tipo": a[0], "titulo": a[1], "texto": a[2]}, ensure_ascii=False))[0]

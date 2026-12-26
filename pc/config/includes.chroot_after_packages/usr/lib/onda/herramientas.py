@@ -143,10 +143,10 @@ def impresora():
 
 def escritorio():
     paso("Reinicio la barra y los widgets"); corre("systemctl", "--user", "restart", "plasma-plasmashell", espera=60); time.sleep(5)
-    if corre("pgrep", "-x", "plasmashell")[0]: subprocess.Popen(["setsid", "plasmashell"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(5)
+    if corre("pgrep", "-x", "plasmashell")[0]: lanza("plasmashell"); time.sleep(5)
     (hice if corre("pgrep", "-x", "plasmashell")[0] == 0 else falta)("La barra y los widgets volvieron a empezar" if corre("pgrep", "-x", "plasmashell")[0] == 0 else "La barra no quiso volver. Cierra sesión y entra otra vez")
     paso("Reinicio la isla"); corre("pkill", "-x", "onda-isla"); time.sleep(1)
-    if corre("pgrep", "-x", "onda-isla")[0]: subprocess.Popen(["setsid", "onda-isla"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(2)
+    if corre("pgrep", "-x", "onda-isla")[0]: lanza("onda-isla"); time.sleep(2)
     hice("La isla volvió a empezar") if corre("pgrep", "-x", "onda-isla")[0] == 0 else falta("La isla no quiso volver", "Cierra sesión y entra otra vez")
     corre("dbus-send", "--session", "--dest=org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure"); bien("Tus ventanas abiertas no se tocaron")
 
@@ -188,23 +188,40 @@ def suelta(d):
         c, t = corre("udisksctl", "unmount", "-b", p, espera=120)
         if c and "NotMounted" not in t: raise Mal("Hay algo abierto en esa memoria. Ciérralo y vuelve a probar")
 def porque(e):
-    t = str(e)
+    t = str(e); print(t, file=sys.stderr, flush=True)
     return "Hace falta tu clave" if "NotAuthorized" in t else "La memoria está ocupada. Sácala y vuelve a conectarla" if re.search("busy|DeviceBusy", t, re.I) else "La memoria no contestó. Puede estar dañada: prueba otra"
+def terca(f, veces=8):
+    """Recien cerrada, a la memoria todavia la puede tener un segundo el antivirus o el explorador: se insiste."""
+    for q in range(veces):
+        try: return f()
+        except Exception as e:
+            if q == veces - 1 or not re.search("busy|in use", str(e), re.I): raise
+            time.sleep(1.5)
 CLASES = {"todo": ("exfat", "0x07", 15), "fat": ("vfat", "0x0c", 11), "linux": ("ext4", "0x83", 16)}
 def formatea(i, como, nombre=""):
     if como not in CLASES: raise Mal("Ese formato no existe")
     d = cual(i); tipo, codigo, largo = CLASES[como]
     if como == "fat" and d["tam"] > 2.2e12: raise Mal("Es muy grande para ese formato. Elige «Para todo»")
     n = re.sub(r'[\x00-\x1f"*/:<>?\\|.,;=+\[\]]', "", nombre).strip()[:largo] or "ONDA"
+    def pelado(x): return "".join(c for c in __import__("unicodedata").normalize("NFD", x) if c.isascii())[:largo] or "ONDA"
     if como == "fat": n = "".join(c for c in __import__("unicodedata").normalize("NFD", n.upper()) if c.isascii())[:largo] or "ONDA"
     dice(paso="Cerrando la memoria", parte=0.1); suelta(d); dbus, b, k = udisks()
+    nada, mbr = dbus.Dictionary({}, signature="sv"), d["tam"] < 2.2e12
     try:
-        dice(paso="Borrando lo que tenía", parte=0.3); k(d["nodo"], "Block").Format("dos" if d["tam"] < 2.2e12 else "gpt", dbus.Dictionary({}, signature="sv"), timeout=300); time.sleep(1.5)
-        dice(paso="Preparándola", parte=0.6); o = {"label": n}
-        if tipo == "ext4": o["take-ownership"] = True
-        r = k(d["nodo"], "PartitionTable").CreatePartitionAndFormat(dbus.UInt64(0), dbus.UInt64(0), codigo if d["tam"] < 2.2e12 else "", "", dbus.Dictionary({}, signature="sv"), tipo, dbus.Dictionary(o, signature="sv"), timeout=900)
+        dice(paso="Borrando lo que tenía", parte=0.3); terca(lambda: k(d["nodo"], "Block").Format("dos" if mbr else "gpt", nada, timeout=300)); time.sleep(1.5); corre("udevadm", "settle", "-t", "10")
+        dice(paso="Preparándola", parte=0.6)
+        r = str(k(d["nodo"], "PartitionTable").CreatePartition(dbus.UInt64(0), dbus.UInt64(0), codigo if mbr else "", "", nada, timeout=300)); nodo = "/dev/" + r.rsplit("/", 1)[1]; corre("udevadm", "settle", "-t", "10")
+        def arma(x):
+            o = {"label": x, "update-partition-type": True}
+            if tipo == "ext4": o["take-ownership"] = True
+            terca(lambda: k(nodo, "Block").Format(tipo, dbus.Dictionary(o, signature="sv"), timeout=900))
+        try: arma(n)
+        except dbus.DBusException:
+            # Hay programas de formato que no aceptan tildes en el nombre
+            if n.isascii(): raise
+            n = pelado(n); arma(n)
     except dbus.DBusException as e: raise Mal(porque(e)) from None
-    dice(paso="Abriéndola", parte=0.9); nodo = "/dev/" + str(r).rsplit("/", 1)[1]; time.sleep(1); m = re.search(r" at (/.+?)\.?$", corre("udisksctl", "mount", "-b", nodo, espera=60)[1], re.M)
+    dice(paso="Abriéndola", parte=0.9); time.sleep(1); m = re.search(r" at (/.+?)\.?$", corre("udisksctl", "mount", "-b", nodo, espera=60)[1], re.M)
     dice(listo=True, nombre=n, ruta=m[1] if m else "")
 
 
@@ -221,7 +238,7 @@ def graba(i, imagen):
     if total > d["tam"]: raise Mal("La imagen no cabe en esa memoria")
     dice(paso="Cerrando la memoria", parte=0); suelta(d); dbus, b, k = udisks(); h = hashlib.sha256(); va = 0; antes = 0
     def abre(modo):
-        try: return k(d["nodo"], "Block").OpenDevice(modo, dbus.Dictionary({"flags": dbus.Int32(os.O_EXCL)}, signature="sv"), timeout=120).take()
+        try: return terca(lambda: k(d["nodo"], "Block").OpenDevice(modo, dbus.Dictionary({"flags": dbus.Int32(os.O_EXCL)}, signature="sv"), timeout=120)).take()
         except dbus.DBusException as e: raise Mal(porque(e)) from None
     s = abre("rw")
     try:
@@ -307,8 +324,9 @@ def lee_colores():
     except (OSError, ValueError, TypeError): return []
 def color():
     import dbus
-    try: v = int(dbus.SessionBus().get_object("org.kde.KWin", "/ColorPicker").pick(dbus_interface="org.kde.kwin.ColorPicker", timeout=120))
-    except dbus.DBusException: return dice(nada=True)
+    try: v = dbus.SessionBus().get_object("org.kde.KWin", "/ColorPicker").pick(dbus_interface="org.kde.kwin.ColorPicker", timeout=120)
+    except dbus.DBusException as e: print(e, file=sys.stderr); return dice(nada=True)
+    v = int(v[0] if isinstance(v, tuple) else v)
     c = f"#{v & 0xFFFFFF:06X}"; l = [c] + [x for x in lee_colores() if x != c]; os.makedirs(os.path.dirname(COL), exist_ok=True)
     with open(COL + ".n", "w") as f: json.dump(l[:24], f)
     os.replace(COL + ".n", COL); subprocess.run(["wl-copy", c], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10); dice(listo=True, color=c, l=l[:24])
@@ -324,7 +342,10 @@ def ficha(r):
 def para(r):
     if d := ficha(r): os.kill(d["pid"], signal.SIGTERM)
     if os.path.exists(r): os.unlink(r)
-def suelto(*o): return subprocess.Popen(["setsid", "/usr/bin/python3", "-I", __file__, *o], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).pid
+def lanza(*o):
+    """Que siga andando aunque se cierre quien lo abrio: lo cuida la sesion, no este programa."""
+    return corre("systemd-run", "--user", "--collect", "--quiet", "--", *o)[0] == 0
+def suelto(*o): return lanza("/usr/bin/python3", "-I", __file__, *o)
 def anota(r, **d):
     with open(r + ".n", "w") as f: json.dump({"pid": os.getpid(), **d}, f)
     os.replace(r + ".n", r)
