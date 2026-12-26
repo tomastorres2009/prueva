@@ -11,14 +11,14 @@ va("no viene prendido", "LISTEN" not in m.sh("ss -tlnp | grep 3389", calla=True)
 m.abre("onda-ajustes", "red"); time.sleep(9); m.foto("ajustes-red")
 if c:
     ip = re.search(r"Dirección\s+(\S+)", r); m.sh(f"echo 'timeout 45 xfreerdp3 /v:{ip[1] if ip else '127.0.0.1'} /u:onda /p:{c[1]} /cert:ignore /gfx:AVC420 /size:1280x720 +auto-reconnect > /tmp/rdp.log 2>&1' > /tmp/rdp.sh; chmod 755 /tmp/rdp.sh"); m.abre("sh", "/tmp/rdp.sh"); time.sleep(6)
-    m.foto("avisa"); m.sh("xfreerdp3 /buildconfig | tr ' ' '\\n' | grep -iE '264|ffmpeg|vaapi'; ps -o args= -C krdpserver | sed 's/--password [^ ]*//'", 20)
+    m.foto("avisa"); m.sh("xfreerdp3 /buildconfig | tr ' ' '\\n' | grep -iE '264|ffmpeg|vaapi'; ps -o args= -C krdpserver | sed 's/--password [^ ]*//'; grep -oE 'libq(wayland|xcb)[a-z-]*.so|libQt6XcbQpa' /proc/$(pgrep -x krdpserver | head -1)/maps | sort -u; systemctl --user -M onda@ show-environment | grep -E 'SESSION_TYPE|QPA|WAYLAND_DISPLAY'", 20)
     for k in range(3): time.sleep(5); f = m.foto(f"entra-{k}")
     visto = ve(f); va("se ve la pantalla de verdad", visto)
     x = m.sh("ss -tn state established '( sport = :3389 )'; tail -12 /tmp/rdp.log; journalctl _SYSTEMD_USER_UNIT=onda-remoto.service --no-pager | tail -12; xwininfo -root -tree 2>/dev/null | grep -i rdp", 30); va("alguien puede entrar", "3389" in x and "ERRCONNECT" not in x)
     m.sh("sleep 12; pkill xfreerdp3")
     if not visto:   # contando todo, para saber donde se queda
         m.sh("pkill -f ^onda-ajustes; journalctl -b --no-pager | grep -iE 'X-KDE-Wayland|screencast' | tail -5 | cut -c1-240; cp /home/onda/.config/onda/remoto/*.pem /tmp/; chmod 644 /tmp/*.pem; ls -la /usr/share/applications | grep -i krdp")
-        for n, extra, amb in (("plasma", "--plasma", "A=1"), ("x264", "--plasma", "KPIPEWIRE_FORCE_ENCODER=libx264"), ("h264", "--plasma", "KPIPEWIRE_FORCE_ENCODER=libopenh264"), ("portal", "", "A=1")):
+        for n, extra, amb in (("plasma", "--plasma", "QT_QPA_PLATFORM=wayland"), ("x264", "--plasma", "QT_QPA_PLATFORM=wayland KPIPEWIRE_FORCE_ENCODER=libx264"), ("h264", "--plasma", "QT_QPA_PLATFORM=wayland KPIPEWIRE_FORCE_ENCODER=libopenh264"), ("portal", "", "A=1")):
             m.abre("--unit", "k-" + n, "env", "'QT_LOGGING_RULES=*krdp*=true;*kpipewire*=true'", amb, "krdpserver", extra, "--username", "a", "--password", "b", "--port", "3390", "--certificate", "/tmp/cert.pem", "--certificate-key", "/tmp/llave.pem"); time.sleep(4)
             m.abre("--unit", "r-" + n, "timeout", "16", "xfreerdp3", "/v:127.0.0.1:3390", "/u:a", "/p:b", "/cert:ignore", "/gfx:AVC420", "/size:1280x720"); time.sleep(12); f = m.foto("a-mano-" + n); print(n, "se ve:", ve(f), flush=True)
             m.sh(f"pkill krdpserver; journalctl _SYSTEMD_USER_UNIT=k-{n}.service --no-pager -o cat | tail -50 | cut -c1-230; journalctl _SYSTEMD_USER_UNIT=r-{n}.service --no-pager -o cat | grep -v keycode | tail -4 | cut -c1-200", 20); time.sleep(5)

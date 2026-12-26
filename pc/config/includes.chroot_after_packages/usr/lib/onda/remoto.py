@@ -68,7 +68,8 @@ def sirve():
         try: pide("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", json.dumps({"tipo": "cuidado", "titulo": t, "texto": x}, ensure_ascii=False), espera=3)
         except Fallo: pass
     with open(DATOS) as f: d = json.load(f)
-    p = subprocess.Popen(["krdpserver", "--plasma", "--username", d["usuario"], "--password", d["clave"], "--port", str(PUERTO), "--certificate", f"{C}/cert.pem", "--certificate-key", f"{C}/llave.pem"], stdin=subprocess.DEVNULL)
+    p = subprocess.Popen(["krdpserver", "--plasma", "--username", d["usuario"], "--password", d["clave"], "--port", str(PUERTO), "--certificate", f"{C}/cert.pem", "--certificate-key", f"{C}/llave.pem"], stdin=subprocess.DEVNULL,
+                         env={**os.environ, "QT_QPA_PLATFORM": "wayland", "QT_QUICK_BACKEND": "software"})   # por X11 no existe la captura de pantalla y se veria todo negro
     signal.signal(signal.SIGTERM, lambda *a: (p.terminate(), sys.exit(0))); hay = []
     while p.poll() is None:
         time.sleep(3); q = quienes()
