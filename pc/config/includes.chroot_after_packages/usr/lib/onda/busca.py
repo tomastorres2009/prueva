@@ -43,29 +43,32 @@ HACE = [
 ]
 
 
+KDE = "apagar reiniciar cerrar sesion salir bloquear suspender dormir hibernar"   # estas las encuentra KRunner sin ayuda
+
+
 def cosas():
-    """(id, lo que se lee, icono, de donde es, orden, nombres enteros, palabras sueltas)"""
+    """(id, lo que se lee, icono, de donde es, orden, nombres enteros, palabras sueltas, lo que KDE ya encuentra solo)"""
     r = []
     try:
         with open("/usr/share/onda/busca.json", encoding="utf-8") as f: paginas = json.load(f)
     except (OSError, ValueError): paginas = []
     for p in paginas:
         if p["id"] == "ajustes:solo" and not os.path.isdir("/boot/efi/EFI/Microsoft"): continue
-        r.append((p["id"], p["dice"], p["icono"], p["de"], p["orden"], [llana(p["dice"])] + [llana(x) for x in VIEJOS.get(p["id"], "").split(";") if x], set(llana(p["busca"] + " " + p["sub"]).split())))
+        r.append((p["id"], "Ajustes" if p["id"] == "ajustes:general" else p["dice"], p["icono"], p["de"], p["orden"], [llana(p["dice"])] + [llana(x) for x in VIEJOS.get(p["id"], "").split(";") if x], set(llana(p["busca"] + " " + p["sub"]).split()), ""))
     for i, dice, icono, orden, n in HACE:
         if i == "dormir" and os.path.exists("/etc/systemd/sleep.conf.d/onda-no-duerme.conf"): continue   # en esta PC no despierta bien
-        r.append((i, dice, icono, "Onda", orden, [llana(x) for x in n.split(";")], set()))
+        r.append((i, dice, icono, "Onda", orden, [llana(x) for x in n.split(";")], set(), KDE if i in ("apagar", "reiniciar", "salir", "dormir", "bloquear") else ""))
     from gi.repository import Gio
     for d, n in PROGRAMAS.items():
         try: a = Gio.DesktopAppInfo.new(d + ".desktop")
         except TypeError: a = None   # no esta puesto
-        if a: r.append((d + ".desktop", a.get_name(), (a.get_icon() or "onda") and (a.get_icon().to_string() if a.get_icon() else "onda"), "Apps", None, [llana(x) for x in n.split(";")], set()))
+        if a: r.append((d + ".desktop", a.get_name(), (a.get_icon() or "onda") and (a.get_icon().to_string() if a.get_icon() else "onda"), "Apps", None, [llana(x) for x in n.split(";")], set(), llana(" ".join([a.get_name(), a.get_generic_name() or "", a.get_description() or "", *a.get_keywords()]))))
     return r
 def busca(texto, lista, tope=5):
     q = llana(texto); t = q.split(); r = []
     if len(q) < 2: return r
     for c in lista:
-        i, dice, icono, de, orden, nombres, sueltas = c; v = 0
+        nombres, sueltas = c[5], c[6]; v = 0
         for n in nombres:
             if n == q: v = 1.0; break
             if n.startswith(q): v = max(v, .9 if len(q) > 2 else .5)
@@ -88,6 +91,9 @@ def abre(texto, piso=.75):
 def aspecto():
     with open(os.path.expanduser("~/.config/kdeglobals"), encoding="utf-8", errors="replace") as f: claro = "ColorScheme=OndaClaro" in f.read()
     subprocess.run(["/usr/bin/onda", "aspecto", "oscuro" if claro else "claro"])
+def nuevas(texto, lista):
+    """Para el menu: sin lo que KDE ya muestra por su cuenta, que saldria dos veces."""
+    t = llana(texto).split(); return [(v, c) for v, c in busca(texto, lista) if not (c[7] and all(x in c[7] for x in t))]
 def servicio():
     import dbus, dbus.service
     from dbus.mainloop.glib import DBusGMainLoop
@@ -96,19 +102,23 @@ def servicio():
     def vivo():
         if reloj[0]: GLib.source_remove(reloj[0])
         reloj[0] = GLib.timeout_add_seconds(180, lazo.quit)
+    nombre = None
     class Busca(dbus.service.Object):
-        def __init__(self): super().__init__(dbus.service.BusName("org.onda.Busca", dbus.SessionBus(), do_not_queue=True), "/busca")
+        """Dos buscadores con la misma lista: /exacto, lo que se llama asi (va de primero en el menu), y /busca, lo que se parece (va despues de las apps)."""
+        def __init__(self, ruta): self.exacto = ruta == "/exacto"; super().__init__(nombre, ruta)
         @dbus.service.method("org.kde.krunner1", in_signature="s", out_signature="a(sssida{sv})")
         def Match(self, texto):
-            vivo(); return [(c[0], c[1], c[2], 100 if v == 1 else 70 if v > .7 else 30, float(v), {"subtext": c[3]}) for v, c in busca(str(texto)[:80], lista)]
+            vivo(); l = [(c[0], c[1], c[2], 100 if v == 1 else 70 if v > .7 else 30, float(v), {"subtext": c[3]}) for v, c in nuevas(str(texto)[:80], lista) if (v == 1) == self.exacto]
+            return dbus.Array(l, signature="(sssida{sv})")
         @dbus.service.method("org.kde.krunner1", out_signature="a(sss)")
         def Actions(self): return dbus.Array([], signature="(sss)")
         @dbus.service.method("org.kde.krunner1", in_signature="ss")
         def Run(self, i, accion): vivo(); hace(str(i), lista)
         @dbus.service.method("org.kde.krunner1")
         def Teardown(self): pass
-    try: Busca()
+    try: nombre = dbus.service.BusName("org.onda.Busca", dbus.SessionBus(), do_not_queue=True)
     except dbus.exceptions.NameExistsException: return
+    puestos = [Busca("/exacto"), Busca("/busca")]   # noqa: F841 - mientras esten aqui, contestan
     vivo(); lazo.run()
 
 

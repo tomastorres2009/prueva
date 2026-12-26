@@ -1,3 +1,7 @@
 # La busqueda usa las paginas de Onda; las de KDE saldrian dos veces
 [Plugins]
 krunner_systemsettingsEnabled=false
+
+# Primero lo que se llama exactamente asi, luego las apps, y al final lo que se parece
+[Plugins][Favorites]
+plugins=onda-exacto,krunner_services,onda
