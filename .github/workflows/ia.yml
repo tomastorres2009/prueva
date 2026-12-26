@@ -1,0 +1,49 @@
+name: Datos y prueba de la biblioteca de IA
+on:
+  workflow_dispatch:
+    inputs:
+      parte: { description: "datos, o prueba", default: "datos" }
+      modelos: { description: "modelos a probar", default: "lfm3 qwen3.5:2b-q4_K_M qwen3.5:0.8b bonsai-2:4b" }
+permissions: { contents: read }
+jobs:
+  datos:
+    if: inputs.parte == 'datos'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { MODELOS: "${{ inputs.modelos }}", GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - name: Motor
+        run: |
+          mkdir -p s; gh api repos/ollama/ollama/releases/latest > s/version.json; jq -r '.tag_name, .published_at, (.assets[]|select(.name|test("linux-amd64|sha256"))|"\(.name) \(.size) \(.digest)")' s/version.json | tee s/motor.txt
+          V=$(jq -r .tag_name s/version.json); curl -fsSL -o m.tar.zst "https://github.com/ollama/ollama/releases/download/$V/ollama-linux-amd64.tar.zst"; sha256sum m.tar.zst | tee -a s/motor.txt
+          tar --zstd -tvf m.tar.zst > s/lista.txt; wc -l s/lista.txt; mkdir m; tar --zstd -xf m.tar.zst -C m; du -ah m | sort -h | tail -30 | tee s/peso.txt; m/bin/ollama serve --help > s/ayuda.txt 2>&1; cat s/ayuda.txt
+      - name: Pesos y licencias
+        run: |
+          cat > r.py <<'P'
+          import json, urllib.request, concurrent.futures as c
+          M = """lfm3 lfm3:1.7b lfm3-vl:2b qwen3.5:0.8b qwen3.5:2b qwen3.5:2b-q4_K_M qwen3.5:4b-q4_K_M qwen3.5:9b-q4_K_M qwen3.5:27b qwen3.5:35b qwen3.6:35b qwen3.8:27b gemma4:e2b gemma4:e4b gemma4:12b gemma4:26b gemma4:31b bonsai-2:2b bonsai-2:4b bonsai-2:9b bonsai-2:27b
+          qwen2.5-coder:1.5b qwen2.5-coder:3b qwen2.5-coder:7b qwen2.5-coder:14b qwen3-coder:30b gpt-oss:20b llama3.2:1b llama3.2:3b ministral-3:3b ministral-3:8b granite4.2:3b granite4.1:3b embeddinggemma embeddinggemma:300m embeddinggemma-2:270m translategemma:4b phi4-mini nemotron-3.5-bolt:e2b deepseek-r1:8b glm-ocr muse-glimmer-1.5:30b mistral-5-nano gemma3:1b gemma3:4b qwen3:4b qwen3-vl:2b minicpm-v4.6:1b""".split()
+          A = "application/vnd.docker.distribution.manifest.v2+json"
+          def ve(m):
+              n, _, t = m.partition(":"); t = t or "latest"
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(f"https://registry.ollama.ai/v2/library/{n}/manifests/{t}", headers={"accept": A}), timeout=40) as r: d = json.load(r)
+                  l = d["layers"]; o = {"m": m, "peso": sum(x["size"] for x in l), "capas": {x["mediaType"].rsplit(".", 1)[-1]: x["size"] for x in l}}
+                  def b(q, n=None):
+                      with urllib.request.urlopen(f"https://registry.ollama.ai/v2/library/{o['m'].split(':')[0]}/blobs/{q}", timeout=40) as r: return r.read(n)
+                  z = json.loads(b(d["config"]["digest"], 200000)); o |= {k: z.get(k) for k in ("model_family", "model_type", "file_type", "requires", "capabilities") if z.get(k)}
+                  o["licencia"] = [b(x["digest"], 160).decode("utf8", "replace").strip()[:110].replace("\n", " / ") for x in l if x["mediaType"].endswith("license")]
+                  return o
+              except Exception as e: return {"m": m, "error": repr(e)[:90]}
+          with c.ThreadPoolExecutor(8) as p:
+              for o in p.map(ve, M): print(json.dumps(o, ensure_ascii=False))
+          P
+          python3 r.py | tee s/modelos.jsonl
+      - name: Memoria, velocidad y español de verdad
+        run: |
+          export OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0 OLLAMA_HOST=127.0.0.1:11434; (m/bin/ollama serve > s/serve.txt 2>&1 &); sleep 4
+          for M in $MODELOS; do echo "=== $M"; m/bin/ollama pull $M >/dev/null 2>&1 || { echo no-baja; continue; }; curl -s localhost:11434/api/show -d "{\"model\":\"$M\"}" | jq -c '{cap:.capabilities,det:.details}'
+            for P in "¿Por qué el cielo es azul? Explícalo en tres frases." "Escribe un mensaje corto y amable para avisarle a mi profe que mañana llego tarde."; do curl -s localhost:11434/api/chat -d "$(jq -n --arg m "$M" --arg p "$P" '{model:$m,stream:false,think:false,messages:[{role:"user",content:$p}]}')" | jq -r '"[" + ((.eval_count/(.eval_duration/1e9))|floor|tostring) + " por segundo] " + .message.content + (.error//"")'; done; m/bin/ollama ps; m/bin/ollama stop $M; done 2>&1 | tee s/prueba.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ia-datos, path: s, retention-days: 7 }
