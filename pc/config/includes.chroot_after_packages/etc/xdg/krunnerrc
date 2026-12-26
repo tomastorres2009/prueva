@@ -1,0 +1,3 @@
+# La busqueda usa las paginas de Onda; las de KDE saldrian dos veces
+[Plugins]
+krunner_systemsettingsEnabled=false

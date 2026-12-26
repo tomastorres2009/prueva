@@ -1,0 +1,842 @@
+[
+{
+"id": "ajustes:apariencia",
+"orden": [
+"onda-ajustes",
+"apariencia"
+],
+"dice": "Apariencia",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "tema fondo video wallpaper color vidrio desenfoque esquinas transparencia",
+"sub": "Temas, fondos, dock, isla, widgets"
+},
+{
+"id": "ajustes:temas",
+"orden": [
+"onda-ajustes",
+"temas"
+],
+"dice": "Temas",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "compartir exportar comunidad tema estilo aspecto clasico minimalista liquid glass vidrio liquido windows sencillo mezcla rendimiento",
+"sub": "Vidrio, clásico o minimalista"
+},
+{
+"id": "ajustes:dock",
+"orden": [
+"onda-ajustes",
+"dock"
+],
+"dice": "Barra de abajo",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "barra tareas dock iconos agrandar zoom rebote esconder ocultar vista previa avisos progreso tamaño forma lugar arriba",
+"sub": "Tamaño, lugar y vista previa"
+},
+{
+"id": "ajustes:isla",
+"orden": [
+"onda-ajustes",
+"isla"
+],
+"dice": "Isla flotante",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "isla musica bateria temporizador tamaño",
+"sub": "Qué muestra y cuándo"
+},
+{
+"id": "ajustes:widgets",
+"orden": [
+"onda-ajustes",
+"widgets"
+],
+"dice": "Widgets",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "escritorio agregar reloj clima notas calendario pendientes bateria fotos temporizador",
+"sub": "Música, clima, pendientes"
+},
+{
+"id": "ajustes:animaciones",
+"orden": [
+"onda-ajustes",
+"animaciones"
+],
+"dice": "Animaciones",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "movimiento rebote velocidad genio gelatina efectos lento rapido fluido rendimiento",
+"sub": "Completas, ligeras o ninguna"
+},
+{
+"id": "ajustes:estilo",
+"orden": [
+"onda-ajustes",
+"estilo"
+],
+"dice": "Iconos, puntero y sonidos",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "iconos cursor puntero raton sonidos letra fuente tipografia",
+"sub": "Y la letra de cada programa"
+},
+{
+"id": "ajustes:modos",
+"orden": [
+"onda-ajustes",
+"modos"
+],
+"dice": "Modos",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "gaming juegos gamer neon programar infraestructura seguridad perfil espacio escritorio aspecto",
+"sub": "Gaming, programar, seguridad"
+},
+{
+"id": "ajustes:red",
+"orden": [
+"onda-ajustes",
+"red"
+],
+"dice": "Red y Bluetooth",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "internet wifi clave vpn avion compartir celular bluetooth auriculares proxy",
+"sub": "Wifi, dispositivos, datos"
+},
+{
+"id": "ajustes:celular",
+"orden": [
+"onda-ajustes",
+"celular"
+],
+"dice": "Mi celular",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "celular telefono android camara microfono webcam cable scrcpy pantalla",
+"sub": "Pantalla, cámara y micrófono"
+},
+{
+"id": "ajustes:cuenta",
+"orden": [
+"onda-ajustes",
+"cuenta"
+],
+"dice": "Usuario y contraseña",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "cuenta usuario nombre foto contraseña clave cambiar persona agregar administrador invitado copia respaldo backup llavero",
+"sub": "Tú, tu clave y otras personas"
+},
+{
+"id": "ajustes:familia",
+"orden": [
+"onda-ajustes",
+"familia"
+],
+"dice": "Invitado y niños",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "invitado prestar niños control parental tiempo pantalla limite horario hijos",
+"sub": "Prestar la PC sin mostrar lo tuyo"
+},
+{
+"id": "ajustes:frecuencia",
+"orden": [
+"onda-ajustes",
+"frecuencia"
+],
+"dice": "Cuenta de Frecuencia",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "sincronizar cuenta entrar sesion nube equipos dispositivos exportar importar respaldo ajustes",
+"sub": "Tus ajustes en cada PC"
+},
+{
+"id": "ajustes:bloqueo",
+"orden": [
+"onda-ajustes",
+"bloqueo"
+],
+"dice": "Bloqueo y seguridad",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "clave contraseña bloquear cortafuegos firewall permisos camara microfono disco cifrado",
+"sub": "Clave, permisos, protección"
+},
+{
+"id": "ajustes:avisos",
+"orden": [
+"onda-ajustes",
+"avisos"
+],
+"dice": "Avisos",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "notificaciones no molestar sonido lugar duracion",
+"sub": "No molestar, lugar, apps"
+},
+{
+"id": "ajustes:pantalla",
+"orden": [
+"onda-ajustes",
+"pantalla"
+],
+"dice": "Pantalla y sonido",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "brillo hz frecuencia resolucion escala luz nocturna monitor volumen microfono parlantes auriculares",
+"sub": "Brillo, frecuencia, parlantes"
+},
+{
+"id": "ajustes:rendimiento",
+"orden": [
+"onda-ajustes",
+"rendimiento"
+],
+"dice": "Rendimiento y juegos",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "turbo silencioso equilibrado fps nvidia grafica temperatura ram juegos steam luces teclado",
+"sub": "Modos, gráfica, teclado"
+},
+{
+"id": "ajustes:mando",
+"orden": [
+"onda-ajustes",
+"mando"
+],
+"dice": "Control como teclado",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "control mando joystick xbox play botones remapear teclas mouse",
+"sub": "Botones a tu gusto"
+},
+{
+"id": "ajustes:bateria",
+"orden": [
+"onda-ajustes",
+"bateria"
+],
+"dice": "Batería",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "energia carga limite suspender tapa ahorro",
+"sub": "Ahorro, límite de carga"
+},
+{
+"id": "ajustes:apps",
+"orden": [
+"onda-ajustes",
+"apps"
+],
+"dice": "Apps",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "aplicaciones navegador predeterminado inicio espacio instalar",
+"sub": "Predeterminadas, al encender"
+},
+{
+"id": "ajustes:teclado",
+"orden": [
+"onda-ajustes",
+"teclado"
+],
+"dice": "Teclado y panel",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "una mano ventana flotante burbuja atajos distribucion español touchpad tocar mouse raton idioma",
+"sub": "Atajos, gestos, idioma"
+},
+{
+"id": "ajustes:gestos",
+"orden": [
+"onda-ajustes",
+"gestos"
+],
+"dice": "Gestos del panel táctil",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "touchpad deslizar pellizcar dedos trackpad",
+"sub": "Tres y cuatro dedos"
+},
+{
+"id": "ajustes:acceso",
+"orden": [
+"onda-ajustes",
+"acceso"
+],
+"dice": "Accesibilidad",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "letra tamaño zoom contraste movimiento daltonismo puntero animaciones teclas",
+"sub": "Letra, movimiento, puntero"
+},
+{
+"id": "ajustes:general",
+"orden": [
+"onda-ajustes",
+"general"
+],
+"dice": "General",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "general",
+"sub": "Esta PC, espacio, hora, idioma"
+},
+{
+"id": "ajustes:actualizar",
+"orden": [
+"onda-ajustes",
+"actualizar"
+],
+"dice": "Actualizaciones",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "actualizar version nueva seguridad errores",
+"sub": "Versiones y seguridad"
+},
+{
+"id": "ajustes:acerca",
+"orden": [
+"onda-ajustes",
+"acerca"
+],
+"dice": "Acerca de",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "nombre cambiar equipo modelo procesador memoria disco nucleo ayuda",
+"sub": "Nombre de la PC, equipo y ayuda"
+},
+{
+"id": "ajustes:espacio",
+"orden": [
+"onda-ajustes",
+"espacio"
+],
+"dice": "Almacenamiento",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "espacio disco lleno papelera limpiar borrar almacenamiento",
+"sub": "En qué se va el disco"
+},
+{
+"id": "ajustes:windows",
+"orden": [
+"onda-ajustes",
+"windows"
+],
+"dice": "Traer de Windows",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "windows importar traer migrar archivos favoritos bitlocker copiar",
+"sub": "Tus archivos y favoritos"
+},
+{
+"id": "ajustes:nube",
+"orden": [
+"onda-ajustes",
+"nube"
+],
+"dice": "Nubes",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "nube drive onedrive dropbox google cuenta archivos",
+"sub": "Drive, OneDrive y Dropbox"
+},
+{
+"id": "ajustes:solo",
+"orden": [
+"onda-ajustes",
+"solo"
+],
+"dice": "Quedarme solo con Onda",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "windows borrar particion disco",
+"sub": "Borrar Windows"
+},
+{
+"id": "ajustes:fecha",
+"orden": [
+"onda-ajustes",
+"fecha"
+],
+"dice": "Fecha, hora e idioma",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "fecha hora reloj zona horaria 24 idioma region lenguaje pais",
+"sub": "Zona, 24 horas, región"
+},
+{
+"id": "ajustes:impresoras",
+"orden": [
+"onda-ajustes",
+"impresoras"
+],
+"dice": "Impresoras",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "impresora imprimir escaner escanear",
+"sub": "Agregar y elegir"
+},
+{
+"id": "centro:pc",
+"orden": [
+"onda-centro",
+"pc"
+],
+"dice": "Mi PC",
+"de": "Centro de tu PC",
+"icono": "onda-centro",
+"busca": "",
+"sub": ""
+},
+{
+"id": "centro:ventiladores",
+"orden": [
+"onda-centro",
+"ventiladores"
+],
+"dice": "Ventiladores",
+"de": "Centro de tu PC",
+"icono": "onda-centro",
+"busca": "",
+"sub": ""
+},
+{
+"id": "centro:potencia",
+"orden": [
+"onda-centro",
+"potencia"
+],
+"dice": "Potencia y gráficas",
+"de": "Centro de tu PC",
+"icono": "onda-centro",
+"busca": "",
+"sub": ""
+},
+{
+"id": "centro:sonido",
+"orden": [
+"onda-centro",
+"sonido"
+],
+"dice": "Sonido",
+"de": "Centro de tu PC",
+"icono": "onda-centro",
+"busca": "",
+"sub": ""
+},
+{
+"id": "centro:luces",
+"orden": [
+"onda-centro",
+"luces"
+],
+"dice": "Luces",
+"de": "Centro de tu PC",
+"icono": "onda-centro",
+"busca": "",
+"sub": ""
+},
+{
+"id": "herramientas:arregla",
+"orden": [
+"onda-herramientas",
+"arregla"
+],
+"dice": "Arreglar un problema",
+"de": "Herramientas",
+"icono": "onda-herramientas",
+"busca": "",
+"sub": "Internet, sonido, impresora"
+},
+{
+"id": "herramientas:usb",
+"orden": [
+"onda-herramientas",
+"usb"
+],
+"dice": "Memorias USB",
+"de": "Herramientas",
+"icono": "onda-herramientas",
+"busca": "",
+"sub": "Formatear o grabar un sistema"
+},
+{
+"id": "herramientas:escaner",
+"orden": [
+"onda-herramientas",
+"escaner"
+],
+"dice": "Escanear",
+"de": "Herramientas",
+"icono": "onda-herramientas",
+"busca": "",
+"sub": "Papel a PDF o foto"
+},
+{
+"id": "herramientas:red",
+"orden": [
+"onda-herramientas",
+"red"
+],
+"dice": "Carpetas en la red",
+"de": "Herramientas",
+"icono": "onda-herramientas",
+"busca": "",
+"sub": "Para otras PC de la casa"
+},
+{
+"id": "herramientas:color",
+"orden": [
+"onda-herramientas",
+"color"
+],
+"dice": "Sacar un color",
+"de": "Herramientas",
+"icono": "onda-herramientas",
+"busca": "",
+"sub": "De cualquier parte de la pantalla"
+},
+{
+"id": "herramientas:luego",
+"orden": [
+"onda-herramientas",
+"luego"
+],
+"dice": "Apagar luego",
+"de": "Herramientas",
+"icono": "onda-herramientas",
+"busca": "",
+"sub": "O mantenerla despierta"
+},
+{
+"id": "defensa:antivirus",
+"orden": [
+"onda-defensa",
+"antivirus"
+],
+"dice": "Antivirus",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Analizar y vigilar"
+},
+{
+"id": "defensa:cuarentena",
+"orden": [
+"onda-defensa",
+"cuarentena"
+],
+"dice": "Cuarentena",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Lo que se bloqueó"
+},
+{
+"id": "defensa:red",
+"orden": [
+"onda-defensa",
+"red"
+],
+"dice": "Cortafuegos",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Quién puede entrar"
+},
+{
+"id": "defensa:conexiones",
+"orden": [
+"onda-defensa",
+"conexiones"
+],
+"dice": "Conexiones",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Quién usa internet"
+},
+{
+"id": "defensa:permisos",
+"orden": [
+"onda-defensa",
+"permisos"
+],
+"dice": "Permisos",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Qué toca cada app"
+},
+{
+"id": "defensa:integridad",
+"orden": [
+"onda-defensa",
+"integridad"
+],
+"dice": "Integridad",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Programas sin cambios"
+},
+{
+"id": "defensa:accesos",
+"orden": [
+"onda-defensa",
+"accesos"
+],
+"dice": "Accesos",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Quién entró a la PC"
+},
+{
+"id": "defensa:volver",
+"orden": [
+"onda-defensa",
+"volver"
+],
+"dice": "Volver atrás",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Puntos guardados"
+},
+{
+"id": "defensa:copias",
+"orden": [
+"onda-defensa",
+"copias"
+],
+"dice": "Copias de tus archivos",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "respaldo backup guardar",
+"sub": "En otro disco"
+},
+{
+"id": "defensa:privada",
+"orden": [
+"onda-defensa",
+"privada"
+],
+"dice": "Carpeta privada",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": ""
+},
+{
+"id": "defensa:apps",
+"orden": [
+"onda-defensa",
+"apps"
+],
+"dice": "Apps y navegador",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Origen y descargas"
+},
+{
+"id": "defensa:equipo",
+"orden": [
+"onda-defensa",
+"equipo"
+],
+"dice": "Seguridad del equipo",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Arranque, disco, clave"
+},
+{
+"id": "defensa:historial",
+"orden": [
+"onda-defensa",
+"historial"
+],
+"dice": "Historial",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Todo lo que pasó"
+},
+{
+"id": "defensa:motores",
+"orden": [
+"onda-defensa",
+"motores"
+],
+"dice": "Protección de pago",
+"de": "Defensa",
+"icono": "onda-defensa",
+"busca": "",
+"sub": "Opciones y para quién"
+},
+{
+"id": "bienvenida:equipo",
+"orden": [
+"onda-bienvenida",
+"equipo"
+],
+"dice": "Mi equipo",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Qué anda y qué falta"
+},
+{
+"id": "bienvenida:juegos",
+"orden": [
+"onda-bienvenida",
+"juegos"
+],
+"dice": "Juegos",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Steam, Heroic, Proton"
+},
+{
+"id": "bienvenida:corre",
+"orden": [
+"onda-bienvenida",
+"corre"
+],
+"dice": "¿Corre en Onda?",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Averigua antes de instalar"
+},
+{
+"id": "bienvenida:apps",
+"orden": [
+"onda-bienvenida",
+"apps"
+],
+"dice": "Apps",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Las más pedidas"
+},
+{
+"id": "bienvenida:programar",
+"orden": [
+"onda-bienvenida",
+"programar"
+],
+"dice": "Programar",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Proyectos listos para empezar"
+},
+{
+"id": "bienvenida:nucleo",
+"orden": [
+"onda-bienvenida",
+"nucleo"
+],
+"dice": "Drivers y núcleo",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Gráfica al día"
+},
+{
+"id": "bienvenida:limpieza",
+"orden": [
+"onda-bienvenida",
+"limpieza"
+],
+"dice": "Limpieza",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Quita lo que no uses"
+},
+{
+"id": "bienvenida:privacidad",
+"orden": [
+"onda-bienvenida",
+"privacidad"
+],
+"dice": "Privacidad",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Qué sale de tu PC"
+},
+{
+"id": "bienvenida:proyecto",
+"orden": [
+"onda-bienvenida",
+"proyecto"
+],
+"dice": "El proyecto",
+"de": "Bienvenida",
+"icono": "onda-bienvenida",
+"busca": "",
+"sub": "Novedades y reportes"
+},
+{
+"id": "estudio:concentra",
+"orden": [
+"onda-estudio",
+"concentra"
+],
+"dice": "Concentración",
+"de": "Estudio",
+"icono": "onda-estudio",
+"busca": "",
+"sub": ""
+},
+{
+"id": "estudio:tarjetas",
+"orden": [
+"onda-estudio",
+"tarjetas"
+],
+"dice": "Tarjetas",
+"de": "Estudio",
+"icono": "onda-estudio",
+"busca": "",
+"sub": ""
+},
+{
+"id": "estudio:horario",
+"orden": [
+"onda-estudio",
+"horario"
+],
+"dice": "Horario",
+"de": "Estudio",
+"icono": "onda-estudio",
+"busca": "",
+"sub": ""
+},
+{
+"id": "estudio:pizarra",
+"orden": [
+"onda-estudio",
+"pizarra"
+],
+"dice": "Pizarra",
+"de": "Estudio",
+"icono": "onda-estudio",
+"busca": "",
+"sub": ""
+}
+]

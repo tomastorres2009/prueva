@@ -84,13 +84,21 @@ def esconde_lo_que_abra(segundos=15):
     s = ("org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting"); llama(*s, "unloadScript", "esparki-debajo"); llama(*s, "loadScript", f, "esparki-debajo"); llama(*s, "start")
 
 
+def pagina(app, como):
+    """Una pagina de Ajustes o una herramienta, tambien por su nombre de Windows: «abre el panel de control»."""
+    r = corre("/usr/bin/python3", "-I", "/usr/lib/onda/busca.py", como, app)
+    try: return f"Abriendo {json.loads(r.stdout)['abre']}" if r.returncode == 0 else ""
+    except (ValueError, KeyError): return ""
 def abrir(app):
     a = busca_app(app)
+    if not a or plano(a["nombre"]) != plano(app):
+        if d := pagina(app, "exacto"): return d
     if a:
         suelta("gtk-launch", a["id"]) if shutil.which("gtk-launch") else suelta("kioclient", "exec", a["ruta"])
         return f"Abriendo {a['nombre']}"
     if plano(app) in ("youtube", "gmail", "netflix", "drive", "maps"):
         abre_web({"gmail": "https://mail.google.com", "drive": "https://drive.google.com", "maps": "https://maps.google.com"}.get(plano(app), f"https://www.{plano(app)}.com")); return f"Abriendo {app}"
+    if d := pagina(app, "abre"): return d
     raise NoPude(f"No encontré {app} en tu PC. Di «instala {app}» y la busco")
 
 

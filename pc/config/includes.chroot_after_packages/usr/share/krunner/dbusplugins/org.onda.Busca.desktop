@@ -1,0 +1,14 @@
+[Desktop Entry]
+Name=Onda
+Comment=Páginas de Ajustes, herramientas y acciones, también por el nombre que tenían en Windows
+X-KDE-ServiceTypes=Plasma/Runner
+Type=Service
+Icon=onda
+X-KDE-PluginInfo-Name=onda
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=GPL
+X-KDE-PluginInfo-EnabledByDefault=true
+X-Plasma-API=DBus
+X-Plasma-DBusRunner-Service=org.onda.Busca
+X-Plasma-DBusRunner-Path=/busca
+X-Plasma-Runner-Min-Letter-Count=2

@@ -7,6 +7,7 @@ traer() { [ -d "$R/fx-$1" ] || git clone -q --branch "$3" --depth 1 "https://git
 traer vidrio taj-ny/kwin-effects-forceblur v1.3.6
 [ -e "$R/fx-vidrio/.onda" ] || { (cd "$R/fx-vidrio" && git apply "$D/fuentes/vidrio/onda-lente.patch"); touch "$R/fx-vidrio/.onda"; }
 traer esquinas matinlotfali/KDE-Rounded-Corners v0.7.2
+python3 "$D/herramientas/busca.py" "$D/config/includes.chroot_after_packages/usr/share/onda/busca.json"   # las paginas de cada app, para el buscador
 for p in isla apps; do mkdir -p "$R/fx-$p"; cp "$D"/fuentes/$p/* "$R/fx-$p/"; done
 python3 "$D/config/includes.chroot_after_packages/usr/lib/onda/colores_claro.py" "$R/fx-apps"   # cada color, con su par claro
 mkdir -p "$R/apps"; cp "$D"/fuentes/apps/Glifo.qml "$R/apps/"   # la isla usa los mismos dibujos
