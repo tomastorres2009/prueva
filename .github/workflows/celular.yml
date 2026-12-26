@@ -4,7 +4,9 @@ on:
     inputs:
       api: { description: "Nivel de Android", default: "35" }
       tipo: { description: "Imagen", default: "google_apis" }
+      parte: { description: "todo, o voz", default: "todo" }
 permissions: { contents: read }
+env: { PARTE: "${{ inputs.parte }}" }
 jobs:
   probar:
     runs-on: ubuntu-latest
