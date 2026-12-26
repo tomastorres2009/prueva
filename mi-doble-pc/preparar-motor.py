@@ -17,8 +17,18 @@ esperada = open(os.path.join(aqui, 'motor.sha256'), encoding='utf-8').read().spl
 if len(sys.argv) > 1:
     datos = open(sys.argv[1], 'rb').read()
 else:
-    with urllib.request.urlopen(URL, timeout=120) as r:
-        datos = r.read()
+    # GitHub a veces contesta 503 un rato: se reintenta antes de rendirse.
+    import time
+    for intento in range(6):
+        try:
+            with urllib.request.urlopen(URL, timeout=120) as r:
+                datos = r.read()
+            break
+        except Exception as err:
+            if intento == 5:
+                raise
+            print(f'No se pudo bajar la APK ({err}); reintento en {10 * (intento + 1)} s')
+            time.sleep(10 * (intento + 1))
 huella = hashlib.sha256(datos).hexdigest()
 if huella != esperada:
     sys.exit(f'La APK no es la esperada (huella {huella}). Actualizá motor.sha256 si salió una versión nueva.')
