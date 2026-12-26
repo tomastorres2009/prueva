@@ -1,6 +1,7 @@
 #!/bin/sh
 # El escritorio llego y aguanto: el arranque salio bien. Si fue con el modo seguro, deja la cuenta en uno para que
 # baste un solo tropiezo del modo normal, y no dos, para volver aqui.
+[ "$1" = ya ] || /usr/lib/onda/cambia.sh firma-repite
 G=/boot/grub/onda.env; [ "$(stat -c %s "$G" 2>/dev/null)" = 1024 ] || exit 0
 [ "$1" = ya ] || while :; do
   p=$(pgrep -xo plasmashell) && sleep 25 && [ "$(pgrep -xo plasmashell)" = "$p" ] && break

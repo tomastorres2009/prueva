@@ -7,6 +7,12 @@ apt() { apt-get -y -o DPkg::Lock::Timeout=120 "$@"; }
 falla() { echo "error: $1"; exit 1; }
 # Un nucleo sin el driver de NVIDIA dejaria la pantalla en negro.
 sin_nvidia() { dpkg -s nvidia-open >/dev/null 2>&1 && ! find "/lib/modules/$1" -name 'nvidia.ko*' 2>/dev/null | grep -q .; }
+# Le pide a la placa que acepte la llave de esta PC, con el numero que la persona va a escribir en la pantalla azul. Esa pantalla dura
+# diez segundos de fabrica y, si nadie toca nada, el pedido se pierde: aca espera lo que haga falta.
+pide_llave() {
+  t=$(mktemp) || return 1; mokutil --generate-hash="$1" > "$t" 2>/dev/null && mokutil --import /var/lib/dkms/mok.pub --hash-file "$t" >/dev/null 2>&1; r=$?; rm -f "$t"
+  mokutil --timeout -1 >/dev/null 2>&1; return $r
+}
 case "${1:-}" in
 nucleo-juegos)
   # Al deshacer, el repositorio se deja vacio (inactivo) en vez de borrarse.
@@ -88,10 +94,17 @@ firma-nvidia)
     dkms status 2>/dev/null | sed -n 's#^\([^/]*\)/\([^,]*\), .*#\1/\2#p' | sort -u | while read -r m; do dkms build "$m" -k "$k" --force >>"$L" 2>&1 && dkms install "$m" -k "$k" --force >>"$L" 2>&1; done
     f=$(modinfo -k "$k" -n nvidia 2>/dev/null) && [ -n "$(modinfo -F sig_id "$f" 2>/dev/null)" ] || falla "No se pudieron firmar. No cambié la placa"
     update-initramfs -u -k "$k" >>"$L" 2>&1; done
-  P=$(tr -dc 1-9 < /dev/urandom | head -c 8); T=$(mktemp); mokutil --generate-hash="$P" > "$T" 2>>"$L" && mokutil --import mok.pub --hash-file "$T" >>"$L" 2>&1; r=$?; rm -f "$T"
-  [ $r = 0 ] || falla "La placa no aceptó la llave. Apaga Secure Boot en la BIOS"
-  mkdir -p /etc/onda; printf '%s\n' "$P" > /etc/onda/numero-firma; chmod 644 /etc/onda/numero-firma
+  P=$(tr -dc 1-9 < /dev/urandom | head -c 8); pide_llave "$P" || falla "La placa no aceptó la llave. Apaga Secure Boot en la BIOS"
+  mkdir -p /etc/onda; printf '%s\n' "$P" > /etc/onda/numero-firma; chmod 644 /etc/onda/numero-firma; rm -f /var/lib/onda/firma-veces
   echo "listo: Anota este número: $P. Reinicia y en la pantalla azul elige Enroll MOK, Continue, Yes, y escríbelo" ;;
+firma-repite)
+  # En cada encendido, si quedo un numero sin usar: o la placa ya acepto la llave, y se olvida; o se siguio de largo, y se vuelve a pedir.
+  N=/etc/onda/numero-firma; K=/var/lib/dkms/mok.pub; [ -s "$N" ] && [ -s "$K" ] && command -v mokutil >/dev/null || exit 0
+  case "$(mokutil --test-key "$K" 2>/dev/null)" in *"already enrolled"*) rm -f "$N";; *"not enrolled"*)
+    # Con Secure Boot apagado ya no hace falta, y tampoco se insiste mas de dos veces: cada pedido frena el encendido en la pantalla azul.
+    v=$(cat /var/lib/onda/firma-veces 2>/dev/null || echo 0); mkdir -p /var/lib/onda
+    if [ "$v" -lt 2 ] && mokutil --sb-state 2>/dev/null | grep -q enabled; then pide_llave "$(cat "$N")" && echo $((v + 1)) > /var/lib/onda/firma-veces; else rm -f "$N"; fi ;;
+  esac; exit 0 ;;
 quita-oficina) apt purge 'libreoffice-*' >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: LibreOffice quitado" ;;
 quita-programar) apt purge docker.io docker-cli docker-compose openjdk-21-jdk-headless esptool postgresql-client code >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: Herramientas de programar quitadas" ;;
 quita-firefox) apt purge firefox-esr firefox-esr-l10n-es-ar >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: Firefox quitado" ;;
