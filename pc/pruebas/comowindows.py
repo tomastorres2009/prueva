@@ -18,11 +18,18 @@ for c in k.allComponents(dbus_interface="org.kde.KGlobalAccel"):
             if int(n): T.setdefault(int(n), []).append(f"{x[3]}: {x[1]}")
 S, C, A, M = 0x02000000, 0x04000000, 0x08000000, 0x10000000
 E = dict(Tab=0x01000001, Esc=0x01000000, Impr=0x01000009, Izq=0x01000012, Arriba=0x01000013, Der=0x01000014, Abajo=0x01000015, F4=0x01000033, Mas=0x2b, Igual=0x3d, Menos=0x2d, Punto=0x2e, Espacio=0x20)
-for l in "M+E M+D M+L M+Tab M+M M+R M+P M+X M+I M+S M+A M+K M+N M+Q M+H M+U M+V M+G M+C M+W M+Punto M+Espacio M+Esc M+S+S M+Izq M+Der M+Arriba M+Abajo M+S+Izq M+S+Der M+C+D M+C+Izq M+C+Der M+C+F4 A+F4 A+Tab C+S+Esc Impr M+Impr A+Impr M+Mas M+Igual M+Menos M+1 M+2 M+9".split():
+for l in "M+S+R M+A+R M+E M+D M+L M+Tab M+M M+R M+P M+X M+I M+S M+A M+K M+N M+Q M+H M+U M+V M+G M+C M+W M+Punto M+Espacio M+Esc M+S+S M+Izq M+Der M+Arriba M+Abajo M+S+Izq M+S+Der M+C+D M+C+Izq M+C+Der M+C+F4 A+F4 A+Tab C+S+Esc Impr M+Impr A+Impr M+Mas M+Igual M+Menos M+1 M+2 M+9".split():
     *mo, t = l.split("+"); n = sum({"S": S, "C": C, "A": A, "M": M}[z] for z in mo) | (E.get(t) or ord(t)); print("ATAJO", l.replace("M+", "Win+", 1) if l[0] == "M" else l, "=>", " / ".join(T.get(n, ["(nada)"])))
 """
 r = P(f"echo {base64.b64encode(G.encode()).decode()} | base64 -d > /tmp/g.py; python3 /tmp/g.py", 60, True); r = m.sh("cat /tmp/sal", 20, True); print(r)
-va("Windows + E es de Archivos y de nadie mas", "Win+E => Archivos: Archivos" in r and "/" not in next((l for l in r.splitlines() if "Win+E =>" in l), "/"))
+Q = {"Win+E": "Archivos", "Win+S": "Buscar", "Win+Q": "Buscar", "Win+R": "Buscar", "Win+A": "", "Win+N": "", "Win+H": "Dictar", "Win+K": "Red", "Win+U": "Accesibilidad", "Win+X": "Herramientas", "Win+C": "Esparki", "Win+M": "KWin", "Win+Tab": "general", "Win+Arriba": "Maximizar", "Win+Abajo": "Minimizar", "Win+C+D": "Escritorio nuevo", "Win+C+F4": "Cerrar este", "Win+S+R": "Resumir", "C+S+Esc": "Tareas", "Win+Esc": "Tareas"}
+for t, quiere in Q.items():
+    l = next((l.split("=> ")[1] for l in r.splitlines() if f" {t} =>" in l), "(nada)"); va(f"{t} es de {quiere or 'su widget'} y de nadie mas", quiere.lower() in l.lower() and " / " not in l and "(nada)" not in l)
+m.sh("ls -la /home/onda; find /home/onda -maxdepth 1 -name '$*' -printf '%f %u %TT\\n'; journalctl -b --no-pager | grep -i 'atajos' | tail -5 | cut -c1-200")
 for t, quien in ((("meta_l", "e"), "bin/onda-archivos|onda-archivos"), (("ctrl", "shift", "esc"), "onda-tareas"), (("meta_l", "i"), "onda-ajustes")):
     m.tecla(*t); time.sleep(8); m.foto("-".join(t)); va("+".join(t) + " abre " + quien.split("|")[-1], m.sh(f"pgrep -f '[o]nda-{quien.split('onda-')[-1]}'", calla=True).strip() != ""); m.sh(f"pkill -f '[o]nda-{quien.split('onda-')[-1]}'"); time.sleep(2)
+m.tecla("meta_l", "s"); time.sleep(4); m.escribe("mouse"); time.sleep(2); m.foto("buscar"); m.tecla("esc"); time.sleep(1); m.tecla("esc"); time.sleep(1)
+for t in ("a", "n", "tab"): m.tecla("meta_l", t); time.sleep(4); m.foto("win-" + t); m.tecla("esc"); time.sleep(2)
+m.abre("onda-calculadora"); time.sleep(6); m.tecla("meta_l", "up"); time.sleep(3); m.foto("arriba"); m.tecla("meta_l", "down"); time.sleep(3); m.foto("abajo"); m.sh("pkill -f '[o]nda-calculadora'")
+D = lambda: P("busctl --user get-property org.kde.KWin /VirtualDesktopManager org.kde.KWin.VirtualDesktopManager count"); u = D(); m.tecla("meta_l", "ctrl", "d"); time.sleep(4); d = D(); m.tecla("meta_l", "ctrl", "f4"); time.sleep(4); t = D(); print(u, d, t); va("otro escritorio y cerrarlo", u.strip()[-1:] != d.strip()[-1:] and u.strip()[-1:] == t.strip()[-1:])
 va("Dolphin no se abrio", m.sh("pgrep -x dolphin", calla=True).strip() == ""); m.abre("onda-bienvenida", "vienes"); time.sleep(9); m.foto("vienes"); m.apaga(True); fin()

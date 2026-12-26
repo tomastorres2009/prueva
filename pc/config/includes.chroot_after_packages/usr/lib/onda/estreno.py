@@ -7,7 +7,7 @@ estreno.py hace      lo corre la sesion al entrar, antes de que KDE lea nada (pl
 import glob, json, os, shutil, sys, time
 CASA = os.path.expanduser("~"); MARCA = f"{CASA}/.config/onda/estreno"; ANTES = f"{CASA}/.local/share/onda/ajustes-antes"
 # Como se ve y se maneja el escritorio. Lo que la persona creo (temas, modos, rutinas, notas, claves, cuentas) no esta en la lista.
-QUE = [".config/" + x for x in ("plasma*", "kwin*", "kdeglobals", "kdedefaults", "kglobalshortcutsrc", "ondarc", "onda-aspecto.json", "onda/sonido.json", "onda/sonido.conf", "onda/hz", "kscreenlockerrc", "ksmserverrc", "kcminputrc", "kxkbrc",
+QUE = [".config/" + x for x in ("plasma*", "kwin*", "kdeglobals", "kdedefaults", "kglobalshortcutsrc", "onda/atajos", "ondarc", "onda-aspecto.json", "onda/sonido.json", "onda/sonido.conf", "onda/hz", "kscreenlockerrc", "ksmserverrc", "kcminputrc", "kxkbrc",
        "konsolerc", "dolphinrc", "krunnerrc", "klipperrc", "kaccessrc", "powerdevilrc", "powermanagementprofilesrc", "breezerc", "gtk-3.0", "gtk-4.0", "gtkrc", "gtkrc-2.0", "xsettingsd", "Kvantum", "kded*rc", "ksplashrc", "Trolltech.conf")] + [".local/share/kscreen", ".local/share/konsole"]
 
 

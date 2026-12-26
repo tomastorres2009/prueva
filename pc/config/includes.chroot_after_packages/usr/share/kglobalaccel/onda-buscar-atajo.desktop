@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Buscar en Inicio
+Exec=/usr/bin/qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.activateLauncherMenu
+X-KDE-Shortcuts=Meta+S,Meta+Q,Meta+R

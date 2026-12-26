@@ -2,4 +2,4 @@
 Type=Application
 Name=Dictar
 Exec=/usr/bin/python3 -I /usr/lib/onda/lector.py dicta
-X-KDE-Shortcuts=Meta+Shift+H
+X-KDE-Shortcuts=Meta+H,Meta+Shift+H

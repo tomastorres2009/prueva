@@ -9,20 +9,20 @@ Hoja {
         Rectangle { implicitWidth: tt.implicitWidth + 20; implicitHeight: 28; radius: 9; color: "#33ffffff"; border.width: 1; border.color: "#59ffffff"; Letra { id: tt; anchors.centerIn: parent; text: a.teclas; font.pixelSize: 13; font.weight: Font.DemiBold } } }
     izquierda: Tarjeta { titulo: "Atajos"
         Atajo { dice: "Abrir el cajón"; teclas: "Windows" }
-        Atajo { dice: "Buscar"; teclas: "Alt + Espacio" }
+        Atajo { dice: "Buscar"; teclas: "Windows + S" }
         Atajo { dice: "Bloquear"; teclas: "Windows + L" }
         Atajo { dice: "Capturar un pedazo"; teclas: "Windows + Shift + S" }
         Atajo { dice: "Pegar algo que copiaste antes"; teclas: "Windows + V" }
         Atajo { dice: "Recoger texto de la pantalla"; teclas: "Windows + Shift + T" }
         Atajo { dice: "Archivos"; teclas: "Windows + E" }
         Atajo { dice: "Tareas: ver y cerrar apps"; teclas: "Ctrl + Shift + Esc" }
-        Atajo { dice: "Ver todas las ventanas"; teclas: "Windows + W" }
+        Atajo { dice: "Ver todas las ventanas"; teclas: "Windows + Tab" }
         Atajo { dice: "Repartir las ventanas"; teclas: "Windows + Alt + 0" }
         Atajo { dice: "Dividir en dos, tres o cuatro"; teclas: "Windows + Alt + 1 a 5" }
         Atajo { dice: "Ventana con una mano"; teclas: "Windows + Z" }
         Atajo { dice: "Ventana flotante pequeña"; teclas: "Windows + Shift + P" }
         Atajo { dice: "Leer en voz alta lo marcado"; teclas: "Windows + Shift + L" }
-        Atajo { dice: "Dictar en cualquier caja"; teclas: "Windows + Shift + H" }
+        Atajo { dice: "Dictar en cualquier caja"; teclas: "Windows + H" }
         Atajo { dice: "Subtítulos en vivo"; teclas: "Windows + Ctrl + L" }
         Atajo { dice: "Cambiar de ventana"; teclas: "Alt + Tab" }
         Fila { dice: "Cambiar o crear atajos"; flecha: true; onToque: ventana.abreKde("kcm_keys") } }

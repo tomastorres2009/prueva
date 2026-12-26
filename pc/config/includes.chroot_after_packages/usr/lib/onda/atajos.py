@@ -1,0 +1,67 @@
+#!/usr/bin/python3 -I
+"""Los atajos que uno trae de Windows. Los de programas estan en /usr/share/kglobalaccel; aqui, los que ya tienen dueño en KDE y hay que mudar.
+
+atajos.py sesion                    al entrar, una sola vez por persona: solo cambia lo que siga como venia de fabrica
+atajos.py escritorio nuevo|cierra   otro escritorio y quedarse en el, o cerrar este (sus ventanas pasan al de al lado)
+"""
+import os, sys, time
+S, C, A, M = 0x02000000, 0x04000000, 0x08000000, 0x10000000
+TAB, ARRIBA, ABAJO = 0x01000001, 0x01000013, 0x01000015
+HECHO = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "onda", "atajos"); VERSION = "1"
+# (parte, accion): teclas que pierde, teclas que gana
+MUDA = {
+    ("kwin", "Window Maximize"): ((), (M | ARRIBA,)), ("kwin", "Window Quick Tile Top"): ((M | ARRIBA,), ()), ("kwin", "Window Minimize"): ((), (M | ABAJO,)), ("kwin", "Window Quick Tile Bottom"): ((M | ABAJO,), ()),
+    ("kwin", "Overview"): ((), (M | TAB,)), ("kwin", "Show Desktop"): ((), (M | ord("M"),)),
+    ("plasmashell", "stop current activity"): ((M | ord("S"),), ()), ("plasmashell", "manage activities"): ((M | ord("Q"),), ()), ("plasmashell", "next activity"): ((M | ord("A"), M | TAB), ()), ("plasmashell", "previous activity"): ((M | S | ord("A"), M | S | TAB), ()),
+    ("org.kde.spectacle.desktop", "RecordRegion"): ((M | ord("R"), M | S | ord("R")), ()),
+}
+# lo de Onda que pudo quedarse sin su tecla porque otro la tenia primero
+NUESTRO = {"onda-buscar-atajo": (M | ord("S"), M | ord("Q"), M | ord("R")), "onda-resume-atajo": (M | S | ord("R"),), "onda-archivos-atajo": (M | ord("E"),), "onda-tareas-atajo": (C | S | 0x01000000, M | 0x01000000), "onda-dicta-atajo": (M | ord("H"), M | S | ord("H"))}
+WIDGETS = {"org.onda.estado": "Meta+A", "org.onda.hora": "Meta+N"}
+
+
+def sesion():
+    try:
+        with open(HECHO) as f:
+            if f.read().strip() == VERSION: return
+    except OSError: pass
+    import dbus
+    b = dbus.SessionBus()
+    for _ in range(40):   # al entrar, cada parte del escritorio anota sus atajos cuando le toca
+        if b.name_has_owner("org.kde.plasmashell") and b.name_has_owner("org.kde.kglobalaccel"): break
+        time.sleep(1)
+    time.sleep(6); k = b.get_object("org.kde.kglobalaccel", "/kglobalaccel"); K = "org.kde.KGlobalAccel"; hay = {}
+    for c in k.allComponents(dbus_interface=K):
+        for x in b.get_object("org.kde.kglobalaccel", c).allShortcutInfos(dbus_interface="org.kde.kglobalaccel.Component"): hay[str(x[2]), str(x[0])] = (str(x[3]), str(x[1]), [int(n) for n in x[6] if int(n)], [int(n) for n in x[7] if int(n)])
+    def pon(q, teclas):
+        p, n, _, _ = hay[q]; k.setForeignShortcutKeys(dbus.Array([q[0], q[1], p, n], signature="s"), dbus.Array([dbus.Struct([dbus.Array([t, 0, 0, 0], signature="i")], signature="ai") for t in teclas], signature="(ai)"), dbus_interface=K)
+    for pierde in (True, False):   # primero se sueltan todas; despues se reparten
+        for q, (menos, mas) in MUDA.items():
+            if q not in hay or bool(menos) != pierde: continue
+            _, _, tiene, fabrica = hay[q]
+            if set(tiene) - set(fabrica) - set(mas): continue   # la persona ya lo cambio: se respeta
+            quiere = [t for t in tiene if t not in menos] + [t for t in mas if t not in tiene]
+            if quiere != tiene: pon(q, quiere)
+    for d, teclas in NUESTRO.items():
+        q = (d + ".desktop", "_launch")
+        if q in hay and not set(teclas) <= set(hay[q][2]) and not set(hay[q][2]) - set(teclas): pon(q, list(teclas))
+    guion = "var w = %s; panels().forEach(p => p.widgets().forEach(x => { if (w[x.type] && !x.globalShortcut) x.globalShortcut = w[x.type] }))" % __import__("json").dumps(WIDGETS)
+    b.get_object("org.kde.plasmashell", "/PlasmaShell").evaluateScript(guion, dbus_interface="org.kde.PlasmaShell")
+    os.makedirs(os.path.dirname(HECHO), exist_ok=True)
+    with open(HECHO, "w") as f: f.write(VERSION + "\n")
+def escritorio(que):
+    import dbus
+    o = dbus.SessionBus().get_object("org.kde.KWin", "/VirtualDesktopManager"); I = "org.kde.KWin.VirtualDesktopManager"; P = "org.freedesktop.DBus.Properties"
+    todos = sorted((int(p), str(i)) for p, i, _ in o.Get(I, "desktops", dbus_interface=P)); este = str(o.Get(I, "current", dbus_interface=P))
+    if que == "nuevo":
+        if len(todos) >= 9: return
+        o.createDesktop(dbus.UInt32(len(todos)), f"Escritorio {len(todos) + 1}", dbus_interface=I); time.sleep(.15)
+        o.Set(I, "current", max((int(p), str(i)) for p, i, _ in o.Get(I, "desktops", dbus_interface=P))[1], dbus_interface=P)
+    elif len(todos) > 1: o.removeDesktop(este, dbus_interface=I)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a == ["sesion"]: sesion()
+    elif a in (["escritorio", "nuevo"], ["escritorio", "cierra"]): escritorio(a[1])
+    else: sys.exit(__doc__)
