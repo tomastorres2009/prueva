@@ -5,6 +5,10 @@ import org.kde.bluezqt as BluezQt
 Hoja {
     id: h
     property string abierta: ""
+    // La pantalla en el navegador del celular: lo maneja ventanal.py. La direccion es nueva cada vez.
+    property var rem: ({ si: false, enlace: "", quien: "", qr: [] }); property bool remAnda: false; property string remNota: ""
+    function remoto(q) { if (q !== "estado") { remAnda = true; remNota = "" } sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/ventanal.py", q], t => { h.remAnda = false; try { h.rem = JSON.parse(t.trim().split("\n").pop()); h.remNota = h.rem.error || "" } catch (e) { } }) }
+    Component.onCompleted: remoto("estado"); Timer { interval: 4000; repeat: true; running: h.rem.si && !h.remAnda; onTriggered: h.remoto("estado") }
     readonly property bool bt: BluezQt.Manager.bluetoothOperational; readonly property var radio: BluezQt.Manager.usableAdapter
     Red.EnabledConnections { id: radios }
     Red.Handler { id: manejo }
@@ -51,6 +55,10 @@ Hoja {
             Fila { dice: "Internet"; valor: "Velocidad, datos y zona wifi"; flecha: true; onToque: sis.abre(["onda-internet"]) }
             Fila { dice: "Conectar tu celular"; abajo: "Por el wifi de la casa"; Boton { dice: "Buscar"; onToque: ventana.enlaza("celular") } }
             Fila { dice: "Mi celular por cable"; abajo: "Su pantalla, su cámara y su micrófono"; flecha: true; onToque: ventana.pagina = "celular" }
+            FilaSi { dice: "Ver esta PC desde el celular"; abajo: h.remNota || (h.remAnda ? "Un momento" : h.rem.quien ? "La está viendo " + h.rem.quien : h.rem.si ? "Lee el código con la cámara" : "En el navegador, sin instalar nada"); puesto: h.rem.si; enabled: !h.remAnda; onCambia: v => h.remoto(v ? "prende" : "apaga") }
+            Pliegue { abierto: h.rem.si
+                CodigoQr { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 8; Layout.preferredWidth: 190; Layout.preferredHeight: 190; filas: h.rem.qr; dice: "Código para ver esta PC en el celular" }
+                Letra { Layout.fillWidth: true; Layout.margins: 12; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 14; text: "El celular tiene que estar en este mismo wifi. No le pases el código a nadie: quien lo tenga maneja tu PC." } }
             Fila { dice: "Carpetas en la red"; valor: "Para otras PC"; flecha: true; onToque: sis.abre(["onda-herramientas", "red"]) }
             Fila { dice: "Compartir archivos"; valor: "Celular, memoria o código QR"; flecha: true; onToque: sis.abre(["onda-compartir"]) } }
     ]

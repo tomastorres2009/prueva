@@ -1,1 +1,1 @@
-wl-clipboard python3-numpy tesseract-ocr tesseract-ocr-spa ffmpeg gocryptfs hunspell papirus-icon-theme python3-dateutil python3-pypdf python3-cairo
+wl-clipboard python3-numpy tesseract-ocr tesseract-ocr-spa ffmpeg gocryptfs hunspell papirus-icon-theme python3-dateutil python3-pypdf python3-cairo gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-pipewire

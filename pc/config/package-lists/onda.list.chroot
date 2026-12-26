@@ -33,3 +33,5 @@ util-linux-extra
 fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation
 # Escaneres y carpetas en la red (apagadas hasta que se comparta una)
 sane-utils sane-airscan ipp-usb samba samba-common-bin wsdd2
+# Ver la PC en el navegador del celular
+gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-pipewire

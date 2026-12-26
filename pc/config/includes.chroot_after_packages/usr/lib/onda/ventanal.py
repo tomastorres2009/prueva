@@ -64,7 +64,7 @@ class Portal:
     N, O, RD, SC = "org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop", "org.freedesktop.portal.RemoteDesktop", "org.freedesktop.portal.ScreenCast"
     def __init__(self):
         from gi.repository import Gio, GLib
-        self.G, self.L, self.bus, self.n = Gio, GLib, Gio.bus_get_sync(Gio.BusType.SESSION, None), 0; V = GLib.Variant
+        self.G, self.L, self.bus, self.n = Gio, GLib, Gio.bus_get_sync(Gio.BusType.SESSION, None), 0; V = GLib.Variant; self.turno = threading.Lock()
         self.sesion = self.pide(self.RD, "CreateSession", "(a{sv})", (), {"session_handle_token": V("s", "onda")})["session_handle"]
         self.pide(self.RD, "SelectDevices", "(oa{sv})", (self.sesion,), {"types": V("u", 3)})
         self.pide(self.SC, "SelectSources", "(oa{sv})", (self.sesion,), {"types": V("u", 1), "multiple": V("b", False), "cursor_mode": V("u", 2)})
@@ -83,7 +83,11 @@ class Portal:
         finally: self.bus.signal_unsubscribe(s)
         if not r or r[0][0]: raise Mal("KDE no dio el permiso para mostrar la pantalla")
         return r[0][1]
-    def avisa(self, met, firma, *a): self.bus.call(self.N, self.O, self.RD, met, self.L.Variant(firma, (self.sesion, {}, *a)), None, self.G.DBusCallFlags.NONE, 2000, None, None)
+    def avisa(self, met, firma, *a):
+        """De a una y esperando respuesta: el portal atiende cada pedido en su propio hilo, y sin turno las letras llegan revueltas o se quedan pegadas."""
+        with self.turno:
+            try: self.bus.call_sync(self.N, self.O, self.RD, met, self.L.Variant(firma, (self.sesion, {}, *a)), None, self.G.DBusCallFlags.NONE, 2000, None)
+            except self.L.Error as e: print(met, e.message, file=sys.stderr, flush=True)
     def mueve(self, x, y): self.avisa("NotifyPointerMotionAbsolute", "(oa{sv}udd)", self.nodo, x * self.ancho, y * self.alto)
     def boton(self, b, si): self.avisa("NotifyPointerButton", "(oa{sv}iu)", b, int(si))
     def rueda(self, x, y): self.avisa("NotifyPointerAxis", "(oa{sv}dd)", x, y)
@@ -135,6 +139,13 @@ def hace(p, e):
         l = [TECLAS[k] if k in TECLAS else simbolo(k) for k in str(e.get("k", "")).split("+")[:4] if k in TECLAS or len(k) == 1]
         for k in l: p.tecla(k, True)
         for k in reversed(l): p.tecla(k, False)
+
+
+candado_manos = threading.Lock()
+def manos(p, l):
+    """Todo lo de un envio junto, sin que otro se meta en la mitad."""
+    with candado_manos:
+        for e in l: hace(p, e)
 
 
 def sirve():
@@ -189,7 +200,7 @@ def sirve():
             n = int(self.headers.get("Content-Length") or 0)
             if q != "t" or n > 20000: self.close_connection = True; return self.manda(400, b"", "text/plain")
             try:
-                for e in json.loads(self.rfile.read(n))[:60]: hace(p, e)
+                manos(p, json.loads(self.rfile.read(n))[:60])
             except (ValueError, TypeError, KeyError, AttributeError): return self.manda(400, b"", "text/plain")
             self.manda(200, b"", "text/plain")
     class Servidor(http.server.ThreadingHTTPServer): daemon_threads = True; allow_reuse_address = True

@@ -300,6 +300,8 @@ def _(m, f): return [("android", {"que": "apaga"})]
 def _(m, f): return [("android", {"que": "completo"})]
 @regla(r"^(?:lee|leeme|escanea|escaneame)(?: (?:el|un|este))? codigo(?: qr| de barras)?$")
 def _(m, f): return [("leer_qr", {})]
+@regla(r"^(?:muestra|pon|manda|pasa|deja ver)(?:me)? (?:la pantalla|esta pc|la pc|el escritorio) (?:en|a|desde) (?:el|mi) (?:celular|telefono|cel)$|^(prende|activa|abre) (?:el )?(?:escritorio|acceso) remoto$|^(apaga|quita|desactiva|cierra) (?:el )?(?:escritorio|acceso) remoto$")
+def _(m, f): return [("remoto", {"si": not m[2]})]
 @regla(r"^(pon|ponle|prende|activa|muestra|quita|apaga|desactiva)(?:me)? (?:los )?subtitulos(?: en vivo)?$")
 def _(m, f): return [("subtitulos", {"si": m[1] in ("pon", "ponle", "prende", "activa", "muestra")})]
 MES = {n: i + 1 for i, n in enumerate("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split())}
