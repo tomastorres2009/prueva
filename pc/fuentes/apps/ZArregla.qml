@@ -32,9 +32,9 @@ Hoja { id: h
                     Column { id: co; anchors { left: b.right; leftMargin: 12; right: bo.visible ? bo.left : parent.right; rightMargin: 12 } y: 10; spacing: 2
                         Letra { width: parent.width; wrapMode: Text.WordWrap; text: r.modelData[r.clase]; font.weight: r.clase === "bien" ? Font.Normal : Font.DemiBold }
                         Letra { visible: text !== ""; width: parent.width; wrapMode: Text.WordWrap; text: r.modelData.abajo || ""; font.pixelSize: 14; opacity: 0.94 } }
-                    Boton { id: bo; visible: !!r.modelData.va; anchors.right: parent.right; y: 6; dice: ({ "brillo-otro": "No cambió", reinicia: "Reiniciar" })[r.modelData.va] || "Abrir"; fuerte: true; onToque: h.lleva(r.modelData.va) } } }
+                    Boton { id: bo; visible: !!r.modelData.va; anchors.right: parent.right; y: 6; dice: ({ "brillo-otro": /\?$/.test(r.modelData.falta) ? "No cambió" : "Probar otra", reinicia: "Reiniciar" })[r.modelData.va] || "Abrir"; fuerte: true; onToque: h.lleva(r.modelData.va) } } }
             RowLayout { visible: !h.anda; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 12; Letra { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.94; text: h.faltan ? "Cuando lo hagas, revisa otra vez." : "" } Boton { dice: "Revisar otra vez"; onToque: h.empieza(h.que) } } },
         Tarjeta { visible: !h.anda; titulo: "Si no es nada de eso"
             Fila { linea: false; dice: "La PC anda rara desde hace poco"; abajo: "Vuelve el sistema a un día en que funcionaba, sin tocar tus archivos"; flecha: true; onToque: sis.abre(["onda-defensa", "volver"]) }
-            Fila { dice: "Mandar un reporte"; abajo: "Reúne lo que falló en un código que lees con el celular"; flecha: true; onToque: sis.abre(["onda-bienvenida", "equipo"]) } } ]
+            Fila { dice: "Mandar un reporte"; abajo: "Reúne lo que falló en un código que lees con el celular"; flecha: true; onToque: sis.abre(["onda-bienvenida", "codigo"]) } } ]
 }
