@@ -100,7 +100,8 @@ class PantallasTest {
     }
     @Test fun miPc() {
         r.mainClock.autoAdvance = false; val e = preparar()
-        r.onNodeWithContentDescription("Mi PC").performClick(); foto("20"); r.onNodeWithText("Leer el código de la PC").assertExists()
+        r.onNodeWithContentDescription("Mi PC").performClick(); foto("20"); r.onNodeWithText("Leer el código de la PC").assertExists(); r.onNodeWithContentDescription("Agregar algo").assertIsNotEnabled()   // lo de atrás no recibe el teclado
+        val x = Any(); val y = Any(); Escribiendo.entra(x, 500f); Escribiendo.entra(y, 700f); Escribiendo.sale(x); assertEquals(700f, Escribiendo.abajo, 0f); Escribiendo.sale(y); assertEquals(0f, Escribiendo.abajo, 0f)
         r.onNodeWithContentDescription("O pega aquí el enlace").performTextInput("https://www.google.com"); r.onNodeWithContentDescription("O pega aquí el enlace").performImeAction(); foto("21"); assertNull(e.enPc); r.onNodeWithText("Ese código no es de una PC con Onda en tu wifi.").assertExists()
         r.onNodeWithContentDescription("Ajustes").performClick(); paso(1200); r.onNodeWithText("Apariencia").assertExists(); r.onNodeWithText("Leer el código de la PC").assertDoesNotExist()   // de a una ventana
         assertEquals("pc", e.pide("conéctame a mi PC")); r.onNodeWithContentDescription("Mi PC").performClick(); paso(1200); r.onNodeWithText("Leer el código de la PC").assertExists()

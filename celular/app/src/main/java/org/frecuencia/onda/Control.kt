@@ -62,20 +62,27 @@ fun Control(e: Estado, m: Modifier, irAjustes: () -> Unit, salir: () -> Unit) = 
 }
 
 /** Hasta dónde llega el campo en el que se está escribiendo. El escritorio sube lo justo para que el teclado no lo tape. */
-object Escribiendo { var abajo by mutableFloatStateOf(0f) }
+object Escribiendo {
+    var abajo by mutableFloatStateOf(0f); private set
+    var sube = 0f   // lo que ya subió el escritorio, para medir cada campo como si estuviera quieto
+    private var quien: Any? = null
+    fun entra(q: Any, hasta: Float) { quien = q; abajo = hasta }
+    // Al pasar de un campo a otro, el que pierde el foco puede avisar después del que lo gana: solo suelta si todavía es el suyo
+    fun sale(q: Any) { if (quien === q) { quien = null; abajo = 0f } }
+}
 
 @Composable
-fun CampoTexto(v: String, cambia: (String) -> Unit, pista: String, m: Modifier = Modifier, accion: ImeAction = ImeAction.Done, enlace: Boolean = false, listo: () -> Unit) { var reposo by remember { mutableFloatStateOf(0f) }; var aqui by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { if (aqui) Escribiendo.abajo = 0f } }
-    Box(m.height(40.dp).onGloballyPositioned { if (!aqui) reposo = it.boundsInRoot().bottom }.onFocusChanged { if (it.hasFocus != aqui) { aqui = it.hasFocus; Escribiendo.abajo = if (aqui) reposo else 0f } }.vidrio(20.dp, CLARO).padding(horizontal = 15.dp), Alignment.CenterStart) {
+fun CampoTexto(v: String, cambia: (String) -> Unit, pista: String, m: Modifier = Modifier, accion: ImeAction = ImeAction.Done, enlace: Boolean = false, puede: Boolean = true, listo: () -> Unit) { var reposo by remember { mutableFloatStateOf(0f) }; var aqui by remember { mutableStateOf(false) }; val yo = remember { Any() }
+    DisposableEffect(Unit) { onDispose { Escribiendo.sale(yo) } }
+    Box(m.height(40.dp).onGloballyPositioned { if (!aqui) reposo = it.boundsInRoot().bottom + Escribiendo.sube }.onFocusChanged { if (it.hasFocus != aqui) { aqui = it.hasFocus; if (aqui) Escribiendo.entra(yo, reposo) else Escribiendo.sale(yo) } }.vidrio(20.dp, CLARO).padding(horizontal = 15.dp), Alignment.CenterStart) {
     if (v.isEmpty()) Txt(pista, tam = 14.sp, color = SUAVE)
-    BasicTextField(v, cambia, Modifier.fillMaxWidth().semantics { contentDescription = pista }, singleLine = true, textStyle = TextStyle(Color.White, 14.sp, fontFamily = ONEST), cursorBrush = SolidColor(Color.White),
+    BasicTextField(v, cambia, Modifier.fillMaxWidth().semantics { contentDescription = pista }, enabled = puede, singleLine = true, textStyle = TextStyle(Color.White, 14.sp, fontFamily = ONEST), cursorBrush = SolidColor(Color.White),
         keyboardOptions = KeyboardOptions(imeAction = accion, keyboardType = if (enlace) KeyboardType.Uri else KeyboardType.Text, autoCorrectEnabled = if (enlace) false else null), keyboardActions = KeyboardActions { listo() })
 } }
 
 /** Widget de pendientes: se tachan con un toque y se guardan en el celular. */
 @Composable
-fun Pendientes(e: Estado, m: Modifier) = Column(m.vidrio(24.dp, sombra = 8.dp).padding(16.dp, 12.dp)) {
+fun Pendientes(e: Estado, m: Modifier, puede: Boolean = true) = Column(m.vidrio(24.dp, sombra = 8.dp).padding(16.dp, 12.dp)) {
     val foco = LocalFocusManager.current; var nuevo by remember { mutableStateOf("") }
     Row(Modifier.height(28.dp), verticalAlignment = Alignment.CenterVertically) { Txt("Pendientes", Modifier.weight(1f), peso = 600)
         if (e.pendientes.any { it.hecho }) Box(Modifier.toque { e.limpiarHechos() }.padding(6.dp, 4.dp)) { Txt("Limpiar", tam = 13.sp, peso = 500) } }
@@ -84,5 +91,5 @@ fun Pendientes(e: Estado, m: Modifier) = Column(m.vidrio(24.dp, sombra = 8.dp).p
         Row(Modifier.fillMaxWidth().height(36.dp).toque { e.tachar(p) }.alpha(if (p.hecho) .72f else 1f).semantics(mergeDescendants = true) { stateDescription = if (p.hecho) "hecho" else "pendiente" }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
             Box(Modifier.size(21.dp).then(if (p.hecho) Modifier.clip(RoundedCornerShape(7.dp)).background(e.acento) else Modifier.vidrio(7.dp, CLARO)), Alignment.Center) { if (p.hecho) Icono("ok", 14.dp) }; Txt(p.que, tam = 14.sp, peso = 500) } }
     Spacer(Modifier.height(5.dp))
-    CampoTexto(nuevo, { nuevo = it.take(80) }, "Agregar algo", Modifier.fillMaxWidth()) { if (nuevo.isNotBlank()) e.anotar(nuevo.trim()); nuevo = ""; foco.clearFocus() }
+    CampoTexto(nuevo, { nuevo = it.take(80) }, "Agregar algo", Modifier.fillMaxWidth(), puede = puede) { if (nuevo.isNotBlank()) e.anotar(nuevo.trim()); nuevo = ""; foco.clearFocus() }
 }

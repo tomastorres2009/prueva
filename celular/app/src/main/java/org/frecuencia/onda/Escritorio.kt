@@ -113,9 +113,9 @@ fun Escritorio(e: Estado, arranque: Boolean = true, alSalir: () -> Unit, listo: 
         Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { if (isla || cajon || control) { isla = false; cajon = false; control = false } else { if (!minimo) ajustes = false; if (!pcMinimo) pc = false } } }
             .pointerInput(Unit) { var t = 0f; detectVerticalDragGestures(onDragStart = { t = 0f }, onDragEnd = { if (t < -60.dp.toPx()) cajon = true else if (t > 60.dp.toPx()) { cajon = false; if (!minimo) ajustes = false; if (!pcMinimo) pc = false } }) { _, d -> t += d } })
         val seguro = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 16.dp)
-        Box(seguro.graphicsLayer { translationY = -sube }) {
+        Box(seguro.graphicsLayer { translationY = -sube; Escribiendo.sube = sube }) {
             if (e.fps) Txt("${e.cuadros.roundToInt()} FPS", Modifier.padding(top = 13.dp).align(Alignment.TopEnd), peso = 600)
-            if (e.verPendientes) Pendientes(e, Modifier.padding(start = 196.dp, top = 58.dp).width(236.dp))
+            if (e.verPendientes) Pendientes(e, Modifier.padding(start = 196.dp, top = 58.dp).width(236.dp), puede = !(isla || cajon || control || preguntar || ajustes && !minimo || pc && !pcMinimo))   // detrás de otra cosa no se lleva el teclado
             Column(Modifier.padding(top = 58.dp).width(184.dp), Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.fillMaxWidth().vidrio(24.dp, sombra = 8.dp).padding(18.dp, 14.dp)) { Txt(fecha.substringBefore(" de "), tam = 14.sp, color = SUAVE); Txt(hora, tam = 46.sp, peso = 600) }
                 Column(Modifier.fillMaxWidth().vidrio(24.dp, sombra = 8.dp).padding(18.dp, 13.dp), Arrangement.spacedBy(8.dp)) {

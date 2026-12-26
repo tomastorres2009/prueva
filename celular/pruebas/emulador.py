@@ -69,7 +69,7 @@ toca("Agregar algo", 2.5); foto("pendiente"); va("se ve donde se escribe el pend
 toca("Centro de control", 2.5); foto("control"); va("el centro de control se ve entero", busca("Salir") is not None); sh("input keyevent 4"); time.sleep(1.5)
 
 # ---- ver y manejar la PC
-toca("Mi PC", 3); foto("mi-pc"); toca("O pega aquí el enlace", 3); foto("pegar"); va("se ve donde se pega el enlace", a_la_vista("O pega aquí el enlace")); escribe("https://google.com/"); sh("input keyevent 66"); time.sleep(1.5); foto("rechaza"); va("no abre un enlace de internet", busca("Ese código no es de una PC") is not None)
+toca("Mi PC", 3); foto("mi-pc"); toca("O pega aquí el enlace", 3); foto("pegar"); va("se ve donde se pega el enlace", a_la_vista("O pega aquí el enlace")); escribe("https://google.com/"); sh("input keyevent 66"); time.sleep(1.5); foto("rechaza"); va("no abre un enlace de internet", busca("Ese código no es de una PC") is not None); va("y el teclado se guarda", not teclado())
 toca("O pega aquí el enlace"); escribe(f"http://{ip()}:47801/{LLAVE}/"); sh("input keyevent 66"); time.sleep(9); foto("la-pc"); va("muestra la pantalla de la PC", vistas[0] == 1)
 a, b = sorted(map(int, re.findall(r"\d+", sh("wm size").split("\n")[0])))   # apaisado: b de ancho
 pedidos.clear(); sh(f"input tap {b // 2} {a // 2}"); time.sleep(1.5); c = [x for x in pedidos if x["q"] == "clic"]; print("   ", c); va("un toque es un clic en el centro", bool(c) and abs(c[0]["x"] - .5) < .03 and abs(c[0]["y"] - .5) < .05)
