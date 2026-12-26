@@ -82,8 +82,14 @@ def ruta(n):
     return ""
 def tiene_amd(): return any(lee(d + "/vendor") in ("0x1002", "0x8086") and lee(d + "/class").startswith("0x03") for d in hay("/sys/bus/pci/devices/*"))
 def tiene_nvidia(): return any(lee(d + "/vendor") == "0x10de" and lee(d + "/class").startswith("0x03") for d in hay("/sys/bus/pci/devices/*"))
+def trae_integrada():
+    """Con la pantalla puesta directo en la NVIDIA, algunas placas esconden la integrada: ahi lo dice el nombre del procesador (los Ryzen 7435HS, 7235HS y los Intel F no traen)."""
+    if tiene_amd(): return True
+    n = next((l.split(":", 1)[1].strip() for l in lee("/proc/cpuinfo").splitlines() if l.startswith("model name")), "")
+    return "Radeon" in n or bool(re.search(r"i[3579]-\d{4,5}(?!\w*F\b)\w*", n)) or "Core(TM) Ultra" in n
 def cual_grafica():
     """gpu_mux_mode: 0 = la pantalla va directo a la NVIDIA, 1 = mixta. dgpu_disable: 1 = la NVIDIA apagada del todo."""
+    if not trae_integrada(): return None   # solo hay una grafica: pasar a «mixta» dejaria la pantalla sin quien la dibuje
     m, a = ruta("gpu_mux_mode"), ruta("dgpu_disable")
     if num(a) == 1 if a else False: hoy = "integrada"
     elif m and num(m) == 0: hoy = "nvidia"
@@ -121,7 +127,7 @@ def grafica_quiero(q):
 def alapagar():
     """Prender o apagar la NVIDIA con la sesion abierta la cuelga: se deja para cuando ya no hay pantalla que cuidar."""
     q = guardado().get("grafica"); a = ruta("dgpu_disable"); m = ruta("gpu_mux_mode")
-    if not a or q not in ("mixta", "integrada") or not tiene_amd() or (m and num(m) == 0): return
+    if not a or q not in ("mixta", "integrada") or not trae_integrada() or (m and num(m) == 0): return
     v = int(q == "integrada")
     if num(a) == v: return
     if v: subprocess.run(["modprobe", "-r", "nvidia_drm", "nvidia_modeset", "nvidia_uvm", "nvidia"], capture_output=True, timeout=20)
