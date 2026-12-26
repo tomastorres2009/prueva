@@ -184,8 +184,8 @@ def _(m, f):
 def _(m, f): return [("luego", {"que": "nada", "min": 0})]
 @regla(r"^(?:mantente|mantenla|mantén la pc|manten la pc|quedate) (?:despierta|prendida|encendida)(?: (?:por|durante) (.+?) (minutos?|horas?))?$|^no te (?:duermas|apagues)$")
 def _(m, f): n = numero(m[1]) if m[1] else 0; return [("despierta", {"min": n * 60 if m[2] and m[2].startswith("hora") else n})]
-@regla(r"^(?:(?:es que|hoy|ahora|ya) )?(?:arregla(?:me)?|repara(?:me)?|revisa(?:me)?|no (?:tengo|hay|me (?:funciona|sirve|carga|anda)|funciona|sirve|carga|anda)|sin|falla)(?: (?:el|la|mi|los))? (internet|wifi|sonido|audio|bluetooth|impresora|isla|barra)\b|\bno se (?:escucha|oye)(?: nada)?\b|\bno (?:me )?imprime\b")
-def _(m, f): return [("arregla", {"que": {"wifi": "internet", "audio": "sonido", "isla": "escritorio", "barra": "escritorio"}.get(m[1], m[1]) or ("impresora" if "imprime" in m[0] else "sonido")})]
+@regla(r"^(?:(?:es que|hoy|ahora|ya) )?(?:arregla(?:me)?|repara(?:me)?|revisa(?:me)?|no (?:tengo|hay|me (?:funciona|sirve|carga|anda)|funciona|sirve|carga|anda)|sin|falla)(?: (?:el|la|mi|los))? (internet|wifi|sonido|audio|bluetooth|impresora|isla|barra|brillo)\b|^el (brillo) no \w+$|\bno se (?:escucha|oye)(?: nada)?\b|\bno (?:me )?imprime\b")
+def _(m, f): return [("arregla", {"que": {"wifi": "internet", "audio": "sonido", "isla": "escritorio", "barra": "escritorio"}.get(m[1], m[1]) or m[2] or ("impresora" if "imprime" in m[0] else "sonido")})]
 @regla(r"^(?:usa|pon|ponme|cambia a|deja|quiero)(?: (?:la|solo la|solo|el modo de))*? (?:grafica |tarjeta )?(?:(mixta|hibrida)|(?:de )?(nvidia)|(integrada|amd|radeon))$|^(apaga|apagame) la (?:grafica )?nvidia$")
 def _(m, f): return [("grafica", {"que": "mixta" if m[1] else "nvidia" if m[2] else "integrada"})]
 @regla(r"^(?:formatea|formatear|borra)(?:me)? (?:la |una |mi )?(?:usb|memoria|memoria usb|pendrive)$")
@@ -300,6 +300,8 @@ def _(m, f): return [("android", {"que": "apaga"})]
 def _(m, f): return [("android", {"que": "completo"})]
 @regla(r"^(?:lee|leeme|escanea|escaneame)(?: (?:el|un|este))? codigo(?: qr| de barras)?$")
 def _(m, f): return [("leer_qr", {})]
+@regla(r"^(prende|enciende|activa|abre|apaga|quita|desactiva|cierra)(?:me)? (?:el )?(?:escritorio|acceso) remoto$")
+def _(m, f): return [("remoto", {"si": m[1] in ("prende", "enciende", "activa", "abre")})]
 @regla(r"^(pon|ponle|prende|activa|muestra|quita|apaga|desactiva)(?:me)? (?:los )?subtitulos(?: en vivo)?$")
 def _(m, f): return [("subtitulos", {"si": m[1] in ("pon", "ponle", "prende", "activa", "muestra")})]
 MES = {n: i + 1 for i, n in enumerate("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split())}

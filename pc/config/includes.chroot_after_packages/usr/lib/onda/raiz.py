@@ -2,7 +2,7 @@
 """Cambios de toda la PC que pide Ajustes, con clave (pkexec). Solo estas ordenes, y cada dato se revisa.
 
   raiz.py nombre TEXTO | entrar USUARIO | entrar - | zona REGION/CIUDAD | hora si/no | idioma xx_XX | repara PAQUETE
-  raiz.py servicio NOMBRE | completa paquetes | comparte CARPETA | nocomparte NOMBRE      (comparte: la clave de la red entra por la entrada estandar)
+  raiz.py remoto si/no | servicio NOMBRE | completa paquetes | comparte CARPETA | nocomparte NOMBRE      (comparte: la clave de la red entra por la entrada estandar)
 """
 import os, pwd, re, subprocess, sys, unicodedata
 ENTRAR = "/etc/sddm.conf.d/zz-onda-entrar.conf"
@@ -114,10 +114,15 @@ def nocomparte(n):
     if n not in d or d[n][1] != p.pw_name: mal("carpeta")
     del d[n]; pon_red(d)
 
+def remoto(si):
+    """La entrada del escritorio remoto: solo para direcciones de casa, y se cierra al apagarlo."""
+    for red in CASA: subprocess.run(["ufw", *([] if si else ["delete"]), "allow", "proto", "tcp", "from", red, "to", "any", "port", "3389"], check=si, stdout=subprocess.DEVNULL)
+
 
 a = sys.argv[1:]
 if len(a) != 2: mal("uso")
 if a[0] == "hora" and a[1] in ("si", "no"): corre("timedatectl", "set-ntp", "true" if a[1] == "si" else "false")
+elif a[0] == "remoto" and a[1] in ("si", "no"): remoto(a[1] == "si")
 elif a[0] in ("servicio", "completa", "comparte", "nocomparte"): {"servicio": servicio, "completa": completa, "comparte": comparte, "nocomparte": nocomparte}[a[0]](a[1])
 elif a[0] in ("nombre", "entrar", "zona", "idioma", "repara"): {"nombre": nombre, "entrar": entrar, "zona": zona, "idioma": idioma, "repara": repara}[a[0]](a[1])
 else: mal("uso")

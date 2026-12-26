@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """Lo que en Windows vive repartido: arreglar problemas, preparar memorias USB, escanear, sacar colores, apagar luego y el DNS.
 
-herramientas.py arregla internet|sonido|bluetooth|impresora|escritorio|programas      una linea JSON por paso
+herramientas.py arregla internet|sonido|bluetooth|impresora|escritorio|programas|brillo      una linea JSON por paso
 herramientas.py usb | formatea ID todo|fat|linux NOMBRE | graba ID IMAGEN | monta IMAGEN
 herramientas.py escaner | escanea APARATO color|gris 150|300|600 | guarda pdf|jpg HOJA...
 herramientas.py color | colores
@@ -41,6 +41,22 @@ def servicio(n):
     return permiso("servicio", n) and corre("systemctl", "is-active", n)[0] == 0
 
 
+def brillo(otra=False):
+    """Cada notebook maneja la luz a su modo, y a veces el sistema elige uno que no hace nada. Se prueba, y si no cambia se pasa al siguiente."""
+    if otra:
+        paso("Pongo otra forma de manejar la luz"); c, t = corre("pkexec", "/usr/lib/onda/cambia.sh", "brillo-otro", espera=240)
+        if c in (126, 127): raise Mal("Sin tu clave no puedo arreglar esto")
+        if m := re.search(r"^listo: (.+)$", t, re.M): return falta(m[1], "Al volver, toca otra vez «El brillo no cambia»", "reinicia")
+        return falta((re.search(r"^error: (.+)$", t, re.M) or ["", "No pude cambiarlo"])[1])
+    import dbus
+    paso("Bajo y subo la luz: mira la pantalla"); l = os.listdir("/sys/class/backlight") if os.path.isdir("/sys/class/backlight") else []
+    try:
+        i = dbus.Interface(dbus.SessionBus().get_object("org.kde.Solid.PowerManagement", "/org/kde/Solid/PowerManagement/Actions/BrightnessControl"), "org.kde.Solid.PowerManagement.Actions.BrightnessControl"); tope, hoy = int(i.brightnessMax()), int(i.brightness())
+        if l and tope > 0:
+            for v, s in ((tope // 8 or 1, 1.8), (tope, 1.4), (hoy, .2)): i.setBrightness(v); time.sleep(s)
+            return falta("¿La luz bajó y volvió a subir?", "Si la viste cambiar, todo está bien. Si no, pruebo otra forma", "brillo-otro")
+    except dbus.DBusException: pass
+    falta("La pantalla no deja cambiar su luz", "Es un monitor aparte, o tu notebook necesita otra forma de manejarla", "brillo-otro")
 def internet():
     paso("Miro si la red está encendida")
     if not servicio("NetworkManager"): return falta("El programa que maneja la red no enciende", "Reinicia la PC. Si sigue igual, vuelve a un punto anterior en Defensa")
@@ -420,7 +436,8 @@ def dns(que="", callado=False):
 
 def main():
     a = sys.argv[1:]; q = a[0] if a else ""; r = a[1:]
-    if q == "arregla" and r and r[0] in ("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas"): globals()[r[0]](); dice(fin=True)
+    if q == "arregla" and r and r[0] in ("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas", "brillo"): globals()[r[0]](); dice(fin=True)
+    elif q == "arregla" and r == ["brillo-otro"]: brillo(True); dice(fin=True)
     elif q == "usb": dice(l=[{k: v for k, v in x.items() if k != "partes"} for x in discos()])
     elif q == "formatea" and len(r) >= 2: formatea(r[0], r[1], " ".join(r[2:]))
     elif q == "graba" and len(r) == 2: graba(*r)

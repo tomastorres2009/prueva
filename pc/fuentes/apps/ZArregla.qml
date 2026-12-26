@@ -5,14 +5,14 @@ Hoja { id: h
     readonly property var cosas: [["internet", "No tengo internet", "wifi", "#2f73c4"], ["sonido", "No se escucha nada", "bocina", "#1787a8"], ["bluetooth", "Falla el Bluetooth", "bt", "#4a5fa8"], ["impresora", "No imprime", "impresora", "#8a6234"], ["escritorio", "La barra o la isla se trabó", "barra", "#ad3f78"], ["programas", "No instala programas", "caja", "#8f5a2a"]]
     property string que: ""; property bool anda: false; property string ahora: ""; property var l: []
     readonly property int faltan: l.filter(x => x.falta).length
-    function empieza(q) { if (anda) return; que = q; l = []; ahora = "Empezando"; anda = true; sis.sigue("arregla", app.py.concat(["arregla", q])) }
-    function yendo() { if (app.arreglaYa) { const q = app.arreglaYa; app.arreglaYa = ""; if (cosas.some(c => c[0] === q)) empieza(q) } }
+    function empieza(q) { if (anda) return; que = q.split("-")[0]; l = []; ahora = "Empezando"; anda = true; sis.sigue("arregla", app.py.concat(["arregla", q])) }
+    function yendo() { if (app.arreglaYa) { const q = app.arreglaYa; app.arreglaYa = ""; if (q === "brillo" || cosas.some(c => c[0] === q)) empieza(q) } }
     Component.onCompleted: yendo(); Connections { target: app; function onArreglaYaChanged() { h.yendo() } }
     Component.onDestruction: sis.para("arregla")
     Connections { target: sis
         function onLinea(id, t) { if (id !== "arregla") return; let d; try { d = JSON.parse(t) } catch (e) { return } if (d.paso) h.ahora = d.paso; else if (d.error) h.l = h.l.concat([{ falta: d.error, abajo: "", va: "" }]); else if (!d.fin) h.l = h.l.concat([d]) }
         function onTermino(id, c) { if (id !== "arregla") return; h.anda = false; h.ahora = "" } }
-    function lleva(v) { if (v === "impresoras" || v === "red") sis.abre(["onda-ajustes", v]); else if (v === "sonido") sis.abre(["onda-centro", "sonido"]); else if (v === "espacio") sis.abre(["onda-archivos", "espacio"]) }
+    function lleva(v) { if (v === "brillo-otro") empieza(v); else if (v === "reinicia") sis.abre(["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptReboot"]); else if (v === "impresoras" || v === "red") sis.abre(["onda-ajustes", v]); else if (v === "sonido") sis.abre(["onda-centro", "sonido"]); else if (v === "espacio") sis.abre(["onda-archivos", "espacio"]) }
     arriba: [
         Letra { Layout.fillWidth: true; text: "¿Qué está fallando?"; font.pixelSize: 21; font.weight: Font.DemiBold },
         GridLayout { Layout.fillWidth: true; columns: h.width < 620 ? 2 : 3; columnSpacing: 12; rowSpacing: 12; uniformCellWidths: true
@@ -32,9 +32,9 @@ Hoja { id: h
                     Column { id: co; anchors { left: b.right; leftMargin: 12; right: bo.visible ? bo.left : parent.right; rightMargin: 12 } y: 10; spacing: 2
                         Letra { width: parent.width; wrapMode: Text.WordWrap; text: r.modelData[r.clase]; font.weight: r.clase === "bien" ? Font.Normal : Font.DemiBold }
                         Letra { visible: text !== ""; width: parent.width; wrapMode: Text.WordWrap; text: r.modelData.abajo || ""; font.pixelSize: 14; opacity: 0.94 } }
-                    Boton { id: bo; visible: !!r.modelData.va; anchors.right: parent.right; y: 6; dice: "Abrir"; fuerte: true; onToque: h.lleva(r.modelData.va) } } }
+                    Boton { id: bo; visible: !!r.modelData.va; anchors.right: parent.right; y: 6; dice: ({ "brillo-otro": "No cambió", reinicia: "Reiniciar" })[r.modelData.va] || "Abrir"; fuerte: true; onToque: h.lleva(r.modelData.va) } } }
             RowLayout { visible: !h.anda; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 12; Letra { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 13; opacity: 0.94; text: h.faltan ? "Cuando lo hagas, revisa otra vez." : "" } Boton { dice: "Revisar otra vez"; onToque: h.empieza(h.que) } } },
         Tarjeta { visible: !h.anda; titulo: "Si no es nada de eso"
             Fila { linea: false; dice: "La PC anda rara desde hace poco"; abajo: "Vuelve el sistema a un día en que funcionaba, sin tocar tus archivos"; flecha: true; onToque: sis.abre(["onda-defensa", "volver"]) }
-            Fila { dice: "Mandar un reporte"; abajo: "Reúne lo que falló para que te ayuden"; flecha: true; onToque: sis.abre(["onda-revisar"]) } } ]
+            Fila { dice: "Mandar un reporte"; abajo: "Reúne lo que falló en un código que lees con el celular"; flecha: true; onToque: sis.abre(["onda-bienvenida", "equipo"]) } } ]
 }

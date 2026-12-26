@@ -71,6 +71,13 @@ nucleo-nuevo)
 usa-estable|usa-nuevo|usa-juegos)
   echo "fase: Cambiando el menú de encendido"; v=$(/usr/lib/onda/nucleo.sh usa "${1#usa-}") || falla "Ese núcleo no está instalado"
   echo "listo: Se usa el núcleo $v la próxima vez que enciendas" ;;
+brillo-otro)
+  # Quien maneja la luz de la pantalla lo decide el nucleo. Cada vez se pasa al siguiente modo; despues del ultimo, como venia.
+  [ -d /run/live ] && falla "Primero instala Onda"; F=/etc/default/grub.d/zy-onda-brillo.cfg; echo "fase: Cambiando quién maneja la luz"
+  case "$(sed -n 's/.*acpi_backlight=\([a-z_]*\).*/\1/p' "$F" 2>/dev/null)" in "") n=native; k=1;; native) n=nvidia_wmi_ec; k=2;; nvidia_wmi_ec) n=video; k=3;; video) n=vendor; k=4;; *) n=;; esac
+  if [ -n "$n" ]; then mkdir -p /etc/default/grub.d; printf '# Onda: «El brillo no cambia». Se puede borrar.\nGRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT acpi_backlight=%s"\n' "$n" > "$F"; else rm -f "$F"; fi
+  update-grub >/dev/null 2>&1 || { rm -f "$F"; falla "No pude cambiar el menú de encendido"; }
+  if [ -n "$n" ]; then echo "listo: Reinicia para probar la forma $k de 4"; else echo "listo: Probé las cuatro. Al reiniciar queda como venía"; fi ;;
 firma-nvidia)
   # Secure Boot solo deja entrar drivers firmados. Se crea una llave propia de esta PC (la que venia es igual en todas las copias de Onda),
   # se firman con ella y se pide a la placa que la acepte. La persona lo confirma al encender, con el numero que sale aca.

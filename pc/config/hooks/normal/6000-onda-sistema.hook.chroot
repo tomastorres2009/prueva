@@ -58,6 +58,10 @@ printf '[Desktop Entry]\nType=Application\nName=Tienda\nExec=true\nHidden=true\n
 # El motor del antivirus duerme en su enchufe: onda-guardia decide si se queda despierto segun la memoria.
 systemctl disable clamav-daemon.service; systemctl enable clamav-daemon.socket || exit 1
 systemctl --global disable fluidsynth.service || true
+# El escritorio remoto se instala pidiendo arrancar con la sesion. Aca solo lo prende la persona, desde Ajustes (remoto.py)
+systemctl --global disable app-org.kde.krdpserver.service || true; systemctl --global mask app-org.kde.krdpserver.service || true
+[ "$(systemctl --global is-enabled app-org.kde.krdpserver.service 2>/dev/null)" = masked ] || { echo "FALTA: el escritorio remoto quedaria prendido"; exit 1; }
+command -v krdpserver >/dev/null || { echo "FALTA krdpserver"; exit 1; }
 # Los efectos de vidrio tienen que haber entrado, y con todas sus librerías
 for f in forceblur kwin4_effect_shapecorners; do ldd /usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/effects/plugins/$f.so | grep 'not found' && exit 1; done
 # El comando y sus piezas tienen que abrir

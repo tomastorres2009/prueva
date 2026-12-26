@@ -350,6 +350,15 @@ def sonido(a):
     pieza("sonido.py", *(("pon", '{"si": false}') if a[0] == "normal" else ("perfil", a[0]))); print(verde("✓"), "Sonido", a[0])
 
 
+def remoto(a):
+    """remoto [si | no]|Ver y manejar esta PC desde el celular u otra computadora"""
+    if a not in ([], ["si"], ["no"]): raise Mal("Va: onda remoto si, u onda remoto no")
+    d = pieza("remoto.py", {"si": "prende", "no": "apaga"}[a[0]] if a else "estado", espera=400)
+    if dame(d): return
+    if not d["si"]: return print("Escritorio remoto apagado")
+    tabla([("Dirección", d["direccion"] or "sin red"), ("Usuario", d["usuario"]), ("Clave", d["clave"]), ("Mirando", ", ".join(d["quien"]) or "nadie")])
+
+
 def luces(a):
     """luces [0 a 3] [COLOR] [fijo | respira | colores | destello | sigue]|Luces del teclado"""
     d = pieza("notebook.py", "mira")["luz"]
@@ -654,8 +663,9 @@ def punto(a):
 
 
 def arregla(a):
-    """arregla internet | sonido | bluetooth | impresora | escritorio | programas|Busca un problema y lo arregla"""
-    if len(a) != 1 or a[0] not in ("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas"): raise Mal("Va: onda arregla internet, sonido, bluetooth, impresora, escritorio o programas")
+    """arregla internet | sonido | bluetooth | impresora | escritorio | programas | brillo|Busca un problema y lo arregla"""
+    if a == ["brillo", "otro"]: a = ["brillo-otro"]
+    if len(a) != 1 or a[0] not in ("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas", "brillo", "brillo-otro"): raise Mal("Va: onda arregla internet, sonido, bluetooth, impresora, escritorio, programas o brillo")
     v = []
     for r in renglones("herramientas.py", "arregla", a[0]):
         if r.get("error"): raise Mal(r["error"])
@@ -720,7 +730,12 @@ def despierta(a):
 
 
 def equipo(a):
-    """equipo|Qué tiene esta PC"""
+    """equipo [qr]|Qué tiene esta PC, o un código QR para mandar lo que falla"""
+    if a == ["qr"]:
+        d = pieza("revisa.py", "qr")
+        if dame(d): return
+        import segno
+        segno.make(d["t"], micro=False, error="l").terminal(compact=True); return print("Léelo con la cámara del celular, copia el texto y mándalo")
     d = json.loads(corre("sh", f"{L}/equipo.sh").stdout)
     dame(d) or tabla([(n, str(d[k]) or "no se sabe") for n, k in (("Equipo", "modelo"), ("Procesador", "cpu"), ("Gráfica", "gpu"), ("Driver NVIDIA", "driver"), ("Núcleo", "nucleo"), ("Mesa", "mesa"))])
 

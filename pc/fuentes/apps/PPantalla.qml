@@ -27,6 +27,7 @@ Hoja {
             Repeater { model: brillo.isBrightnessAvailable ? brillo.displays : null
                 Fila { required property string displayName; required property int brightness; required property int maxBrightness; dice: "Brillo"
                     Deslizador { dice: "Brillo"; valor: maxBrightness > 0 ? brightness / maxBrightness : 0; onMueve: v => brillo.setBrightness(displayName, Math.max(1, Math.round(v * maxBrightness))) } } }
+            Fila { visible: h.pantallas.some(p => /^(eDP|LVDS|DSI)/.test(p.name)); dice: "El brillo no cambia"; abajo: "Pruebo otra forma de manejar la luz"; flecha: true; onToque: sis.abre(["onda-herramientas", "arregla:brillo"]) }
             FilaMenu { visible: !!h.modo; dice: "Frecuencia"; elegida: h.modo ? h.modo.id : ""
                 opciones: { if (!h.modo) return []; const v = {}; h.pan.modes.filter(m => m.size.width === h.modo.size.width && m.size.height === h.modo.size.height).forEach(m => { const z = Math.round(m.refreshRate); if (!v[z] || m.id === h.modo.id) v[z] = m }); return Object.keys(v).sort((a, b) => b - a).map(z => ({ id: v[z].id, dice: z + " Hz" })) }
                 onElige: v => h.ajusta("mode." + v) }

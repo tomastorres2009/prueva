@@ -97,6 +97,13 @@ def enchufe(bus=None, quien=None, ruta=None, interfaz=None, senal=None, datos=No
             with open(g) as f: n = f.read().strip()
             os.unlink(g)
             if any(x["name"] == n for x in m.values()): corre("kscreen-doctor", f"output.{o['name']}.mode.{n}")
+def disco():
+    """Cada tres horas: si un disco dice que esta por fallar, se avisa a tiempo para copiar las cosas. Una vez por semana, no mas."""
+    try: m = [x for x in json.loads(corre("/usr/bin/python3", "-I", "-c", "import sys; sys.path.insert(0, '/usr/lib/onda'); import json, revisa; print(json.dumps(revisa.discos()))")) if x["mal"]]
+    except ValueError: return True
+    if m and time.time() - float(corre("kreadconfig6", "--file", "ondarc", "--group", "Cuida", "--key", "disco") or 0) > 604800:
+        corre("kwriteconfig6", "--file", "ondarc", "--group", "Cuida", "--key", "disco", str(int(time.time()))); dice("cuidado", "Tu disco está fallando", "Copia ya tus archivos en otro lado: Ajustes, Copias")
+    return True
 def lee_bytes(r):
     try:
         with open(r, "rb") as f: return f.read(64)
@@ -113,4 +120,5 @@ if __name__ == "__main__":
     sistema = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
     sistema.signal_subscribe("org.freedesktop.UPower", "org.freedesktop.DBus.Properties", "PropertiesChanged", "/org/freedesktop/UPower", None, Gio.DBusSignalFlags.NONE, enchufe)
     GLib.timeout_add_seconds(15, lambda: enchufe() and False)
+    GLib.timeout_add_seconds(240, lambda: disco() and False); GLib.timeout_add_seconds(10800, disco)
     GLib.MainLoop().run()
