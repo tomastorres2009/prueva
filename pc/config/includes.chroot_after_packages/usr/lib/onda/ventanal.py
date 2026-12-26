@@ -163,13 +163,13 @@ def escribe(p, t, texto):
     if not all(g): subprocess.run(["wl-copy"], input=texto, text=True, timeout=5); aprieta(p, t, ["Ctrl", "v"]); return
     for y in g:
         # Los programas arman las tildes por un camino mas corto que las letras sueltas: sin este respiro se adelantan a las que venian antes
-        if len(y) > 1: time.sleep(.03)
+        time.sleep(.06 if len(y) > 1 else .006)
         for k, n in y:
             con = [m for b, m in ((1, 42), (2, 100)) if n & b]   # mayuscula, Alt Gr
             for m in con: p.tecla(m, True)
             p.tecla(k, True); p.tecla(k, False)
             for m in reversed(con): p.tecla(m, False)
-        if len(y) > 1: time.sleep(.03)
+        if len(y) > 1: time.sleep(.06)
 def aprieta(p, t, l):
     l = [x[0] for x in (t.donde.get(TECLAS[k] if k in TECLAS else simbolo(k.lower())) for k in l) if x]
     for k in l: p.tecla(k, True)

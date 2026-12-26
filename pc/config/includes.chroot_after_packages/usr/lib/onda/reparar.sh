@@ -2,8 +2,10 @@
 # Lo que se ve al elegir «Onda para reparar» en el menu de encendido. Antes pedia la clave de root, que en Onda no existe, y ahi se acababa todo.
 # Nada de esto borra archivos de la persona. La consola pide usuario y clave, como siempre.
 export TERM=linux LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
-export NEWT_COLORS='root=white,magenta window=white,black border=magenta,black title=brightmagenta,black textbox=white,black button=white,red actbutton=white,brightred compactbutton=white,black listbox=white,black actlistbox=white,magenta sellistbox=brightmagenta,black actsellistbox=white,brightmagenta'
-mount -o remount,rw / 2>/dev/null; plymouth quit 2>/dev/null; dmesg -n 1 2>/dev/null; chvt 1 2>/dev/null; clear
+export NEWT_COLORS='root=white,magenta window=white,black border=brightmagenta,black title=brightmagenta,black textbox=white,black button=black,red actbutton=black,brightred compactbutton=white,black listbox=white,black actlistbox=black,brightmagenta sellistbox=brightmagenta,black actsellistbox=black,brightmagenta'
+mount -o remount,rw / 2>/dev/null; plymouth quit 2>/dev/null; dmesg -n 1 2>/dev/null; chvt 1 2>/dev/null
+setfont /usr/share/consolefonts/Lat15-TerminusBold28x14.psf.gz 2>/dev/null   # letra grande: en 1080p la de siempre no se lee
+printf '\033]P52A1430\033]PDFF6A4D\033]P1FF6A4D\033]P9FF6A4D'; clear       # los colores de Onda
 T="Reparar Onda"
 elige() { whiptail --title "$T" "$@" 3>&1 1>&2 2>&3; }
 dice() { whiptail --title "$T" --ok-button "Listo" --msgbox "$1" 12 70; }
