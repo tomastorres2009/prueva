@@ -8,7 +8,7 @@ No quita programas, no toca archivos de nadie y no cambia nada que la persona ha
 import glob, json, os, re, subprocess, sys, time
 D = "/var/lib/onda"; F = D + "/primera.json"; VIVO = os.path.isdir("/run/live")
 def corre(*o, espera=25):
-    try: r = subprocess.run(o, capture_output=True, text=True, timeout=espera, stdin=subprocess.DEVNULL, env={**os.environ, "PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8", "DEBIAN_FRONTEND": "noninteractive"}); return r.returncode, r.stdout + r.stderr
+    try: r = subprocess.run(o, capture_output=True, text=True, timeout=espera, stdin=subprocess.DEVNULL, env={**os.environ, "PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8", "DEBIAN_FRONTEND": "noninteractive"}); return r.returncode, r.stdout if o[0] == "pactl" else r.stdout + r.stderr
     except (OSError, subprocess.TimeoutExpired): return 1, ""
 def lee(f):
     try:

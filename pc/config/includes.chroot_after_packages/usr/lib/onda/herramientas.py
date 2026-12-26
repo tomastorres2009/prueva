@@ -16,7 +16,7 @@ class Mal(Exception): pass
 def dice(**d): print(json.dumps(d, ensure_ascii=False), flush=True)
 def corre(*o, espera=20, entra=None):
     """(codigo, lo que dijo). Nunca se cae: si el programa falta o tarda, el codigo no es 0."""
-    try: r = subprocess.run(o, capture_output=True, text=True, timeout=espera, input=entra, env={**os.environ, "LC_ALL": "C.UTF-8"}); return r.returncode, (r.stdout + r.stderr).strip()
+    try: r = subprocess.run(o, capture_output=True, text=True, timeout=espera, input=entra, env={**os.environ, "LC_ALL": "C.UTF-8"}); return r.returncode, (r.stdout if o[0] == "pactl" else r.stdout + r.stderr).strip()   # pactl se queja de las tildes por el otro lado y daña el JSON
     except FileNotFoundError: return 127, ""
     except subprocess.TimeoutExpired: return 124, ""
 def xdg(q, d): return corre("xdg-user-dir", q)[1] or f"{C}/{d}"
@@ -197,7 +197,7 @@ def terca(f, veces=8):
         except Exception as e:
             if q == veces - 1 or not re.search("busy|in use", str(e), re.I): raise
             time.sleep(1.5)
-CLASES = {"todo": ("exfat", "0x07", 15), "fat": ("vfat", "0x0c", 11), "linux": ("ext4", "0x83", 16)}
+CLASES = {"todo": ("exfat", "0x07", 11), "fat": ("vfat", "0x0c", 11), "linux": ("ext4", "0x83", 16)}
 def formatea(i, como, nombre=""):
     if como not in CLASES: raise Mal("Ese formato no existe")
     d = cual(i); tipo, codigo, largo = CLASES[como]
@@ -329,7 +329,7 @@ def color():
     v = int(v[0] if isinstance(v, tuple) else v)
     c = f"#{v & 0xFFFFFF:06X}"; l = [c] + [x for x in lee_colores() if x != c]; os.makedirs(os.path.dirname(COL), exist_ok=True)
     with open(COL + ".n", "w") as f: json.dump(l[:24], f)
-    os.replace(COL + ".n", COL); subprocess.run(["wl-copy", c], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10); dice(listo=True, color=c, l=l[:24])
+    os.replace(COL + ".n", COL); lanza("wl-copy", "-f", c); dice(listo=True, color=c, l=l[:24])
 
 
 # ---------------------------------------------------------------- apagar luego, no dormirse
