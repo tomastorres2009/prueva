@@ -1,6 +1,8 @@
-# La busqueda usa las paginas de Onda; las de KDE saldrian dos veces
+# La busqueda usa las paginas de Onda y sus botones de apagar, dormir y bloquear; los de KDE saldrian dos veces
 [Plugins]
 krunner_systemsettingsEnabled=false
+krunner_sessionsEnabled=false
+krunner_powerdevilEnabled=false
 
 # Primero lo que se llama exactamente asi, luego las apps, y al final lo que se parece
 [Plugins][Favorites]

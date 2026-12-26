@@ -43,9 +43,6 @@ HACE = [
 ]
 
 
-KDE = "apagar reiniciar cerrar sesion salir bloquear suspender dormir hibernar"   # estas las encuentra KRunner sin ayuda
-
-
 def cosas():
     """(id, lo que se lee, icono, de donde es, orden, nombres enteros, palabras sueltas, lo que KDE ya encuentra solo)"""
     r = []
@@ -57,7 +54,7 @@ def cosas():
         r.append((p["id"], "Ajustes" if p["id"] == "ajustes:general" else p["dice"], p["icono"], p["de"], p["orden"], [llana(p["dice"])] + [llana(x) for x in VIEJOS.get(p["id"], "").split(";") if x], set(llana(p["busca"] + " " + p["sub"]).split()), ""))
     for i, dice, icono, orden, n in HACE:
         if i == "dormir" and os.path.exists("/etc/systemd/sleep.conf.d/onda-no-duerme.conf"): continue   # en esta PC no despierta bien
-        r.append((i, dice, icono, "Onda", orden, [llana(x) for x in n.split(";")], set(), KDE if i in ("apagar", "reiniciar", "salir", "dormir", "bloquear") else ""))
+        r.append((i, dice, icono, "Onda", orden, [llana(x) for x in n.split(";")], set(), ""))
     from gi.repository import Gio
     for d, n in PROGRAMAS.items():
         try: a = Gio.DesktopAppInfo.new(d + ".desktop")
