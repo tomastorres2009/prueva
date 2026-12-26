@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#1b0f2c"><title>NOMBRE</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#120a1e;color:#fff;font:500 16px/1.35 Onest,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+#v{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#i{max-width:100%;max-height:100%;transform-origin:0 0;will-change:transform;-webkit-user-drag:none}
+#b{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:7px;border-radius:24px;background:rgba(52,28,72,.62);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 8px 30px rgba(0,0,0,.4);transition:transform .32s cubic-bezier(.3,1.3,.5,1),opacity .2s;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+#b.no{transform:translate(-50%,140%);opacity:0}
+button{appearance:none;border:0;border-radius:17px;min-width:46px;height:46px;padding:0 13px;background:rgba(255,255,255,.1);color:#fff;font:600 15px Onest,system-ui,sans-serif;transition:transform .16s,background .16s}
+button:active{transform:scale(.92);background:rgba(255,255,255,.26)}button.si{background:#e2503a}
+svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#a{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px;text-align:center;background:#1b0f2c;transition:opacity .35s}#a.no{opacity:0;pointer-events:none}#a b{font-size:21px;font-weight:650}#a span{opacity:.86;max-width:30ch}
+#t{position:fixed;left:-200px;top:0;width:10px;height:10px;opacity:0;font-size:16px}
+#o{position:fixed;width:46px;height:46px;margin:-23px;border-radius:50%;border:2px solid #fff;opacity:0;pointer-events:none}#o.va{animation:o .42s ease-out}
+@keyframes o{from{opacity:.9;transform:scale(.4)}to{opacity:0;transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div id="v"><img id="i" alt="La pantalla de NOMBRE"></div><div id="o"></div>
+<div id="b"><button id="m" aria-label="Teclado"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></svg></button><button data-k="Super" aria-label="Menú de inicio"><svg viewBox="0 0 24 24"><path d="M3 12c3-6 6-6 9 0s6 6 9 0"/></svg></button><button data-k="Escape">Esc</button><button data-k="Tab">Tab</button><button data-k="Ctrl+c">Copiar</button><button data-k="Ctrl+v">Pegar</button><button data-k="Alt+Tab">Cambiar</button><button id="p">Pantalla</button></div>
+<div id="a"><b id="at">Conectando</b><span id="ax">Buscando la pantalla de NOMBRE</span></div>
+<input id="t" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-hidden="true" tabindex="-1">
+<script>
+const $=x=>document.getElementById(x),im=$("i"),base=location.pathname.replace(/[^/]*$/,""),cola=[];let yendo=false,z=1,px=0,py=0
+async function lleva(){if(yendo||!cola.length)return;yendo=true;const l=cola.splice(0,60);try{await fetch(base+"t",{method:"POST",body:JSON.stringify(l),keepalive:true})}catch(e){}yendo=false;cola.length&&lleva()}
+function di(e){const u=cola[cola.length-1];if(u&&u.q===e.q&&(e.q==="mueve"))cola[cola.length-1]=e;else if(u&&u.q==="rueda"&&e.q==="rueda"){u.x+=e.x;u.y+=e.y}else cola.push(e);lleva()}
+function prende(){im.src=base+"v?"+Date.now()}
+let visto=0;im.onload=()=>{visto=Date.now();$("a").classList.add("no")};im.onerror=async()=>{$("a").classList.remove("no");let t="Se cortó la conexión",x="Vuelvo a intentar en un momento";try{const r=await fetch(base,{cache:"no-store"});if(r.status===403){t="Ya hay otro aparato";x="Solo uno puede mirar a la vez"}else if(r.status===404){t="Este código ya no sirve";x="Lee otra vez el que muestra la PC"}}catch(e){}$("at").textContent=t;$("ax").textContent=x;setTimeout(prende,2500)}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)im.removeAttribute("src");else prende()})
+function pon(){const r=$("v").getBoundingClientRect();if(z<=1){z=1;px=py=0}else{px=Math.min(0,Math.max(px,-(im.offsetWidth*(z-1))));py=Math.min(0,Math.max(py,-(im.offsetHeight*(z-1))))}im.style.transform=`translate(${px}px,${py}px) scale(${z})`}
+const donde=t=>{const r=im.getBoundingClientRect();return{x:+((t.clientX-r.left)/r.width).toFixed(4),y:+((t.clientY-r.top)/r.height).toFixed(4)}}
+const onda=t=>{const o=$("o");o.style.left=t.clientX+"px";o.style.top=t.clientY+"px";o.classList.remove("va");void o.offsetWidth;o.classList.add("va")}
+// Un dedo: toca y es un clic; apoyado un momento, clic derecho; dos toques y arrastrar mueve cosas. Dos dedos: subir y bajar, o acercar.
+let g=null,anterior=0,largo=0;const V=$("v")
+V.addEventListener("touchstart",e=>{e.preventDefault();clearTimeout(largo);const t=e.touches
+ if(t.length===1){const d=donde(t[0]);g={n:1,x:t[0].clientX,y:t[0].clientY,movio:false,d};if(Date.now()-anterior<300){g.agarra=true}else largo=setTimeout(()=>{if(g&&!g.movio){g.hecho=true;navigator.vibrate&&navigator.vibrate(18);onda(t[0]);di({q:"clic",b:"der",...d})}},520)}
+ else if(t.length===2){if(g&&g.baja)di({q:"sube",...g.d});g={n:2,x:(t[0].clientX+t[1].clientX)/2,y:(t[0].clientY+t[1].clientY)/2,l:Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),z,px,py,modo:""}}},{passive:false})
+V.addEventListener("touchmove",e=>{e.preventDefault();const t=e.touches;if(!g)return
+ if(g.n===1&&t.length===1){if(!g.movio&&Math.hypot(t[0].clientX-g.x,t[0].clientY-g.y)<9)return;clearTimeout(largo);if(g.hecho)return;if(!g.movio&&g.agarra){g.baja=true;di({q:"baja",...g.d})}g.movio=true;g.d=donde(t[0]);di({q:"mueve",...g.d})}
+ else if(g.n===2&&t.length===2){const x=(t[0].clientX+t[1].clientX)/2,y=(t[0].clientY+t[1].clientY)/2,l=Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)
+  if(!g.modo){if(Math.abs(l-g.l)>26)g.modo="zoom";else if(Math.hypot(x-g.x,y-g.y)>10)g.modo=z>1?"pasea":"rueda";else return}
+  if(g.modo==="zoom"){const r=V.getBoundingClientRect(),ox=(r.width-im.offsetWidth)/2,oy=(r.height-im.offsetHeight)/2;z=Math.min(5,Math.max(1,g.z*l/g.l));const k=z/g.z;px=(x-ox)-((g.x-ox)-g.px)*k;py=(y-oy)-((g.y-oy)-g.py)*k;pon()}
+  else if(g.modo==="pasea"){px=g.px+x-g.x;py=g.py+y-g.y;pon()}
+  else{di({q:"rueda",x:Math.round((g.x-x)*1.6),y:Math.round((g.y-y)*1.6)});g.x=x;g.y=y}}},{passive:false})
+V.addEventListener("touchend",e=>{e.preventDefault();clearTimeout(largo);if(!g)return
+ if(g.n===1){if(g.baja)di({q:"sube",...g.d});else if(!g.movio&&!g.hecho){const t=e.changedTouches[0];onda(t);di({q:"clic",...g.d});anterior=Date.now()}}
+ if(!e.touches.length)g=null},{passive:false})
+// Con raton, desde otra computadora
+let raton=false;V.addEventListener("mousemove",e=>di({q:"mueve",...donde(e)}));V.addEventListener("mousedown",e=>{if(e.button===0){raton=true;di({q:"baja",...donde(e)})}});addEventListener("mouseup",e=>{if(raton){raton=false;di({q:"sube",...donde(e)})}});V.addEventListener("contextmenu",e=>{e.preventDefault();di({q:"clic",b:"der",...donde(e)})});V.addEventListener("wheel",e=>{e.preventDefault();di({q:"rueda",x:e.deltaX,y:e.deltaY})},{passive:false})
+const T=$("t"),ESP=["Backspace","Tab","Enter","Escape","Delete","ArrowLeft","ArrowUp","ArrowRight","ArrowDown","Home","End"]
+$("m").onclick=()=>{if(document.activeElement===T)T.blur();else{T.value=" ";T.focus()}};T.onfocus=()=>$("m").classList.add("si");T.onblur=()=>$("m").classList.remove("si")
+T.addEventListener("input",e=>{if(e.inputType==="deleteContentBackward")di({q:"tecla",k:"Backspace"});else if(e.inputType==="insertLineBreak")di({q:"tecla",k:"Enter"});else{const t=T.value.replace(/^ /,"");if(e.isComposing)return;t&&di({q:"texto",t})}T.value=" "})
+T.addEventListener("compositionend",()=>{const t=T.value.replace(/^ /,"");t&&di({q:"texto",t});T.value=" "})
+addEventListener("keydown",e=>{const n=[e.ctrlKey&&"Ctrl",e.altKey&&"Alt",e.shiftKey&&e.key.length>1&&"Shift"].filter(Boolean);if(ESP.includes(e.key)){if(e.target===T&&(e.key==="Backspace"||e.key==="Enter"))return;e.preventDefault();di({q:"tecla",k:[...n,e.key].join("+")})}else if(e.key.length===1&&e.target!==T){e.preventDefault();n.length?di({q:"tecla",k:[...n,e.key].join("+")}):di({q:"texto",t:e.key})}})
+document.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>di({q:"tecla",k:b.dataset.k}))
+$("p").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape").catch(()=>{})).catch(()=>{})
+prende()
+</script></body></html>
