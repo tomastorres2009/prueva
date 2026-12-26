@@ -63,11 +63,3 @@ workspace.windowList().forEach(sigueDetras);
 workspace.windowAdded.connect(sigueDetras);
 workspace.windowRemoved.connect(miraDetras);
 workspace.currentDesktopChanged.connect(miraDetras);
-
-// Una app de Onda que ya estaba abierta y pide atencion es porque la persona la acaba de llamar (voz, atajo, otra app): pasa al frente.
-function alFrente(w) {
-    if (!w || !w.demandsAttentionChanged || !/^onda-/.test(String(w.resourceClass))) return;
-    w.demandsAttentionChanged.connect(function () { if (w.demandsAttention && !(workspace.activeWindow && workspace.activeWindow.fullScreen)) { w.minimized = false; workspace.activeWindow = w; } });
-}
-workspace.windowList().forEach(alFrente);
-workspace.windowAdded.connect(alFrente);

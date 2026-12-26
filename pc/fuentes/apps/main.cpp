@@ -299,7 +299,10 @@ int main(int argc, char **argv)
     if (!bus.registerService(servicio)) {
         auto m = QDBusMessage::createMethodCall(servicio, u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"Abre"_s);
         m << pagina << qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
-        return bus.call(m).type() == QDBusMessage::ErrorMessage;
+        const bool mal = bus.call(m).type() == QDBusMessage::ErrorMessage;
+        // Sin permiso de activacion (la llamo la voz, una orden u otro programa) Wayland la dejaria detras
+        if (!mal && qEnvironmentVariableIsEmpty("XDG_ACTIVATION_TOKEN")) QProcess::execute(u"/usr/bin/python3"_s, {u"-I"_s, u"/usr/lib/onda/ventanas.py"_s, u"frente"_s, QStringLiteral(APP_ID)});
+        return mal;
     }
     bus.registerObject(u"/org/onda/Ajustes"_s, &puerta, QDBusConnection::ExportAllSlots | QDBusConnection::ExportScriptableSignals);
     QQuickWindow::setDefaultAlphaBuffer(true);

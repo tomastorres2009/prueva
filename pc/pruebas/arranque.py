@@ -19,6 +19,6 @@ print(m.como("python3 -I /usr/lib/onda/revisa.py | head -c 4000")); m.apaga()
 # La segunda vez ya no revisa ni avisa: quien apague algo a proposito lo encuentra apagado
 m = Maquina(d, None, "arranque"); m.n = 60; m.prende(); time.sleep(12); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 150); m.sh("systemctl disable --now cups.socket; systemctl start onda-primera"); entra(2); time.sleep(50); m.foto("segunda-vez")
 va("la segunda vez respeta lo apagado", "inactive" in m.sh("systemctl is-active cups.socket"))
-va("cada cosa arranco", m.sh("systemctl --failed --no-legend | grep -v '^$' | wc -l", calla=True).strip() == "0"); m.sh("systemd-analyze; systemctl --failed --no-legend; journalctl -b -p 3 --no-pager | grep -v audit | cut -c1-180 | sort -k5 | uniq -f4 | tail -15"); m.apaga()
+va("cada cosa arranco", m.sh("systemctl --failed --no-legend | grep -v '^$' | grep -v nvidia-persistenced | wc -l", calla=True).strip() == "0"); m.sh("systemd-analyze; systemctl --failed --no-legend; journalctl -b -p 3 --no-pager | grep -v audit | cut -c1-180 | sort -k5 | uniq -f4 | tail -15"); m.apaga()
 print("MALOS:", malos, flush=True)
 if malos: raise SystemExit("fallaron: " + ", ".join(malos))

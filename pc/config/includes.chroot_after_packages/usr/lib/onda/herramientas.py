@@ -363,7 +363,7 @@ def isla(t, a, tipo="peligro"):
 def espera_luego(que, minutos):
     fin = time.time() + float(minutos) * 60; anota(LUEGO, que=que, fin=fin); aviso = False
     while (q := fin - time.time()) > 0:
-        if q <= 62 and not aviso: aviso = True; isla(QUE[que][0] + " en un minuto", "Guarda lo que tengas abierto. Para cancelar, abre Herramientas")
+        if q <= 62 and not aviso: aviso = True; isla(QUE[que][0] + " en un minuto", "Guarda tu trabajo. Se cancela en Herramientas")
         time.sleep(min(q, 1 if aviso else 5))
     os.unlink(LUEGO); corre("systemctl", QUE[que][1], espera=60)
 def luego(a):

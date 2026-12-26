@@ -1,6 +1,6 @@
 #!/usr/bin/python3 -I
 """Guarda un trabajo (que programas estan abiertos, donde y en que escritorio) y lo vuelve a abrir.
-ventanas.py lista | guarda NOMBRE | abre NOMBRE | esconde NOMBRE | borra NOMBRE | ahora       (JSON)"""
+ventanas.py lista | guarda NOMBRE | abre NOMBRE | esconde NOMBRE | borra NOMBRE | ahora | frente APP       (JSON)"""
 import json, os, re, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "esparki")); sys.dont_write_bytecode = True
 from recado import Fallo, pide
@@ -66,7 +66,11 @@ def esconde(n):
     if not k: raise Mal(f"No hay un trabajo «{n}»")
     n = kwin("const q = " + json.dumps(sorted({v["app"] for v in d[k]["l"]})) + "; let c = 0; for (const v of workspace.windowList()) if (v.normalWindow && !v.minimized && q.indexOf(String(v.desktopFileName)) >= 0) { v.minimized = true; c++ } VUELVE(JSON.stringify(c));", True)
     return {"nombre": k, "cuantas": int(n)}
+def frente(app):
+    """Una app que ya estaba abierta, llamada por la voz o por una orden: pasa adelante de las demas."""
+    kwin("const v = workspace.stackingOrder.filter(z => z.normalWindow && String(z.desktopFileName) === " + json.dumps(app) + ").pop(); if (v) { v.minimized = false; workspace.activeWindow = v }"); return {"listo": True}
 def main(a):
+    if len(a) == 2 and a[0] == "frente" and re.fullmatch(r"onda-[a-z]+", a[1]): return frente(a[1])
     if a == ["lista"]: return [{"nombre": k, "cuantas": len(v["l"]), "apps": sorted({x["app"] for x in v["l"]})} for k, v in sorted(todos().items(), key=lambda x: -x[1]["en"])]
     if a == ["ahora"]: return ahora()
     if len(a) == 2 and a[0] == "guarda": return guarda(a[1])
