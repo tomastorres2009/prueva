@@ -1,5 +1,7 @@
 """El menu de inicio encuentra las cosas por como se llamaban en Windows; tambien la terminal y Esparki."""
 from pasos import *
+from nuevo import raton
+def boton(m, si): m.qmp("input-send-event", events=[{"type": "btn", "data": {"down": si, "button": "left"}}]); time.sleep(.1)
 import base64
 va, fin = cuenta(); m = Maquina(disco("buscador"), f"{AQUI}/onda.iso", "buscador"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(45); P = mano(m); m.sh("pkill onda-bienvenida"); al_dia(m)
 m.como("busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig"); m.sh("apt-get update 2>&1 | tail -1; DEBIAN_FRONTEND=noninteractive apt-get install -y qml-qt6 2>&1 | tail -1", 200)
@@ -16,5 +18,10 @@ for n, quiere in N.items():
     l = next((x for x in r.splitlines() if x.startswith(f"SALE {n} =>")), ""); va(f"«{n}» encuentra {quiere}", quiere.lower() in l.lower())
 for n in ("paint", "panel de control"):
     m.tecla("meta_l"); time.sleep(3); m.escribe(n); time.sleep(3); m.foto(n.replace(" ", "-")); m.tecla("ret"); time.sleep(8); m.foto(n.replace(" ", "-") + "-abre"); va(f"Enter abre {n}", m.sh({"paint": "pgrep -af onda-estudio", "panel de control": "pgrep -af ^onda-ajustes"}[n]).strip() != ""); m.sh("pkill -f ^onda-estudio; pkill -f ^onda-ajustes"); time.sleep(2)
+m.abre("onda-estudio", "pizarra"); time.sleep(8)
+def pinta(*p):
+    for i, (x, y) in enumerate(p): raton(m, x, y, 6); i == 0 and boton(m, True)
+    boton(m, False); time.sleep(.5)
+m.foto("pizarra")
 va("la terminal", "Abriendo" in P("onda busca visor de eventos")); time.sleep(3); m.foto("visor"); m.sh("pkill -f ^onda-defensa"); va("Esparki", "Abriendo Apps" in P("onda esparki abre agregar o quitar programas", 60)); time.sleep(4); m.foto("programas")
 m.sh("journalctl -b --no-pager | grep -iE 'busca.py|krunner' | tail -8 | cut -c1-200"); m.apaga(True); fin()
