@@ -260,7 +260,7 @@ def sirve():
             if q != "t" or n > 20000: self.close_connection = True; return self.manda(400, b"", "text/plain")
             try:
                 manos(p, teclado, json.loads(self.rfile.read(n))[:60])
-            except (ValueError, TypeError, KeyError, AttributeError): return self.manda(400, b"", "text/plain")
+            except (ValueError, TypeError, KeyError, AttributeError) as e: print(type(e).__name__, str(e)[:80], file=sys.stderr, flush=True); return self.manda(400, b"", "text/plain")
             self.manda(200, b"", "text/plain")
     class Servidor(http.server.ThreadingHTTPServer): daemon_threads = True; allow_reuse_address = True
     try: s = Servidor(("0.0.0.0", PUERTO), Atiende)
