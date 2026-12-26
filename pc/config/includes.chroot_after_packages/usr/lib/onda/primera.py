@@ -31,6 +31,9 @@ def servicios(hice):
         if n == "bluetooth.service" and not glob.glob("/sys/class/bluetooth/hci*"): continue
         if corre("systemctl", "is-active", n)[0] == 0: continue
         corre("systemctl", "unmask", n); corre("systemctl", "enable", n); corre("systemctl", "reset-failed", n); corre("systemctl", "restart", n, espera=60)
+        for _ in range(4):   # con la PC todavia encendiendo, a veces arranca un poco despues
+            if corre("systemctl", "is-active", n)[0] == 0: break
+            time.sleep(3); corre("systemctl", "reset-failed", n); corre("systemctl", "start", n, espera=60)
         (hice if corre("systemctl", "is-active", n)[0] == 0 else mal).append(dice)
     return mal
 
