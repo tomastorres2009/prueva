@@ -71,45 +71,48 @@ toca("Calendar", 5); va("y se abre con un toque", "calendar" in sh("dumpsys acti
 toca("Agregar algo", 2.5); foto("pendiente"); va("se ve donde se escribe el pendiente", a_la_vista("Agregar algo")); escribe("comprar pan"); sh("input keyevent 66"); time.sleep(2); va("lo anota", busca("comprar pan") is not None); sh("input keyevent 111"); time.sleep(1)
 toca("Centro de control", 2.5); foto("control"); va("el centro de control se ve entero", busca("Salir") is not None); sh("input keyevent 4"); time.sleep(1.5)
 
-# ---- ver y manejar la PC
-toca("Mi PC", 3); foto("mi-pc"); toca("O pega aquí el enlace", 3); foto("pegar"); va("se ve donde se pega el enlace", a_la_vista("O pega aquí el enlace")); escribe("https://google.com/"); sh("input keyevent 66"); time.sleep(1.5); foto("rechaza"); va("no abre un enlace de internet", busca("Ese código no es de una PC") is not None); va("y el teclado se guarda", not teclado())
-toca("O pega aquí el enlace"); escribe(f"http://{ip()}:47801/{LLAVE}/"); sh("input keyevent 66"); time.sleep(9); foto("la-pc"); va("muestra la pantalla de la PC", vistas[0] == 1)
-a, b = sorted(map(int, re.findall(r"\d+", sh("wm size").split("\n")[0])))   # apaisado: b de ancho
-pedidos.clear(); sh(f"input tap {b // 2} {a // 2}"); time.sleep(1.5); c = [x for x in pedidos if x["q"] == "clic"]; print("   ", c); va("un toque es un clic en el centro", bool(c) and abs(c[0]["x"] - .5) < .03 and abs(c[0]["y"] - .5) < .05)
-pedidos.clear(); sh(f"input swipe {b // 2} {a // 2} {b // 2} {a // 2} 900"); time.sleep(1.5); va("mantener es clic derecho", any(x["q"] == "clic" and x.get("b") == "der" for x in pedidos))
-pedidos.clear(); toca("Menú de inicio"); va("el boton de inicio", any(x.get("k") == "Super" for x in pedidos))
-pedidos.clear(); toca("Teclado", 3); foto("teclado"); escribe("hola", False); sh("input keyevent 66"); time.sleep(1.5); print("   ", pedidos[:12]); va("escribe en la PC", "".join(x.get("t", "") for x in pedidos if x["q"] == "texto").replace(" ", "") == "hola" or "".join(x.get("k", "") for x in pedidos if x["q"] == "tecla").lower().startswith("hola"))
-sh("input keyevent 4"); time.sleep(1.5); busca("Volver a Onda") is not None and va("volver cierra primero el teclado", True)
-sh("input keyevent 3"); time.sleep(4); va("al salir de Onda deja de mirar", vistas[0] == 0); sh(f"am start -n {P}/.Principal"); time.sleep(6); foto("de-vuelta"); va("al volver sigue mirando", vistas[0] == 1)
-toca("Volver a Onda", 3); time.sleep(2); foto("cerrada"); va("se cierra", vistas[0] == 0 and busca("Leer el código de la PC") is not None)
-toca("O pega aquí el enlace"); escribe(f"http://{ip()}:47801/{'x' * 20}/"); sh("input keyevent 66"); time.sleep(5); foto("codigo-vencido"); va("explica que el codigo ya no sirve", busca("Ese código ya no sirve") is not None); toca("Volver", 3)
+def con_la_pc():
+    # ---- ver y manejar la PC
+    toca("Mi PC", 3); foto("mi-pc"); toca("O pega aquí el enlace", 3); foto("pegar"); va("se ve donde se pega el enlace", a_la_vista("O pega aquí el enlace")); escribe("https://google.com/"); sh("input keyevent 66"); time.sleep(1.5); foto("rechaza"); va("no abre un enlace de internet", busca("Ese código no es de una PC") is not None); va("y el teclado se guarda", not teclado())
+    toca("O pega aquí el enlace"); escribe(f"http://{ip()}:47801/{LLAVE}/"); sh("input keyevent 66"); time.sleep(9); foto("la-pc"); va("muestra la pantalla de la PC", vistas[0] == 1)
+    a, b = sorted(map(int, re.findall(r"\d+", sh("wm size").split("\n")[0])))   # apaisado: b de ancho
+    pedidos.clear(); sh(f"input tap {b // 2} {a // 2}"); time.sleep(1.5); c = [x for x in pedidos if x["q"] == "clic"]; print("   ", c); va("un toque es un clic en el centro", bool(c) and abs(c[0]["x"] - .5) < .03 and abs(c[0]["y"] - .5) < .05)
+    pedidos.clear(); sh(f"input swipe {b // 2} {a // 2} {b // 2} {a // 2} 900"); time.sleep(1.5); va("mantener es clic derecho", any(x["q"] == "clic" and x.get("b") == "der" for x in pedidos))
+    pedidos.clear(); toca("Menú de inicio"); va("el boton de inicio", any(x.get("k") == "Super" for x in pedidos))
+    pedidos.clear(); toca("Teclado", 3); foto("teclado"); escribe("hola", False); sh("input keyevent 66"); time.sleep(1.5); print("   ", pedidos[:12]); va("escribe en la PC", "".join(x.get("t", "") for x in pedidos if x["q"] == "texto").replace(" ", "") == "hola" or "".join(x.get("k", "") for x in pedidos if x["q"] == "tecla").lower().startswith("hola"))
+    sh("input keyevent 4"); time.sleep(1.5); busca("Volver a Onda") is not None and va("volver cierra primero el teclado", True)
+    sh("input keyevent 3"); time.sleep(4); va("al salir de Onda deja de mirar", vistas[0] == 0); sh(f"am start -n {P}/.Principal"); time.sleep(6); foto("de-vuelta"); va("al volver sigue mirando", vistas[0] == 1)
+    toca("Volver a Onda", 3); time.sleep(2); foto("cerrada"); va("se cierra", vistas[0] == 0 and busca("Leer el código de la PC") is not None)
+    toca("O pega aquí el enlace"); escribe(f"http://{ip()}:47801/{'x' * 20}/"); sh("input keyevent 66"); time.sleep(5); foto("codigo-vencido"); va("explica que el codigo ya no sirve", busca("Ese código ya no sirve") is not None); toca("Volver", 3)
 
-# ---- pasar archivos, con el programa de verdad
-os.makedirs("/tmp/pc", exist_ok=True); open("/tmp/pc/Canción de mañana.txt", "w").write("desde la PC\n" * 2000); os.makedirs("/tmp/casa/Descargas", exist_ok=True)
-os.makedirs("/tmp/casa/.config", exist_ok=True); open("/tmp/casa/.config/user-dirs.dirs", "w").write('XDG_DOWNLOAD_DIR="$HOME/Descargas"\n')
-destino = "/tmp/casa/Descargas"; q = subprocess.Popen([sys.executable, f"{L}/compartir.py", "qr", "/tmp/pc/Canción de mañana.txt"], stdout=subprocess.PIPE, text=True, env={**os.environ, "HOME": "/tmp/casa", "PYTHONPATH": os.path.dirname(os.path.dirname(__import__("segno").__file__))}); enlace = ""
-for _ in range(20):
-    d = json.loads(q.stdout.readline() or "{}")
-    if d.get("enlace"): enlace = d["enlace"]; print("   destino", d.get("destino")); destino = d["destino"]; break
-toca("O pega aquí el enlace"); escribe(enlace); sh("input keyevent 66"); time.sleep(6); foto("archivos"); va("abre la pagina de archivos", busca("Enviar archivos a la PC") is not None)
-toca("Canción de mañana", 7); foto("bajando"); l = sh("ls -la /sdcard/Download"); print("   ", l.strip()); va("el archivo queda en Descargas con su nombre", "Canción de mañana.txt" in l)
-sh("echo desde el celular > /sdcard/Download/del-celular.txt; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/del-celular.txt >/dev/null; content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1"); time.sleep(2)
-toca("Enviar archivos a la PC", 5); foto("elegir"); x = busca("del-celular.txt")
-if x is None: toca("Mostrar raíces", 2) if busca("Mostrar raíces") is not None else toca("Show roots", 2); foto("elegir-raices"); (busca("Descargas") is not None and toca("Descargas", 3)) or toca("Downloads", 3)
-toca("del-celular.txt", 3)
-for t in ("Abrir", "Seleccionar", "Open", "Select", "OPEN", "SELECT"):
-    if busca(t) is not None and "del-celular" in "".join(y.get("text") for y in nodos()): toca(t, 3); break
-time.sleep(5); foto("enviado"); r = [f for f in os.listdir(destino) if "celular" in f]; print("   en la PC:", r); va("el archivo del celular llega a la PC", bool(r) and open(f"{destino}/{r[0]}").read().strip() == "desde el celular"); q.terminate()
-sh("input keyevent 4"); time.sleep(3); va("atras vuelve a Onda", busca("Leer el código de la PC") is not None)
-toca("Leer el código de la PC", 5); foto("lector"); va("el lector no la tumba", viva()); sh("input keyevent 4"); time.sleep(3)
+    # ---- pasar archivos, con el programa de verdad
+    os.makedirs("/tmp/pc", exist_ok=True); open("/tmp/pc/Canción de mañana.txt", "w").write("desde la PC\n" * 2000); os.makedirs("/tmp/casa/Descargas", exist_ok=True)
+    os.makedirs("/tmp/casa/.config", exist_ok=True); open("/tmp/casa/.config/user-dirs.dirs", "w").write('XDG_DOWNLOAD_DIR="$HOME/Descargas"\n')
+    destino = "/tmp/casa/Descargas"; q = subprocess.Popen([sys.executable, f"{L}/compartir.py", "qr", "/tmp/pc/Canción de mañana.txt"], stdout=subprocess.PIPE, text=True, env={**os.environ, "HOME": "/tmp/casa", "PYTHONPATH": os.path.dirname(os.path.dirname(__import__("segno").__file__))}); enlace = ""
+    for _ in range(20):
+        d = json.loads(q.stdout.readline() or "{}")
+        if d.get("enlace"): enlace = d["enlace"]; print("   destino", d.get("destino")); destino = d["destino"]; break
+    toca("O pega aquí el enlace"); escribe(enlace); sh("input keyevent 66"); time.sleep(6); foto("archivos"); va("abre la pagina de archivos", busca("Enviar archivos a la PC") is not None)
+    toca("Canción de mañana", 7); foto("bajando"); l = sh("ls -la /sdcard/Download"); print("   ", l.strip()); va("el archivo queda en Descargas con su nombre", "Canción de mañana.txt" in l)
+    sh("echo desde el celular > /sdcard/Download/del-celular.txt; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/del-celular.txt >/dev/null; content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1"); time.sleep(2)
+    toca("Enviar archivos a la PC", 5); foto("elegir"); x = busca("del-celular.txt")
+    if x is None: toca("Mostrar raíces", 2) if busca("Mostrar raíces") is not None else toca("Show roots", 2); foto("elegir-raices"); (busca("Descargas") is not None and toca("Descargas", 3)) or toca("Downloads", 3)
+    toca("del-celular.txt", 3)
+    for t in ("Abrir", "Seleccionar", "Open", "Select", "OPEN", "SELECT"):
+        if busca(t) is not None and "del-celular" in "".join(y.get("text") for y in nodos()): toca(t, 3); break
+    time.sleep(5); foto("enviado"); r = [f for f in os.listdir(destino) if "celular" in f]; print("   en la PC:", r); va("el archivo del celular llega a la PC", bool(r) and open(f"{destino}/{r[0]}").read().strip() == "desde el celular"); q.terminate()
+    sh("input keyevent 4"); time.sleep(3); va("atras vuelve a Onda", busca("Leer el código de la PC") is not None)
+    toca("Leer el código de la PC", 5); foto("lector"); va("el lector no la tumba", viva()); sh("input keyevent 4"); time.sleep(3)
+if os.environ.get("PARTE") != "voz": con_la_pc()
 
 # ---- Ajustes, Esparki y salir
 sh(f"am start -n {P}/.Principal"); time.sleep(3); toca("Ajustes", 3); foto("ajustes"); toca("Acerca de", 2.5); foto("acerca"); va("dice la version", busca("Onda 0.21") is not None)
 def hay(*q):
     l = [y.get("text") + "|" + y.get("content-desc") for y in nodos()]; return [x for x in q if any(x.lower() in y.lower() for y in l)]
-toca("Cerrar", 2); toca("Sáb" if busca("Sáb") is not None else sh("LANG=es date +%a").strip()[:3], 2.5); foto("isla"); va("la isla abre a Esparki", busca("Dime qué necesitas") is not None)
-toca("Escríbeme: abre YouTube", 2); escribe("que hora es"); sh("input keyevent 66"); time.sleep(1.2); foto("contesta"); va("Esparki contesta", bool(hay("Son las"))); time.sleep(9); va("y la isla vuelve a su sitio", not hay("Son las")); sh("input keyevent 111")
-toca(next((y.get("text") for y in nodos() if re.match(r"\w{3} \d+ \w{3}$", y.get("text"))), "Sáb"), 2.5); toca("Hablar con Esparki", 3); foto("microfono"); va("Android pregunta por el micrófono", bool(hay("record audio", "grabar audio", "While using", "Mientras")))
+def la_isla(): toca(next((y.get("text") for y in nodos() if re.match(r"\w{3} \d+ \w{3}$", y.get("text"))), "la isla"), 2.5)   # «Sáb 26 dic»; el reloj dice «Sábado 26»
+toca("Cerrar", 2); la_isla(); foto("isla"); va("la isla abre a Esparki", busca("Dime qué necesitas") is not None)
+toca("Escríbeme: abre YouTube", 2); escribe("que hora es"); sh("input keyevent 66"); time.sleep(1.2); foto("contesta"); va("Esparki contesta", bool(hay("Son las"))); time.sleep(9); va("y la isla vuelve a su sitio", not hay("Son las"))
+la_isla(); toca("Hablar con Esparki", 3); foto("microfono"); va("Android pregunta por el micrófono", bool(hay("record audio", "grabar audio", "While using", "Mientras")))
 for t in ("While using the app", "Mientras se usa la app", "Mientras la app está en uso"):
     if busca(t) is not None: toca(t, 2); break
 v = []
