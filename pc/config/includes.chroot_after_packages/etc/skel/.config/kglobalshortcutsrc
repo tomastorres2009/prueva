@@ -1,2 +1,5 @@
 [kwin]
 Grid View=none,Meta+G,Activar la vista de cuadrícula
+
+[services][org.kde.plasma.emojier.desktop]
+_launch=none

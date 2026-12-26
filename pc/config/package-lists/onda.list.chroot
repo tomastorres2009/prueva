@@ -29,3 +29,7 @@ libfuse2t64 bluez-obexd
 qt6-style-kvantum
 qt5-style-kvantum
 util-linux-extra
+# Letras que miden igual que Calibri y Cambria: los trabajos de Word no se desacomodan
+fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation
+# Escaneres y carpetas en la red (apagadas hasta que se comparta una)
+sane-utils sane-airscan ipp-usb samba samba-common-bin wsdd2

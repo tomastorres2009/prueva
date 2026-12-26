@@ -51,6 +51,7 @@ Hoja {
             Fila { dice: "Internet"; valor: "Velocidad, datos y zona wifi"; flecha: true; onToque: sis.abre(["onda-internet"]) }
             Fila { dice: "Conectar tu celular"; abajo: "Por el wifi de la casa"; Boton { dice: "Buscar"; onToque: ventana.enlaza("celular") } }
             Fila { dice: "Mi celular por cable"; abajo: "Su pantalla, su cámara y su micrófono"; flecha: true; onToque: ventana.pagina = "celular" }
+            Fila { dice: "Carpetas en la red"; valor: "Para otras PC"; flecha: true; onToque: sis.abre(["onda-herramientas", "red"]) }
             Fila { dice: "Compartir archivos"; valor: "Celular, memoria o código QR"; flecha: true; onToque: sis.abre(["onda-compartir"]) } }
     ]
     derecha: [
@@ -69,6 +70,9 @@ Hoja {
             Fila { visible: h.bt; dice: "Conectar algo nuevo"; abajo: "Audífonos, control, teclado…"; Boton { dice: "Buscar"; fuerte: true; onToque: ventana.enlaza("bt") } } },
         Tarjeta { titulo: "Más opciones"
             FilaSi { dice: "Modo avión"; puesto: !radios.wirelessEnabled && !h.bt; onCambia: v => manejo.enableAirplaneMode(v) }
+            Fila { id: fd; property string dns: "auto"; readonly property var nombres: ({ auto: "El de tu internet", rapido: "Rápido", seguro: "Contra páginas falsas", familia: "Para la familia", otro: "Uno propio" }); dice: "Quién busca las páginas"; abajo: "DNS de la red en la que estás"; valor: nombres[dns] || ""; flecha: true
+                function pon(q) { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/herramientas.py", "dns"].concat(q ? [q] : []), t => { try { const r = JSON.parse(t.trim().split("\n").pop()); if (r.dns) dns = r.dns } catch (e) { } }) }
+                Component.onCompleted: pon(""); onToque: ventana.despliega(this, [{ id: "auto", dice: "El de tu internet" }, { id: "rapido", dice: "Rápido, de Cloudflare" }, { id: "seguro", dice: "Bloquea páginas falsas, de Quad9" }, { id: "familia", dice: "Bloquea páginas para adultos, de Cloudflare" }], dns, v => pon(v)) }
             Fila { dice: "VPN"; valor: "Agregar o editar"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") }
             Fila { dice: "Proxy"; flecha: true; onToque: ventana.abreKde("kcm_proxy") } }
     ]

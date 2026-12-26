@@ -1,0 +1,13 @@
+[Unit]
+Description=Que todo funcione desde el primer encendido
+After=NetworkManager.service bluetooth.service onda-arregla.service
+Wants=NetworkManager.service
+ConditionKernelCommandLine=!onda.seguro=1
+ConditionKernelCommandLine=!onda.seguro=2
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/primera.py raiz
+TimeoutStartSec=1800
+Nice=5
+[Install]
+WantedBy=graphical.target

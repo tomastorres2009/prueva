@@ -1,0 +1,22 @@
+[Desktop Entry]
+Type=Application
+Name=Herramientas
+Comment=Arreglar problemas, memorias USB, escanear y más
+Exec=onda-herramientas
+Icon=onda-herramientas
+Categories=System;Utility;
+Keywords=arreglar;problema;solucionar;internet;sonido;impresora;usb;formatear;grabar;iso;escaner;escanear;color;cuentagotas;red;compartir carpeta;samba;apagar;temporizador;despierta;
+SingleMainWindow=true
+Actions=arregla;usb;escaner;
+
+[Desktop Action arregla]
+Name=Arreglar un problema
+Exec=onda-herramientas arregla
+
+[Desktop Action usb]
+Name=Formatear una USB
+Exec=onda-herramientas usb
+
+[Desktop Action escaner]
+Name=Escanear
+Exec=onda-herramientas escaner

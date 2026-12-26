@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Emojis y símbolos
+Exec=onda-portapapeles emojis
+X-KDE-Shortcuts=Meta+.

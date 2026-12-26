@@ -176,6 +176,24 @@ def hora_dicha(t, temprano):
     elif 0 < h <= 12 and not (temprano and 4 <= h < 12):
         ya = datetime.datetime.now(); ya = ya.hour * 60 + ya.minute; h = min((h % 12, h % 12 + 12), key=lambda k: (k * 60 + n - ya - 1) % 1440)
     return h, n
+@regla(r"^(?:apaga|apagame|apagate|suspende|duerme|reinicia)(?:la|te)?(?: (?:la|el|mi) (?:pc|compu|computador|computadora|equipo))? (?:en|dentro de) (.+?) ?(minutos?|horas?)?$")
+def _(m, f):
+    n = 30 if "media hora" in m[0] else numero(m[1]) if m[2] else None
+    if n: return [("luego", {"que": "reinicia" if m[0].startswith("reinicia") else "apaga" if m[0].startswith("apag") else "suspende", "min": n * 60 if (m[2] or "").startswith("hora") and "media" not in m[0] else n})]
+@regla(r"^(?:cancela|quita|no) (?:el )?(?:apagado|apagues|apagar)\b.*$")
+def _(m, f): return [("luego", {"que": "nada", "min": 0})]
+@regla(r"^(?:mantente|mantenla|mantén la pc|manten la pc|quedate) (?:despierta|prendida|encendida)(?: (?:por|durante) (.+?) (minutos?|horas?))?$|^no te (?:duermas|apagues)$")
+def _(m, f): n = numero(m[1]) if m[1] else 0; return [("despierta", {"min": n * 60 if m[2] and m[2].startswith("hora") else n})]
+@regla(r"^(?:(?:es que|hoy|ahora|ya) )?(?:arregla(?:me)?|repara(?:me)?|revisa(?:me)?|no (?:tengo|hay|me (?:funciona|sirve|carga|anda)|funciona|sirve|carga|anda)|sin|falla)(?: (?:el|la|mi|los))? (internet|wifi|sonido|audio|bluetooth|impresora|isla|barra)\b|\bno se (?:escucha|oye)(?: nada)?\b|\bno (?:me )?imprime\b")
+def _(m, f): return [("arregla", {"que": {"wifi": "internet", "audio": "sonido", "isla": "escritorio", "barra": "escritorio"}.get(m[1], m[1]) or ("impresora" if "imprime" in m[0] else "sonido")})]
+@regla(r"^(?:formatea|formatear|borra)(?:me)? (?:la |una |mi )?(?:usb|memoria|memoria usb|pendrive)$")
+def _(m, f): return [("herramienta", {"que": "usb"})]
+@regla(r"^(?:escanea|escanear|escaneame)(?: (?:esto|una hoja|un documento|un papel|la hoja))?$")
+def _(m, f): return [("herramienta", {"que": "escaner"})]
+@regla(r"^(?:saca|copia|toma|que color es|dime que color es)(?: (?:un|el|este|ese|esto|eso))?(?: color)?(?: (?:de la pantalla|este|ese|esto|eso))?$")
+def _(m, f): return [("color", {})] if "color" in m[0] else None
+@regla(r"^(?:abre|muestra|muestrame|pon)?(?: (?:los|un))? ?(?:emojis?|emoticones|caritas)$")
+def _(m, f): return [("emojis", {})]
 @regla(r"\b(alarma|despertador|despiertame|levantame)\b(.*?)\b(?:a|para|de) las? (.+)$")
 def _(m, f):
     if re.search(r"\b(?:quita|borra|elimina|cancela|apaga)\b", m.string): return [("alarmas", {})]

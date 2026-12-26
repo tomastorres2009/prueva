@@ -44,6 +44,14 @@ def deshace():
     l = lee(DIARIO, [])
     if not l: raise Mal("No hay nada que deshacer")
     u = l.pop(); n = 0; mal = 0
+    if u["que"] == "nombres":
+        v = [(a, b, f"{os.path.dirname(b)}/.onda-{os.getpid()}-{i}") for i, (a, b) in enumerate(u["pares"]) if os.path.lexists(b)]; otros = {b for _, b, _ in v}
+        v = [x for x in v if not os.path.lexists(x[0]) or x[0] in otros]
+        for _, b, t in v: os.rename(b, t)
+        for a, _, t in v: os.rename(t, a)
+        guarda(DIARIO, l)
+        if not v: raise Mal("Ya no se puede: esos archivos cambiaron de lugar")
+        return dice(listo=True, hechos=len(v), fallos=len(u["pares"]) - len(v), dice="Volvieron los nombres de antes")
     for a, b in reversed(u["pares"]):
         try:
             if a and en_basura(a) and u["que"] != "bota": saca(a, b)      # lo reemplazado vuelve
@@ -348,7 +356,7 @@ def lugares():
         m = x.get("mountpoint") or ""; f = x.get("fstype") or ""; p = x.get("parttypename") or ""
         if not f or f in ("swap", "crypto_LUKS", "LVM2_member", "squashfs") or m in ("/", "/home", "/boot", "/boot/efi", "[SWAP]") or m.startswith(("/run/live", "/usr/lib/live")) or re.search("EFI|recovery|reserved", p, re.I) or x.get("type") == "loop" and not m: continue
         w = f == "ntfs" and not x["fuera"]
-        v.append({"nodo": x["path"], "ruta": m, "usb": x["fuera"], "windows": w, "nombre": x.get("label") or ("Windows" if w else x["modelo"] if x["fuera"] and x["modelo"] else "Disco de " + mide(x["size"]))})
+        v.append({"nodo": x["path"], "ruta": m, "usb": x["fuera"] or x["path"].startswith("/dev/loop"), "windows": w, "nombre": x.get("label") or ("Windows" if w else x["modelo"] if x["fuera"] and x["modelo"] else "Disco de " + mide(x["size"]))})
     q = os.path.expanduser("~")
     return {"privada": q + "/Privada" if os.path.ismount(q + "/Privada") else "", "nubes": [x for x in sorted(glob.glob(q + "/Nube/*")) if os.path.ismount(x)], "discos": v, "carpetas": {k: r for k, d in (("DOCUMENTS", "Documentos"), ("DOWNLOAD", "Descargas"), ("PICTURES", "Imágenes"), ("VIDEOS", "Videos"), ("MUSIC", "Música"), ("DESKTOP", "Escritorio")) if os.path.isdir(r := xdg(k, d))}, "favoritos": lee(MIO, {}).get("favoritos", []), "proyectos": next((d for d in (f"{CASA}/Proyectos", f"{CASA}/proyectos", f"{CASA}/Projects") if os.path.isdir(d)), "")}
 def disco(que, nodo):
@@ -360,7 +368,8 @@ def disco(que, nodo):
         raise Mal("No pude abrir ese disco" if que == "monta" else "No pude expulsarlo")
     if que == "expulsa":
         d = next((x for x in bloques() if x["path"] == nodo), None)
-        if d and d["fuera"]: subprocess.run(["udisksctl", "power-off", "-b", nodo], capture_output=True, timeout=60)
+        if d and d.get("type") == "loop" or re.match(r"/dev/loop\d", nodo): subprocess.run(["udisksctl", "loop-delete", "-b", re.match(r"/dev/loop\d+", nodo)[0]], capture_output=True, timeout=60)
+        elif d and d["fuera"]: subprocess.run(["udisksctl", "power-off", "-b", nodo], capture_output=True, timeout=60)
         return dice(listo=True)
     dice(listo=True, ruta=next((x["mountpoint"] for x in bloques() if x["path"] == nodo), ""))
 
@@ -534,6 +543,24 @@ def ordena(d):
     dice(listo=True, hechos=len(pares), pilas=sorted({os.path.basename(os.path.dirname(b)) for _, b in pares}))
 
 
+def nombres(n, rutas):
+    """Varios de una vez: «Paseo 1.jpg», «Paseo 2.jpg»... en el orden en que llegan. Se deshace como cualquier otro."""
+    n = bueno(n); l = [os.path.abspath(x) for x in rutas]; cifras = len(str(len(l))); van = set(l); pares = []; metas = []
+    for i, a in enumerate(l, 1):
+        x = "" if os.path.isdir(a) else nombre_ext(os.path.basename(a))[1]; b = f"{os.path.dirname(a)}/{bueno(f'{n} {i:0{cifras}}{x}')}"
+        if os.path.lexists(b) and b not in van: raise Mal(f"Ya hay algo que se llama «{os.path.basename(b)}»")
+        metas.append(b)
+    # Primero a un nombre de paso: asi no se pisan entre ellos si ya se llamaban parecido
+    paso = [f"{os.path.dirname(a)}/.onda-{os.getpid()}-{i}" for i, a in enumerate(l)]; van = 0
+    try:
+        for a, t in zip(l, paso): os.rename(a, t); van += 1
+    except OSError as e:
+        for a, t in list(zip(l, paso))[:van]: os.rename(t, a)
+        raise Mal(porque(e)) from None
+    for a, t, b in zip(l, paso, metas): os.rename(t, b); a != b and pares.append([a, b])
+    anota("nombres", pares); dice(listo=True, hechos=len(l), nuevos=metas)
+
+
 # --- abrir con
 def con(r):
     from gi.repository import Gio
@@ -578,6 +605,7 @@ def main():
             if x == v: return dice(listo=True, hechos=0, nuevos=[v])
             if os.path.lexists(x) and not os.path.samefile(v, x): raise Mal(f"Ya hay algo que se llama «{os.path.basename(x)}»")
             os.rename(v, x); anota("renombra", [[v, x]]); dice(listo=True, hechos=1, nuevos=[x])
+        elif q == "nombres" and len(r) >= 3: nombres(r[0], r[1:])
         elif q == "deshace": deshace()
         elif q == "ordena" and len(r) < 2: ordena(r[0] if r else xdg("DESKTOP", "Escritorio"))
         elif q == "comprime" and len(r) >= 3: comprime(os.path.abspath(r[0]), r[1], r[2:])

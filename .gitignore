@@ -7,3 +7,4 @@ build/
 local.properties
 __pycache__/
 pc/config/includes.chroot_after_packages/usr/share/onda/manifiesto.json
+zz.tgz

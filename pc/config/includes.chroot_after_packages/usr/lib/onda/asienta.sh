@@ -25,7 +25,7 @@ sh /usr/lib/onda/traductor.sh /
 # Fotos: quitar fondos, borrar cosas y escanear
 sh /usr/lib/onda/fotos_ia.sh /
 gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
-for u in onda-guardia onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook onda-nueva.timer onda-android; do systemctl enable -q $u; done
+for u in onda-guardia onda-primera onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook onda-nueva.timer onda-android; do systemctl enable -q $u; done
 [ ! -d /run/systemd/system ] || { systemctl daemon-reload; [ ! -x /usr/sbin/update-grub ] || update-grub >/dev/null 2>&1 || true; }
 # Android: su red pasa por el cortafuegos solo desde su propia puerta
 if [ -x /usr/bin/waydroid ]; then

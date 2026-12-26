@@ -1,0 +1,9 @@
+[Unit]
+Description=Revisa la sesión nueva y cuenta si todo quedó funcionando
+After=graphical-session.target
+PartOf=graphical-session.target
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sleep 25
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/primera.py sesion
+TimeoutStartSec=300

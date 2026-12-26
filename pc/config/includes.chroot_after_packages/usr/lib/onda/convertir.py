@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Convierte archivos dentro de la PC. convertir.py puede ARCHIVO... | a FORMATO ARCHIVO...      (una linea JSON por paso)
+"""Convierte archivos dentro de la PC. convertir.py puede ARCHIVO... | a FORMATO ARCHIVO... | mide LADO|mitad FOTO...     (una linea JSON por paso)
 El original no se toca: lo convertido queda al lado."""
 import json, os, re, shutil, subprocess, sys, tempfile
 F = {"foto": "jpg jpeg png webp avif heic heif bmp tif tiff gif ico jfif".split(), "video": "mp4 mkv webm mov avi m4v mpg mpeg wmv flv 3gp ts".split(), "audio": "mp3 m4a aac ogg opus flac wav wma aiff amr".split(),
@@ -56,6 +56,17 @@ def uno(r, x):
         f = libre(r, "mp4" if x == "chico" else x, " liviano" if x == "chico" else ""); shutil.move(t, f); return f
 def main(a):
     if len(a) > 1 and a[0] == "puede": return dice(l=puede(a[1:]))
+    if len(a) > 2 and a[0] == "mide" and (a[1] == "mitad" or a[1].isdigit() and 16 <= int(a[1]) <= 20000):
+        from PIL import Image, ImageOps
+        v = []; mal = None
+        for x in map(os.path.abspath, a[2:]):
+            try:
+                i = Image.open(x); p = i.info.get("icc_profile"); fmt = i.format; i = ImageOps.exif_transpose(i); t = max(i.size) // 2 if a[1] == "mitad" else int(a[1])
+                if max(i.size) <= t: mal = mal or "Ya son de ese tamaño o más pequeñas"; continue
+                if i.mode == "P": i = i.convert("RGBA")
+                i.thumbnail((t, t), Image.LANCZOS); f = libre(x, ext(x), f" {i.size[0]}x{i.size[1]}"); i.save(f, format=fmt, **({"quality": 90} if fmt in ("JPEG", "WEBP") else {}), **({"icc_profile": p} if p else {})); v.append(f)
+            except (OSError, ValueError): mal = "No pude abrir esa foto"
+        dice(hecho=v, error=None if v else mal); return 0 if v else 1
     if len(a) > 2 and a[0] == "a":
         l = [os.path.abspath(x) for x in a[2:]]; v = []; mal = None
         for x in l:

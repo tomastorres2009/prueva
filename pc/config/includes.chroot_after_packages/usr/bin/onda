@@ -615,6 +615,72 @@ def punto(a):
     v = raiz("lista"); dame(v) or (tabla([(x["nombre"], x["nota"]) for x in v]) if v else print("Todavía no hay puntos. Guarda uno con: onda punto crea"))
 
 
+def arregla(a):
+    """arregla internet | sonido | bluetooth | impresora | escritorio | programas|Busca un problema y lo arregla"""
+    if len(a) != 1 or a[0] not in ("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas"): raise Mal("Va: onda arregla internet, sonido, bluetooth, impresora, escritorio o programas")
+    v = []
+    for r in renglones("herramientas.py", "arregla", a[0]):
+        if r.get("error"): raise Mal(r["error"])
+        v.append(r)
+        if JSON or r.get("fin"): continue
+        print(tenue("  " + r["paso"] + "…") if "paso" in r else f"{verde('✓')} {r['bien']}" if "bien" in r else f"{verde('✓')} {fuerte(r['hice'])}" if "hice" in r else f"{ambar('!')} {r['falta']}" + (f". {tenue(r['abajo'])}" if r.get("abajo") else ""))
+    dame([x for x in v if "paso" not in x and not x.get("fin")])
+def usb(a):
+    """usb [formatea N todo/fat/linux NOMBRE | graba N IMAGEN.iso | abre IMAGEN.iso]|Memorias USB e imágenes de disco"""
+    if len(a) == 2 and a[0] == "abre": r = pieza("herramientas.py", "monta", os.path.abspath(a[1])); return dame(r) or print(verde("✓"), "Abierta en", r["ruta"])
+    l = pieza("herramientas.py", "usb")["l"]; g = lambda b: f"{b / 1e9:.1f} GB".replace(".", ",")
+    if not a: return dame(l) or (tabla([(str(i + 1), ", ".join(x["nombres"]) or x["modelo"], g(x["tam"])) for i, x in enumerate(l)]) if l else print("No hay ninguna memoria conectada"))
+    if a[0] not in ("formatea", "graba") or len(a) < 3: raise Mal("Mira primero cuál es: onda usb")
+    x = l[numero(a[1], 1, len(l) or 1) - 1] if l else None
+    if not x: raise Mal("No hay ninguna memoria conectada")
+    if not pregunta(f"Se borra todo lo que hay en «{', '.join(x['nombres']) or x['modelo']}» ({g(x['tam'])}). ¿Sigo?"): return
+    for r in renglones("herramientas.py", *(["formatea", x["id"], a[2], *a[3:]] if a[0] == "formatea" else ["graba", x["id"], os.path.abspath(a[2])])):
+        if r.get("error"): raise Mal(r["error"])
+        if r.get("listo"): return dame(r) or print("\r\033[K" + verde("✓") if TTY else "✓", "Lista")
+        if not JSON and TTY: print(f"\r\033[K  {r['paso']} {round(r.get('parte', 0) * 100)} %", end="", flush=True)
+def escanea(a):
+    """escanea [pdf/jpg] [gris]|Escanea una hoja con tu escáner"""
+    l = pieza("herramientas.py", "escaner")["l"]
+    if not l: raise Mal("No encontré ningún escáner. Préndelo y conéctalo por USB o al mismo wifi")
+    for r in renglones("herramientas.py", "escanea", l[0]["id"], "gris" if "gris" in a else "color", "300"):
+        if r.get("error"): raise Mal(r["error"])
+        if r.get("hoja"): q = pieza("herramientas.py", "guarda", "jpg" if "jpg" in a else "pdf", r["hoja"]); return dame(q) or print(verde("✓"), "Guardado en", q["hecho"][0])
+def color(a):
+    """color|Saca un color de cualquier parte de la pantalla"""
+    r = pieza("herramientas.py", "color", espera=130)
+    if r.get("color") and not TTY and not JSON: corre("notify-send", "-a", "Onda", "-i", "onda-herramientas", r["color"], "Copiado, pégalo con Ctrl + V")
+    dame(r) or print(verde("✓") + f" {r['color']}  copiado" if r.get("color") else "No elegiste ninguno")
+def emoji(a):
+    """emoji [PALABRA]|Panel de emojis, o los que tengan que ver con una palabra"""
+    if not a: subprocess.Popen(["onda-portapapeles", "emojis"], start_new_session=True); return
+    from entiende import plano
+    with open("/usr/share/onda/emojis.json") as f: q = plano(" ".join(a)); l = [x[:2] for x in json.load(f)["l"] if q in plano(x[1] + " " + x[2])][:24]
+    dame(l) or (tabla([(x[0], x[1]) for x in l]) if l else print("No encontré ninguno con eso"))
+def red(a):
+    """red [comparte CARPETA | quita NOMBRE]|Carpetas que ven las otras PC de la casa"""
+    if len(a) == 2 and a[0] == "comparte":
+        import getpass
+        k = getpass.getpass("Clave para la red (vacía si ya la pusiste): ") if sys.stdin.isatty() else sys.stdin.read()
+        p = subprocess.run(["/usr/bin/python3", "-I", f"{L}/herramientas.py", "red", "comparte", os.path.abspath(a[1])], input=k, capture_output=True, text=True); d = json.loads(p.stdout.strip().splitlines()[-1])
+        if d.get("error"): raise Mal(d["error"])
+    elif a and (len(a) != 2 or a[0] != "quita"): raise Mal("Va: onda red comparte CARPETA, o onda red quita NOMBRE")
+    else: d = pieza("herramientas.py", "red", *a, espera=240)
+    if dame(d): return
+    if not d["l"]: return print("No compartes ninguna carpeta")
+    tabla([(x["nombre"], x["ruta"]) for x in d["l"]]); print(tenue(f"En Windows se abren con \\\\{d['ip'] or d['pc']}   usuario: {d['usuario']}"))
+def dns(a):
+    """dns [auto | rapido | seguro | familia]|Quién busca las direcciones de las páginas"""
+    r = pieza("herramientas.py", "dns", *a[:1]); dame(r) or print({"auto": "El de tu internet", "rapido": "Rápido, de Cloudflare", "seguro": "Bloquea páginas falsas, de Quad9", "familia": "Para la familia, de Cloudflare"}.get(r["dns"], "Uno propio"))
+def luego(a):
+    """luego [apaga MIN | suspende MIN | reinicia MIN | nada]|Apagar la PC dentro de un rato"""
+    r = pieza("herramientas.py", "luego", *a); x = r["luego"]
+    dame(r) or print(f"{ {'apaga': 'Se apaga', 'suspende': 'Se duerme', 'reinicia': 'Se reinicia'}[x['que']]} en {x['falta']} min" if x else "No hay nada programado")
+def despierta(a):
+    """despierta [MIN | siempre | no]|Que no se duerma ni se apague la pantalla"""
+    r = pieza("herramientas.py", "despierta", *a); x = r["despierta"]
+    dame(r) or print("Despierta hasta las " + time.strftime("%H:%M", time.localtime(x["fin"])) if x and x["fin"] else "Despierta hasta que digas: onda despierta no" if x else "Se duerme sola, como siempre")
+
+
 def equipo(a):
     """equipo|Qué tiene esta PC"""
     d = json.loads(corre("sh", f"{L}/equipo.sh").stdout)
@@ -652,7 +718,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [arregla, usb, escanea, red, dns, color, emoji, luego, despierta, android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, red, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

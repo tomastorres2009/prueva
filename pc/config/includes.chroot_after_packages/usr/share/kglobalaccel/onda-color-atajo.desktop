@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Sacar un color de la pantalla
+Exec=/usr/bin/onda color
+X-KDE-Shortcuts=Meta+Alt+C

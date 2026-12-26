@@ -2,6 +2,7 @@
 """Cambios de toda la PC que pide Ajustes, con clave (pkexec). Solo estas ordenes, y cada dato se revisa.
 
   raiz.py nombre TEXTO | entrar USUARIO | entrar - | zona REGION/CIUDAD | hora si/no | idioma xx_XX | repara PAQUETE
+  raiz.py servicio NOMBRE | completa paquetes | comparte CARPETA | nocomparte NOMBRE      (comparte: la clave de la red entra por la entrada estandar)
 """
 import os, pwd, re, subprocess, sys, unicodedata
 ENTRAR = "/etc/sddm.conf.d/zz-onda-entrar.conf"
@@ -59,8 +60,64 @@ def idioma(l):
     corre("locale-gen")
 
 
+def servicio(n):
+    if n not in ("NetworkManager", "bluetooth", "cups"): mal("servicio")
+    corre("systemctl", "reset-failed", n); corre("systemctl", "restart", n)
+
+
+def completa(q):
+    """Termina las instalaciones que quedaron a medias. No quita nada."""
+    if q != "paquetes": mal("uso")
+    e = ["env", "DEBIAN_FRONTEND=noninteractive"]; o = ["-o", "Dpkg::Options::=--force-confold"]
+    subprocess.run([*e, "dpkg", "--force-confold", "--configure", "-a"], env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8"})
+    corre(*e, "apt-get", "-y", "--no-remove", "-f", *o, "install")
+
+
+# --- carpetas en la red (Samba). Cada una es de quien la comparte y pide su clave; solo se ve desde redes de casa.
+RED, CASA = "/etc/samba/onda.conf", ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+def quien():
+    try: p = pwd.getpwuid(int(os.environ["PKEXEC_UID"]))
+    except (KeyError, ValueError): mal("usuario")
+    if p.pw_uid < 1000: mal("usuario")
+    return p
+def compartidas():
+    try:
+        with open(RED) as f: t = f.read()
+    except OSError: return {}
+    return {m[1]: (m[2], m[3]) for m in re.finditer(r"(?m)^\[(.+)\]\n   path = (.+)\n   valid users = (.+)$", t)}
+def pon_red(d):
+    t = "# Lo escribe Onda (Herramientas, Carpetas en la red)\n" + "".join(f"[{n}]\n   path = {r}\n   valid users = {u}\n   read only = no\n   browseable = yes\n   create mask = 0644\n   directory mask = 0755\n   follow symlinks = no\n" for n, (r, u) in d.items())
+    escribe(RED, t)
+    with open("/etc/samba/smb.conf") as f: c = f.read()
+    if f"include = {RED}" not in c:
+        # Sin invitados ni protocolos viejos. Las carpetas de fabrica (impresoras, casas) no se comparten.
+        escribe("/etc/samba/smb.conf", f"[global]\n   workgroup = WORKGROUP\n   server string = %h\n   server role = standalone server\n   map to guest = never\n   server min protocol = SMB2\n   hosts allow = 127. 10. 172.16.0.0/12 192.168. 169.254. fe80::/10\n   load printers = no\n   disable spoolss = yes\n   log file = /var/log/samba/log.%m\n   max log size = 1000\n   logging = file\n   unix password sync = no\n   include = {RED}\n")
+    for red in CASA:
+        for puerto, proto in (("445", "tcp"), ("3702", "udp"), ("5357", "tcp"), ("5355", "udp")): corre("ufw", *([] if d else ["delete"]), "allow", "proto", proto, "from", red, "to", "any", "port", puerto) if d or subprocess.run(["ufw", "show", "added"], capture_output=True, text=True).stdout.count(f"port {puerto}") else None
+    corre("testparm", "-s", "/etc/samba/smb.conf")
+    for s in ("smbd", "wsdd2"): corre("systemctl", *(("enable",) if d else ("disable", "--now")), s); d and corre("systemctl", "restart", s)
+def comparte(r):
+    p = quien(); r = os.path.realpath(r); k = sys.stdin.readline().rstrip("\n") if not sys.stdin.isatty() else ""
+    if not r.startswith(os.path.realpath(p.pw_dir) + "/") or not os.path.isdir(r) or os.stat(r).st_uid != p.pw_uid or re.search(r"[\x00-\x1f%]", r) or any(x.startswith(".") for x in r.split("/")): mal("carpeta")
+    d = compartidas(); n = b = re.sub(r"[^\w .-]", "", os.path.basename(r)).strip(" .")[:60] or "Carpeta"; i = 1
+    if n.lower() in ("global", "homes", "printers", "ipc$", "print$"): n = b = "Carpeta " + n
+    while n in d and d[n][0] != r: i += 1; n = f"{b} {i}"
+    # La casa se cierra a los demas usuarios de la PC: Samba entra como su dueño, asi que no hace falta abrirla.
+    ya = subprocess.run(["pdbedit", "-u", p.pw_name], capture_output=True).returncode == 0
+    if k:
+        if len(k) < 6 or len(k) > 120: mal("clave corta")
+        subprocess.run(["smbpasswd", "-s", "-a", p.pw_name], input=f"{k}\n{k}\n", text=True, check=True, stdout=subprocess.DEVNULL)
+    elif not ya: mal("falta clave")
+    d[n] = (r, p.pw_name); pon_red(d)
+def nocomparte(n):
+    p = quien(); d = compartidas()
+    if n not in d or d[n][1] != p.pw_name: mal("carpeta")
+    del d[n]; pon_red(d)
+
+
 a = sys.argv[1:]
 if len(a) != 2: mal("uso")
 if a[0] == "hora" and a[1] in ("si", "no"): corre("timedatectl", "set-ntp", "true" if a[1] == "si" else "false")
+elif a[0] in ("servicio", "completa", "comparte", "nocomparte"): {"servicio": servicio, "completa": completa, "comparte": comparte, "nocomparte": nocomparte}[a[0]](a[1])
 elif a[0] in ("nombre", "entrar", "zona", "idioma", "repara"): {"nombre": nombre, "entrar": entrar, "zona": zona, "idioma": idioma, "repara": repara}[a[0]](a[1])
 else: mal("uso")
