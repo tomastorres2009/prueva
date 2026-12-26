@@ -29,7 +29,7 @@ def a_la_vista(t):
     if x is None: return False
     m = re.search(r"ime.*?frame=\[\d+,(\d+)\]", sh("dumpsys window InsetsState 2>/dev/null; dumpsys window | grep -iE 'type=ime.*frame'")); tope = int(m[1]) if m else 10 ** 6; y = centro(x)[1]; print("   ", t, "en", y, "| teclado desde", tope); return y < tope
 def toca(t, espera=1.6):
-    x = busca(t)
+    x = next((y for y in (busca(t) if i == 0 else (time.sleep(1.5), busca(t))[1] for i in range(4)) if y is not None), None)   # una pagina tarda en decir que botones tiene
     if x is None: print("   no esta:", t, "|", [y.get("text") or y.get("content-desc") for y in nodos() if y.get("text") or y.get("content-desc")][:40], flush=True); va(f"encuentra «{t}»", False); return False
     sh("input tap %d %d" % centro(x)); time.sleep(espera); return True
 def escribe(t, espera=True):
