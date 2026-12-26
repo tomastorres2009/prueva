@@ -1,0 +1,11 @@
+"""Las teclas propias de una notebook ASUS, apretadas desde un teclado de mentira: AURA cambia las luces y Armoury abre el Centro."""
+from pasos import *
+va, fin = cuenta(); m = Maquina(disco("teclas"), f"{AQUI}/onda.iso", "teclas"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(45); P = mano(m); m.sh("pkill onda-bienvenida"); al_dia(m)
+sal = lambda: m.sh("cat /tmp/sal", calla=True)
+if os.environ.get("ARREGLOS") == "si": m.sh("systemctl stop sddm; loginctl terminate-user onda; sleep 4; systemctl start sddm", 40); time.sleep(5); m.hasta("pgrep -x plasmashell", "otra vez el escritorio", 200); time.sleep(40); m.sh("pkill onda-bienvenida")
+# --- las teclas de ASUS: AURA (Fn + flechas) y Armoury
+print("== TECLAS", flush=True); m.trae_a("pruebas/teclasasus.py", "/tmp/teclas.py"); m.sh("mkdir -p '/tmp/luz'; echo 2 > /tmp/luz/brightness; echo 3 > /tmp/luz/max_brightness; echo > /tmp/luz/kbd_rgb_mode; sed -i 's#/sys/class/leds/asus::kbd_backlight#/tmp/luz#g; s#/sys/class/leds/\\*kbd_backlight#/tmp/luz#g' /usr/lib/onda/notebook.py; grep -c /tmp/luz /usr/lib/onda/notebook.py", 40); time.sleep(4)
+P("onda luces 2 azul fijo; onda luces sigue; cat /tmp/luz/kbd_rgb_mode"); va("la orden pasa al efecto que sigue", "0 1 59 130 255" in sal()); m.sh("python3 -I /tmp/teclas.py 203; cat /tmp/luz/kbd_rgb_mode", 30); time.sleep(1); m.foto("tecla-aura"); va("la tecla AURA cambia el efecto", "0 2 " in m.sh("cat /tmp/luz/kbd_rgb_mode", calla=True)); m.sh("pkill -x onda-centro; python3 -I /tmp/teclas.py 202", 30); time.sleep(6); m.foto("tecla-armoury"); va("la tecla de Armoury abre el Centro de tu PC", m.sh("pgrep -f onda-centro", calla=True).strip() != ""); m.sh("pkill -f ^onda-centro")
+m.sh("modprobe rtw89_8852be; cat /sys/module/rtw89_core/parameters/disable_ps_mode /sys/module/rtw89_pci/parameters/disable_aspm_l1; /usr/lib/onda/equipos.py mira"); va("el wifi Realtek va sin ahorro de energia", "Y" in m.sh("cat /sys/module/rtw89_core/parameters/disable_ps_mode", calla=True))
+m.sh("grep -iE 'aura|centro-atajo|Launch' /home/onda/.config/kglobalshortcutsrc | head; grep -h Shortcuts /usr/share/kglobalaccel/onda-*atajo.desktop | sort | tail -8")
+m.apaga(True); fin()
