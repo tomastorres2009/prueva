@@ -47,8 +47,8 @@ class Pc(http.server.BaseHTTPRequestHandler):
 FOTO = open(f"{R}/web/escritorio.jpg", "rb").read(); s = http.server.ThreadingHTTPServer(("0.0.0.0", 47801), Pc); s.daemon_threads = True; threading.Thread(target=s.serve_forever, daemon=True).start()
 
 print("Android", sh("getprop ro.build.version.release").strip(), "| API", sh("getprop ro.build.version.sdk").strip(), "| pantalla", sh("wm size").strip(), sh("wm density").strip())
-sh("settings put global window_animation_scale 1; svc power stayon true; input keyevent 82"); adb("logcat", "-c")
-va("se instala la 0.2", "Success" in adb("install", VIEJA, t=240)); sh(f"am start -n {P}/.Principal"); time.sleep(9); foto("la-vieja"); sh(f"am force-stop {P}")
+sh("settings put secure immersive_mode_confirmations confirmed; settings put global hide_error_dialogs 1; settings put global window_animation_scale 1; svc power stayon true; input keyevent 82"); adb("logcat", "-c")
+va("se instala la 0.2", "Success" in adb("install", VIEJA, t=240)); sh(f"am start -n {P}/.Principal"); time.sleep(9); foto("la-vieja"); [toca(t, 2) for t in ("Got it", "Entendido") if busca(t) is not None]; sh(f"am force-stop {P}")
 va("la nueva se instala encima, sin borrar nada", "Success" in adb("install", "-r", NUEVA, t=240)); va("queda en la 0.20", "versionName=0.20" in sh(f"dumpsys package {P} | grep versionName")); sh(f"pm grant {P} android.permission.POST_NOTIFICATIONS")
 sh(f"am start -n {P}/.Principal"); time.sleep(12); foto("escritorio"); va("abre", viva() and busca("Cajón de aplicaciones") is not None)
 toca("Cajón de aplicaciones", 3); foto("cajon"); toca("Buscar apps"); escribe("camara"); foto("busca-sin-tilde"); va("encuentra Cámara o Camera sin tilde", any(x.get("content-desc") in ("Cámara", "Camera", "Camara") for x in nodos()) or "Camera" not in sh("cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"))
@@ -71,7 +71,7 @@ toca("O pega aquí el enlace"); escribe(f"http://{ip()}:47801/{'x' * 20}/"); sh(
 # ---- pasar archivos, con el programa de verdad
 os.makedirs("/tmp/pc", exist_ok=True); open("/tmp/pc/Canción de mañana.txt", "w").write("desde la PC\n" * 2000); os.makedirs("/tmp/casa/Descargas", exist_ok=True)
 os.makedirs("/tmp/casa/.config", exist_ok=True); open("/tmp/casa/.config/user-dirs.dirs", "w").write('XDG_DOWNLOAD_DIR="$HOME/Descargas"\n')
-q = subprocess.Popen([sys.executable, f"{L}/compartir.py", "qr", "/tmp/pc/Canción de mañana.txt"], stdout=subprocess.PIPE, text=True, env={**os.environ, "HOME": "/tmp/casa"}); enlace = ""
+destino = "/tmp/casa/Descargas"; q = subprocess.Popen([sys.executable, f"{L}/compartir.py", "qr", "/tmp/pc/Canción de mañana.txt"], stdout=subprocess.PIPE, text=True, env={**os.environ, "HOME": "/tmp/casa"}); enlace = ""
 for _ in range(20):
     d = json.loads(q.stdout.readline() or "{}")
     if d.get("enlace"): enlace = d["enlace"]; print("   destino", d.get("destino")); destino = d["destino"]; break
