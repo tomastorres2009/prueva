@@ -18,3 +18,8 @@ No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA,
 6. El instalador dice «Onda 0.19» (`branding.desc` y hook 6000) y deja llegar a Particiones sin espacio libre: avisar antes.
 7. Buscar otras ventanas ajenas (kdialog en `onda-instalar`, diálogos de KDE).
 8. Volver a compilar los paquetes, armar, correr captura, reinstala, actualiza, cifrado (dio tiempo agotado, no error) y solo entonces publicar con `publicar.yml`.
+
+## PrepararOnda: lo aprendido en la PC de Tomás (27 dic, 10:06 a. m.)
+- NO publicar todavía el exe con «Hacer lugar» (la corrida 52079240532 salió bien, pero): quitar toda la memoria virtual en 8 GB de RAM deja a Windows sin memoria (0xc000012d, Edge 0xe0000008) y GetSupportedSize responde 40002. `Memoria()` debe dejar una fija pequeña, no ninguna.
+- El aviso «hay que vaciar unos 60 GB más» engaña: con Tope 0 dice eso aunque haya 400 GB libres. Debe decir que Windows no los suelta y nombrar el archivo que estorba (`Estorba()`, evento 259 de Aplicación).
+- Restableció Windows conservando archivos; con casi 400 GB libres sigue sin soltar. Falta ver el evento 259. Sospechosos: hiberfil.sys (vuelve al restablecer), pagefile.sys, datos fijos de BitLocker (FVE2).
