@@ -1,0 +1,15 @@
+"""Reinstalar sin perder archivos: instala, guarda cosas, rompe el sistema, enciende desde el instalador y la pone de nuevo por la ventana. Tiene que volver con todo."""
+from pasos import *
+va, fin = cuenta(); m = Maquina(disco("reinstala"), f"{AQUI}/onda.iso", "reinstala"); al_instalador(m)
+m.clic(641, 325); time.sleep(3); m.foto("borrar-disco"); usuario_e_instala(m); deja_consola(m); m.sh("mkdir -p /m/home/tomas/Documentos; echo 'mi tarea de verdad' > /m/home/tomas/Documentos/tarea.txt; chown -R 1000:1000 /m/home/tomas/Documentos; umount /m"); m.apaga()
+m.prende(); m.hasta("pgrep -x plasmashell || pgrep -f sddm-greeter", "enciende la instalada", 300); time.sleep(20); m.foto("instalada"); S = m.sh("grep ^tomas: /etc/shadow; cat /etc/machine-id; nmcli -t con add type wifi con-name Casa ssid Casa wifi-sec.key-mgmt wpa-psk wifi-sec.psk secreta123 >/dev/null; ls /etc/NetworkManager/system-connections")
+m.sh("echo roto > /usr/lib/x86_64-linux-gnu/libQt6Core.so.6; rm -f /usr/bin/zsh /etc/fstab.bak; sync"); m.apaga(True)
+m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "en vivo", 300); time.sleep(30); m.sh("pkill onda-bienvenida"); print(m.sh("/usr/lib/onda/reinstala.sh busca", 60)); al_dia(m)
+m.abre("onda-instalar"); time.sleep(15); m.foto("ofrece"); m.tecla("ret"); time.sleep(3); m.foto("confirma"); m.tecla("ret"); time.sleep(30); m.foto("poniendo")
+t = time.time()
+while time.time() - t < 1500 and m.sh("pgrep -f 'reinstala.sh va' >/dev/null && echo si", 15, True).strip().startswith("si"): time.sleep(10)
+time.sleep(4); m.foto("lista"); m.sh("tail -25 /var/log/onda-reinstala.log | cut -c1-200"); print(f"tardo {time.time() - t:.0f} s"); m.sh("D=$(blkid -t TYPE=ext4 -o device | head -1); mkdir -p /m; mount $D /m; ls -A /m; cat /m/etc/fstab; ls /m/boot; umount /m"); deja_consola(m); m.sh("umount /m"); m.apaga(True)
+m.prende(); m.hasta("pgrep -x plasmashell || pgrep -f sddm-greeter", "enciende la nueva", 300); time.sleep(20); m.foto("vuelve")
+N = m.sh("grep ^tomas: /etc/shadow; cat /etc/machine-id; ls /etc/NetworkManager/system-connections"); va("misma clave y mismo equipo", [l for l in S.splitlines() if "tomas:" in l][:1] == [l for l in N.splitlines() if "tomas:" in l][:1]); va("la red wifi", "Casa" in N)
+va("los archivos", "mi tarea de verdad" in m.sh("cat /home/tomas/Documentos/tarea.txt; ls -la /home/tomas/Documentos | tail -2")); va("el sistema quedó sano", "ELF" in m.sh("file -L /usr/lib/x86_64-linux-gnu/libQt6Core.so.6")); m.sh("dpkg -l 'live-*' | grep ^ii; dpkg --audit | head; systemctl --failed --no-pager | head -8; df -h / | tail -1; id tomas")
+m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "entra con la clave de siempre", 120); time.sleep(40); m.foto("escritorio"); va("llega al escritorio", m.sh("pgrep -x plasmashell", calla=True).strip() != ""); m.apaga(True); fin()

@@ -26,7 +26,7 @@ def prepara():
     except (OSError, ValueError):
         with open("/etc/timeshift/default.json") as a: c = json.load(a)
     # Siempre por copia de archivos: el modo de btrfs exige unas subcarpetas que el instalador no siempre hace.
-    n = {**c, "backup_device_uuid": f[0], "do_first_run": "false", "btrfs_mode": "false"}
+    n = {**c, "backup_device_uuid": f[0], "do_first_run": "false", "btrfs_mode": "false", "exclude": sorted({*c.get("exclude", []), "/.onda-antes/***"})}
     if n != c:
         with open(CONF + ".n", "w") as a: json.dump(n, a, indent=2)
         os.replace(CONF + ".n", CONF)
