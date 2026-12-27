@@ -44,6 +44,8 @@ jobs:
           $antes = $w.Size; $env:ONDA_PRUEBA_DISCO = "$n"
           function Va { Remove-Item prueba.txt -ea 0; $p = Start-Process .\PrepararOnda.exe -ArgumentList $args -Wait -PassThru; Write-Host "sale $($p.ExitCode)"; Get-Content prueba.txt | Write-Host; $p.ExitCode }
           function Igual($que) { $s = (Get-Partition -DiskNumber $n | ? Size -gt 100GB).Size; Write-Host "$que : $antes -> $s"; Mapa; if ($s -ne $antes -or (Get-Partition -DiskNumber $n).Count -ne 4) { Write-Host 'no quedo como estaba'; exit 1 } }
+          # 0. Hacer lugar: junta los archivos y no pierde nada
+          Remove-Item prueba.txt -ea 0; $p = Start-Process .\PrepararOnda.exe -ArgumentList '--prueba-sin','lugar',"$pwd\onda-iso.zip",'450' -Wait -PassThru; Write-Host "sale $($p.ExitCode)"; Get-Content prueba.txt | Write-Host; if ($p.ExitCode -or !(Select-String 'Juntando' prueba.txt) -or (Get-Content "${l}:\Users\Tomas\nota.txt") -ne 'mi archivo') { exit 1 }
           # 1. Se detiene a la mitad: todo vuelve
           if ((Va '--prueba-sin' "$pwd\onda-iso.zip" 150 '"Copiando Onda al disco"') -ne 3) { exit 1 }; Igual 'detenido'
           # 2. Pedir mas de lo que cabe: no toca nada
