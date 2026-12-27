@@ -30,3 +30,4 @@ No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA,
 - (11:14 a. m.) Tomás dice que ya instaló Onda 0.20 en el espacio libre de 105 GB, al lado de Windows (BitLocker, 333 GB). Sin foto del final: confirmar que arranca sola y que Windows también. Retoma el jueves.
 - Punto 9, más claro: lo arregló él activando en Ajustes la opción de mover como en el celular (desplazamiento natural). Pidió que venga ENCENDIDA de fábrica. No pasa por el complemento de dedos.
 - Falta: quitar la copia de instalación (p4 y p5, 8,5 GB) y cambiar la clave de BitLocker, que quedó en el chat.
+10. VS Code en Onda 0.20 instalada (ASUS, solo NVIDIA): "lo único que hace es mandar errores como loco". Sin foto ni texto del error todavía. Le sugerí `code --disable-gpu`; falta su resultado. No suponer la causa: pedir el texto o reproducirlo.
