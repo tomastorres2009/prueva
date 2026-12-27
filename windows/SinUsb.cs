@@ -161,7 +161,7 @@ class SinUsb
         {
             using (var f = im.Flujo())
             {
-                dice("Revisando la descarga", 0); string suma = Trabajo.Suma(f, im.Desde, im.Largo, p => dice("Revisando la descarga", p), sigue); im.Comprueba(suma, sigue);
+                dice("Revisando la descarga", 0); string suma = Trabajo.Suma(f, im.Desde, im.Largo, p => dice("Revisando la descarga", p), sigue); im.Comprueba(suma, sigue, p => dice("Buscando qué pedazo se dañó", p));
                 var iso = new Adentro(f, im); if (Mias(m.Disco).Count > 0) Quita();   // restos de un intento que se corto
                 dice("Haciendo espacio", 0.02); var c = Win(); antes = N(c["Size"]); long ini = N(c["Offset"]), copia = Copia(im.Largo), queda = (antes - copia - paraOnda) / MB * MB, fin = (ini + antes) / MB * MB;
                 tocado = true; Llama(c, "Resize", "Windows no pudo soltar ese espacio. Reinicia la PC y vuelve a intentarlo", "Size", (ulong)queda);

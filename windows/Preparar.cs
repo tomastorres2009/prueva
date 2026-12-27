@@ -24,6 +24,8 @@ using Microsoft.Win32.SafeHandles;
 [assembly: AssemblyVersion("1.2.0.0")]
 
 class Aviso : Exception { public Aviso(string t) : base(t) { } }
+// Faltan pedazos, pero los que sí están se pueden ir revisando: así se sabe de una vez cuáles hay que bajar
+class Faltan : Aviso { public readonly List<Imagen> Hay; public Faltan(string t, List<Imagen> hay) : base(t) { Hay = hay; } }
 
 // Varios archivos leídos como si fueran uno solo, sin juntarlos en el disco: así no hacen falta otros 7 GB libres.
 class Trozos : Stream
@@ -56,17 +58,28 @@ class Trozos : Stream
 // o los pedazos «onda-0.20-parte-03-de-15.zip», que se buscan solos en la carpeta del que se eligió.
 class Imagen
 {
-    public string Ruta, Nombre, Huella, Entera; public long Desde, Largo; public List<Imagen> Partes;
+    public string Ruta, Nombre, Huella, Entera; public int Cual; public long Desde, Largo; public List<Imagen> Partes;
     static readonly Regex Pedazo = new Regex(@"^(.+)-parte-(\d+)-de-(\d+)[^\\/]*\.zip$", RegexOptions.IgnoreCase);   // lo de antes de .zip puede traer « (1)» si se bajó dos veces
     public static bool EsPedazo(string ruta) { return Pedazo.IsMatch(Path.GetFileName(ruta)); }
     public Stream Flujo() { return Partes != null ? (Stream)new Trozos(Partes) : new FileStream(Ruta, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, FileOptions.SequentialScan); }
-    // Si la suma no da, dice cuál pedazo repetir: bajar 500 MB no es lo mismo que bajar todo.
-    public void Comprueba(string suma, Func<bool> sigue)
+    // Si la suma no da, dice todos los pedazos que hay que repetir, no solo el primero: bajar uno puede tomar una hora.
+    public void Comprueba(string suma, Func<bool> sigue, Action<double> va = null)
     {
         if (Huella == null || Huella == suma) return;
-        if (Partes != null) for (int i = 0; i < Partes.Count; i++) using (var f = Partes[i].Flujo()) if (Partes[i].Huella != Trabajo.Suma(f, Partes[i].Desde, Partes[i].Largo, p => { }, sigue)) throw new Aviso("El pedazo " + (i + 1) + " llegó dañado. Bórralo y baja solo ese otra vez. No se tocó nada.");
+        if (Partes != null) { var malos = Danados(Partes, sigue, va ?? (p => { })); if (malos.Count > 0) throw new Aviso(Repite(malos) + " No se tocó nada."); }
         throw new Aviso("La descarga llegó dañada. Vuelve a bajarla. No se tocó nada.");
     }
+    public static List<int> Danados(List<Imagen> partes, Func<bool> sigue, Action<double> va)
+    {
+        var malos = new List<int>(); double total = Math.Max(1, partes.Sum(p => p.Largo)), van = 0;
+        foreach (var x in partes)
+        {
+            bool bien; try { using (var f = x.Flujo()) bien = x.Huella == null || x.Huella == Trabajo.Suma(f, x.Desde, x.Largo, p => va((van + p * x.Largo) / total), sigue); } catch (IOException) { bien = false; }   // un disco que no lo deja leer también es motivo para repetirlo
+            if (!bien) malos.Add(x.Cual); van += x.Largo;
+        }
+        return malos;
+    }
+    public static string Repite(List<int> l) { return l.Count == 1 ? "El pedazo " + l[0] + " llegó dañado. Bórralo y baja solo ese otra vez." : "Los pedazos " + Lista(l) + " llegaron dañados. Bórralos y baja solo esos otra vez."; }
     static string Lista(List<int> l) { return l.Count == 1 ? l[0].ToString() : string.Join(", ", l.Take(l.Count - 1)) + " y " + l[l.Count - 1]; }
     static Imagen Junta(string ruta)
     {
@@ -77,10 +90,10 @@ class Imagen
         {
             Imagen p = null; var estos = hay.Where(x => int.Parse(x.k.Groups[2].Value) == i).Select(x => x.x).OrderByDescending(File.GetLastWriteTime).ToList();
             foreach (var x in estos) try { var q = new Imagen { Ruta = x }; using (var f = new FileStream(x, FileMode.Open, FileAccess.Read, FileShare.Read)) q.DeZip(f); p = q; break; } catch (Aviso) { } catch (IOException) { }
-            if (p != null) r.Partes.Add(p); else (estos.Count > 0 ? malos : faltan).Add(i);
+            if (p != null) { p.Cual = i; r.Partes.Add(p); } else (estos.Count > 0 ? malos : faltan).Add(i);
         }
-        if (malos.Count > 0) throw new Aviso((malos.Count == 1 ? "El pedazo " + malos[0] + " quedó a medias. Bórralo y bájalo" : "Los pedazos " + Lista(malos) + " quedaron a medias. Bórralos y bájalos") + " otra vez." + (faltan.Count > 0 ? " También " + (faltan.Count == 1 ? "falta el " : "faltan ") + Lista(faltan) + "." : ""));
-        if (faltan.Count > 0) throw new Aviso((faltan.Count == 1 ? "Falta el pedazo " + faltan[0] + ". Ponlo" : "Faltan los pedazos " + Lista(faltan) + ". Ponlos") + " en la misma carpeta y toca Buscar otra vez.");
+        if (malos.Count > 0) throw new Faltan((malos.Count == 1 ? "El pedazo " + malos[0] + " quedó a medias. Bórralo y bájalo" : "Los pedazos " + Lista(malos) + " quedaron a medias. Bórralos y bájalos") + " otra vez." + (faltan.Count > 0 ? " También " + (faltan.Count == 1 ? "falta el " : "faltan ") + Lista(faltan) + "." : ""), r.Partes);
+        if (faltan.Count > 0) throw new Faltan((faltan.Count == 1 ? "Falta el pedazo " + faltan[0] + ". Ponlo" : "Faltan los pedazos " + Lista(faltan) + ". Ponlos") + " en la misma carpeta y toca Buscar otra vez.", r.Partes);
         r.Largo = r.Partes.Sum(p => p.Largo); r.Huella = r.Partes.Select(p => p.Entera).FirstOrDefault(h => h != null); r.Nombre = m.Groups[1].Value + ".iso"; return r;
     }
     public static Imagen Abre(string ruta)
@@ -180,7 +193,7 @@ static class Trabajo
             using (var f = im.Flujo())
             {
                 dice("Revisando la descarga", 0); suma = Suma(f, im.Desde, im.Largo, p => dice("Revisando la descarga", p), sigue);
-                im.Comprueba(suma, sigue);
+                im.Comprueba(suma, sigue, p => dice("Buscando qué pedazo se dañó", p));
                 // Entre elegir y empezar pudieron cambiar la USB: se busca de nuevo y tiene que ser la misma.
                 var ahora = Usb.Todas().FirstOrDefault(u => u.Numero == usb.Numero && u.Id == usb.Id && u.Pesa == usb.Pesa);
                 if (ahora == null) throw new Aviso("Ya no veo esa USB. Conéctala otra vez.");
@@ -300,19 +313,35 @@ class Ventana : Form
     {
         try
         {
-            string des = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"), falta = null; var ya = new HashSet<string>();
+            Aviso falta = null; string des = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"); var ya = new HashSet<string>();
             var donde = new[] { Path.GetDirectoryName(Application.ExecutablePath), des, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) }.Where(Directory.Exists).Distinct().ToList(); donde.AddRange(donde.SelectMany(d => Directory.GetDirectories(d, "onda*")).ToList());
             foreach (var f in donde.SelectMany(d => Directory.GetFiles(d, "onda-*.*")).Where(x => x.EndsWith(".iso") || x.EndsWith(".zip")).OrderByDescending(File.GetLastWriteTime))
             {
                 bool ped = Imagen.EsPedazo(f); if (ped && !ya.Add(Path.GetDirectoryName(f) + Regex.Replace(Path.GetFileName(f), "-parte-.*", ""))) continue;   // los 15 son la misma imagen: con mirar uno basta
-                try { im = Imagen.Abre(f); break; } catch (Aviso e) { if (ped && falta == null) falta = e.Message; } catch (IOException) { }
+                try { im = Imagen.Abre(f); break; } catch (Aviso e) { if (ped && falta == null) falta = e; } catch (IOException) { }
             }
-            if (im == null && falta != null) nota = falta;
+            if (im == null && falta != null) Falta(falta);
         }
         catch (UnauthorizedAccessException) { }
         Al();
     }
-    void Elige() { using (var d = new OpenFileDialog { Title = "Elige el archivo de Onda. Si son pedazos, elige cualquiera", Filter = "Onda (*.iso;*.zip)|*.iso;*.zip" }) if (d.ShowDialog(this) == DialogResult.OK) { try { im = Imagen.Abre(d.FileName); nota = ""; } catch (Aviso e) { im = null; nota = e.Message; } catch (IOException) { im = null; nota = "No pude abrir ese archivo."; } if (sin) MiraDisco(); Al(); } }
+    void Elige() { using (var d = new OpenFileDialog { Title = "Elige el archivo de Onda. Si son pedazos, elige cualquiera", Filter = "Onda (*.iso;*.zip)|*.iso;*.zip" }) if (d.ShowDialog(this) == DialogResult.OK) { vuelta++; try { im = Imagen.Abre(d.FileName); nota = ""; } catch (Aviso e) { im = null; Falta(e); } catch (IOException) { im = null; nota = "No pude abrir ese archivo."; } if (sin) MiraDisco(); Al(); } }
+    // Mientras llegan los que faltan, revisa los que ya están: si otro vino dañado se sabe ahora y se bajan juntos.
+    int vuelta;
+    void Falta(Aviso e)
+    {
+        nota = e.Message; int mia = ++vuelta; var f = e as Faltan; if (f == null || f.Hay.Count == 0) return;
+        string base_ = e.Message; int iba = -1; Action<string> pon = s => { try { BeginInvoke((Action)(() => { if (mia != vuelta || im != null || andando || listo) return; nota = base_ + " " + s; Invalidate(); })); } catch (InvalidOperationException) { } };
+        new Thread(() =>
+        {
+            try
+            {
+                var malos = Imagen.Danados(f.Hay, () => mia == vuelta, p => { int k = (int)(p * 100); if (k != iba) { iba = k; pon("Mientras, reviso los otros: " + k + " %"); } });
+                pon(malos.Count > 0 ? Imagen.Repite(malos) : f.Hay.Count == 1 ? "El otro está bien." : "Los otros " + f.Hay.Count + " están bien.");
+            }
+            catch (Aviso) { } catch (UnauthorizedAccessException) { }
+        }) { IsBackground = true }.Start();
+    }
     void Usbs()
     {
         List<Usb> l; try { l = Usb.Todas(); } catch (ManagementException) { return; }
@@ -346,7 +375,7 @@ class Ventana : Form
     }
     void Empieza()
     {
-        var u = sin ? null : usbs[cual.SelectedIndex]; long gb = barra.Valor; andando = true; corta = false; nota = ""; parte = vista = 0; paso = "Empezando"; Al();
+        var u = sin ? null : usbs[cual.SelectedIndex]; long gb = barra.Valor; vuelta++; andando = true; corta = false; nota = ""; parte = vista = 0; paso = "Empezando"; Al();
         new Thread(() =>
         {
             string mal = null;
@@ -412,7 +441,10 @@ class Ventana : Form
     public void Fotos(string a)
     {
         ShowInTaskbar = false; Show(); Application.DoEvents(); mira.Stop(); Action<string> toma = n => { Al(); Refresh(); Application.DoEvents(); using (var b = new Bitmap(Width, Height)) { DrawToBitmap(b, new Rectangle(0, 0, Width, Height)); b.Save(Path.Combine(a, n + ".png")); } };
-        usbs.Clear(); cual.Items.Clear(); im = null; nota = "Los pedazos 7 y 12 quedaron a medias. Bórralos y bájalos otra vez. También faltan 14 y 15."; toma("0-pedazos"); nota = ""; toma("1"); im = new Imagen { Nombre = "onda-0.8.iso", Largo = 5711104000, Huella = "x" }; usbs = new List<Usb> { new Usb { Nombre = "Kingston DataTraveler 3.0", Id = "a", Pesa = 31000000000 } }; cual.Items.Add(usbs[0].ToString()); cual.SelectedIndex = 0; si.Checked = true; toma("2");
+        usbs.Clear(); cual.Items.Clear(); im = null; nota = "Los pedazos 7 y 12 quedaron a medias. Bórralos y bájalos otra vez. También faltan 14 y 15."; toma("0-pedazos"); nota = "Falta el pedazo 14. Ponlo en la misma carpeta y toca Buscar otra vez. Los pedazos 11 y 15 llegaron dañados. Bórralos y baja solo esos otra vez."; toma("0-revisa");
+        // Lo mismo, pero de verdad: tres pedazos chicos, uno dañado, revisados por detrás mientras la ventana sigue viva
+        var tres = new List<Imagen>(); for (int i = 1; i <= 3; i++) { string x = Path.Combine(a, "pedazo" + i); File.WriteAllBytes(x, new byte[3000000]); var q = new Imagen { Ruta = x, Cual = i + 10, Largo = 3000000 }; using (var f = q.Flujo()) q.Huella = i == 2 ? "otra" : Trabajo.Suma(f, 0, q.Largo, p => { }, () => true); tres.Add(q); }
+        Falta(new Faltan("Falta el pedazo 14. Ponlo en la misma carpeta y toca Buscar otra vez.", tres)); for (int i = 0; i < 60 && !nota.EndsWith("vez."); i++) { Thread.Sleep(50); Application.DoEvents(); } for (int i = 0; i < 10; i++) { Thread.Sleep(50); Application.DoEvents(); } toma("0-otros"); File.WriteAllText(Path.Combine(a, "otros.txt"), nota); foreach (var x in tres) File.Delete(x.Ruta); nota = ""; toma("1"); im = new Imagen { Nombre = "onda-0.8.iso", Largo = 5711104000, Huella = "x" }; usbs = new List<Usb> { new Usb { Nombre = "Kingston DataTraveler 3.0", Id = "a", Pesa = 31000000000 } }; cual.Items.Add(usbs[0].ToString()); cual.SelectedIndex = 0; si.Checked = true; toma("2");
         andando = true; paso = "Pasando Onda a la USB"; parte = vista = 0.46; toma("3"); andando = false; listo = true; toma("4"); listo = false;
         sin = true; disco = new SinUsb { Cabe = 330L << 30, Libre = 400L << 30 }; barra.Tope = 330; barra.Valor = 165; si.Checked = true; toma("5-sin-usb"); disco.Cifrado = true; toma("6-bitlocker"); disco.No = "No hay espacio: libera unos 12 GB en Windows y vuelve."; toma("7-no-cabe"); disco = new SinUsb { Hecho = true }; toma("8-ya-esta"); andando = true; paso = "Copiando Onda al disco"; toma("9-copia"); andando = false; listo = true; toma("10-lista");
     }
@@ -428,6 +460,7 @@ static class Programa
         if (a.Length == 2 && a[0] == "--revisa")
         {
             try { var im = Imagen.Abre(a[1]); string s; using (var f = im.Flujo()) s = Trabajo.Suma(f, im.Desde, im.Largo, p => { }, () => true); im.Comprueba(s, () => true); File.AppendAllText("prueba.txt", "BIEN " + im.Nombre + " " + im.Largo + " " + s + (im.Huella == s ? " comprobada" : " sin suma") + "\r\n"); return 0; }
+            catch (Faltan e) { var m = Imagen.Danados(e.Hay, () => true, p => { }); File.AppendAllText("prueba.txt", "NO: " + e.Message + " " + (m.Count > 0 ? Imagen.Repite(m) : "Los otros " + e.Hay.Count + " están bien.") + "\r\n"); return 3; }
             catch (Aviso e) { File.AppendAllText("prueba.txt", "NO: " + e.Message + "\r\n"); return 3; }
         }
         // Sin ventana, solo para la prueba automatica con un disco virtual.
