@@ -23,3 +23,7 @@ No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA,
 - NO publicar todavía el exe con «Hacer lugar» (la corrida 52079240532 salió bien, pero): quitar toda la memoria virtual en 8 GB de RAM deja a Windows sin memoria (0xc000012d, Edge 0xe0000008) y GetSupportedSize responde 40002. `Memoria()` debe dejar una fija pequeña, no ninguna.
 - El aviso «hay que vaciar unos 60 GB más» engaña: con Tope 0 dice eso aunque haya 400 GB libres. Debe decir que Windows no los suelta y nombrar el archivo que estorba (`Estorba()`, evento 259 de Aplicación).
 - Restableció Windows conservando archivos; con casi 400 GB libres sigue sin soltar. Falta ver el evento 259. Sospechosos: hiberfil.sys (vuelve al restablecer), pagefile.sys, datos fijos de BitLocker (FVE2).
+
+## Pedido por Tomás usando Onda 0.20 en su ASUS (27 dic, 10:45 a. m.)
+9. Deslizar con dos dedos en el panel táctil no baja la página. Lo vio en Ajustes > Modos (foto). Falta saber si pasa en todas las apps o solo en las de Onda. Mirar: el complemento de KWin `pc/fuentes/dedos` (que no se coma los dos dedos), los Flickable/ScrollView de las apps y los ajustes de libinput del panel (ScrollMethod).
+- Resuelto lo del espacio: estorbaba un punto de restauración (VSS, {3808876b-...}). Apagar la protección del sistema en C: y eliminar los puntos hizo salir la barra.
