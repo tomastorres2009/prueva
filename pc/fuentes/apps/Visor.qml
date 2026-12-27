@@ -61,7 +61,8 @@ Rectangle { id: v
         Botoncito { glifo: "atras"; dice: v.editando ? "Dejar de editar" : "Volver a la galería"; onToque: v.cierra() }
         Letra { Layout.fillWidth: true; font.pixelSize: 17; font.weight: Font.DemiBold; text: v.f ? new Date(v.f.cuando * 1000).toLocaleString(Qt.locale("es_CO"), "d 'de' MMMM 'de' yyyy, h:mm ap") : "" }
         Letra { visible: v.fotos.length > 1; text: (v.cual + 1) + " de " + v.fotos.length; font.pixelSize: 14; opacity: 0.9 }
-        Botoncito { glifo: "mini"; dice: "Minimizar"; onToque: app.showMinimized() } Botoncito { glifo: "maxi"; dice: "Agrandar"; onToque: v.agranda() } Botoncito { glifo: "x"; dice: "Cerrar"; onToque: app.close() } }
+        Item { Layout.preferredWidth: botones.width - 18 } }
+    Mandos { id: botones; de: app; anchors { top: parent.top; right: parent.right; margins: 1 } onAgranda: v.agranda() }
     Rectangle { visible: opacity > 0; opacity: v.aviso ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { horizontalCenter: zona.horizontalCenter; bottom: zona.bottom; bottomMargin: 10 } width: at.implicitWidth + 36; height: 40; radius: 20; color: "#e62a1634"; border.width: 1; border.color: "#66ffffff"; Letra { id: at; anchors.centerIn: parent; text: v.aviso; font.pixelSize: 14 } }
 
     component Orden: Rectangle { id: o; property string glifo; property string signo; property string dice; signal toque(); Layout.fillWidth: true; implicitHeight: 46; radius: 13; color: oz.containsMouse && enabled ? "#2effffff" : "transparent"; opacity: enabled ? 1 : 0.5; activeFocusOnTab: true; Keys.onReturnPressed: toque(); border.width: activeFocus ? 2 : 0; border.color: "#c0ffffff"; Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque()

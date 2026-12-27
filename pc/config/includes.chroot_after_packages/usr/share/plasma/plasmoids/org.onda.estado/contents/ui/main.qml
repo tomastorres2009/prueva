@@ -21,10 +21,16 @@ PlasmoidItem {
     Red.NetworkStatus {
         id: red
         readonly property bool wifi: icono.connectionIcon.indexOf("wireless") >= 0 || icono.connectionIcon.indexOf("wifi") >= 0
-        readonly property bool hay: activeConnections !== "" && icono.connectionIcon.indexOf("unavailable") < 0 && icono.connectionIcon.indexOf("disconnected") < 0
-        readonly property string nombre: hay ? limpio(activeConnections) : "Sin internet"
+        // Manda el icono de Plasma, no la lista: la red interna de la PC (lo, docker) siempre sale «conectada», y con el wifi prendido
+        // sin elegir red dice «available». Por eso se veia el wifi lleno estando desconectado.
+        readonly property bool hay: icono.connectionIcon !== "" && !/available|disconnected|flightmode|-on$/.test(icono.connectionIcon)
+        // Conectada, pero nadie contesta del otro lado: 1 nada, 2 pide entrar con una pagina, 3 a medias
+        readonly property bool coja: hay && [1, 2, 3].indexOf(Number(connectivity)) >= 0
+        readonly property int fuerza: { const m = icono.connectionIcon.match(/wireless-(?:connected-)?(\d+)/); return m ? Number(m[1]) : 100 }
+        readonly property string glifo: !hay ? "sinred" : coja ? (wifi ? "wifino" : "cableno") : !wifi ? "cable" : fuerza > 70 ? "wifi" : fuerza > 45 ? "wifi3" : fuerza > 20 ? "wifi2" : "wifi1"
+        readonly property string nombre: !hay ? (radios.wirelessEnabled ? "Sin conectar" : "Sin internet") : limpio(activeConnections) + (coja ? ", sin internet" : "")
         // Plasma arma «Wi-Fi: Connected to Casa»; aca solo interesa el nombre de la red.
-        function limpio(t) { const l = String(t).split("\n")[0].replace(/<[^>]*>/g, ""); const m = l.match(/(?:to|a|en)\s+(.+)$/i); return m ? m[1] : l }
+        function limpio(t) { const v = String(t).replace(/<[^>]*>/g, "").split("\n").filter(x => x && !/\b(?:lo|docker\d*|br-\w+|virbr\d*|waydroid\d*|lxcbr\d*)$/.test(x.trim())); const l = v[0] || ""; const m = l.match(/(?:to|a|en)\s+(.+)$/i); return m ? m[1] : l }
     }
     Red.ConnectionIcon { id: icono; connectivity: red.connectivity }
     Red.EnabledConnections { id: radios }
@@ -69,13 +75,14 @@ PlasmoidItem {
         id: compacto
         Layout.minimumWidth: fila.implicitWidth + 22; Layout.preferredWidth: Layout.minimumWidth
         hoverEnabled: true
-        onClicked: raiz.expanded = !raiz.expanded
+        // Tocar justo el globito de «sin red» abre de una vez la lista para conectarse
+        onClicked: e => { if (!raiz.expanded) raiz.verRedes = !red.hay && radios.wirelessHwEnabled && e.x < fila.x + dibujoRed.width + 6; raiz.expanded = !raiz.expanded }
         onWheel: w => { if (raiz.salida) { raiz.salida.volume = Math.max(0, Math.min(Sonido.PulseAudio.NormalVolume, raiz.salida.volume + (w.angleDelta.y > 0 ? 1 : -1) * Sonido.PulseAudio.NormalVolume * 0.05)); raiz.salida.muted = false } }
         Accessible.role: Accessible.Button; Accessible.name: raiz.toolTipMainText
         Rectangle { anchors.fill: parent; anchors.margins: 5; radius: 13; color: "#ffffff"; opacity: raiz.expanded ? 0.2 : compacto.containsMouse ? 0.12 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
         Row {
             id: fila; anchors.centerIn: parent; spacing: 12
-            Glifo { nombre: !red.hay ? "sinred" : red.wifi ? "wifi" : "cable"; anchors.verticalCenter: parent.verticalCenter }
+            Glifo { id: dibujoRed; nombre: red.glifo; anchors.verticalCenter: parent.verticalCenter }
             Glifo { nombre: raiz.mudo ? "mudo" : "sonido"; anchors.verticalCenter: parent.verticalCenter }
             Pila { visible: bat.hasBatteries; carga: bat.percent; enchufada: bat.pluggedIn; anchors.verticalCenter: parent.verticalCenter }
             Letra { visible: bat.hasBatteries; text: bat.percent + " %"; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter }
@@ -97,9 +104,10 @@ PlasmoidItem {
                 Layout.fillWidth: true; spacing: 10; uniformCellSizes: true
                 Tarjeta { turno: 0; ver: col.ver; Layout.fillWidth: true; Layout.preferredWidth: 10; Layout.preferredHeight: 160
                     Column { anchors { fill: parent; margins: 6 } spacing: 5
-                        Renglon { width: parent.width; glifo: red.hay && !red.wifi ? "cable" : "wifi"; tono: "#2f8bff"; puesto: red.hay && !red.wifi || radios.wirelessEnabled; abre: true
-                            dice: red.hay && !red.wifi ? "Internet" : "Wifi"; estado: red.hay ? red.nombre : radios.wirelessEnabled ? "Sin conectar" : "Apagado"
-                            onToque: manejo.enableWireless(!radios.wirelessEnabled); onMas: raiz.verRedes = true }
+                        Renglon { width: parent.width; glifo: red.hay ? red.glifo : "wifi"; tono: "#2f8bff"; puesto: red.hay; abre: true
+                            dice: red.hay && !red.wifi ? "Internet" : "Wifi"; estado: red.hay ? red.nombre : radios.wirelessEnabled ? "Elige una red" : "Apagado"
+                            onToque: { if (radios.wirelessEnabled && !red.hay) raiz.verRedes = true; else manejo.enableWireless(!radios.wirelessEnabled) }
+                            onMas: raiz.verRedes = true }
                         Renglon { width: parent.width; glifo: "bt"; tono: "#2f8bff"; dice: "Bluetooth"; puesto: raiz.bt; abre: true; onToque: raiz.cambiaBt(); onMas: raiz.ajustes("red")
                             estado: { if (!raiz.bt) return "Apagado"; const c = BluezQt.Manager.devices.filter(d => d.connected); return c.length === 1 ? c[0].name : c.length > 1 ? c.length + " conectados" : "Encendido" } }
                         Renglon { width: parent.width; glifo: "avion"; tono: "#ff9f1c"; dice: "Modo avión"; puesto: !radios.wirelessEnabled && !raiz.bt; estado: puesto ? "Encendido" : "Apagado"; onToque: manejo.enableAirplaneMode(!puesto); onMas: raiz.ajustes("red") } } }

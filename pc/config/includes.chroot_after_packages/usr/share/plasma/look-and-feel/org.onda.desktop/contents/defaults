@@ -11,5 +11,5 @@ Image=Onda-Atardecer
 [kcminputrc][Mouse]
 cursorTheme=Onda-puntero
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.onda.marco
+theme=

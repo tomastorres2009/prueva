@@ -1,0 +1,20 @@
+# 0.21: lo que falta (27 dic 2026, 3:10 a. m.)
+
+No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA, wifi, Bluetooth e internet bien). Falta que Windows suelte espacio para instalarla.
+
+## Hecho en el código, sin prueba completa
+- Marco de ventanas propio con ─ ☐ ✕ (`pc/fuentes/marco`, probado en el banco). FALTA agregarlo a `pc/herramientas/paquetes.sh` (deb onda-vidrio) y cambiar `kdedefaults/kwinrc` de org.kde.breeze a org.onda.marco en quien ya tenga Onda.
+- Mismos botones en las apps (`Mandos.qml`, `Ventana.qml`, `Visor.qml`).
+- Bandeja en una fila y cuadrito solo con íconos (`dock.py`, `usr/share/onda/bandeja`). Revisar que `hacen-falta` y la actualización lleven esa carpeta.
+- Ícono de red que dice la verdad, dock que respira, versión del driver (salía 86), modelo repetido, tamaño de la captura.
+- PrepararOnda con «Hacer lugar» (corrida 52079240532). La que está en el repo Onda es la anterior, que sirve.
+
+## Falta
+1. Selector de archivos de Onda para todas las apps: ventana propia, portal `org.freedesktop.impl.portal.FileChooser` y quitar los FileDialog/FolderDialog de QML (16 usos).
+2. Comandos de Windows en la terminal (dir, cls, ipconfig, copy, del, tasklist, taskkill, shutdown, notepad, systeminfo) y Alt con números (Alt + 64).
+3. Cuatro dedos arriba o abajo abren también la vista de escritorios de KWin y después Enter no llega a la captura: atajar los gestos de 4 dedos en `pc/fuentes/dedos` con un InputEventFilter antes de GlobalShortcut.
+4. La grabación usa `qGuiApp->devicePixelRatio()` (da 2 con escala de 105 %): usar la escala de verdad.
+5. «Oye, Esparki» no le contestó: ver si es el micrófono o el reconocimiento.
+6. El instalador dice «Onda 0.19» (`branding.desc` y hook 6000) y deja llegar a Particiones sin espacio libre: avisar antes.
+7. Buscar otras ventanas ajenas (kdialog en `onda-instalar`, diálogos de KDE).
+8. Volver a compilar los paquetes, armar, correr captura, reinstala, actualiza, cifrado (dio tiempo agotado, no error) y solo entonces publicar con `publicar.yml`.

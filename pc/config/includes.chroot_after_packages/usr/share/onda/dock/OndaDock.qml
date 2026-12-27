@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
-// El dock de Onda: los iconos crecen al pasar y rebotan al abrir.
+// El dock de Onda: los iconos crecen al pasar y respiran mientras su app abre.
 // La barra recorta lo que se sale de ella, asi que los iconos grandes se pintan en una capa transparente encima.
 // Esa capa no recibe el raton: los clics, menus y arrastres siguen siendo los de Plasma.
 Item { id: dock
@@ -85,12 +85,12 @@ Item { id: dock
                     readonly property real base: o ? Math.max(o.paintedWidth, 16) : 16; readonly property real alto: dock.fila.height
                     readonly property real tope: Math.min(q.s, (alto - 8) / base); readonly property real s: q.s + (Math.max(1, tope) - q.s) * dock.posa
                     readonly property real tam: base * s; readonly property real suelo: (alto - base) / 2 * (1 - dock.posa) + (alto - tam) / 2 * dock.posa   // crece desde su apoyo
-                    property real brinco: 0; readonly property bool va: !!t && t.ondaArranca
-                    visible: !!o; width: tam; height: tam; x: capa.x0 + q.x - tam / 2; y: dock.abajo ? tela.height - capa.pie - suelo - tam - (dock.limpia ? brinco : 0) : capa.pie + suelo + (dock.limpia ? brinco : 0)
+                    property real pulso: 1; readonly property bool va: !!t && t.ondaArranca
+                    visible: !!o; width: tam; height: tam; x: capa.x0 + q.x - tam / 2; y: dock.abajo ? tela.height - capa.pie - suelo - tam : capa.pie + suelo; opacity: pulso; scale: 0.8 + pulso * 0.2
                     Kirigami.Icon { readonly property real lleno: ic.base * (1 + Math.max(dock.cuanto, 0.01)); width: lleno; height: lleno; roundToIconSize: false; animated: false; source: ic.t ? ic.t.model.decoration : ""; scale: ic.tam / lleno; transformOrigin: Item.TopLeft; smooth: true; opacity: ic.o && ic.t.model.IsMinimized ? 0.86 : 1 }
                     SequentialAnimation { id: bote; loops: Animation.Infinite; running: false
-                        NumberAnimation { target: ic; property: "brinco"; to: 26; duration: 270; easing.type: Easing.OutQuad } NumberAnimation { target: ic; property: "brinco"; to: 0; duration: 270; easing.type: Easing.InQuad } PauseAnimation { duration: 60 } }
-                    NumberAnimation { id: cae; target: ic; property: "brinco"; to: 0; duration: 420; easing.type: Easing.OutBounce }
+                        NumberAnimation { target: ic; property: "pulso"; to: 0.5; duration: 620; easing.type: Easing.InOutSine } NumberAnimation { target: ic; property: "pulso"; to: 1; duration: 620; easing.type: Easing.InOutSine } }
+                    NumberAnimation { id: cae; target: ic; property: "pulso"; to: 1; duration: 220; easing.type: Easing.OutCubic }
                     onVaChanged: if (va && dock.c.ondaRebota && dock.sirve) bote.start(); else if (bote.running) { bote.stop(); cae.start() }
                     readonly property var av: t ? t.smartLauncherItem : null
                     Rectangle { visible: !!ic.av && ic.av.countVisible; height: Math.max(17, ic.tam * 0.34); width: Math.max(height, nu.implicitWidth + height * 0.55); radius: height / 2; x: parent.width - width * 0.72; y: -height * 0.24; color: "#f4f1f6"

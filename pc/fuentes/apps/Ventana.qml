@@ -85,11 +85,7 @@ Window {
                     Botoncito { visible: !ventana.cabeza && ventana.pagina !== ventana.inicio; glifo: "atras"; dice: "Volver"; onToque: ventana.pagina = ventana.actual && ventana.actual.en || ventana.inicio }
                     Loader { visible: !!ventana.cabeza; Layout.fillWidth: true; Layout.preferredHeight: 36; sourceComponent: ventana.cabeza }
                     Letra { visible: !ventana.cabeza; Layout.fillWidth: true; text: ventana.actual ? ventana.actual.dice : ventana.nombre; font.pixelSize: 26; font.weight: Font.DemiBold }
-                    RowLayout { id: botones; spacing: 10
-                        function agranda() { if (ventana.visibility === Window.Maximized) ventana.showNormal(); else ventana.showMaximized() }
-                        Botoncito { glifo: "mini"; dice: "Minimizar"; onToque: ventana.showMinimized() }
-                        Botoncito { glifo: "maxi"; dice: "Agrandar"; onToque: botones.agranda() }
-                        Botoncito { glifo: "x"; dice: "Cerrar"; onToque: ventana.close() } } }
+                    Item { Layout.preferredWidth: botones.width - (ventana.lado ? 18 : 24) } }   // el lugar de los botones de la ventana
                 Loader { id: hoja; Layout.fillWidth: true; Layout.fillHeight: true
                     source: ventana.hojaFija ? ventana.hojaFija : ventana.pagina === "" ? ventana.prefijo + "Inicio.qml" : ventana.prefijo + ventana.pagina.charAt(0).toUpperCase() + ventana.pagina.slice(1) + ".qml"
                     onLoaded: cambioHoja.restart()
@@ -97,6 +93,8 @@ Window {
                     ParallelAnimation { id: cambioHoja; NumberAnimation { target: hoja; property: "opacity"; from: 0; to: 1; duration: 200 } NumberAnimation { target: corre; property: "y"; from: 16; to: 0; duration: 280; easing.type: Easing.OutCubic } } }
             }
         }
+        Mandos { id: botones; de: ventana; anchors { top: parent.top; right: parent.right; margins: 1 }
+            onAgranda: if (ventana.visibility === Window.Maximized) ventana.showNormal(); else ventana.showMaximized() }
         Enlazar { id: enlazar; detras: cuerpo }
         Menu { id: menu; detras: cuerpo }
     }
