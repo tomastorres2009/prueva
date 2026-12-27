@@ -67,7 +67,7 @@ def bateria():
     f, n = num(d + "/energy_full") or (num(d + "/charge_full") or 0) * (num(d + "/voltage_min_designed") or 0) // 10**6, num(d + "/energy_full_design") or (num(d + "/charge_full_design") or 0) * (num(d + "/voltage_min_designed") or 0) // 10**6
     return {"carga": num(d + "/capacity") or 0, "limite": num(d + "/charge_control_end_threshold"), "wh": round(n / 1e6) if n else 0, "salud": round(100 * f / n) if n else None, "enchufada": lee(d + "/status") != "Discharging"}
 def mira():
-    c = sensor("k10temp", "zenpower", "coretemp"); m = lee("/sys/class/dmi/id/product_name"); v = lee("/sys/class/dmi/id/sys_vendor"); p = re.search(r"model name\s*: (.*)", lee("/proc/cpuinfo")); n = re.sub(r"\((R|TM)\)|AMD |Intel | with Radeon.*| \d+-Core.*| CPU.*|@.*", "", p[1]).strip() if p else "Procesador"; t = num(c + "/temp1_input") if c else None
+    c = sensor("k10temp", "zenpower", "coretemp"); m = re.sub(r"([^ _]+)_\1$", r"\1", lee("/sys/class/dmi/id/product_name").strip()); v = lee("/sys/class/dmi/id/sys_vendor"); p = re.search(r"model name\s*: (.*)", lee("/proc/cpuinfo")); n = re.sub(r"\((R|TM)\)|AMD |Intel | with Radeon.*| \d+-Core.*| CPU.*|@.*", "", p[1]).strip() if p else "Procesador"; t = num(c + "/temp1_input") if c else None
     marca = "ASUS" if "ASUS" in v.upper() else v.split()[0] if v else ""; m = re.sub(r"_.*$", "", m)
     return {"modelo": (m if m.upper().startswith(marca.upper()) else f"{marca} {m}").strip(), "asus": marca == "ASUS", "notebook": lee("/sys/class/dmi/id/chassis_type") in ("8", "9", "10", "14", "31", "32") or bateria() is not None, "cpu": {"nombre": n, "temp": t // 1000 if t else None, "uso": uso()}, "gpu": grafica(), "fans": ventiladores(), "curvas": curvas(), "luz": luces(), "bat": bateria()}
 

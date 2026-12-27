@@ -6,7 +6,7 @@ Flickable {
     Component.onCompleted: {
         sis.corre("n=$(getent passwd $(id -un) | cut -d: -f5 | cut -d, -f1); echo \"${n:-$(id -un)}\"", t => h.nombre = t.charAt(0).toUpperCase() + t.slice(1))
         sis.corre("f=/var/lib/AccountsService/icons/$(id -un); [ -r $f ] && echo $f", t => h.foto = t)
-        sis.corre(". /etc/os-release; m=$(cat /sys/class/dmi/id/product_name 2>/dev/null); echo \"${m:+$m, }Onda ${VERSION%% *}\"", t => h.equipo = t)
+        sis.corre(". /etc/os-release; m=$(cat /sys/class/dmi/id/product_name 2>/dev/null | sed 's/\\([^ _]*\\)_\\1$/\\1/'); echo \"${m:+$m, }Onda ${VERSION%% *}\"", t => h.equipo = t)
         sis.corre("LC_ALL=C apt list --upgradable 2>/dev/null | grep -c /", t => h.pendientes = Number(t))
     }
     ColumnLayout { id: c; width: h.width - 6; spacing: 14

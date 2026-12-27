@@ -2,7 +2,10 @@
 # Que hay en esta PC, en JSON, para la Bienvenida. Solo lee.
 s() { printf '%s' "$1" | tr -d '"\\' | tr '\n\t' '  '; }
 gpu=$(lspci 2>/dev/null | grep -Ei 'vga|3d|display' | sed 's/.*: //; s/ (rev.*//' | paste -sd'|' -)
-nv=$(sed -n 's/.*Kernel Module[^0-9]*\([0-9.]*\).*/\1/p' /proc/driver/nvidia/version 2>/dev/null | head -1)
+# «NVIDIA UNIX Open Kernel Module for x86_64  595.71  Release...»: la version va entre dos espacios, el 86 no es ella
+nv=$(sed -n 's/^NVRM.*  \([0-9][0-9.]*\)  .*/\1/p' /proc/driver/nvidia/version 2>/dev/null | head -1)
+# ASUS escribe el modelo dos veces: «TUF Gaming A15 FA506NFR_FA506NFR»
+mod=$(sed 's/\([^ _]*\)_\1$/\1/' /sys/class/dmi/id/product_name 2>/dev/null)
 hay_nv=false; printf '%s' "$gpu" | grep -qi nvidia && hay_nv=true
 wifi=false; ls -d /sys/class/net/*/wireless >/dev/null 2>&1 && wifi=true
 bt=false; ls -d /sys/class/bluetooth/hci* >/dev/null 2>&1 && bt=true
@@ -18,4 +21,4 @@ q() { dpkg -s "$1" >/dev/null 2>&1 && echo true || echo false; }
 voz=false; [ -d /usr/lib/onda/voz ] && voz=true
 fp=$(flatpak list --app --columns=application 2>/dev/null | sed 's/.*/"&"/' | paste -sd, -)
 printf '{"usa":"%s","seguro":%s,"solaNvidia":%s,"modelo":"%s","cpu":"%s","gpu":"%s","nvidia":%s,"driver":"%s","nucleo":"%s","reciente":%s,"juegos":%s,"mesaNueva":%s,"mesa":"%s","wifi":%s,"bt":%s,"codecs":%s,"juegos32":%s,"flathub":%s,"oficina":%s,"docker":%s,"firefox":%s,"voz":%s,"memoria":%s,"apps":[%s]}\n' \
- "$(s "$usa")" $seg $sola "$(s "$(cat /sys/class/dmi/id/product_name 2>/dev/null)")" "$(s "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1)")" "$(s "$gpu")" $hay_nv "$nv" "$(uname -r)" $bpo $jue $mes "$mver" $wifi $bt $cod $s32 "$(flatpak remotes --columns=name 2>/dev/null | grep -q flathub && echo true || echo false)" "$(q libreoffice-core)" "$(q docker.io)" "$(q firefox-esr)" $voz "$(free -m | awk '/^Mem/{print $3}')" "$fp"
+ "$(s "$usa")" $seg $sola "$(s "$mod")" "$(s "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1)")" "$(s "$gpu")" $hay_nv "$nv" "$(uname -r)" $bpo $jue $mes "$mver" $wifi $bt $cod $s32 "$(flatpak remotes --columns=name 2>/dev/null | grep -q flathub && echo true || echo false)" "$(q libreoffice-core)" "$(q docker.io)" "$(q firefox-esr)" $voz "$(free -m | awk '/^Mem/{print $3}')" "$fp"

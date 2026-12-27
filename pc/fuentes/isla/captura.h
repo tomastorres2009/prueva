@@ -188,6 +188,7 @@ class Captura : public QQuickView
     Q_PROPERTY(bool sonido MEMBER sonido NOTIFY cambio)
     Q_PROPERTY(bool micro MEMBER micro NOTIFY cambio)
     Q_PROPERTY(int filas READ filas NOTIFY crecio)
+    Q_PROPERTY(int ancho READ ancho NOTIFY cambio)        // el de la foto tomada: con escala de 105 % no es el de la ventana ni el que Qt cree
 public:
     Captura() : camara(this)
     {
@@ -205,6 +206,7 @@ public:
     QString hecha() const { return u"image://captura/r%1"_s.arg(vez); }
     QVariantList ventanas() const { return ventanas_; }
     int filas() const { return larga.todo.height(); }
+    int ancho() const { QMutexLocker k(&ProveedorCaptura::llave); return ProveedorCaptura::foto.width(); }
     bool ocupada() const { return isVisible() || tomando || reloj.isActive(); }
 
     Q_INVOKABLE void pide(const QString &m)

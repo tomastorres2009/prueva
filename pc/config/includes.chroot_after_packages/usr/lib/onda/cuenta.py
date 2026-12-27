@@ -102,7 +102,7 @@ def nombre():
     return (n or socket.gethostname())[:60]
 def modelo():
     try:
-        with open("/sys/class/dmi/id/product_name") as f: return f.read().strip()[:80]
+        with open("/sys/class/dmi/id/product_name") as f: return re.sub(r"([^ _]+)_\1$", r"\1", f.read().strip())[:80]
     except OSError: return ""
 
 

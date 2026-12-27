@@ -76,7 +76,7 @@ Item { id: r; focus: true
             Rectangle { required property string modelData; readonly property bool acostado: modelData === "a" || modelData === "b"; width: acostado ? 34 : 5; height: acostado ? 5 : 34; radius: 2.5; color: r.naranja; x: acostado ? marco.width / 2 - 17 : modelData === "i" ? -3 : marco.width - 2; y: !acostado ? marco.height / 2 - 17 : modelData === "a" ? -3 : marco.height - 2 } } }
     // Cuanto mide, en puntos reales de la imagen
     Rectangle { visible: marco.visible && r.hay; opacity: r.ve; x: Math.max(8, Math.min(r.width - width - 8, r.zx)); y: r.zy > 40 ? r.zy - 34 : r.zy + 10; width: me.implicitWidth + 20; height: 26; radius: 13; color: "#d9221030"
-        Letra { id: me; anchors.centerIn: parent; font.pixelSize: 13; font.features: ({ "tnum": 1 }); text: Math.round(r.zw * Screen.devicePixelRatio) + " × " + Math.round(r.zh * Screen.devicePixelRatio) } }
+        Letra { id: me; anchors.centerIn: parent; font.pixelSize: 13; font.features: ({ "tnum": 1 }); readonly property real k: cap.ancho > 0 && r.width > 0 ? cap.ancho / r.width : 1; text: Math.round(r.zw * k) + " × " + Math.round(r.zh * k) } }
     Shape { anchors.fill: parent; visible: r.agarra === "lazo"; preferredRendererType: Shape.CurveRenderer; ShapePath { strokeColor: "#ffffff"; strokeWidth: 2.5; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathSvg { path: r.lazo.length > 1 ? "M" + r.lazo.map(p => p.x + " " + p.y).join("L") : "" } } }
 
     MouseArea { id: raton; anchors.fill: parent; hoverEnabled: true; enabled: r.elige && !r.volando; acceptedButtons: Qt.LeftButton | Qt.RightButton; property real px: 0; property real py: 0; property var era: ({})

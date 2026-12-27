@@ -49,7 +49,7 @@ def revisa():
     v("Límite de carga", glob.glob("/sys/class/power_supply/BAT*/charge_control_end_threshold"), "Tu modelo no deja ponerlo", asus and port)
     d = discos(); m = [x for x in d if x["mal"]]; v("Salud del disco", not m, f"{m[0]['mal']}. Copia ya tus archivos a otro lado" if m else "", bool(d))
     f = shutil.disk_usage("/"); v("Espacio en el disco", f.free > 15e9, "Quedan menos de 15 GB")
-    return {"modelo": lee("/sys/class/dmi/id/product_name"), "nucleo": os.uname().release, "seguro": sb, "l": r}
+    return {"modelo": re.sub(r"([^ _]+)_\1$", r"\1", lee("/sys/class/dmi/id/product_name").strip()), "nucleo": os.uname().release, "seguro": sb, "l": r}
 def resumen(largo=1000):
     """Lo justo para saber que pasa. Sin nombres, redes ni direcciones: solo el equipo y lo que fallo."""
     d = revisa(); cmd = lee("/proc/cmdline"); L = []
