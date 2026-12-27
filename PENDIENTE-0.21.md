@@ -11,7 +11,7 @@ No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA,
 
 ## Falta
 1. Selector de archivos de Onda para todas las apps: ventana propia, portal `org.freedesktop.impl.portal.FileChooser` y quitar los FileDialog/FolderDialog de QML (16 usos).
-2. Comandos de Windows en la terminal (dir, cls, ipconfig, copy, del, tasklist, taskkill, shutdown, notepad, systeminfo) y Alt con números (Alt + 64).
+2. Comandos de Windows: HECHOS (`dos.py`, `share/onda/terminal`, prueba `pc/pruebas/dos.py zsh|bash`, 0 fallas). Falta verlos en un Onda armado (start, notepad, shutdown y netsh abren cosas que aquí no hay) y Alt con números (Alt + 64).
 3. Cuatro dedos arriba o abajo abren también la vista de escritorios de KWin y después Enter no llega a la captura: atajar los gestos de 4 dedos en `pc/fuentes/dedos` con un InputEventFilter antes de GlobalShortcut.
 4. La grabación usa `qGuiApp->devicePixelRatio()` (da 2 con escala de 105 %): usar la escala de verdad.
 5. «Oye, Esparki» no le contestó: ver si es el micrófono o el reconocimiento.
