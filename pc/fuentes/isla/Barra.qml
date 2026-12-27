@@ -44,7 +44,7 @@ Item { id: r
             Tecla { g: "reloj"; t: "30 s atrás"; opacity: r.d.repite ? 1 : 0.5; onToque: barra.orden(["rescata"], true) }
             Tecla { g: "carpeta"; t: "Mis videos"; onToque: barra.abre(["onda-archivos", barra.capturas()]) } }
         Renglon { visible: r.d.tiene === true; t: "Guardar lo que acaba de pasar"; Interruptor { puesto: r.d.repite === true; onToque: v => barra.orden(["repite", v ? "si" : "no"], v) } }
-        Renglon { visible: r.d.tiene === false; t: "Para grabar falta una pieza"
+        Renglon { visible: r.d.tiene === false; t: "Para guardar lo que ya pasó falta una pieza"
             Rectangle { width: 84; height: 32; radius: 12; color: "#e2503a"; Letra { anchors.centerIn: parent; text: "Instalar"; font.pixelSize: 14 } MouseArea { anchors.fill: parent; onClicked: barra.orden(["instala"]) } } } }
     Panel { id: ps; visible: r.ver.sonido; x: 28; y: 76 + (r.ver.captura ? pc.height + 20 : 0); titulo: "Sonido"; g: "sonido"; c: "#6b45a8"
         Letra { visible: !(r.d.sonidos || []).length; text: "Nada está sonando"; opacity: 0.85 }

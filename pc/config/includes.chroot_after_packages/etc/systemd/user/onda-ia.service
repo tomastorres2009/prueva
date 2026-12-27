@@ -1,0 +1,12 @@
+# El motor. Solo se oye dentro de esta PC, y si falta memoria es lo primero que se suelta.
+[Unit]
+Description=Motor de la Biblioteca de IA (Ollama)
+StopWhenUnneeded=yes
+[Service]
+Environment=OLLAMA_HOST=127.0.0.1:11435 OLLAMA_MODELS=%h/.local/share/onda/ia/modelos OLLAMA_CONTEXT_LENGTH=8192 OLLAMA_FLASH_ATTENTION=1 OLLAMA_KV_CACHE_TYPE=q8_0
+Environment=OLLAMA_KEEP_ALIVE=4m OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_NUM_PARALLEL=1 OLLAMA_NO_CLOUD=1
+ExecStart=%h/.local/share/onda/ia/motor/bin/ollama serve
+ExecStartPost=/usr/bin/bash -c 'for i in {1..150}; do (: </dev/tcp/127.0.0.1/11435) 2>/dev/null && exit 0; sleep .1; done; exit 1'
+Nice=5
+OOMScoreAdjust=600
+NoNewPrivileges=yes

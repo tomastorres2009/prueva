@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Isla de Onda
+Exec=/usr/bin/onda-isla
+Icon=onda-camara
+NoDisplay=true
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

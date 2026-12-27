@@ -11,7 +11,9 @@ Hoja {
         Atajo { dice: "Abrir el cajón"; teclas: "Windows" }
         Atajo { dice: "Buscar"; teclas: "Windows + S" }
         Atajo { dice: "Bloquear"; teclas: "Windows + L" }
-        Atajo { dice: "Capturar un pedazo"; teclas: "Windows + Shift + S" }
+        Atajo { dice: "Elegir qué capturar"; teclas: "Impr Pant, o Windows + Shift + S" }
+        Atajo { dice: "Capturar toda la pantalla"; teclas: "Windows + Impr Pant" }
+        Atajo { dice: "Grabar la pantalla, o parar"; teclas: "Windows + Alt + R" }
         Atajo { dice: "Pegar algo que copiaste antes"; teclas: "Windows + V" }
         Atajo { dice: "Recoger texto de la pantalla"; teclas: "Windows + Shift + T" }
         Atajo { dice: "Archivos"; teclas: "Windows + E" }

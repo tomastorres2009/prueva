@@ -18,7 +18,7 @@ Item {
     readonly property real k: abierta ? 1 : gustos.escala      // tamaño elegido en Ajustes; abierta mide siempre igual
     readonly property bool conRepisa: repisa.llega || repisa.sale || repisaAbierta
     property bool repisaAbierta: false
-    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : mensaje ? "mensaje" : une ? "enlace" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
+    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : mensaje ? "mensaje" : tomada ? "captura" : une ? "enlace" : larguea ? "larga" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : graba ? "graba" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
 
     readonly property bool hablando: esparki.fase !== "nada"
     onHablandoChanged: if (hablando) abierta = false
@@ -49,6 +49,20 @@ Item {
         function onRepisa(l) { if (!l.length) { repisa.cosas = []; raiz.repisaAbierta = false } else { repisa.suma(l, ""); cierraR.entro = false; raiz.repisaAbierta = true; muestraR.restart() } }
         function onJuego(si) { raiz.jugando = si }
         function onDetras(si) { raiz.detras = si } }
+
+    // La captura o el video que acaba de quedar: { ruta, mini, titulo, texto, video }. Se puede arrastrar a otra app desde aca.
+    property var tomada: null
+    property bool larguea: false      // hay una pagina larga en marcha
+    readonly property bool graba: grabacion.fase !== "nada"
+    function quedo(d) { tomada = d; miniQ.salto = 0.6; miniQ.entra(); quitaT.restart() }
+    Timer { id: quitaT; interval: 7000; onTriggered: if (encima.hovered || miniQ.sale) restart(); else raiz.tomada = null }
+    Connections { target: captura
+        function onQuedo(ruta, w, h, que) { if (["guarda", "copia", "callada", "comparte"].indexOf(que) >= 0) raiz.quedo({ ruta: ruta, mini: "file://" + ruta, video: false, titulo: que === "copia" ? "Copiada" : "Captura guardada", texto: que === "copia" ? "Lista para pegar" : w + " × " + h + ", ya copiada" }) }
+        function onLarguea(si) { raiz.larguea = si }
+        function onFallo(t) { raiz.sumaAlerta("cuidado", t, "", "", "") } }
+    Connections { target: grabacion
+        function onLista(ruta, mini) { raiz.quedo({ ruta: ruta, mini: mini ? "file://" + mini : "", video: true, titulo: "Video guardado", texto: "Videos, Capturas" }) }
+        function onMal(t) { raiz.sumaAlerta("cuidado", t, "", "", "") } }
 
     // Un mensaje que se puede contestar: se ve unos segundos, y con «Contestar» se queda hasta enviarlo.
     property var mensaje: null
@@ -178,16 +192,17 @@ Item {
     Rectangle {
         id: pil
         readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], enlace: [Math.min(430, 158 + Math.max(unT.implicitWidth, unX.implicitWidth)), 68], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32],
+            captura: [430, 84], larga: [340, 52], graba: [grabacion.fase === "graba" || grabacion.fase === "pausa" ? 138 : 196, 38],
             mensaje: [430, raiz.escribiendo ? Math.min(meX.implicitHeight, 72) + 104 : 64],
             alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], subtitulos: [subs.nota ? suT.implicitWidth + 60 : subs.ancha ? 700 : 400, Math.max(42, suT.height + 22)], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
-        readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos"].indexOf(raiz.estado) >= 0
+        readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos", "captura", "larga"].indexOf(raiz.estado) >= 0
         width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
         color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? (cristal ? "#99901a20" : "#ff7a1a20") : cristal ? (raiz.detras || gustos.claro ? "#80341240" : "#1fffffff") : raiz.jugando && gustos.vidrio ? "#c02a1634" : "#ff2a1634"
         // Sobre el fondo, el vidrio claro de los widgets; sobre una ventana (o con fondos claros), el de las ventanas. Jugando se apaga el desenfoque y sin vidrio va solida: transparente sin desenfoque no se lee.
         readonly property bool cristal: gustos.vidrio && !raiz.jugando
-        border.width: 1; border.color: "#59ffffff"
+        border.width: raiz.graba ? 1.5 : 1; border.color: grabacion.fase === "graba" ? "#ff5a48" : "#59ffffff"      // con el borde rojo siempre se sabe que se esta grabando
         clip: true
         Behavior on width { SpringAnimation { spring: 4.2; damping: 0.34; epsilon: 0.4 } }
         Behavior on height { SpringAnimation { spring: 4.2; damping: 0.36; epsilon: 0.4 } }
@@ -202,6 +217,8 @@ Item {
             if (raiz.estado === "alerta") { raiz.sigue(); return }
             if (raiz.estado === "mensaje") { if (raiz.escribiendo) escribe.forceActiveFocus(); else if (raiz.mensaje.contesta) raiz.escribiendo = true; else raiz.otroMensaje(); return }
             if (raiz.estado === "enlace") { raiz.une = null; return }
+            if (raiz.estado === "captura") { captura.mira(raiz.tomada.ruta); raiz.tomada = null; return }
+            if (raiz.estado === "larga") return
             if (raiz.estado === "guarda") { cierraR.entro = encima.hovered; raiz.repisaAbierta = true; return }
             if (raiz.estado === "repisa") return
             cierra.entro = encima.hovered; raiz.abierta = !raiz.abierta } }
@@ -239,6 +256,34 @@ Item {
                 Rectangle { width: 8; height: 8; radius: 4; color: "#ffd166"; anchors.verticalCenter: parent.verticalCenter }
                 Letra { text: raiz.reloj(raiz.resta); font.features: ({ "tnum": 1 }); font.pixelSize: 14 } }
         }
+        // --- grabando: el punto late, corre el tiempo y al lado se para ---
+        component Punto: Rectangle { id: pu; property bool vivo: grabacion.fase === "graba"; width: 11; height: 11; radius: 5.5; color: grabacion.fase === "pausa" ? "#ffd166" : "#ff4b3a"
+            SequentialAnimation on opacity { running: pu.vivo && pu.visible; loops: Animation.Infinite; alwaysRunToEnd: true; NumberAnimation { to: 0.35; duration: 620; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 620; easing.type: Easing.InOutSine } } }
+        Capa { de: "graba"; readonly property bool corre: grabacion.fase === "graba" || grabacion.fase === "pausa"
+            Punto { x: 14; anchors.verticalCenter: parent.verticalCenter }
+            Letra { x: 34; anchors.verticalCenter: parent.verticalCenter; font.features: ({ "tnum": 1 }); font.weight: Font.DemiBold; text: grabacion.fase === "empieza" ? "Preparando…" : grabacion.fase === "arma" ? "Guardando el video…" : raiz.reloj(grabacion.seg) }
+            Rectangle { visible: parent.corre; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } width: 28; height: 28; radius: 14; color: pz.containsMouse ? "#ff4b3a" : "#40ffffff"; scale: pz.pressed ? 0.86 : 1; Behavior on scale { NumberAnimation { duration: 140 } } Behavior on color { ColorAnimation { duration: 120 } }
+                Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 2.5; color: "#ffffff" } MouseArea { id: pz; anchors { fill: parent; margins: -4 } hoverEnabled: true; onClicked: grabacion.para() } Accessible.role: Accessible.Button; Accessible.name: "Parar la grabación"; Accessible.onPressAction: grabacion.para() } }
+        Capa { de: "larga"
+            Dibujo { x: 14; anchors.verticalCenter: parent.verticalCenter; traza: "M12 4v15M6 13l6 6 6-6"; SequentialAnimation on anchors.verticalCenterOffset { running: raiz.estado === "larga"; loops: Animation.Infinite; NumberAnimation { from: -3; to: 4; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: -3; duration: 500; easing.type: Easing.InOutSine } } }
+            Column { x: 50; anchors.verticalCenter: parent.verticalCenter; Letra { text: "Baja despacio por la página"; font.weight: Font.DemiBold } Letra { text: captura.filas > 1 ? captura.filas + " puntos de alto" : "Va guardando lo que aparece"; font.pixelSize: 13; color: "#ecdce4" } }
+            Boton { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } dice: "Listo"; fuerte: true; onToque: captura.acabaLarga() } }
+        Capa { de: "captura"
+            Item { id: miniQ; property real salto: 1; property bool sale: false; property var ult: ({}); readonly property var t: raiz.tomada || ult; Connections { target: raiz; function onTomadaChanged() { if (raiz.tomada) miniQ.ult = raiz.tomada } }
+                function entra() { brincaT.restart() } NumberAnimation { id: brincaT; target: miniQ; property: "salto"; to: 1; duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.8 }
+                x: 13; width: 96; height: 58; anchors.verticalCenter: parent.verticalCenter; scale: salto
+                Rectangle { id: moldeQ; anchors.fill: parent; radius: 11; visible: false; layer.enabled: true }
+                Image { id: imQ; anchors.fill: parent; source: miniQ.t.mini || ""; asynchronous: true; cache: false; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(288, 0); layer.enabled: true; layer.effect: MultiEffect { maskEnabled: true; maskSource: moldeQ; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }
+                Rectangle { anchors.fill: parent; radius: 11; color: imQ.status === Image.Ready ? "transparent" : "#33ffffff"; border.width: 1; border.color: "#8cffffff" }
+                Rectangle { visible: !!miniQ.t.video; anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: "#99000000"; Flecha { anchors.centerIn: parent; anchors.horizontalCenterOffset: 1; scale: 0.72; tipo: 1 } }
+                Drag.dragType: Drag.Automatic; Drag.supportedActions: Qt.CopyAction; Drag.proposedAction: Qt.CopyAction; Drag.mimeData: ({ "text/uri-list": miniQ.t.ruta ? "file://" + encodeURI(miniQ.t.ruta) + "\r\n" : "" }); Drag.hotSpot: Qt.point(width / 2, height / 2); Drag.onDragStarted: sale = true; Drag.onDragFinished: { sale = false; Drag.active = false; raiz.tomada = null }
+                MouseArea { anchors.fill: parent; property point p0; property bool fue: false; onPressed: m => { p0 = Qt.point(m.x, m.y); fue = false; miniQ.grabToImage(g => miniQ.Drag.imageSource = g.url) } onPositionChanged: m => { if (pressed && !fue && Math.abs(m.x - p0.x) + Math.abs(m.y - p0.y) > 9) { fue = true; miniQ.Drag.active = true } } onClicked: { captura.mira(miniQ.t.ruta); raiz.tomada = null } } Accessible.role: Accessible.Button; Accessible.name: "Ver la captura"; Accessible.onPressAction: captura.mira(t.ruta) }
+            Column { x: 122; width: parent.width - 122 - boQ.width - 22; anchors.verticalCenter: parent.verticalCenter; spacing: 1; Letra { width: parent.width; text: miniQ.t.titulo || ""; font.weight: Font.DemiBold; font.pixelSize: 15 } Letra { width: parent.width; text: miniQ.t.texto || ""; font.pixelSize: 13; color: "#ecdce4" } }
+            Row { id: boQ; anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } spacing: 6
+                component Chico: Rectangle { id: ch; property string glifo; property string dice; signal toque(); width: 38; height: 38; radius: 19; color: cz.containsMouse ? "#4dffffff" : "#26ffffff"; scale: cz.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } } Glifo { anchors.centerIn: parent; nombre: ch.glifo; tam: 19 } MouseArea { id: cz; anchors.fill: parent; hoverEnabled: true; onClicked: ch.toque() } Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque() }
+                Chico { glifo: "compartir"; dice: "Compartir"; onToque: { estante.comparte(["file://" + encodeURI(miniQ.t.ruta)]); raiz.tomada = null } }
+                Chico { glifo: "carpeta"; dice: "Ver en la carpeta"; onToque: { captura.carpeta(miniQ.t.ruta); raiz.tomada = null } }
+                Chico { glifo: "papelera"; dice: "Borrar"; onToque: { captura.tira(miniQ.t.ruta); raiz.tomada = null; raiz.avisar("A la papelera", "#ffd166") } } } }
         Capa {
             de: "aviso"
             Row { anchors.centerIn: parent; spacing: 9
@@ -352,8 +397,15 @@ Item {
                     Boton { dice: medios.suena ? "Pausar" : "Reproducir"; letrero: " "; width: 44; height: 44; anchors.verticalCenter: parent.verticalCenter; fuerte: true; onToque: medios.orden("PlayPause"); Flecha { anchors.centerIn: parent; tipo: medios.suena ? 2 : 1 } }
                     Boton { dice: "Siguiente"; letrero: " "; width: 36; anchors.verticalCenter: parent.verticalCenter; onToque: medios.orden("Next"); Flecha { anchors.centerIn: parent; tipo: 3 } } } }
             Row { spacing: 8
-                Boton { dice: "Hablar con Esparki"; letrero: " "; width: 260; Esfera { x: 6; lado: 24; anchors.verticalCenter: parent.verticalCenter } Letra { x: 40; text: "Hablar con Esparki"; anchors.verticalCenter: parent.verticalCenter } onToque: { raiz.abierta = false; esparki.escucha() } }
-                Boton { dice: "Captura"; onToque: { raiz.abierta = false; alertas.abre("spectacle -r") } } }
+                Boton { dice: "Hablar con Esparki"; letrero: " "; width: 408 - 16 - bCap.width - bGra.width; Esfera { x: 6; lado: 24; anchors.verticalCenter: parent.verticalCenter } Letra { x: 40; text: "Hablar con Esparki"; anchors.verticalCenter: parent.verticalCenter } onToque: { raiz.abierta = false; esparki.escucha() } }
+                Boton { id: bCap; dice: "Captura"; onToque: { raiz.abierta = false; pideC.que = "elige"; pideC.restart() } }
+                Boton { id: bGra; enabled: !raiz.graba; opacity: enabled ? 1 : 0.55; dice: "Grabar"; onToque: { raiz.abierta = false; pideC.que = "graba"; pideC.restart() } } Timer { id: pideC; property string que; interval: 320; onTriggered: captura.pide(que) } }
+            // Lo que se esta grabando, con sus controles
+            Rectangle { visible: raiz.graba; width: 408; height: 52; radius: 26; color: "#2effffff"; border.width: 1; border.color: "#80ff5a48"
+                Punto { x: 18; anchors.verticalCenter: parent.verticalCenter }
+                Letra { x: 40; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 15; font.weight: Font.DemiBold; font.features: ({ "tnum": 1 }); text: grabacion.fase === "arma" ? "Guardando el video…" : grabacion.fase === "empieza" ? "Preparando…" : (grabacion.fase === "pausa" ? "En pausa, " : "Grabando, ") + raiz.reloj(grabacion.seg) }
+                Row { visible: grabacion.fase === "graba" || grabacion.fase === "pausa"; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } spacing: 6
+                    Boton { dice: grabacion.fase === "pausa" ? "Seguir" : "Pausar"; onToque: grabacion.pausa() } Boton { dice: "Parar"; fuerte: true; onToque: { grabacion.para(); raiz.abierta = false } } } }
             Boton { visible: subs.vive; width: 408; dice: "Quitar los subtítulos"; onToque: { raiz.abierta = false; alertas.abre("subtitulos") } }
             Row { spacing: 8; visible: energia.modos.length > 0
                 Letra { text: "Modo"; color: "#d8c4cf"; width: 64; anchors.verticalCenter: parent.verticalCenter }

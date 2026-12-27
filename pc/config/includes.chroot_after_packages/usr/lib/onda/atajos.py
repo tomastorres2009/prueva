@@ -6,17 +6,18 @@ atajos.py escritorio nuevo|cierra   otro escritorio y quedarse en el, o cerrar e
 """
 import os, sys, time
 S, C, A, M = 0x02000000, 0x04000000, 0x08000000, 0x10000000
-TAB, ARRIBA, ABAJO = 0x01000001, 0x01000013, 0x01000015
-HECHO = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "onda", "atajos"); VERSION = "1"
+TAB, IMPR, ARRIBA, ABAJO = 0x01000001, 0x01000009, 0x01000013, 0x01000015
+HECHO = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "onda", "atajos"); VERSION = "2"     # 2: las capturas pasan de Spectacle a la de Onda
 # (parte, accion): teclas que pierde, teclas que gana
 MUDA = {
     ("kwin", "Window Maximize"): ((), (M | ARRIBA,)), ("kwin", "Window Quick Tile Top"): ((M | ARRIBA,), ()), ("kwin", "Window Minimize"): ((), (M | ABAJO,)), ("kwin", "Window Quick Tile Bottom"): ((M | ABAJO,), ()),
     ("kwin", "Overview"): ((), (M | TAB,)), ("kwin", "Show Desktop"): ((), (M | ord("M"),)),
     ("plasmashell", "stop current activity"): ((M | ord("S"),), ()), ("plasmashell", "manage activities"): ((M | ord("Q"),), ()), ("plasmashell", "next activity"): ((M | ord("A"), M | TAB), ()), ("plasmashell", "previous activity"): ((M | S | ord("A"), M | S | TAB), ()),
-    ("org.kde.spectacle.desktop", "RecordRegion"): ((M | ord("R"), M | S | ord("R")), ()),
+    ("org.kde.spectacle.desktop", "_launch"): ((IMPR, M | S | ord("S")), ()), ("org.kde.spectacle.desktop", "FullScreenScreenShot"): ((S | IMPR,), ()), ("org.kde.spectacle.desktop", "ActiveWindowScreenShot"): ((M | IMPR,), ()),
+    ("org.kde.spectacle.desktop", "RecordRegion"): ((M | ord("R"), M | S | ord("R")), ()), ("org.kde.spectacle.desktop", "RecordScreen"): ((M | A | ord("R"),), ()),
 }
 # lo de Onda que pudo quedarse sin su tecla porque otro la tenia primero
-NUESTRO = {"onda-buscar-atajo": (M | ord("S"), M | ord("Q"), M | ord("R")), "onda-resume-atajo": (M | S | ord("R"),), "onda-archivos-atajo": (M | ord("E"),), "onda-tareas-atajo": (C | S | 0x01000000, M | 0x01000000), "onda-dicta-atajo": (M | ord("H"), M | S | ord("H"))}
+NUESTRO = {"onda-captura-atajo": (IMPR, M | S | ord("S")), "onda-captura-toda-atajo": (M | IMPR, S | IMPR), "onda-captura-ventana-atajo": (A | IMPR,), "onda-graba-atajo": (M | A | ord("R"),), "onda-buscar-atajo": (M | ord("S"), M | ord("Q"), M | ord("R")), "onda-resume-atajo": (M | S | ord("R"),), "onda-archivos-atajo": (M | ord("E"),), "onda-tareas-atajo": (C | S | 0x01000000, M | 0x01000000), "onda-dicta-atajo": (M | ord("H"), M | S | ord("H"))}
 WIDGETS = {"org.onda.estado": "Meta+A", "org.onda.hora": "Meta+N"}
 
 

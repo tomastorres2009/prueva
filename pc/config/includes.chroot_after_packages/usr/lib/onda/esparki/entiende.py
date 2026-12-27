@@ -353,6 +353,16 @@ def _(m, f): return [("moneda", {"n": 1, "de": dinero(m[1]), "a": "COP"})]
 def _(m, f): return [("cuenta", {"que": m[1]})]
 
 # --- sistema ---
+@regla(r"^(?:toma|haz|saca)(?: una| un)? (?:captura|pantallazo|foto) (?:de|a)(?: la| esta| mi)? ventana$|^captura(?: la| esta)? ventana$")
+def _(m, f): return [("captura", {"que": "ventana"})]
+@regla(r"^(?:recorta|captura|toma una captura de|toma captura de|captura de)(?: un| una| solo un| solo una)? (?:pedazo|parte|trozo|zona|pedacito)(?: de(?: la)? pantalla)?$|^recorta(?: la)? pantalla$|^(?:quiero )?elegir que capturar$")
+def _(m, f): return [("captura", {"que": "elegir"})]
+@regla(r"^(?:graba|grabame|grabar|empieza a grabar|comienza a grabar)(?: la| mi)? pantalla$")
+def _(m, f): return [("grabapantalla", {"que": "empieza"})]
+@regla(r"^(?:para|deten|termina|acaba|corta)(?: de)? (?:grabar|la grabacion)(?: (?:de )?(?:la )?pantalla)?$|^deja de grabar(?: la pantalla)?$")
+def _(m, f): return [("grabapantalla", {"que": "para"})]
+@regla(r"^(?:pausa|sigue|continua|reanuda)(?: con)? (?:la grabacion|grabando)(?: (?:de )?(?:la )?pantalla)?$")
+def _(m, f): return [("grabapantalla", {"que": "pausa"})]
 @regla(r"^(?:toma|haz|saca)(?: una| un)? (?:captura|pantallazo|foto de la pantalla|screenshot)|^captura(?: la)? pantalla$")
 def _(m, f): return [("captura", {})]
 @regla(r"^bloquea(?:r)?(?: la| el| mi)?(?: pc| pantalla| computador| compu| equipo)?$")

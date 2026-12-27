@@ -1,0 +1,8 @@
+# Pasa lo que llega al motor, y a los ocho minutos sin uso se apaga y lo apaga
+[Unit]
+Description=Paso al motor de la Biblioteca de IA
+Requires=onda-ia.service
+After=onda-ia.service
+[Service]
+Type=notify
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd --exit-idle-time=8min 127.0.0.1:11435

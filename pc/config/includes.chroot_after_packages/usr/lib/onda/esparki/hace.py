@@ -459,10 +459,15 @@ def ajustes(pagina=""):
 
 
 # --- sistema ---
-def captura():
-    f = os.path.join(lugar("PICTURES"), "Capturas"); os.makedirs(f, exist_ok=True)
-    f = os.path.join(f, f"Captura {datetime.datetime.now():%Y-%m-%d %H.%M.%S}.png")
-    suelta("spectacle", "-b", "-n", "-f", "-d", "700", "-o", f); return "Captura guardada en Imágenes"
+def _isla_captura(modo, luego=0):
+    # Con un instante de espera, para que la esfera de Esparki no salga en la foto
+    suelta("sh", "-c", f"sleep {luego}; exec gdbus call --session -d org.onda.Isla -o /org/onda/Captura -m org.onda.Captura.Toma {modo}")
+def captura(que="pantalla"):
+    _isla_captura({"pantalla": "entera", "ventana": "ventana", "elegir": "elige"}[que], 1.6); return "Elige qué capturar" if que == "elegir" else "Listo, queda en Imágenes, Capturas"
+def grabapantalla(que="empieza"):
+    if que == "empieza": _isla_captura("graba", 1.2); return "Elige qué parte y toca Empezar"
+    if corre("gdbus", "call", "--session", "-d", "org.onda.Graba", "-o", "/org/onda/Graba", "-m", f"org.onda.Graba.{'Pausa' if que == 'pausa' else 'Para'}").returncode: raise NoPude("No estoy grabando la pantalla")
+    return "En pausa, o sigue si ya lo estaba" if que == "pausa" else "Listo, el video queda en Videos, Capturas"
 
 
 def energia(que):
@@ -611,9 +616,15 @@ def ayuda():
 
 # --- revision de lo que llega: nombre -> {dato: comprobacion} ---
 def texto(t): return isinstance(t, str) and 0 < len(t.strip()) <= 300 and t.isprintable()
-def entero(a, b): return lambda n: isinstance(n, (int, float)) and not isinstance(n, bool) and a <= n <= b
-def uno(*l): return lambda x: x in l
+# Cada revision lleva tambien su forma en JSON Schema (.es): a los modelos de esta PC se les obliga a escribir solo lo valido
+def entero(a, b):
+    f = lambda n: isinstance(n, (int, float)) and not isinstance(n, bool) and a <= n <= b
+    f.es = {"type": "integer", "minimum": max(a, 1) if 0 < a < 1 else a, "maximum": int(b)}; return f
+def uno(*l):
+    f = lambda x: x in l
+    f.es = {"enum": list(l)}; return f
 def si_no(x): return isinstance(x, bool)
+texto.es = {"type": "string"}; si_no.es = {"type": "boolean"}
 FORMA = {
     "estilo": {"cual": uno("dia", "gaming", "programar", "infraestructura", "seguridad")}, "tocar": {"que": texto}, "escribir": {"texto": texto, "donde?": texto},
     "anclar": {"app": texto, "donde?": uno("inicio", "barra")}, "desanclar": {"app": texto, "donde?": uno("inicio", "barra")},
@@ -626,7 +637,7 @@ FORMA = {
     "carpeta": {"cual": uno("descargas", "documentos", "imagenes", "fotos", "videos", "musica", "escritorio", "papelera")}, "nota": {"texto": texto},
     "ajustes": {"pagina?": uno("", "red", "apariencia", "dock", "temas", "isla", "bloqueo", "avisos", "pantalla", "bateria", "rendimiento", "teclado", "cuenta", "actualizar", "apps", "acceso", "acerca", "general", "espacio", "fecha", "impresoras", "modos", "widgets", "animaciones", "frecuencia", "gestos")},
     "juntar": {"app": texto, "otra": texto}, "widget": {"que": uno(*WIDGETS), "si?": si_no}, "animaciones": {"cual": uno("todo", "medio", "poco", "nada")}, "repisa": {"que?": uno("vacia")}, "mimusica": {}, "copiado": {"que": uno("abre", "vacia", "recoge")}, "espacio": {}, "sonido": {"cual": uno("auto", "musica", "cine", "juegos", "voz", "normal")}, "gasto": {},
-    "captura": {}, "energia": {"que": uno("bloquear", "suspender", "apagar", "reiniciar", "salir")}, "virus": {"donde?": uno("rapido", "descargas")}, "actualiza": {}, "papelera": {},
+    "captura": {"que?": uno("pantalla", "ventana", "elegir")}, "grabapantalla": {"que?": uno("empieza", "para", "pausa")}, "energia": {"que": uno("bloquear", "suspender", "apagar", "reiniciar", "salir")}, "virus": {"donde?": uno("rapido", "descargas")}, "actualiza": {}, "papelera": {},
     "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
     "alarma": {"h": entero(0, 23), "m": entero(0, 59), "dias?": lambda x: isinstance(x, list) and len(x) <= 7 and all(isinstance(d, int) and 0 <= d < 7 for d in x)}, "alarmas": {}, "clima": {"cuando?": uno("hoy", "mañana")}, "agenda": {"cuando?": uno("hoy", "mañana", "viene", "festivo")}, "agendar": {"que": texto, "dia": lambda x: isinstance(x, str) and bool(re.fullmatch(r"\d{4}-\d\d-\d\d", x)), "hora?": lambda x: isinstance(x, str) and bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", x))}, "grabar": {}, "pensar": {"que": uno("resume", "corrige", "significa", "pantalla", "pregunta"), "dato?": texto}, "leer": {}, "dictar": {}, "trabajo": {"que": uno("guarda", "abre", "esconde"), "nombre": texto}, "barra": {"que": uno("pantallas", "carpeta"), "cual?": uno("descargas", "documentos", "fotos", "imagenes")}, "estudiar": {"si": si_no}, "abrir_en": {"app": uno("horario", "pizarra", "escanear")}, "aspecto": {"cual": uno("claro", "oscuro", "hora")}, "android": {"que": uno("apaga", "completo")}, "subtitulos": {"si": si_no}, "traduce": {"texto": texto, "a?": uno("en", "es")}, "traducir_pantalla": {}, "leer_qr": {}, "moneda": {"n": entero(0, 1e13), "de": uno(*MONEDAS), "a": uno(*MONEDAS)},
     "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},
@@ -650,6 +661,17 @@ def revisa(que, datos):
     if que in ("volumen", "brillo") and len(r) != 1:
         return None
     return r
+
+
+def esquema():
+    """La forma exacta de cada accion. Volumen y brillo llevan un solo dato, asi que salen por separado."""
+    v = []
+    for n, f in FORMA.items():
+        fijos = {k: x for k, x in f.items() if not k.endswith("?")}; libres = {k.rstrip("?"): x for k, x in f.items() if k.endswith("?")}
+        for grupo in ([{**fijos, k: x} for k, x in libres.items()] if n in ("volumen", "brillo") else [{**fijos, **libres}]):
+            p = {k: getattr(x, "es", None) or ({"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 6}} if k == "dias" else {"type": "boolean"} if n == "remoto" else {"type": "string"}) for k, x in grupo.items()}
+            v.append({"type": "object", "properties": {"accion": {"const": n}, **p}, "required": ["accion", *(grupo if n in ("volumen", "brillo") else fijos)], "additionalProperties": False})
+    return {"type": "object", "properties": {"acciones": {"type": "array", "maxItems": 4, "items": {"anyOf": v}}, "decir": {"type": "string"}}, "required": ["acciones", "decir"], "additionalProperties": False}
 
 
 def haz(que, d):

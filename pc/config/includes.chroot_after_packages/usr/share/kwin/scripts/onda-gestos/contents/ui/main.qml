@@ -8,11 +8,13 @@ Item { id: raiz
     DBusCall { id: bus }
     function llama(s, r, i, m, a) { bus.service = s; bus.path = r; bus.dbusInterface = i; bus.method = m; bus.arguments = a || []; bus.call() }
     function atajo(parte, nombre) { llama("org.kde.kglobalaccel", "/component/" + parte, "org.kde.kglobalaccel.Component", "invokeShortcut", [nombre]) }
+    function foto(modo) { llama("org.onda.Isla", "/org/onda/Captura", "org.onda.Captura", "Toma", [modo]) }
     function programa(id) { atajo(id + "_desktop", "_launch") }
     readonly property var cosas: ({
         ventanas: () => atajo("kwin", "Overview"), escritorio: () => atajo("kwin", "Show Desktop"), inicio: () => atajo("plasmashell", "activate application launcher"),
         esparki: () => llama("org.onda.Esparki", "/org/onda/Esparki", "org.onda.Esparki", "Escucha"),
-        portapapeles: () => programa("onda_portapapeles_atajo"), recoge: () => programa("onda_recoge_atajo"), captura: () => programa("org_kde_spectacle"),
+        portapapeles: () => programa("onda_portapapeles_atajo"), recoge: () => foto("texto"),
+        captura: () => foto("entera"), elegir: () => foto("elige"), grabar: () => foto("graba"),
         repartir: () => atajo("kwin", "Repartir ventanas"), mano: () => atajo("kwin", "Ventana con una mano"), bloquear: () => llama("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.freedesktop.ScreenSaver", "Lock"),
         pausa: () => atajo("mediacontrol", "playpausemedia"), siguiente: () => atajo("mediacontrol", "nextmedia"), nada: () => {} })
     function hace(gesto, defecto) { const f = cosas[cual(gesto, defecto)]; if (f) f() }
@@ -23,7 +25,10 @@ Item { id: raiz
     ScreenEdgeHandler { edge: ScreenEdgeHandler.BottomRightEdge; onActivated: raiz.hace("EsquinaAbajoDer", "nada") }
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Up; fingerCount: 3; onActivated: raiz.hace("TresArriba", "ventanas") }
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Down; fingerCount: 3; onActivated: raiz.hace("TresAbajo", "escritorio") }
-    SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Down; fingerCount: 4; onActivated: raiz.hace("CuatroAbajo", "esparki") }
+    SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Down; fingerCount: 4; onActivated: raiz.hace("CuatroAbajo", "captura") }
+    SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Up; fingerCount: 4; onActivated: raiz.hace("CuatroArriba", "esparki") }
+    // Dejarlos quietos lo siente la pieza onda-dedos, que dispara este atajo
+    ShortcutHandler { name: "Cuatro dedos quietos"; text: "Cuatro dedos quietos en el panel táctil"; onActivated: raiz.hace("CuatroQuietos", "elegir") }
     PinchGestureHandler { direction: PinchGestureHandler.Direction.Contracting; fingerCount: 4; onActivated: raiz.hace("CuatroJuntos", "inicio") }
     PinchGestureHandler { direction: PinchGestureHandler.Direction.Expanding; fingerCount: 4; onActivated: raiz.hace("CuatroAbiertos", "repartir") }
 }

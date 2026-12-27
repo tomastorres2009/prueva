@@ -1,0 +1,264 @@
+{
+ "motor": {
+  "version": "0.40.26",
+  "url": "https://github.com/ollama/ollama/releases/download/v0.40.26/ollama-linux-amd64.tar.zst",
+  "peso": 1757318934,
+  "sha256": "af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d"
+ },
+ "modelos": [
+  {
+   "id": "lfm3",
+   "nombre": "LFM3",
+   "tam": "1.7B",
+   "peso": 1099638463,
+   "usa": 1.5,
+   "nota": 5,
+   "dice": "Contesta al momento y casi no ocupa. Para preguntas cortas.",
+   "para": [
+    "conversar"
+   ],
+   "sabe": [
+    "Español",
+    "Acciones",
+    "Razona"
+   ],
+   "licencia": "LFM Open License 1.0",
+   "esparki": true
+  },
+  {
+   "id": "gemma3:4b",
+   "nombre": "Gemma 3",
+   "tam": "4B",
+   "peso": 3350272259,
+   "usa": 3.8,
+   "nota": 7,
+   "dice": "El que mejor escribe en español de los que caben aquí. Conversa, resume y entiende fotos.",
+   "para": [
+    "conversar",
+    "fotos"
+   ],
+   "sabe": [
+    "Español",
+    "Ve fotos"
+   ],
+   "licencia": "Gemma",
+   "esparki": true,
+   "dia": 8
+  },
+  {
+   "id": "qwen3.5:4b-q4_K_M",
+   "nombre": "Qwen 3.5",
+   "tam": "4B",
+   "peso": 3324173757,
+   "usa": 3.82,
+   "nota": 8,
+   "dice": "Mejores respuestas para tareas largas, y el que mejor le entiende a Esparki.",
+   "para": [
+    "conversar",
+    "fotos",
+    "programar"
+   ],
+   "sabe": [
+    "Ve fotos",
+    "Razona",
+    "Acciones"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": true,
+   "dia": 7.5
+  },
+  {
+   "id": "gemma4:e2b",
+   "nombre": "Gemma 4",
+   "tam": "E2B",
+   "peso": 4587156264,
+   "usa": 4.0,
+   "nota": 7,
+   "dice": "Muy buen español y entiende fotos. Pesa más en el disco.",
+   "para": [
+    "conversar",
+    "fotos"
+   ],
+   "sabe": [
+    "Español",
+    "Ve fotos",
+    "Razona",
+    "Acciones"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": true
+  },
+  {
+   "id": "llama3.2:3b",
+   "nombre": "Llama 3.2",
+   "tam": "3B",
+   "peso": 2019392628,
+   "usa": 2.69,
+   "nota": 5.5,
+   "dice": "Conversa bien y es liviano. No ve fotos.",
+   "para": [
+    "conversar"
+   ],
+   "sabe": [
+    "Español",
+    "Acciones"
+   ],
+   "licencia": "Llama 3.2",
+   "esparki": true
+  },
+  {
+   "id": "lfm3-vl:2b",
+   "nombre": "LFM3 con vista",
+   "tam": "2B",
+   "peso": 1478634495,
+   "usa": 1.9,
+   "nota": 4.5,
+   "dice": "El más chico que entiende fotos.",
+   "para": [
+    "fotos"
+   ],
+   "sabe": [
+    "Español",
+    "Ve fotos",
+    "Acciones"
+   ],
+   "licencia": "LFM Open License 1.0",
+   "esparki": false
+  },
+  {
+   "id": "qwen3.5:9b-q4_K_M",
+   "nombre": "Qwen 3.5",
+   "tam": "9B",
+   "peso": 6550825373,
+   "usa": 6.33,
+   "nota": 9,
+   "dice": "El mejor de los medianos. Pide una gráfica de 8 GB para ir rápido.",
+   "para": [
+    "conversar",
+    "fotos",
+    "programar"
+   ],
+   "sabe": [
+    "Ve fotos",
+    "Razona",
+    "Acciones"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": true
+  },
+  {
+   "id": "qwen2.5-coder:1.5b",
+   "nombre": "Qwen Coder",
+   "tam": "1.5B",
+   "peso": 986061602,
+   "usa": 1.3,
+   "nota": 4,
+   "dice": "Completa y explica código corto, muy rápido.",
+   "para": [
+    "programar"
+   ],
+   "sabe": [
+    "Código"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": false
+  },
+  {
+   "id": "qwen2.5-coder:7b",
+   "nombre": "Qwen Coder",
+   "tam": "7B",
+   "peso": 4683087074,
+   "usa": 5.4,
+   "nota": 7,
+   "dice": "Escribe y corrige código de verdad.",
+   "para": [
+    "programar"
+   ],
+   "sabe": [
+    "Código",
+    "Acciones"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": false
+  },
+  {
+   "id": "gemma4:12b",
+   "nombre": "Gemma 4",
+   "tam": "12B",
+   "peso": 8021618699,
+   "usa": 8.9,
+   "nota": 9.3,
+   "dice": "Para una PC con gráfica de 12 GB.",
+   "para": [
+    "conversar",
+    "fotos"
+   ],
+   "sabe": [
+    "Español",
+    "Ve fotos",
+    "Razona",
+    "Acciones"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": true
+  },
+  {
+   "id": "gpt-oss:20b",
+   "nombre": "GPT-OSS",
+   "tam": "20B",
+   "peso": 13793441427,
+   "usa": 14.9,
+   "nota": 9.4,
+   "dice": "El abierto de OpenAI. Para una gráfica de 16 GB.",
+   "para": [
+    "conversar",
+    "programar"
+   ],
+   "sabe": [
+    "Razona",
+    "Acciones"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": true
+  },
+  {
+   "id": "qwen3.8:27b",
+   "nombre": "Qwen 3.8",
+   "tam": "27B",
+   "peso": 17741871939,
+   "usa": 19.5,
+   "nota": 9.8,
+   "dice": "De los mejores que se pueden tener en casa. Para una gráfica de 24 GB.",
+   "para": [
+    "conversar",
+    "fotos",
+    "programar"
+   ],
+   "sabe": [
+    "Ve fotos",
+    "Razona",
+    "Acciones"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": true
+  },
+  {
+   "id": "qwen3-coder:30b",
+   "nombre": "Qwen 3 Coder",
+   "tam": "30B",
+   "peso": 18556700222,
+   "usa": 20.0,
+   "nota": 9.6,
+   "dice": "Programa proyectos completos. Para una gráfica de 24 GB.",
+   "para": [
+    "programar"
+   ],
+   "sabe": [
+    "Código",
+    "Acciones"
+   ],
+   "licencia": "Apache 2.0",
+   "esparki": false
+  }
+ ]
+}

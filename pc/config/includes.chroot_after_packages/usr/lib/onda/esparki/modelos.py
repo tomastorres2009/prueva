@@ -3,8 +3,8 @@
 Las claves viven en la billetera de KDE, nunca en un archivo. Lo que responde el modelo se trata como texto
 desconfiable: solo sirve si pide acciones de la lista de hace.FORMA, y las delicadas igual preguntan.
 """
-import json, urllib.error, urllib.request
-from hace import FORMA, NoPude
+import datetime, json, urllib.error, urllib.request
+from hace import FORMA, NoPude, esquema
 from recado import I64, Fallo, pide
 
 LUGARES = {
@@ -13,7 +13,7 @@ LUGARES = {
     "gemini": {"nombre": "Gemini", "base": "https://generativelanguage.googleapis.com/v1beta/openai", "claves": "https://aistudio.google.com/apikey"},
     "groq": {"nombre": "Groq", "base": "https://api.groq.com/openai/v1", "claves": "https://console.groq.com/keys"},
     "openrouter": {"nombre": "OpenRouter", "base": "https://openrouter.ai/api/v1", "claves": "https://openrouter.ai/keys"},
-    "ollama": {"nombre": "En tu PC (Ollama)", "base": "http://127.0.0.1:11434/v1", "claves": ""},
+    "ollama": {"nombre": "En tu PC", "base": "http://127.0.0.1:11434/v1", "claves": ""},
 }
 CARPETA = "Esparki"
 GUIA = """Eres Esparki, el asistente de voz de Onda, un sistema operativo de escritorio. Hablas español cercano y breve: una a tres frases, sin listas ni formato, porque se leen en voz alta.
@@ -25,12 +25,50 @@ Para usar una página o app abierta: "tocar" pulsa un botón por el nombre que s
 Si piden algo que no está en la lista, dilo con honestidad y ofrece lo más cercano. No inventes que hiciste algo. No sabes noticias ni datos del día: para eso usa buscar.""" % "\n".join(f"- {k}: {', '.join(v) or 'sin datos'}" for k, v in FORMA.items())
 
 
+# Los modelos que caben en una PC se pierden con la guia larga y dicen que hacen las cosas sin hacerlas. Para ellos va una corta,
+# con ejemplos de verdad, y la accion se escribe antes que la frase: asi primero deciden y despues hablan.
+PROPIA = """Eres Esparki, el asistente de una computadora con Onda. Contestas en español, cercano y breve, de una a tres frases.
+Escribes un objeto JSON con "acciones" y "decir". Si la persona quiere que la PC haga algo, pon la acción que lo hace. Si solo pregunta o conversa, "acciones" va vacía y contestas en "decir".
+Lo que puedes hacer:
+abrir o cerrar una app (app) · instalar (app) · volumen y brillo (a: de 0 a 100, o mas: cuánto sube o baja, como 15 o -15)
+interruptor (que: wifi, bluetooth, avion, luz nocturna, no molestar; si: true prende, false apaga)
+poner música o un video para oírlo ya (que, sitio) · medios (Play, Pause, Next, Previous) · buscar en internet o en los archivos (que, sitio)
+carpeta (cual) · nota: apuntar algo (texto) · recuerda: avisar dentro de unos minutos (que, min) · temporizador (min) · alarma (h, m) · agendar en el calendario (que, dia, hora)
+luego: apagar, suspender o reiniciar dentro de un rato (que, min) · energia: hacerlo ya (que) · dato: hora, fecha, bateria, espacio · clima (cuando)
+captura (que: pantalla, ventana, elegir) · grabapantalla (que: empieza, para, pausa) · grabar la voz · fondo (cual) · modo de energía (cual) · ajustes (pagina) · limpia: liberar espacio · traduce (texto, a)
+No inventes que hiciste algo si no pusiste la acción. No sabes noticias ni precios de hoy: para eso usa buscar."""
+EJEMPLOS = [
+    ("súbele un poquito al volumen", [{"accion": "volumen", "mas": 10}], "Listo, un poco más alto."),
+    ("¿cuántos huesos tiene el cuerpo humano?", [], "Un adulto tiene 206 huesos. Un bebé nace con más, porque varios se unen al crecer."),
+    ("quiero ver fotos de mi carpeta", [{"accion": "carpeta", "cual": "fotos"}], "Aquí están tus fotos."),
+    ("ponme reguetón", [{"accion": "poner", "que": "reguetón", "sitio": "youtube"}], "Va reguetón."),
+    ("avísame en diez minutos que saque el arroz", [{"accion": "recuerda", "que": "sacar el arroz", "min": 10}], "Te aviso en diez minutos."),
+    ("anótame que le debo cinco mil a Juan", [{"accion": "nota", "texto": "Le debo cinco mil a Juan"}], "Anotado."),
+    ("apaga el wifi y abre los documentos", [{"accion": "interruptor", "que": "wifi", "si": False}, {"accion": "carpeta", "cual": "documentos"}], "Apagué el wifi y abrí tus documentos."),
+    ("estoy cansado hoy", [], "Descansa un rato. Si quieres, te pongo algo suave o bajo el brillo."),
+    ("que se suspenda en media hora", [{"accion": "luego", "que": "suspende", "min": 30}], "Se suspende en media hora."),
+    ("muéstrame en el mapa la terminal de buses", [{"accion": "buscar", "que": "terminal de buses", "sitio": "maps"}], "Te la muestro en el mapa."),
+    ("la pantalla está muy oscura", [{"accion": "brillo", "mas": 25}], "Le subí el brillo."),
+    ("me voy a concentrar, silencia los avisos", [{"accion": "interruptor", "que": "no molestar", "si": True}], "Sin avisos. A darle."),
+]
+
+
+def propio(modelo, charla):
+    """Lo que se le manda a un modelo de esta misma PC."""
+    d = "lunes martes miércoles jueves viernes sábado domingo".split(); h = datetime.datetime.now(); v = [{"role": "system", "content": PROPIA}]
+    for t, a, dice in EJEMPLOS: v += [{"role": "user", "content": t}, {"role": "assistant", "content": json.dumps({"acciones": a, "decir": dice}, ensure_ascii=False)}]
+    # La hora va al final: lo de antes no cambia nunca, y el motor no lo vuelve a leer en cada pregunta
+    v += [{"role": "system", "content": f"Hoy es {d[h.weekday()]} {h:%Y-%m-%d} y son las {h:%H:%M}."}, *charla[-8:]]
+    return {"model": modelo, "messages": v, "response_format": {"type": "json_schema", "json_schema": {"name": "esparki", "strict": True, "schema": esquema()}}, "reasoning_effort": "none", "temperature": 0.2, "max_tokens": 600}
+
+
 # --- billetera ---
 def _w(met, *a, espera=8): return pide("org.kde.kwalletd6", "/modules/kwalletd6", "org.kde.KWallet", met, *a, espera=espera)
 
 
 def clave(lugar, nueva=None):
     """Lee la clave de un proveedor; con «nueva» la guarda, y con texto vacio la borra."""
+    if lugar == "ollama": return ""   # corre en esta PC: no hay clave que pedir
     try:
         h = _w("open", _w("networkWallet"), I64(0), "Esparki", espera=120)
         if h < 0: return ""
@@ -56,7 +94,7 @@ def _pide(lugar, ruta, k, cuerpo=None, espera=40):
         print("modelo:", lugar, e.code, flush=True)
         raise NoPude({401: f"La clave de {n} no sirve. Revísala en mi app", 403: f"{n} no dejó usar esa clave", 402: f"Se acabó el saldo en {n}", 404: "Ese modelo ya no existe. Elige otro en mi app", 429: f"{n} pide esperar un momento o ya no hay cupo"}.get(e.code, f"{n} tuvo un problema. Prueba otra vez")) from None
     except (OSError, ValueError):
-        raise NoPude("Ollama no está andando en esta PC" if lugar == "ollama" else f"No pude llegar a {n}. Revisa el internet") from None
+        raise NoPude("El modelo de tu PC no contesta. Míralo en la Biblioteca de IA" if lugar == "ollama" else f"No pude llegar a {n}. Revisa el internet") from None
 
 
 def lista(lugar, k=None):
@@ -88,7 +126,7 @@ def piensa(lugar, modelo, charla):
         r = _pide(lugar, "/messages", k, {"model": modelo, "max_tokens": 1500, "system": GUIA, "messages": charla})
         t = "".join(x.get("text", "") for x in r.get("content", []) if x.get("type") == "text")
     else:
-        r = _pide(lugar, "/chat/completions", k, {"model": modelo, "messages": [{"role": "system", "content": GUIA}, *charla]})
+        r = _pide(lugar, "/chat/completions", k, propio(modelo, charla), espera=180) if lugar == "ollama" else _pide(lugar, "/chat/completions", k, {"model": modelo, "messages": [{"role": "system", "content": GUIA}, *charla]})
         t = ((r.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
     if not t.strip():
         raise NoPude("El modelo no contestó nada. Prueba otra vez")

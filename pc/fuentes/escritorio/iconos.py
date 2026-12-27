@@ -6,6 +6,10 @@ Uso: iconos.py RAIZ_INCLUDES
 import json, os, sys
 R = sys.argv[1]
 G = {
+ 'flecha':'<path d="M5 19L19 5M9 5h10v10"/>','marcador':'<path d="M14 4l6 6-8 8H6v-6zM4 21.500h16"/>','tapar':'<path d="M4 4h16v16H4z"/><path d="M4 4h8v8H4zM12 12h8v8h-8z" fill="#fff"/>',
+ 'letra':'<path d="M5 7V4.500h14V7M12 4.500V20M9 20h6"/>','traduce':'<path d="M3.500 6h9M8 4v2M10.500 6c-.8 4-3 6.500-6.500 8M5.500 9c1.300 2.500 3 4 5.500 5M12.500 20l4-10 4 10M14 17h5"/>','larga':'<path d="M7 3h10v18H7zM12 7.500v8.500M9.300 13.300L12 16l2.700-2.700"/>',
+ 'graba':'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4" fill="#fff"/>','numero':'<circle cx="12" cy="12" r="8.500"/><path d="M10.300 9.300l2.200-1.300v8"/>','lazo':'<path d="M12 4.500c5 0 8.500 2.200 8.500 5s-3.500 5-8.500 5-8.500-2.200-8.500-5 3.500-5 8.500-5zM7.500 14c-1.200 2 .4 3.500 1 5.500"/>',
+ 'tilde':'<path d="M5 12.500l4.500 4.500L19 7"/>','marco':'<path d="M4 8.500V4h4.500M15.500 4H20v4.500M20 15.500V20h-4.500M8.500 20H4v-4.500"/>','aro':'<circle cx="12" cy="12" r="8.500"/>','cuadro':'<path d="M4 5h16v14H4z"/>',
  'circulo':'<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500" fill="#fff"/>',
  'chat':'<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 10.5h1.5l1-2 2 4 1-2H16"/>',
  'tienda':'<path d="M5 8h14l1 12H4zM8.5 11V7a3.500 3.500 0 0 1 7 0v4"/>','carpeta':'<path d="M3 6h6l2 2.500h10V19H3z"/>',
@@ -63,7 +67,7 @@ T = {  # nombres con que cada programa pide su icono
  'nota #a58320':'onda-notas kate org.kde.kate kwrite org.kde.kwrite accessories-text-editor', 'libro #8a6234':'okular org.kde.okular',
  'musica #c23a58':'elisa org.kde.elisa', 'monitor #2b8570':'utilities-system-monitor org.kde.plasma-systemmonitor ksysguardd',
  'mic #d9432f':'onda-grabadora', 'solnube #2f86c4':'onda-clima', 'fecha #c23a58':'onda-calendario', 'alarma #d08a16':'onda-alarmas', 'calc #4a5fa8':'onda-calculadora accessories-calculator org.kde.kcalc kcalc', 'foto #3f77a6':'gwenview org.kde.gwenview',
- 'caja #8f5a2a':'ark org.kde.ark', 'camara #50505e':'spectacle org.kde.spectacle', 'candado #7a5cc0':'onda-claves', 'hoja2 #c23a58':'onda-estudio', 'celular #2f9a55':'onda-android', 'camara #3d4a63':'onda-camara', 'lapiz #d9432f':'onda-pdf', 'video #7a55c0':'onda-video', 'globo #1f8a66':'onda-traductor', 'pincel #ad3f78':'kolourpaint org.kde.kolourpaint',
+ 'caja #8f5a2a':'ark org.kde.ark', 'camara #50505e':'spectacle org.kde.spectacle', 'candado #7a5cc0':'onda-claves', 'hoja2 #c23a58':'onda-estudio', 'libro #5a4fc4':'onda-ia', 'celular #2f9a55':'onda-android', 'camara #3d4a63':'onda-camara', 'lapiz #d9432f':'onda-pdf', 'video #7a55c0':'onda-video', 'globo #1f8a66':'onda-traductor', 'pincel #ad3f78':'kolourpaint org.kde.kolourpaint',
  'llave #c9661a':'onda-herramientas', 'vent #1787a8':'onda-centro', 'pegar #6b45a8':'onda-portapapeles klipper', 'equipo #2370a0':'onda-revisar', 'escudo #1f8a66':'onda-defensa', 'estrella #7a4bb0':'onda-bienvenida', 'papelera #5b5068':'user-trash user-trash-full',
 }
 ESFERA = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="a" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#ffc9b4"/><stop offset=".28" stop-color="#ff7a5c"/><stop offset=".66" stop-color="#c8372a"/><stop offset="1" stop-color="#5a1f52"/></radialGradient>'

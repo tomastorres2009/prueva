@@ -147,17 +147,22 @@ def lee_imagen(f):
             if mejor: break
         return mejor
     finally: os.unlink(a)
-def recoge(f=None):
-    callado = f == "callado"; f = None if callado else f; mio = not f     # callado: lo pide otra app (el traductor) y no se abre la hoja
-    if mio:
-        f = tempfile.NamedTemporaryFile(dir=RUN, suffix=".png", delete=False).name
-        corre("spectacle", "-b", "-n", "-r", "-o", f, espera=180)
+def recorta():
+    """La persona elige una zona con la captura de Onda, que contesta con la ruta del recorte (o nada, si se arrepintio)."""
+    s, c = corre("gdbus", "call", "--session", "--timeout", "240", "-d", "org.onda.Isla", "-o", "/org/onda/Captura", "-m", "org.onda.Captura.Recorta", espera=250)
+    if not c: m = re.search(r"\('(.*)',\)", s.decode(errors="replace")); return m[1] if m else ""
+    f = tempfile.NamedTemporaryFile(dir=RUN, suffix=".png", delete=False).name; corre("spectacle", "-b", "-n", "-r", "-o", f, espera=180); return f     # sin la isla
+def recoge(f=None, luego=""):
+    """callado: lo pide otra app y no se abre nada. Con ruta y «texto» o «traduce»: viene de la captura de Onda, y el recorte se borra."""
+    callado = f == "callado"; f = None if callado else f; mio = not f or luego in ("texto", "traduce"); f = f or recorta()
+    if not f: return {"nada": True}
     try:
         if not os.path.exists(f) or not os.path.getsize(f): return {"nada": True}   # se arrepintio
         t = lee_imagen(f)
     finally:
         if mio and os.path.exists(f): os.unlink(f)
     if not t: isla("No vi texto ahí", "Marca una zona con letras", "cuidado"); return {"t": ""}
+    if luego == "traduce": subprocess.Popen(["onda-traductor", t[:3000]], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return {"t": t}
     i = agrega("pantalla", t=t); al_portapapeles(t.encode()); isla("Texto copiado", t.split("\n")[0][:60])
     if mio and not callado: subprocess.Popen(["onda-portapapeles", "texto-" + i], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return {"id": i, "t": t}
@@ -179,7 +184,7 @@ def main(a):
         with Todo() as x: x.l.remove(x.busca(a[1]))
         return {"si": True}
     if len(a) == 3 and a[0] == "fija" and a[2] in ("si", "no"): return fija(a[1], a[2] == "si")
-    if a and a[0] == "recoge" and len(a) < 3: return recoge(*a[1:])
+    if a and a[0] == "recoge" and len(a) < 4: return recoge(*a[1:])
     print(__doc__); sys.exit(2)
 if __name__ == "__main__":
     try: r = main(sys.argv[1:]); r is None or print(json.dumps(r, ensure_ascii=False))

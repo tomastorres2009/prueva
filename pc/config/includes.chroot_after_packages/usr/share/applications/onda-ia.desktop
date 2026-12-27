@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Biblioteca de IA
+GenericName=Modelos de IA
+Comment=Modelos que corren dentro de tu PC, gratis y sin internet
+Exec=onda-ia
+Icon=onda-ia
+Categories=Utility;
+Keywords=ia;ollama;modelo;chat;gpt;llm;inteligencia artificial;local;

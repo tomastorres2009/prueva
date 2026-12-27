@@ -3,14 +3,14 @@
 
 juego.py mira                 -> una linea JSON por segundo con el uso de la PC y el sonido por app
 juego.py entra CLASE TITULO | sale   (lo avisa la isla) | perfil power-saver|balanced|performance|normal
-juego.py foto | graba | para | repite si|no | rescata | acelera si|no | volumen ID 0..100 | instala
+juego.py foto | graba | para | pausa | repite si|no | rescata | acelera si|no | volumen ID 0..100 | instala
 """
 import datetime, glob, json, os, re, shutil, signal, subprocess, sys, time
 
 GSR = "com.dec05eba.gpu_screen_recorder"
 RUN = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 ANTES = f"{RUN}/onda-acelera.json"
-ESTE = f"{RUN}/onda-juego.json"; MODOS = os.path.expanduser("~/.config/onda/juegos-modo.json"); PERFILES = ("power-saver", "balanced", "performance")
+VA = f"{RUN}/onda-juego-graba"; ESTE = f"{RUN}/onda-juego.json"; MODOS = os.path.expanduser("~/.config/onda/juegos-modo.json"); PERFILES = ("power-saver", "balanced", "performance")
 
 
 def corre(*o, espera=15):
@@ -77,6 +77,11 @@ def grabador():
     return g, r
 
 
+def de_onda():
+    """El grabador que viene con Onda."""
+    return next((int(p.split("/")[2]) for p in glob.glob("/proc/[0-9]*/comm") if lee(p) == "onda-graba"), 0)
+
+
 def tiene(): return corre("flatpak", "info", GSR, espera=5).returncode == 0
 
 
@@ -87,21 +92,24 @@ def mira():
         m = {l.split(":")[0]: int(l.split()[1]) for l in lee("/proc/meminfo").split("\n")[:5]}
         g, t = grafica(); gr, rep = grabador(); n += 1
         if not hay and n % 5 == 0: hay = tiene()
-        try: print(json.dumps({"cpu": uso, "cpuT": calor(), "gpu": g, "gpuT": t, "ram": round((m["MemTotal"] - m["MemAvailable"]) / 1048576, 1), "sonidos": sonidos(), "graba": bool(gr), "repite": bool(rep), "tiene": hay, "este": {"nombre": e["nombre"], "modo": ficha(MODOS).get(e["id"], "")} if (e := ficha(ESTE)) else None, "acelera": os.path.exists(ANTES)}, ensure_ascii=False), flush=True)
+        try: print(json.dumps({"cpu": uso, "cpuT": calor(), "gpu": g, "gpuT": t, "ram": round((m["MemTotal"] - m["MemAvailable"]) / 1048576, 1), "sonidos": sonidos(), "graba": bool(gr or de_onda()), "repite": bool(rep), "tiene": hay, "este": {"nombre": e["nombre"], "modo": ficha(MODOS).get(e["id"], "")} if (e := ficha(ESTE)) else None, "acelera": os.path.exists(ANTES)}, ensure_ascii=False), flush=True)
         except BrokenPipeError: return
 
 
 # --- capturas ---
 def foto():
-    f = f"{lugar('foto')}/Juego {datetime.datetime.now():%Y-%m-%d %H.%M.%S}.png"
-    corre("spectacle", "-b", "-n", "-f", "-o", f, espera=25)
-    dice("bien", "Foto guardada", "Imágenes, Capturas") if os.path.exists(f) else dice("cuidado", "No pude tomar la foto")
+    if corre("gdbus", "call", "--session", "-d", "org.onda.Isla", "-o", "/org/onda/Captura", "-m", "org.onda.Captura.Toma", "callada").returncode: print("La isla no contesta", file=sys.stderr); return 1
 
 
 def lanza(*mas):
     d = lugar("video")
     o = ["flatpak", "run", "--command=gpu-screen-recorder", GSR, "-w", "portal", "-restore-portal-session", "yes", "-f", "60", "-q", "very_high", "-a", "default_output", "-c", "mp4", *mas]
     subprocess.Popen(o, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); return d
+
+
+def isla(**d):
+    """Lo que se graba tambien se ve en la isla, con el tiempo y para parar."""
+    corre("gdbus", "emit", "--session", "--object-path", "/org/onda/Graba", "--signal", "org.onda.Graba.Cambio", json.dumps(json.dumps({"juego": True, **d}, ensure_ascii=False), ensure_ascii=False))     # dos veces: gdbus tomaria un {...} suelto por otra cosa
 
 
 def espera(cual, seg=20):
@@ -112,15 +120,33 @@ def espera(cual, seg=20):
 
 
 def graba():
-    if not tiene(): return dice("cuidado", "Falta el grabador", "Tócalo en la barra para instalarlo")
     if grabador()[0]: return para()
-    lanza("-o", f"{lugar('video')}/Juego {datetime.datetime.now():%Y-%m-%d %H.%M.%S}.mp4")
-    if not espera(0): dice("cuidado", "No empezó a grabar", "Elige la pantalla cuando te pregunte")
+    if not tiene():   # sin el de juegos, que usa la grafica, graba el de Onda: siempre esta
+        if de_onda(): para()
+        else: subprocess.Popen(["onda-graba", "--sonido"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return
+    f = f"{lugar('video')}/Juego {datetime.datetime.now():%Y-%m-%d %H.%M.%S}.mp4"; isla(fase="empieza"); lanza("-o", f)
+    if espera(0):
+        isla(fase="graba", seg=0); os.path.exists(VA + ".pausa") and os.unlink(VA + ".pausa")
+        with open(VA, "w") as x: x.write(f)
+    else: isla(fase="mal", texto="No empezó a grabar. Elige la pantalla cuando te pregunte")
 
 
 def para():
+    if p := de_onda(): return os.kill(p, signal.SIGINT)      # el mismo cuenta en la isla como le va
     if p := grabador()[0]:
-        os.kill(p, signal.SIGINT); dice("bien", "Video guardado", "Videos, Capturas")
+        os.kill(p, signal.SIGINT); isla(fase="arma"); f = lee(VA)
+        for _ in range(60):
+            if not os.path.exists(f"/proc/{p}"): break
+            time.sleep(.25)
+        m = f"{RUN}/onda-graba.jpg"; ok = bool(f) and os.path.exists(f) and not corre("ffmpeg", "-y", "-loglevel", "error", "-i", f, "-frames:v", "1", "-vf", "scale=320:-2", m, espera=20).returncode
+        isla(fase="listo", ruta=f, mini=m if ok else "")
+
+
+def pausa():
+    """El grabador de los juegos pausa y sigue con la misma señal."""
+    if p := grabador()[0]:
+        os.kill(p, signal.SIGUSR2); si = not os.path.exists(VA + ".pausa"); open(VA + ".pausa", "w").close() if si else os.unlink(VA + ".pausa"); isla(fase="pausa" if si else "graba")
 
 
 def repite(si):
@@ -150,6 +176,7 @@ def entra(clase, titulo):
     clase = clase.strip()[:80] or titulo.strip()[:80]
     if not clase: return
     e = ficha(ESTE)
+    if e.get("id") != clase: subprocess.Popen(["/usr/bin/python3", "-I", "/usr/lib/onda/ia.py", "suelta"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)   # la memoria de la grafica es para el juego
     if e.get("id") != clase: e = {"id": clase, "nombre": titulo.strip()[:60] or clase, "antes": e.get("antes") or modo_puesto()}
     e["fuera"] = 0; escribe(ESTE, e); q = ficha(MODOS).get(clase)
     if q in PERFILES and q != modo_puesto(): corre("powerprofilesctl", "set", q); dice("bien", {"power-saver": "Silencioso", "balanced": "Equilibrado", "performance": "Turbo"}[q] + " para este juego", e["nombre"])
@@ -191,7 +218,7 @@ def acelera(si):
 
 def main(a):
     if a == ["mira"]: mira()
-    elif a in (["foto"], ["graba"], ["para"], ["rescata"]): globals()[a[0]]()
+    elif a in (["foto"], ["graba"], ["para"], ["pausa"], ["rescata"]): globals()[a[0]]()
     elif len(a) == 3 and a[0] == "entra": entra(a[1], a[2])
     elif a == ["sale"]: sale()
     elif len(a) == 2 and a[0] == "perfil" and a[1] in (*PERFILES, "normal"): perfil(a[1])

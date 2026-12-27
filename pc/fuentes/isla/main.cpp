@@ -1,6 +1,7 @@
 // Isla flotante de Onda: musica, bateria, modo de energia y temporizador.
 #include <KWindowEffects>
 #include <LayerShellQt/Window>
+#include "captura.h"
 #include <QtDBus>
 #include <QDir>
 #include <QElapsedTimer>
@@ -210,6 +211,7 @@ class Gustos : public QObject
     Q_PROPERTY(double escala MEMBER escala NOTIFY cambio)
     Q_PROPERTY(bool vidrio MEMBER vidrio NOTIFY cambio)
     Q_PROPERTY(bool claro MEMBER claro NOTIFY cambio)
+    Q_PROPERTY(bool quieto MEMBER quieto NOTIFY cambio)     // «quitar animaciones» de Ajustes
 public:
     explicit Gustos(QObject *p) : QObject(p)
     {
@@ -232,10 +234,11 @@ private Q_SLOTS:
         escala = qBound(0.85, a.value(u"Isla/escala"_s, 1.0).toDouble(), 1.3);
         vidrio = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kwinrc"_s, QSettings::IniFormat).value(u"Plugins/forceblurEnabled"_s, true).toBool();
         claro = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s, QSettings::IniFormat).value(u"ColorScheme"_s).toString() == "OndaClaro"_L1;
+        quieto = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s, QSettings::IniFormat).value(u"KDE/AnimationDurationFactor"_s, 1).toDouble() == 0;
         Q_EMIT cambio();
     }
 private:
-    bool vidrio = true, claro = false;
+    bool vidrio = true, claro = false, quieto = false;
     bool visible = true, musica = true, bateria = true;
     QString reposo;
     bool h24 = false, tarjeta = true, mensajes = true;
@@ -273,7 +276,7 @@ public:
     }
     Q_INVOKABLE void abre(const QString &que) const
     {
-        static const QStringList validas{u"onda-defensa"_s, u"onda-esparki"_s, u"onda-ajustes"_s, u"spectacle"_s, u"onda-archivos"_s};
+        static const QStringList validas{u"onda-defensa"_s, u"onda-esparki"_s, u"onda-ajustes"_s, u"onda-archivos"_s};
         if (que == "subtitulos"_L1) { QProcess::startDetached(u"/usr/bin/python3"_s, {u"-I"_s, u"/usr/lib/onda/subtitulos.py"_s, u"alterna"_s}); return; }
         const QStringList p = que.split(u' ');
         if (validas.contains(p.first())) QProcess::startDetached(p.first(), p.mid(1));
@@ -842,6 +845,20 @@ int main(int argc, char **argv)
     aparato.setSource(QUrl(u"qrc:/Aparato.qml"_s));
     v.rootContext()->setContextProperty(u"aparato"_s, &aparato);
     v.rootContext()->setContextProperty(u"estante"_s, new Estante(&app));
+    Captura captura;
+    auto *puerta = new PuertaCaptura(&captura, &app);
+    auto *grabacion = new Grabacion(&app);
+    puerta->para = [grabacion] { if (grabacion->property("fase") == u"nada"_s) return false; grabacion->para(); return true; };
+    QObject::connect(&captura, &Captura::grabar, grabacion, &Grabacion::empieza);
+    QObject::connect(&captura, &Captura::quedo, &app, [](const QString &r, int, int, const QString &que) {
+        // Cada salida usa la app que ya hace eso: el texto lo lee el portapapeles, la foto la explica la Biblioteca de IA
+        const QString copia = u"/usr/lib/onda/portapapeles.py"_s;
+        if (que == "comparte"_L1) QProcess::startDetached(u"onda-compartir"_s, {r});
+        else if (que == "texto"_L1 || que == "traduce"_L1) QProcess::startDetached(u"/usr/bin/python3"_s, {u"-I"_s, copia, u"recoge"_s, r, que});
+        else if (que == "pregunta"_L1) QProcess::startDetached(u"onda-ia"_s, {u"foto:"_s + r});
+    });
+    v.rootContext()->setContextProperty(u"captura"_s, &captura);
+    v.rootContext()->setContextProperty(u"grabacion"_s, grabacion);
     v.engine()->addImageProvider(u"icono"_s, new Iconos);
     v.rootContext()->setContextProperty(u"ventana"_s, &v);
     v.setSource(QUrl(u"qrc:/Isla.qml"_s));

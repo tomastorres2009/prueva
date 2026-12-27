@@ -260,6 +260,15 @@ def juego(a):
     print(verde("✓"), "Abriendo", m["nombre"])
 
 
+def captura(a):
+    """captura [elige | toda | ventana | texto | traduce | graba | pausa | para]|Capturar o grabar la pantalla"""
+    que = a[0] if a else "elige"; M = {"elige": "elige", "toda": "entera", "ventana": "ventana", "texto": "texto", "traduce": "traduce", "graba": "graba"}
+    if len(a) > 1 or que not in M and que not in ("pausa", "para"): raise Mal("Va: onda captura toda")
+    if que in M: r = corre("gdbus", "call", "--session", "-d", "org.onda.Isla", "-o", "/org/onda/Captura", "-m", "org.onda.Captura.Toma", M[que])
+    else: r = corre("gdbus", "call", "--session", "-d", "org.onda.Graba", "-o", "/org/onda/Graba", "-m", "org.onda.Graba." + ("Pausa" if que == "pausa" else "Para"))
+    if r.returncode: raise Mal("La isla no contesta. ¿Está abierta?" if que in M else "No estoy grabando la pantalla")
+
+
 def widgets(a):
     """widgets [permite APP | niega APP | quita APP | ejemplo]|Widgets de apps al bloquear"""
     if a == ["ejemplo"]: pieza("tarjetas.py", "ejemplo"); return print(verde("✓"), "Puesto. Bloquea con Windows + L para verlo")
@@ -520,6 +529,27 @@ def piensa(a):
     if not a or a[0] not in ("resume", "corrige", "significa", "pregunta", "pantalla"): raise Mal("Va: onda piensa resume tarea.pdf")
     if a[0] in ("resume", "pregunta") and len(a) > 1 and not a[-1].startswith("http"): a = [*a[:-1], os.path.abspath(os.path.expanduser(a[-1]))]
     r = pieza("pensar.py", *a, espera=400); dame(r) or print(fuerte(r["titulo"]) + "\n" + r["texto"] + ("\n" + tenue("De " + ", ".join(map(os.path.basename, r["de"]))) if r.get("de") else ""))
+def ia(a):
+    """ia [baja MODELO | quita MODELO | usa MODELO | mide MODELO | busca MODELO]|Modelos de IA que corren en esta PC"""
+    from entiende import plano
+    CABE = {"completo": verde("rápido"), "casi": verde("bien"), "procesador": verde("bien"), "mitad": ambar("más lento"), "lento": ambar("lento"), "no": rojo("no para esta PC")}
+    if a and (a[0] not in ("baja", "quita", "usa", "mide", "busca") or len(a) != 2): raise Mal("Va: onda ia baja lfm3")
+    if not a:
+        d = pieza("ia.py", "lista"); r = {v: k for k, v in d["recomendados"].items()}; NOM = {"rapido": "el más rápido", "equilibrio": "recomendado", "capaz": "el más capaz"}
+        if dame(d): return
+        q = d["pc"]; print(fuerte("Tu PC: ") + (f"{q['grafica']} de {q['gpu']} GB, " if q["grafica"] else "sin gráfica dedicada, ") + f"{q['ram']} GB de memoria, {q['libre']:.0f} GB libres")
+        return tabla([((verde("●") if m["esta"] else tenue("○")) + " " + m["id"], f"{m['peso'] / 1e9:4.1f} GB  {CABE[m['cabe']]}", ", ".join(x for x in (NOM.get(r.get(m["id"])), "lo usa Esparki" if m["id"] == d["usa"] else "", f"{m['vel']:.0f} palabras por segundo" if m["vel"] else "") if x)) for m in d["modelos"]])
+    if a[0] == "baja":
+        for d in renglones("ia.py", "baja", a[1]):
+            if d.get("error"): raise Mal(d["error"])
+            if TTY and d.get("paso"): print("\r\033[K" + {"motor": "Bajando el motor", "arma": "Armando el motor", "modelo": "Bajando " + a[1], "prueba": "Probándolo en tu PC"}[d["paso"]] + (f" {d['mb']} de {d['de']} MB" if "mb" in d else ""), end="", flush=True)
+        if TTY: print("\r\033[K", end="")
+        return print(verde("✓"), a[1], "ya está en tu PC")
+    if a[0] == "quita" and not pregunta(f"¿Borro {a[1]}?"): return
+    d = pieza("ia.py", *a, espera=700)
+    if dame(d): return
+    if a[0] == "busca": return print(fuerte(d["id"]), f"pesa {d['peso'] / 1e9:.1f} GB:", CABE[d["cabe"]])
+    print(verde("✓"), {"quita": "Borré " + a[1], "usa": "Esparki ya piensa con " + a[1], "mide": f"{d.get('vel', 0):.0f} palabras por segundo en tu PC"}[a[0]])
 def lee(a):
     """lee [TEXTO]|Lee en voz alta lo marcado o un texto"""
     r = pieza("lector.py", "lee", *a, espera=1800); dame(r)
@@ -779,7 +809,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [busca, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [busca, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

@@ -73,7 +73,7 @@ for p, f in GENERAL:
     t = dime(p); si = bool(f(t)); b += si; print("BIEN" if si else "MAL ", p, "->", t[:260].replace("\n", " / "), flush=True)
 for p, f in ESPARKI:
     try:
-        d = pide("/v1/chat/completions", {"model": M, "temperature": 0, "max_tokens": 400, "response_format": {"type": "json_object"}, "reasoning_effort": "none", "messages": [{"role": "system", "content": modelos.GUIA}, {"role": "user", "content": p}]})
+        d = pide("/v1/chat/completions", modelos.propio(M, [{"role": "user", "content": p}]) | {"temperature": 0})
         t = d["choices"][0]["message"].get("content") or ""; o = modelos.saca_json(t); l = [a for a in o.get("acciones") or [] if isinstance(a, dict)]; v = []
         for a in l:
             r = hace.revisa(a.get("accion"), {k: x for k, x in a.items() if k != "accion"})

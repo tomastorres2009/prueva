@@ -1,0 +1,9 @@
+# La puerta de los modelos de IA. Mientras nadie la toca, no hay ningun programa prendido.
+[Unit]
+Description=Puerta de la Biblioteca de IA
+ConditionPathExists=%h/.local/share/onda/ia/motor/bin/ollama
+[Socket]
+ListenStream=127.0.0.1:11434
+Service=onda-ia-puerta.service
+[Install]
+WantedBy=sockets.target

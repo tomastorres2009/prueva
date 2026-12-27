@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Capturar la ventana
+Exec=gdbus call --session -d org.onda.Isla -o /org/onda/Captura -m org.onda.Captura.Toma ventana
+X-KDE-Shortcuts=Alt+Print

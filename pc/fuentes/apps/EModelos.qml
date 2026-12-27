@@ -18,15 +18,16 @@ Hoja { id: h
                     Glifo { visible: app.estado.lugar === op.modelData.id && app.estado.modelo !== ""; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } nombre: "si"; tam: 20 }
                     MouseArea { id: oz; anchors.fill: parent; hoverEnabled: true; onClicked: h.elegido = op.modelData.id } } } } ]
     izquierda: Tarjeta { titulo: h.lugar.nombre
-        Letra { Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.94; text: h.elegido === "ollama" ? "Corre dentro de tu PC. Instala Ollama desde su página, baja un modelo y toca Conectar." : "La clave se guarda en la billetera del sistema. Lo que uses se cobra en tu cuenta de " + h.lugar.nombre + "." }
+        Letra { Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 13; opacity: 0.94; text: h.elegido === "ollama" ? "Corre dentro de tu PC, sin internet y sin cuenta. Los modelos se eligen y se bajan en la Biblioteca de IA." : "La clave se guarda en la billetera del sistema. Lo que uses se cobra en tu cuenta de " + h.lugar.nombre + "." }
         Campo { id: clave; visible: h.elegido !== "ollama"; Layout.fillWidth: true; Layout.bottomMargin: 10; tapado: true; pista: "Pega aquí tu clave"; onAcepta: t => { if (t) h.conecta(t) } }
         RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 6; spacing: 10
-            Boton { dice: h.probando ? "Probando…" : clave.text ? "Conectar" : h.elegido === "ollama" ? "Conectar" : "Usar la guardada"; fuerte: true; enabled: !h.probando; onToque: h.conecta(clave.text.trim()) }
+            Boton { visible: h.elegido === "ollama"; dice: "Abrir la Biblioteca"; fuerte: true; onToque: sis.abre(["onda-ia"]) }
+            Boton { visible: h.elegido !== "ollama"; dice: h.probando ? "Probando…" : clave.text ? "Conectar" : "Usar la guardada"; fuerte: true; enabled: !h.probando; onToque: h.conecta(clave.text.trim()) }
             Boton { visible: h.lugar.claves !== ""; dice: "Conseguir una clave"; onToque: Qt.openUrlExternally(h.lugar.claves) } }
         Letra { visible: h.fallo !== ""; Layout.fillWidth: true; Layout.bottomMargin: 4; wrapMode: Text.Wrap; text: h.fallo; color: "#ffd0c4"; font.pixelSize: 14 }
-        Fila { visible: app.estado.lugar === h.elegido; dice: "Desconectar y borrar la clave"; flecha: true; onToque: app.dile("Desconecta", [h.elegido], () => { h.modelos = []; app.refresca(false) }) } }
+        Fila { visible: app.estado.lugar === h.elegido; dice: h.elegido === "ollama" ? "Dejar de usarlo en Esparki" : "Desconectar y borrar la clave"; flecha: true; onToque: app.dile("Desconecta", [h.elegido], () => { h.modelos = []; app.refresca(false) }) } }
     derecha: Tarjeta { titulo: "Modelo"
-        Letra { visible: h.modelos.length === 0; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14; opacity: 0.94; text: app.estado.lugar === h.elegido && app.estado.modelo ? "Usando " + app.estado.modelo : "Conecta y aquí eliges entre los modelos que tu clave permite" }
+        Letra { visible: h.modelos.length === 0; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 14; opacity: 0.94; text: app.estado.lugar === h.elegido && app.estado.modelo ? "Usando " + app.estado.modelo : h.elegido === "ollama" ? "Baja uno en la Biblioteca y toca «Usar en Esparki»" : "Conecta y aquí eliges entre los modelos que tu clave permite" }
         ListView { visible: h.modelos.length > 0; Layout.fillWidth: true; Layout.preferredHeight: Math.min(260, count * 40); clip: true; model: h.modelos; boundsBehavior: Flickable.StopAtBounds
             delegate: Rectangle { id: mo; required property string modelData; readonly property bool es: app.estado.modelo === modelData; width: ListView.view.width; height: 40; radius: 11; color: es ? "#4dffffff" : moz.containsMouse ? "#22ffffff" : "transparent"
                 Letra { x: 12; width: parent.width - 50; anchors.verticalCenter: parent.verticalCenter; text: mo.modelData; font.pixelSize: 14 }
