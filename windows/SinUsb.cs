@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -97,7 +98,7 @@ class SinUsb
 {
     const string Etapa1 = "ONDA-ARR", Etapa2 = "ONDA-VIVO", Llave = @"SOFTWARE\Onda\SinUsb"; const long MB = 1 << 20, GB = 1L << 30; const long Arranque = GB;
     public static readonly string Prueba = Environment.GetEnvironmentVariable("ONDA_PRUEBA_DISCO"); public static byte[] Ultima;
-    public uint Disco; public long Cabe, Libre, Pesa; public bool Cifrado, Hecho; public string No; public long Sector;
+    public uint Disco; public long Cabe, Libre, Pesa; public bool Cifrado, Hecho; public long Podria; public string No; public long Sector;
     static IEnumerable<ManagementObject> Busca(string q, string donde = @"root\Microsoft\Windows\Storage") { using (var s = new ManagementObjectSearcher(donde, q)) return s.Get().Cast<ManagementObject>().ToList(); }
     static ManagementBaseObject Llama(ManagementObject o, string que, string mal, params object[] v)
     {
@@ -134,8 +135,62 @@ class SinUsb
         if (r.Hecho) return r;
         // Se le dejan a Windows al menos 25 GB libres, y nunca se pide mas de lo que Windows dice que puede soltar
         long pesa = N(c["Size"]), libre = N(v["SizeRemaining"]); var t = Llama(c, "GetSupportedSize", "Windows no me dijo cuánto espacio puede soltar"); r.Pesa = pesa; r.Libre = libre;
+        r.Podria = libre - 25 * GB - Copia(imagen);   // lo que cabria si Windows no tuviera archivos atravesados al final
         r.Cabe = pesa - Math.Max(N(t["SizeMin"]), pesa - libre + 25 * GB) - Copia(imagen); if (r.Cabe < 0) r.No = "No hay espacio: libera unos " + Math.Ceiling((double)-r.Cabe / GB + 1) + " GB en Windows y vuelve.";
         return r;
+    }
+    // Windows no se achica mas alla del ultimo archivo que no sabe mover: la hibernacion, la memoria virtual y los puntos de restauracion.
+    // Primero se quita lo que se puede en caliente y se junta lo demas; la memoria virtual solo se suelta reiniciando, y vuelve al terminar.
+    static int Corre(string que, string con, int minutos)
+    {
+        var i = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, que), con) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        using (var p = Process.Start(i)) { p.OutputDataReceived += (o, e) => { }; p.ErrorDataReceived += (o, e) => { }; p.BeginOutputReadLine(); p.BeginErrorReadLine(); if (!p.WaitForExit(minutos * 60000)) { try { p.Kill(); } catch (Exception) { } return -1; } return p.ExitCode; }
+    }
+    static string Unidad() { return Prueba == null ? Path.GetPathRoot(Environment.SystemDirectory).TrimEnd('\\') : Convert.ToChar(Win()["DriveLetter"]) + ":"; }
+    // Por la puerta de Restaurar sistema, la misma que usa la limpieza de Windows
+    [DllImport("srclient.dll")] static extern int SRRemoveRestorePoint(int numero);
+    static void Puntos() { if (Prueba != null) return; try { foreach (var r in Busca("SELECT SequenceNumber FROM SystemRestore", @"root\default")) SRRemoveRestorePoint(Convert.ToInt32(r["SequenceNumber"])); } catch (Exception) { } }   // si esta apagado, no hay ninguno
+    // Devuelve si hace falta reiniciar para soltar la memoria virtual
+    public static bool HazLugar(long imagen, long quiero, Action<string, double> dice, Func<bool> sigue)
+    {
+        string u = Unidad(); Trabajo.SetThreadExecutionState(0x80000001);
+        try
+        {
+            Func<bool> ya = () => { var m = Mira(imagen); return m.No == null && m.Cabe >= quiero; };
+            dice("Apagando la hibernación", 0.05); if (Prueba == null) Corre("powercfg.exe", "/hibernate off", 2); if (ya()) return false; if (!sigue()) throw new Aviso("Se detuvo.");
+            dice("Quitando puntos de restauración viejos", 0.15); Puntos(); if (ya()) return false; if (!sigue()) throw new Aviso("Se detuvo.");
+            // Junta los archivos al principio del disco. Puede tomar varios minutos
+            dice("Juntando los archivos de Windows", 0.3); Corre("defrag.exe", u + " /X", 40); if (ya()) return false; if (!sigue()) throw new Aviso("Se detuvo.");
+            dice("Soltando la memoria virtual", 0.9); return Memoria(false);
+        }
+        finally { Trabajo.SetThreadExecutionState(0x80000000); }
+    }
+    // Quita la memoria virtual por un solo encendido. Al prender, una tarea de Windows la vuelve a dejar como estaba aunque nadie abra este programa.
+    static string Resguardo { get { return Path.Combine(Environment.SystemDirectory, "onda-memoria.reg"); } }
+    const string Virtual = @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management";
+    static bool Memoria(bool vuelve)
+    {
+        if (Prueba != null) return false;
+        using (var k = Registry.LocalMachine.OpenSubKey(Virtual, true)) using (var mia = Registry.LocalMachine.CreateSubKey(Llave + "-memoria"))
+        {
+            if (k == null) return false;
+            if (vuelve) { Corre("schtasks.exe", "/delete /f /tn OndaMemoria", 1); try { File.Delete(Resguardo); } catch (Exception) { } var a = mia.GetValue("PagingFiles") as string[]; if (a != null) k.SetValue("PagingFiles", a, RegistryValueKind.MultiString); Registry.LocalMachine.DeleteSubKeyTree(Llave + "-memoria", false); return a != null; }
+            var hoy = k.GetValue("PagingFiles") as string[] ?? new string[0]; if (hoy.All(x => x.Trim() == "")) return false;
+            if (Corre("reg.exe", "export \"HKLM\\" + Virtual + "\" \"" + Resguardo + "\" /y", 1) != 0 || !File.Exists(Resguardo) || Corre("schtasks.exe", "/create /f /tn OndaMemoria /sc onstart /ru SYSTEM /rl highest /tr \"reg.exe import " + Resguardo + "\"", 1) != 0) return false;   // sin forma segura de devolverla, no se quita
+            if (mia.GetValue("PagingFiles") == null) mia.SetValue("PagingFiles", hoy, RegistryValueKind.MultiString); k.SetValue("PagingFiles", new string[0], RegistryValueKind.MultiString); return true;
+        }
+    }
+    public static bool FaltaMemoria { get { using (var k = Registry.LocalMachine.OpenSubKey(Llave + "-memoria")) return k != null && k.GetValue("PagingFiles") != null; } }
+    public static void DevuelveMemoria() { Memoria(true); }
+    // Que archivo estorba: Windows lo escribe en su registro cada vez que se le pregunta cuanto puede soltar
+    public static string Estorba()
+    {
+        try
+        {
+            using (var l = new EventLog("Application")) for (int i = l.Entries.Count - 1, n = 0; i >= 0 && n < 4000; i--, n++) { var e = l.Entries[i]; if ((e.InstanceId & 0xffff) != 259 || (DateTime.Now - e.TimeGenerated).TotalMinutes > 60) continue; foreach (var x in e.ReplacementStrings) { int j = x.IndexOf("::$"); if (x.StartsWith("\\") && j > 0) return x.Substring(0, j); if (x.StartsWith("\\")) return x; } }
+        }
+        catch (Exception) { }
+        return "";
     }
     public static long Copia(long imagen) { return Arranque + (imagen + 600 * MB) / MB * MB; }
     static char Letra(uint d, Guid id)
