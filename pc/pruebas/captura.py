@@ -2,7 +2,7 @@
 Y la Biblioteca de IA con el motor y un modelo de verdad, en un disco aparte porque en vivo la carpeta esta en la memoria."""
 from pasos import *
 import base64
-m = Maquina(disco("captura"), f"{AQUI}/onda.iso", "captura"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(35); m.sh("pkill onda-bienvenida"); malos = []
+m = Maquina(disco("captura"), f"{AQUI}/onda.iso", "captura"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(35); m.sh("pkill onda-bienvenida"); al_dia(m); malos = []
 def V(o): return m.abre("bash", "-c", f"'echo {base64.b64encode(o.encode()).decode()} | base64 -d | bash'")
 def P(o, espera=60):
     m.sh("rm -f /tmp/sal /tmp/fin; true", calla=True); V(f"export NO_COLOR=1; ( {o} ) >/tmp/sal 2>&1; touch /tmp/fin"); return m.sh(f"for i in $(seq {espera}); do [ -e /tmp/fin ] && break; sleep 1; done; cat /tmp/sal", espera + 15)
