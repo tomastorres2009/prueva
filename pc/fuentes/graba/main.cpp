@@ -5,6 +5,7 @@
 #include <PipeWireRecord>
 #include <QDateTime>
 #include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QGuiApplication>

@@ -19,7 +19,7 @@ Hoja { id: h
         Tarjeta { titulo: "Iconos"
             FilaSi { dice: "Agrandar al pasar"; puesto: h.b.crece; onCambia: v => h.icono("crece", v) }
             Fila { visible: h.b.crece; dice: "Cuánto crece"; Deslizador { dice: "Cuánto crecen los iconos"; pasos: 10; valor: (h.b.cuanto - 20) / 100; onSuelta: v => h.icono("cuanto", Math.round(20 + v * 100)) } }
-            FilaSi { dice: "Rebote al abrir"; puesto: h.b.rebota; onCambia: v => h.icono("rebota", v) }
+            FilaSi { dice: "El icono respira al abrir"; puesto: h.b.rebota; onCambia: v => h.icono("rebota", v) }
             FilaSi { dice: "Ver la ventana antes de abrirla"; puesto: h.b.vista; onCambia: v => h.icono("vista", v) }
             FilaSi { dice: "Avisos y progreso en el icono"; puesto: h.avisos; onCambia: v => { h.avisos = v; sis.pon("plasmanotifyrc", "Badges", "InTaskManager", v); sis.pon("plasmanotifyrc", "Jobs", "InTaskManager", v) } } },
         Tarjeta { titulo: "Carpetas en la barra"

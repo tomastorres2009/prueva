@@ -55,7 +55,7 @@ class Oido:
         """Va entregando cada frase oida (muestras). Termina cuando corta() es verdad."""
         v = self.detector(silencio, tope)
         p = subprocess.Popen(fuente or ["parec", "--format=s16le", f"--rate={RITMO}", "--channels=1", "--latency-msec=50", "--client-name=Esparki"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        resto = b""
+        resto = b""; pico = 0.03
         try:
             while not corta():
                 if not select.select([p.stdout], [], [], 0.25)[0]: continue   # sin señal: se vuelve a mirar si hay que parar
@@ -65,6 +65,8 @@ class Oido:
                 if len(resto) < 1024: continue
                 b, resto = resto, b""
                 a = array.array("h", b); f = [x / 32768 for x in a]
+                # Muchos microfonos de notebook llegan muy bajitos: se sube hasta 12 veces, segun lo mas fuerte de los ultimos segundos
+                pico = max(pico * 0.997, max(map(abs, f))); g = min(12.0, max(1.0, 0.35 / max(pico, 0.004))); f = [x * g for x in f] if g > 1 else f
                 if nivel: nivel(min(1.0, (sum(x * x for x in f) / len(f)) ** 0.5 * 9))
                 v.accept_waveform(f)
                 while not v.empty():

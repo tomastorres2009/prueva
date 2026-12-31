@@ -29,7 +29,12 @@ CORTESIA = r"^(?:por favor|porfa|me puedes|puedes|podrias|me podrias|quiero que|
 def nombre(p):
     """El oido escribe «Esparki» de mil formas. Tras un «oye» basta con que la palabra siguiente suene parecido."""
     m = re.match(r"^(?:oye|olle|oie|che|hey|ey|ok|okey|hola)\s+(\S+)(?:\s+(\S+))?", p)
-    if not m or re.match(LLAMADA, p): return p
+    if re.match(LLAMADA, p): return p
+    # Dicho solo, «Oye Esparki» sale como «Yes, Paki» u «Ode spaky»: en frases asi de cortas se compara el sonido entero
+    if len(p.split()) <= 3:
+        o = lambda w: re.sub(r"(.)\1", r"\1", re.sub(r"[^a-z]", "", w.replace("qu", "k").replace("c", "k").replace("ge", "ki").replace("gi", "ki").replace("gy", "ki").replace("y", "i").replace("h", "").replace("ll", "i")))
+        if max(difflib.SequenceMatcher(None, o(p), x, False).ratio() for x in ("oiesparki", "olaesparki", "eiesparki")) >= 0.8: return "oye esparki"
+    if not m: return p
     k = lambda w: re.sub(r"^e(?=s)", "", w).replace("qu", "k").replace("c", "k").replace("y", "i")
     for w in filter(None, (m[1], m[1] + (m[2] or ""))):
         if k(w).startswith(("sp", "st")) and difflib.SequenceMatcher(None, k(w), "sparki").ratio() >= 0.7:
