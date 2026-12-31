@@ -84,7 +84,7 @@ va() {
   # Las demas apps no se pueden pasar: queda la lista
   chroot "$T" dpkg-query --admindir=/.onda-antes/var/lib/dpkg -W -f '${db:Status-Status} ${Package}\n' 2>/dev/null | sed -n 's/^installed //p' | sort -u >/tmp/onda-antes; chroot "$T" dpkg-query -W -f '${Package}\n' | sort -u >/tmp/onda-ahora
   awk '/^Package:/{p=$2} /^Auto-Installed: 1/{print p}' "$V/var/lib/apt/extended_states" 2>/dev/null | sort -u >/tmp/onda-solos; mkdir -p "$T/var/lib/onda"
-  comm -23 /tmp/onda-antes /tmp/onda-ahora | comm -23 - /tmp/onda-solos | grep -v '^linux-\|^lib' >"$T/var/lib/onda/apps-antes"; [ -s "$T/var/lib/onda/apps-antes" ] && echo "APPS $(head -40 "$T/var/lib/onda/apps-antes" | paste -sd' ')"
+  comm -23 /tmp/onda-antes /tmp/onda-ahora | comm -23 - /tmp/onda-solos | grep -v '^linux-\|^lib\|^grub' >"$T/var/lib/onda/apps-antes"; [ -s "$T/var/lib/onda/apps-antes" ] && echo "APPS $(head -40 "$T/var/lib/onda/apps-antes" | paste -sd' ')"
 
   di 72 "Preparando el encendido"
   for x in dev proc sys; do mkdir -p "$T/$x"; mount --rbind "/$x" "$T/$x" && mount --make-rslave "$T/$x" || mal "No pude preparar el encendido"; done; mkdir -p "$T/run" "$T/tmp"; mount -t tmpfs run "$T/run"; chmod 1777 "$T/tmp"

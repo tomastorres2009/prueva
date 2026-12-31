@@ -1,7 +1,7 @@
 """Reinstalar sin perder archivos: instala, guarda cosas, rompe el sistema, enciende desde el instalador y la pone de nuevo por la ventana. Tiene que volver con todo."""
 from pasos import *
 va, fin = cuenta(); m = Maquina(disco("reinstala"), f"{AQUI}/onda.iso", "reinstala"); al_instalador(m)
-m.clic(641, 325); time.sleep(3); m.foto("borrar-disco"); usuario_e_instala(m); deja_consola(m); m.sh("mkdir -p /m/home/tomas/Documentos; echo 'mi tarea de verdad' > /m/home/tomas/Documentos/tarea.txt; chown -R 1000:1000 /m/home/tomas/Documentos; umount /m"); m.apaga()
+m.clic(641, 325); time.sleep(3); m.foto("borrar-disco"); usuario_e_instala(m); deja_consola(m); m.sh("mount $(lsblk -lnpo NAME,FSTYPE | awk '$2==\"ext4\"{print $1; exit}') /m; mkdir -p /m/home/tomas/Documentos; echo 'mi tarea de verdad' > /m/home/tomas/Documentos/tarea.txt; chown -R 1000:1000 /m/home/tomas/Documentos; cat /m/home/tomas/Documentos/tarea.txt; umount /m"); m.apaga()
 m.prende(); time.sleep(50); m.hasta("pgrep -x plasmashell || pgrep -f sddm-greeter", "enciende la instalada", 300); time.sleep(20); m.foto("instalada"); S = m.sh("grep ^tomas: /etc/shadow; cat /etc/machine-id; nmcli -t con add type wifi con-name Casa ssid Casa wifi-sec.key-mgmt wpa-psk wifi-sec.psk secreta123 >/dev/null; ls /etc/NetworkManager/system-connections")
 m.sh("echo roto > /usr/lib/x86_64-linux-gnu/libQt6Core.so.6; rm -f /usr/bin/zsh /etc/fstab.bak; sync"); m.apaga(True)
 m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "en vivo", 300); time.sleep(30); m.sh("pkill onda-bienvenida"); print(m.sh("/usr/lib/onda/reinstala.sh busca", 60)); al_dia(m)

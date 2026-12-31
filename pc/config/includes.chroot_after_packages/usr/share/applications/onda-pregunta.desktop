@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Onda
+Exec=onda-pregunta %u
+Icon=onda
+NoDisplay=true

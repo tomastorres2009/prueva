@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Archivos
+Exec=onda-elegir %u
+Icon=onda-archivos
+NoDisplay=true
