@@ -26,7 +26,7 @@ Hoja {
         Atajo { dice: "Dejar solo esta ventana"; teclas: "Windows + Inicio" }
         Atajo { dice: "Abrir una app de la barra"; teclas: "Windows + 1 a 9" }
         Atajo { dice: "Otra ventana de esa app"; teclas: "Windows + Shift + 1 a 9" }
-        Atajo { dice: "Pantalla en grises"; teclas: "Windows + Ctrl + C" }
+        Atajo { dice: "Filtro de color, para daltonismo"; teclas: "Windows + Ctrl + C" }
         Atajo { dice: "Destrabar la pantalla"; teclas: "Windows + Ctrl + Shift + B" }
         Atajo { dice: "Ventana con una mano"; teclas: "Windows + Shift + Z" }
         Atajo { dice: "Ventana flotante pequeña"; teclas: "Windows + Shift + P" }

@@ -3,7 +3,7 @@
 
 atajos.py sesion                    al entrar, una sola vez por persona: solo cambia lo que siga como venia de fabrica
 atajos.py otra N                    abre otra ventana de la app fijada en el lugar N de la barra (Windows + Shift + N)
-atajos.py teclado | filtro | video  teclado en pantalla | pantalla en grises | la pantalla se trabo: vuelve a empezar la barra y los efectos
+atajos.py teclado | filtro | video  teclado en pantalla | filtro de color, para daltonismo | la pantalla se trabo: vuelve a empezar la barra y los efectos
 atajos.py escritorio nuevo|cierra   otro escritorio y quedarse en el, o cerrar este (sus ventanas pasan al de al lado)
 """
 import os, sys, time
@@ -75,7 +75,6 @@ def otra(n):
     if 0 < n <= len(v): subprocess.Popen(["kstart", "--application", v[n - 1]], start_new_session=True)
 def efecto(n):
     r = corre("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.isEffectLoaded", n) == "true"
-    if not r: corre("kwriteconfig6", "--file", "kwinrc", "--group", "Effect-colorblindnesscorrection", "--key", "Mode", "3")
     corre("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects." + ("unloadEffect" if r else "loadEffect"), n)
     if not r: corre("qdbus6", "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure"); corre("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", n)      # KWin lee el modo que tenia guardado hasta que se le avisa
 
