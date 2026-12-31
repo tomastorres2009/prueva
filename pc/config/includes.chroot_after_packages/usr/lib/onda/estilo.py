@@ -14,7 +14,7 @@ def temas(que):
                 with open(x, encoding="utf-8", errors="replace") as f: t = f.read(20000)
             except OSError: continue
             cur = os.path.isdir(os.path.dirname(x) + "/cursors")
-            if i in v or re.search(r"^Hidden=true", t, re.M) or i in ("hicolor", "locolor", "default", "OndaClaro", "freedesktop", "Papirus-Dark", "Papirus-Light", "breeze-dark", "Adwaita") or que == "iconos" and (not re.search(r"^Directories=.+", t, re.M) or cur and "apps" not in t) or que == "punteros" and not cur: continue
+            if i in v or re.search(r"^Hidden=true", t, re.M) or i.startswith("Onda-mio") or i in ("hicolor", "locolor", "default", "OndaClaro", "freedesktop", "Papirus-Dark", "Papirus-Light", "breeze-dark", "Adwaita") or que == "iconos" and (not re.search(r"^Directories=.+", t, re.M) or cur and "apps" not in t) or que == "punteros" and not cur: continue
             m = re.search(r"^Name(?:\[es\])?=(.+)$", t, re.M); v[i] = {"Onda-puntero": "Onda", "breeze_cursors": "Breeze", "Breeze_Light": "Breeze claro", "ocean": "Ocean, el de KDE", "oxygen": "Oxygen, clásico"}.get(i, m[1] if m else i)
     return [{"id": k, "dice": n} for k, n in sorted(v.items(), key=lambda z: (not z[0].startswith("Onda"), z[1].lower()))]
 def claro(): return modos.lee("kdeglobals", "General", "ColorScheme", "Onda") == "OndaClaro"

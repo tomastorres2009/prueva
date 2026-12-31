@@ -19,8 +19,7 @@ Hoja {
     ]
     derecha: [
         Tarjeta { titulo: "Ratón y teclado"
-            FilaMenu { dice: "Tamaño del puntero"; elegida: String(sis.lee("kcminputrc", "Mouse", "cursorSize", 24)); opciones: [{ id: "24", dice: "Normal" }, { id: "36", dice: "Grande" }, { id: "48", dice: "Muy grande" }]
-                onElige: v => { elegida = v; sis.abre(["plasma-apply-cursortheme", "breeze_cursors", "--size", v]) } }
+            Fila { dice: "Puntero"; valor: "Tamaño y color"; flecha: true; onToque: ventana.pagina = "puntero" }
             Fila { dice: "Teclado en pantalla"; flecha: true; onToque: ventana.abreKde("kcm_virtualkeyboard") }
             FilaSi { dice: "Teclas de a una"; abajo: "Shift o Ctrl quedan apretadas"; puesto: String(sis.lee("kaccessrc", "Keyboard", "StickyKeys", false)) === "true"; onCambia: v => { puesto = v; sis.pon("kaccessrc", "Keyboard", "StickyKeys", v); sis.kwin() } } },
         Tarjeta { titulo: "Más ayudas"

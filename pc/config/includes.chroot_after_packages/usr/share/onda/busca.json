@@ -77,11 +77,35 @@
 "onda-ajustes",
 "estilo"
 ],
-"dice": "Iconos, puntero y sonidos",
+"dice": "Iconos y sonidos",
 "de": "Ajustes",
 "icono": "onda-ajustes",
-"busca": "iconos cursor puntero raton sonidos letra fuente tipografia",
+"busca": "iconos sonidos letra fuente tipografia",
 "sub": "Y la letra de cada programa"
+},
+{
+"id": "ajustes:puntero",
+"orden": [
+"onda-ajustes",
+"puntero"
+],
+"dice": "Puntero y ratón",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "puntero cursor flecha mouse raton color tamaño borde velocidad aceleracion rueda doble clic zurdo izquierda agitar",
+"sub": "Color, tamaño, velocidad"
+},
+{
+"id": "ajustes:encendido",
+"orden": [
+"onda-ajustes",
+"encendido"
+],
+"dice": "Encendido",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "encendido arranque prender reiniciar apagar logo color titulo bienvenido texto letra tipografia inicio boot",
+"sub": "Color del logo y tu título"
 },
 {
 "id": "ajustes:modos",

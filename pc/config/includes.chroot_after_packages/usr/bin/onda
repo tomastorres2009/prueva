@@ -677,6 +677,32 @@ def portapapeles(a):
     tabla([(str(i + 1), " ".join((x.get("t") or f"Imagen de {x['an']} × {x['al']}").split())[:90], "fijado" if x.get("fijo") else "") for i, x in enumerate(l[:20])])
 
 
+def puntero(a):
+    """puntero [color #RRGGBB | borde #RRGGBB | tamaño 24-128 | forma onda/clasica/punta | blanco | negro | fabrica]|Color, forma y tamaño del puntero"""
+    K = {"color": "lleno", "borde": "borde", "tamaño": "tam", "tamano": "tam", "forma": "forma"}
+    if a == ["fabrica"]: d = pieza("puntero.py", "fabrica")
+    elif a in (["blanco"], ["negro"]): d = pieza("puntero.py", "pon", "lleno", "#ffffff" if a[0] == "blanco" else "#111014", "borde", "#111014" if a[0] == "blanco" else "#ffffff")
+    elif len(a) == 2 and a[0].lower() in K: d = pieza("puntero.py", "pon", K[a[0].lower()], a[1])
+    elif a: raise Mal("Va: onda puntero color #2f7fd9")
+    else: d = pieza("puntero.py", "estado")
+    dame(d) or tabla([("Forma", {"onda": "la de Onda", "clasica": "clásica", "punta": "en punta"}[d["forma"]]), ("Color", "el de Onda" if d["lleno"] == "onda" else d["lleno"]), ("Borde", d["borde"]), ("Tamaño", str(d["tam"]))])
+
+
+def encendido(a):
+    """encendido [titulo "TEXTO" | logo #RRGGBB | color #RRGGBB | letra NOMBRE | fondo ciruela/negro/logo | fabrica]|El logo y el título que salen al prender la PC"""
+    d = pieza("encendido.py", "estado")
+    if a:
+        K = {"titulo": "texto", "título": "texto", "logo": "logo", "color": "color", "letra": "letra", "fondo": "fondo"}
+        if a != ["fabrica"] and (len(a) < 2 or a[0].lower() not in K): raise Mal('Va: onda encendido titulo "Bienvenido: TOMÁS"')
+        if a != ["fabrica"]: d[K[a[0].lower()]] = " ".join(a[1:])
+        print("Guardándolo en el arranque. Tarda cerca de un minuto…"); r = subprocess.run(["/usr/bin/python3", "-I", f"{L}/encendido.py", "defecto" if a == ["fabrica"] else "pon"], input=json.dumps(d), capture_output=True, text=True, timeout=1200)
+        try: d = json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError): raise Mal("No contestó") from None
+        if d.get("error"): raise Mal(d["error"])
+        print(verde("✓"), "Lo ves la próxima vez que prendas")
+    dame(d) or tabla([("Título", d["texto"] or "sin título"), ("Letra", d["letra"]), ("Color", d["color"]), ("Logo", d["logo"]), ("Fondo", d["fondo"])])
+
+
 def bloqueo(a):
     """bloqueo [pin | patron | contraseña]|Cómo se desbloquea la PC. Se elige en Ajustes, para no escribir tu clave a la vista"""
     d = pieza("pin.py", "estado")
@@ -827,7 +853,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [busca, bloqueo, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, transparencia, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [busca, bloqueo, puntero, encendido, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, transparencia, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

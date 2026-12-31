@@ -17,8 +17,8 @@ for c in k.allComponents(dbus_interface="org.kde.KGlobalAccel"):
         for n in x[6]:
             if int(n): T.setdefault(int(n), []).append(f"{x[3]}: {x[1]}")
 S, C, A, M = 0x02000000, 0x04000000, 0x08000000, 0x10000000
-E = dict(Tab=0x01000001, Esc=0x01000000, Impr=0x01000009, Izq=0x01000012, Arriba=0x01000013, Der=0x01000014, Abajo=0x01000015, F4=0x01000033, Mas=0x2b, Igual=0x3d, Menos=0x2d, Punto=0x2e, Espacio=0x20)
-for l in "M+S+R M+A+R M+E M+D M+L M+Tab M+M M+R M+P M+X M+I M+S M+A M+K M+N M+Q M+H M+U M+V M+G M+C M+W M+Punto M+Espacio M+Esc M+S+S M+Izq M+Der M+Arriba M+Abajo M+S+Izq M+S+Der M+C+D M+C+Izq M+C+Der M+C+F4 A+F4 A+Tab C+S+Esc Impr M+Impr A+Impr M+Mas M+Igual M+Menos M+1 M+2 M+9".split():
+E = dict(Coma=0x2c, Pausa=0x01000008, Inicio=0x01000010, Intro=0x01000004, Supr=0x01000007, F1=0x01000030, F5=0x01000034, F8=0x01000037, F11=0x0100003a, Tab=0x01000001, Esc=0x01000000, Impr=0x01000009, Izq=0x01000012, Arriba=0x01000013, Der=0x01000014, Abajo=0x01000015, F4=0x01000033, Mas=0x2b, Igual=0x3d, Menos=0x2d, Punto=0x2e, Espacio=0x20)
+for l in "M+A M+B M+C M+D M+A+D M+E M+F M+G M+H M+I M+J M+K M+L M+M M+S+M M+N M+O M+P M+Q M+C+Q M+R M+S M+S+S M+S+T M+T M+U M+V M+C+V M+W M+X M+Y M+Z M+Punto M+Coma M+Pausa M+Espacio M+C+Espacio M+Tab M+Esc M+Inicio M+Mas M+Igual M+Menos M+Impr M+A+Impr M+A+R M+S+R M+S+V M+C+S+B M+C+C M+C+Intro M+C+O M+C+D M+C+F4 M+C+Izq M+C+Der M+C+F M+Izq M+Der M+Arriba M+Abajo M+S+Izq M+S+Der M+S+Arriba M+S+Abajo M+1 M+2 M+3 M+9 M+0 M+S+1 M+C+1 M+A+1 M+A+K C+Esc C+S+Esc C+A+Supr C+A+Tab A+Tab A+S+Tab A+Esc A+F4 A+Espacio A+F8 Impr A+Impr C+Impr M+F1 F1 F5 F11 A+Intro".split():
     *mo, t = l.split("+"); n = sum({"S": S, "C": C, "A": A, "M": M}[z] for z in mo) | (E.get(t) or ord(t)); print("ATAJO", l.replace("M+", "Win+", 1) if l[0] == "M" else l, "=>", " / ".join(T.get(n, ["(nada)"])))
 """
 r = P(f"echo {base64.b64encode(G.encode()).decode()} | base64 -d > /tmp/g.py; python3 /tmp/g.py", 60, True); r = m.sh("cat /tmp/sal", 20, True); print(r)

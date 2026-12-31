@@ -9,7 +9,7 @@ Hoja { id: h
     izquierda: [
         Tarjeta { titulo: "Cómo se ve"
             FilaMenu { linea: false; dice: "Iconos"; opciones: h.d.temas.iconos; elegida: h.d.iconos || ""; onElige: v => h.manda(["iconos", v]) }
-            FilaMenu { dice: "Puntero"; opciones: h.d.temas.punteros; elegida: h.d.puntero || ""; onElige: v => h.manda(["puntero", v]) }
+            FilaMenu { dice: "Paquete de punteros"; opciones: h.d.temas.punteros; elegida: h.d.puntero || ""; onElige: v => h.manda(["puntero", v]) }
             FilaMenu { dice: "Sonidos"; opciones: h.d.temas.sonidos; elegida: h.d.sonidos || ""; onElige: v => h.manda(["sonidos", v]) } } ]
     derecha: Tarjeta { titulo: "Letra por programa"
         Repeater { model: h.d.reglas; Fila { required property var modelData; required property int index; linea: index > 0; dice: h.nombreDe(modelData.id); abajo: modelData.letra; Boton { dice: "Quitar"; onToque: h.manda(["letra", modelData.id, "-"]) } } }

@@ -44,7 +44,7 @@ Hoja {
             FilaSi { visible: !!h.panel.ruta; dice: "Desplazar al revés"; abajo: "Como en el celular"; puesto: !!h.panel.naturalScroll; onCambia: v => h.pon("naturalScroll", v) }
             FilaSi { visible: !!h.panel.ruta; dice: "Apagar mientras escribes"; puesto: !!h.panel.disableWhileTyping; onCambia: v => h.pon("disableWhileTyping", v) }
             Fila { dice: "Gestos con tres y cuatro dedos"; flecha: true; onToque: ventana.pagina = "gestos" }
-            Fila { dice: "Ratón"; flecha: true; onToque: ventana.abreKde("kcm_mouse") } },
+            Fila { dice: "Ratón"; flecha: true; onToque: ventana.pagina = "puntero" } },
         Tarjeta { titulo: "Teclado"
             FilaMenu { dice: "Distribución"; elegida: h.distribucion; opciones: [{ id: "latam", dice: "Español latino" }, { id: "es", dice: "Español de España" }, { id: "us", dice: "Inglés de Estados Unidos" }]
                 onElige: v => { h.distribucion = v; sis.pon("kxkbrc", "Layout", "Use", true); sis.pon("kxkbrc", "Layout", "LayoutList", v); sis.pon("kxkbrc", "Layout", "VariantList", ""); sis.senal("/Layouts", "org.kde.keyboard", "reloadConfig") } }
