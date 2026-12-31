@@ -39,7 +39,7 @@ Item { id: raiz
     function sube() { bajadas.forEach(v => { try { v.minimized = false } catch (e) { } }); bajadas = [] }
     ShortcutHandler { name: "Minimizar todo"; text: "Minimizar todas las ventanas"; sequence: "Meta+M"; onActivated: raiz.baja(null) }
     ShortcutHandler { name: "Traer lo minimizado"; text: "Traer de vuelta lo que se minimizó"; sequence: "Meta+Shift+M"; onActivated: raiz.sube() }
-    ShortcutHandler { name: "Dejar solo esta ventana"; text: "Minimizar las demás ventanas, o traerlas"; sequence: "Meta+Home"; onActivated: { const v = Workspace.activeWindow; if (!raiz.baja(v)) { raiz.sube(); if (v) Workspace.activeWindow = v } } }
+    ShortcutHandler { name: "Dejar solo esta ventana"; text: "Minimizar las demás ventanas, o traerlas"; sequence: "Meta+Home"; onActivated: { const l = Workspace.stackingOrder.filter(w => raiz.sirve(w)), v = raiz.sirve(Workspace.activeWindow) ? Workspace.activeWindow : l[l.length - 1] || null; if (!raiz.baja(v)) { raiz.sube(); if (v) Workspace.activeWindow = v } } }
     ShortcutHandler { name: "Mandar al fondo"; text: "Mandar la ventana al fondo y pasar a la siguiente"; sequence: "Alt+Esc"; onActivated: { const l = Workspace.stackingOrder.filter(v => raiz.sirve(v)); if (l.length > 1) { Workspace.slotWindowLower(); Workspace.activeWindow = l[l.length - 2] } } }
     PinchGestureHandler { direction: PinchGestureHandler.Direction.Contracting; fingerCount: 4; onActivated: raiz.hace("CuatroJuntos", "inicio") }
     PinchGestureHandler { direction: PinchGestureHandler.Direction.Expanding; fingerCount: 4; onActivated: raiz.hace("CuatroAbiertos", "repartir") }

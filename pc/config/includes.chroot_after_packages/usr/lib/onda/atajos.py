@@ -77,6 +77,7 @@ def efecto(n):
     r = corre("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.isEffectLoaded", n) == "true"
     if not r: corre("kwriteconfig6", "--file", "kwinrc", "--group", "Effect-colorblindnesscorrection", "--key", "Mode", "3")
     corre("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects." + ("unloadEffect" if r else "loadEffect"), n)
+    if not r: corre("qdbus6", "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure"); corre("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", n)      # KWin lee el modo que tenia guardado hasta que se le avisa
 
 
 if __name__ == "__main__":
