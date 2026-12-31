@@ -1,0 +1,33 @@
+name: Probar el arreglo del arranque
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  probar:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env: { ONDA_PRUEBA: "1" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda, sparse-checkout: windows/arranque }
+      - name: Sin Onda no toca nada
+        shell: cmd
+        run: |
+          bcdedit /enum firmware
+          call windows\arranque\ArreglarArranque.cmd
+          echo salida %errorlevel%
+          bcdedit /enum firmware | find /c "Onda"
+          exit /b 0
+      - name: Con Onda crea la entrada, y la segunda vez usa la misma
+        shell: cmd
+        run: |
+          mountvol S: /S
+          mkdir S:\EFI\Onda
+          echo x > S:\EFI\Onda\shimx64.efi
+          mountvol S: /D
+          call windows\arranque\ArreglarArranque.cmd
+          echo salida %errorlevel%
+          bcdedit /enum firmware
+          call windows\arranque\ArreglarArranque.cmd
+          echo salida %errorlevel%
+          bcdedit /enum firmware | find /c "\EFI\Onda"
+          exit /b 0
