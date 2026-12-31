@@ -192,6 +192,18 @@
 "sub": "Clave, permisos, protección"
 },
 {
+"id": "ajustes:claude",
+"orden": [
+"onda-ajustes",
+"claude"
+],
+"dice": "Control de Claude",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "claude ia inteligencia artificial control remoto manejar pantalla mouse teclado administrador permiso mcp asistente",
+"sub": "Que Claude maneje tu PC"
+},
+{
 "id": "ajustes:avisos",
 "orden": [
 "onda-ajustes",

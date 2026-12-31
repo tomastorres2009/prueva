@@ -61,6 +61,8 @@ Hoja {
     Timer { interval: 4000; running: h.visible; repeat: true; triggeredOnStart: true; onTriggered: h.leeWidgets() }
     function avisaBloqueo() { sis.llama("org.freedesktop.ScreenSaver", "/ScreenSaver", "org.kde.screensaver", "configure") }
     derecha: [
+        Tarjeta { titulo: "Claude"
+            Fila { linea: false; dice: "Control de Claude"; abajo: "Que vea y maneje tu PC, cuando tú quieras"; flecha: true; onToque: ventana.pagina = "claude" } },
         Tarjeta { titulo: "Widgets de tus apps"
             FilaSi { dice: "Mostrarlos al bloquear"; puesto: String(sis.lee("ondarc", "Bloqueo", "apps", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Bloqueo", "apps", v) } }
             Repeater { model: h.widgets

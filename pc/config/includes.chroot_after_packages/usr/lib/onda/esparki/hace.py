@@ -408,6 +408,9 @@ def remoto(si):
     # Prenderlo deja ver toda la pantalla: por voz solo se abre la pagina, y lo prende la persona. Apagarlo si se puede de una.
     if si: suelta("onda-ajustes", "red"); return "Préndelo en esta página y lee el código con el celular"
     _pieza("ventanal.py", "apaga"); return "Ya nadie puede ver tu pantalla"
+def claude(si):
+    if si: suelta("onda-ajustes", "claude"); return "Préndelo en esta página. Te pide tu clave"      # por voz nadie le entrega la PC
+    _pieza("claude.py", "apaga"); return "Listo, Claude ya no maneja tu PC"
 def subtitulos(si): _pieza("subtitulos.py", "prende" if si else "apaga"); return "Subtítulos puestos" if si else "Subtítulos quitados"
 def aspecto(cual):
     if cual != "hora": _pieza("aspecto.py", "solo", "no")
@@ -641,7 +644,7 @@ FORMA = {
     "fondo": {"cual": uno(*FONDOS)}, "ventana": {"que": uno(*ATAJOS)}, "ayuda": {},
     "alarma": {"h": entero(0, 23), "m": entero(0, 59), "dias?": lambda x: isinstance(x, list) and len(x) <= 7 and all(isinstance(d, int) and 0 <= d < 7 for d in x)}, "alarmas": {}, "clima": {"cuando?": uno("hoy", "mañana")}, "agenda": {"cuando?": uno("hoy", "mañana", "viene", "festivo")}, "agendar": {"que": texto, "dia": lambda x: isinstance(x, str) and bool(re.fullmatch(r"\d{4}-\d\d-\d\d", x)), "hora?": lambda x: isinstance(x, str) and bool(re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", x))}, "grabar": {}, "pensar": {"que": uno("resume", "corrige", "significa", "pantalla", "pregunta"), "dato?": texto}, "leer": {}, "dictar": {}, "trabajo": {"que": uno("guarda", "abre", "esconde"), "nombre": texto}, "barra": {"que": uno("pantallas", "carpeta"), "cual?": uno("descargas", "documentos", "fotos", "imagenes")}, "estudiar": {"si": si_no}, "abrir_en": {"app": uno("horario", "pizarra", "escanear")}, "aspecto": {"cual": uno("claro", "oscuro", "hora")}, "android": {"que": uno("apaga", "completo")}, "subtitulos": {"si": si_no}, "traduce": {"texto": texto, "a?": uno("en", "es")}, "traducir_pantalla": {}, "leer_qr": {}, "moneda": {"n": entero(0, 1e13), "de": uno(*MONEDAS), "a": uno(*MONEDAS)},
     "temporizador": {"min": entero(0.05, 1440)}, "recuerda": {"que": texto, "min": entero(0.5, 10080)}, "calla": {},
-    "luego": {"que": uno("apaga", "suspende", "reinicia", "nada"), "min": entero(0, 1440)}, "despierta": {"min": entero(0, 1440)}, "remoto": {"si": lambda x: isinstance(x, bool)}, "grafica": {"que": uno("mixta", "nvidia", "integrada")}, "arregla": {"que": uno("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas", "brillo")}, "herramienta": {"que": uno("usb", "escaner")}, "color": {}, "emojis": {},
+    "luego": {"que": uno("apaga", "suspende", "reinicia", "nada"), "min": entero(0, 1440)}, "despierta": {"min": entero(0, 1440)}, "remoto": {"si": lambda x: isinstance(x, bool)}, "claude": {"si": lambda x: isinstance(x, bool)}, "grafica": {"que": uno("mixta", "nvidia", "integrada")}, "arregla": {"que": uno("internet", "sonido", "bluetooth", "impresora", "escritorio", "programas", "brillo")}, "herramienta": {"que": uno("usb", "escaner")}, "color": {}, "emojis": {},
 }
 
 
@@ -669,7 +672,7 @@ def esquema():
     for n, f in FORMA.items():
         fijos = {k: x for k, x in f.items() if not k.endswith("?")}; libres = {k.rstrip("?"): x for k, x in f.items() if k.endswith("?")}
         for grupo in ([{**fijos, k: x} for k, x in libres.items()] if n in ("volumen", "brillo") else [{**fijos, **libres}]):
-            p = {k: getattr(x, "es", None) or ({"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 6}} if k == "dias" else {"type": "boolean"} if n == "remoto" else {"type": "string"}) for k, x in grupo.items()}
+            p = {k: getattr(x, "es", None) or ({"type": "array", "items": {"type": "integer", "minimum": 0, "maximum": 6}} if k == "dias" else {"type": "boolean"} if n in ("remoto", "claude") else {"type": "string"}) for k, x in grupo.items()}
             v.append({"type": "object", "properties": {"accion": {"const": n}, **p}, "required": ["accion", *(grupo if n in ("volumen", "brillo") else fijos)], "additionalProperties": False})
     return {"type": "object", "properties": {"acciones": {"type": "array", "maxItems": 4, "items": {"anyOf": v}}, "decir": {"type": "string"}}, "required": ["acciones", "decir"], "additionalProperties": False}
 

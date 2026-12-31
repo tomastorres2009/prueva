@@ -268,6 +268,7 @@ public:
         larga.setSingleShot(true); larga.setInterval(18000);
         connect(&larga, &QTimer::timeout, this, [this] { suelta(desde.isValid() && desde.elapsed() < 600000 ? QString() : u"fin"_s); });
     }
+    Q_INVOKABLE void paraClaude() const { QProcess::startDetached(u"/usr/bin/python3"_s, {u"-I"_s, u"/usr/lib/onda/claude.py"_s, u"apaga"_s}); }
     Q_INVOKABLE void responde(uint id, const QString &texto)
     {
         if (texto.trimmed().isEmpty()) return;
@@ -322,6 +323,8 @@ public Q_SLOTS:
     // Rutas o direcciones; vacia la lista, vacia la repisa.
     Q_SCRIPTABLE void Repisa(const QStringList &l) { QVariantList v; for (const QString &x : l.mid(0, 40)) if (const QUrl u = QUrl::fromUserInput(x); u.isValid() && (!u.isLocalFile() || QFileInfo::exists(u.toLocalFile()))) v << u; if (v.isEmpty() != l.isEmpty()) return; Q_EMIT repisa(v); }
     Q_SCRIPTABLE void Subtitulo(const QString &json) { Q_EMIT subtitulo(json.left(4000)); }
+    // Claude maneja la PC: {"si":prendido,"usa":ahora mismo,"t":"que hace"}. Lo cuenta claude.py cada pocos segundos; si calla, la isla lo da por apagado.
+    Q_SCRIPTABLE void Claude(const QString &json) { const QJsonObject o = QJsonDocument::fromJson(json.left(2000).toUtf8()).object(); Q_EMIT claude(o.value(u"si"_s).toBool(), o.value(u"usa"_s).toBool(), o.value(u"t"_s).toString().left(60)); }
     Q_SCRIPTABLE void Barra() { Q_EMIT barra(); }
     Q_SCRIPTABLE void Mira() { Q_EMIT mira(); }
     Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }
@@ -369,6 +372,7 @@ Q_SIGNALS:
     void mira();
     void repisa(const QVariantList &urls);
     void puntero(int x, int y, const QString &texto);
+    void claude(bool si, bool usa, const QString &t);
     void subtitulo(const QString &json);
     // boton y orden solo los pone la propia isla: lo que llega por D-Bus nunca trae que abrir.
     void llega(const QString &tipo, const QString &titulo, const QString &texto, const QString &boton, const QString &orden);

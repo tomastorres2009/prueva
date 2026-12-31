@@ -379,6 +379,16 @@ def remoto(a):
     segno.make(d["enlace"], micro=False, error="l").terminal(compact=True); print("Léelo con la cámara del celular, en el mismo wifi:", d["enlace"]); d["quien"] and print("Mirando ahora:", d["quien"])
 
 
+def claude(a):
+    """claude [si [MINUTOS] | no | olvida]|Que Claude vea y maneje esta PC. Pide tu clave; sin minutos dura una hora, y con 0, hasta apagar la PC"""
+    if a[:1] == ["si"] and len(a) <= 2: d = pieza("claude.py", "prende", str(numero(a[1], 0, 1440)) if len(a) > 1 else "60", espera=330)
+    elif a in ([], ["no"], ["olvida"]): d = pieza("claude.py", {"no": "apaga", "olvida": "olvida"}[a[0]] if a else "estado")
+    else: raise Mal("Va: onda claude si, u onda claude no")
+    if dame(d): return
+    print(verde("●") + " Claude puede manejar esta PC. " + d["hasta"] if d["si"] else "Claude no puede manejar esta PC"); d.get("reabre") and print("Cierra Claude del todo y ábrela otra vez")
+    for x in d["diario"][:6]: print(tenue(x["t"]), x["que"])
+
+
 def luces(a):
     """luces [0 a 3] [COLOR] [fijo | respira | colores | destello | sigue]|Luces del teclado"""
     d = pieza("notebook.py", "mira")["luz"]
@@ -853,7 +863,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [busca, bloqueo, puntero, encendido, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, transparencia, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [busca, claude, bloqueo, puntero, encendido, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, transparencia, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

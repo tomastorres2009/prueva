@@ -13,12 +13,12 @@ Item {
     readonly property bool conMusica: medios.suena && gustos.musica
     property bool jugando: false
     property bool detras: true   // hay una ventana detras; hasta que KWin avise, se supone que si
-    readonly property bool mostrada: gustos.visible && (!jugando || hablando || subs.vive || (alerta !== null && alerta.tipo === "peligro"))
+    readonly property bool mostrada: gustos.visible && (!jugando || hablando || subs.vive || clau.usa || (alerta !== null && alerta.tipo === "peligro"))
     onMostradaChanged: ventana.mostrar(mostrada)
     readonly property real k: abierta ? 1 : gustos.escala      // tamaño elegido en Ajustes; abierta mide siempre igual
     readonly property bool conRepisa: repisa.llega || repisa.sale || repisaAbierta
     property bool repisaAbierta: false
-    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : mensaje ? "mensaje" : tomada ? "captura" : une ? "enlace" : larguea ? "larga" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : graba ? "graba" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
+    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : mensaje ? "mensaje" : tomada ? "captura" : une ? "enlace" : larguea ? "larga" : clau.usa ? "claude" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : graba ? "graba" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
 
     readonly property bool hablando: esparki.fase !== "nada"
     onHablandoChanged: if (hablando) abierta = false
@@ -31,6 +31,10 @@ Item {
             nota = !!d.nota; ancha = x.length > 44 || ancha && !nuevo; nuevo = !!d.ya; t = x; callaS.interval = d.nota ? 2500 : 5000; callaS.restart() }
         property bool nuevo: true }
     Timer { id: callaS; onTriggered: { subs.t = ""; subs.ancha = false; subs.nuevo = true } }
+    // Claude manejando la PC: mientras usa algo se ve que hace, con su boton de parar. Prendido y quieto queda un punto.
+    QtObject { id: clau; property bool si: false; property bool usa: false; property string t: "" }
+    Timer { id: callaK; interval: 6000; onTriggered: clau.usa = false }
+    Timer { id: faltaK; interval: 16000; onTriggered: { clau.si = false; clau.usa = false } }
     // Alertas: de a una, y las de peligro pasan primero.
     property var alerta: null
     property var cola: []
@@ -45,6 +49,7 @@ Item {
     Connections { target: alertas
         function onLlega(t, a, b, c, d) { raiz.sumaAlerta(t, a, b, c, d) }
         function onTiempo(m) { cuenta.pon(m) }
+        function onClaude(si, usa, t) { clau.si = si; if (!si) { clau.usa = false; faltaK.stop(); return } faltaK.restart(); if (usa) { clau.t = t; clau.usa = true; callaK.restart() } }
         function onSubtitulo(json) { subs.pon(json) }
         function onRepisa(l) { if (!l.length) { repisa.cosas = []; raiz.repisaAbierta = false } else { repisa.suma(l, ""); cierraR.entro = false; raiz.repisaAbierta = true; muestraR.restart() } }
         function onJuego(si) { raiz.jugando = si }
@@ -192,17 +197,17 @@ Item {
     Rectangle {
         id: pil
         readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], enlace: [Math.min(430, 158 + Math.max(unT.implicitWidth, unX.implicitWidth)), 68], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32],
-            captura: [430, 84], larga: [340, 52], graba: [grabacion.fase === "graba" || grabacion.fase === "pausa" ? 138 : 196, 38],
+            captura: [430, 84], larga: [340, 52], claude: [Math.min(430, 108 + Math.max(kT.implicitWidth, kX.implicitWidth)), 56], graba: [grabacion.fase === "graba" || grabacion.fase === "pausa" ? 138 : 196, 38],
             mensaje: [430, raiz.escribiendo ? Math.min(meX.implicitHeight, 72) + 104 : 64],
             alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], subtitulos: [subs.nota ? suT.implicitWidth + 60 : subs.ancha ? 700 : 400, Math.max(42, suT.height + 22)], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
-        readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos", "captura", "larga"].indexOf(raiz.estado) >= 0
+        readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos", "captura", "larga", "claude"].indexOf(raiz.estado) >= 0
         width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
         color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? (cristal ? "#99901a20" : "#ff7a1a20") : cristal ? (raiz.detras || gustos.claro ? "#80341240" : "#1fffffff") : raiz.jugando && gustos.vidrio ? "#c02a1634" : "#ff2a1634"
         // Sobre el fondo, el vidrio claro de los widgets; sobre una ventana (o con fondos claros), el de las ventanas. Jugando se apaga el desenfoque y sin vidrio va solida: transparente sin desenfoque no se lee.
         readonly property bool cristal: gustos.vidrio && !raiz.jugando
-        border.width: raiz.graba ? 1.5 : 1; border.color: grabacion.fase === "graba" ? "#ff5a48" : "#59ffffff"      // con el borde rojo siempre se sabe que se esta grabando
+        border.width: raiz.graba || clau.usa ? 1.5 : 1; border.color: grabacion.fase === "graba" ? "#ff5a48" : clau.usa ? "#ffb074" : "#59ffffff"      // con el borde rojo siempre se sabe que se esta grabando
         clip: true
         Behavior on width { SpringAnimation { spring: 4.2; damping: 0.34; epsilon: 0.4 } }
         Behavior on height { SpringAnimation { spring: 4.2; damping: 0.36; epsilon: 0.4 } }
@@ -218,7 +223,7 @@ Item {
             if (raiz.estado === "mensaje") { if (raiz.escribiendo) escribe.forceActiveFocus(); else if (raiz.mensaje.contesta) raiz.escribiendo = true; else raiz.otroMensaje(); return }
             if (raiz.estado === "enlace") { raiz.une = null; return }
             if (raiz.estado === "captura") { captura.mira(raiz.tomada.ruta); raiz.tomada = null; return }
-            if (raiz.estado === "larga") return
+            if (raiz.estado === "larga" || raiz.estado === "claude") return
             if (raiz.estado === "guarda") { cierraR.entro = encima.hovered; raiz.repisaAbierta = true; return }
             if (raiz.estado === "repisa") return
             cierra.entro = encima.hovered; raiz.abierta = !raiz.abierta } }
@@ -239,6 +244,7 @@ Item {
         Capa {
             de: "quieta"
             Row { anchors.centerIn: parent; spacing: 9
+                Rectangle { visible: clau.si; width: 9; height: 9; radius: 4.5; color: "#ffb074"; anchors.verticalCenter: parent.verticalCenter; Accessible.role: Accessible.Indicator; Accessible.name: "Claude puede manejar esta PC" }
                 Onda { visible: !esparki.espera; anchors.verticalCenter: parent.verticalCenter; alto: 12 }
                 // Apagada y esperando: la esfera chiquita y tenue.
                 Image { visible: esparki.espera; readonly property bool sola: gustos.reposo === "nada"; width: sola ? 22 : 18; height: width; anchors.verticalCenter: parent.verticalCenter; source: "file:///usr/share/icons/Onda/scalable/apps/onda-esparki.svg"; sourceSize: Qt.size(66, 66); opacity: sola ? 0.95 : 0.8; Accessible.name: "Esparki espera que la llames" }
@@ -264,6 +270,12 @@ Item {
             Letra { x: 34; anchors.verticalCenter: parent.verticalCenter; font.features: ({ "tnum": 1 }); font.weight: Font.DemiBold; text: grabacion.fase === "empieza" ? "Preparando…" : grabacion.fase === "arma" ? "Guardando el video…" : raiz.reloj(grabacion.seg) }
             Rectangle { visible: parent.corre; anchors { right: parent.right; rightMargin: 5; verticalCenter: parent.verticalCenter } width: 28; height: 28; radius: 14; color: pz.containsMouse ? "#ff4b3a" : "#40ffffff"; scale: pz.pressed ? 0.86 : 1; Behavior on scale { NumberAnimation { duration: 140 } } Behavior on color { ColorAnimation { duration: 120 } }
                 Rectangle { anchors.centerIn: parent; width: 10; height: 10; radius: 2.5; color: "#ffffff" } MouseArea { id: pz; anchors { fill: parent; margins: -4 } hoverEnabled: true; onClicked: grabacion.para() } Accessible.role: Accessible.Button; Accessible.name: "Parar la grabación"; Accessible.onPressAction: grabacion.para() } }
+        Capa { de: "claude"
+            Rectangle { x: 15; width: 12; height: 12; radius: 6; color: "#ffb074"; anchors.verticalCenter: parent.verticalCenter
+                SequentialAnimation on opacity { running: raiz.estado === "claude"; loops: Animation.Infinite; alwaysRunToEnd: true; NumberAnimation { to: 0.35; duration: 620; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 620; easing.type: Easing.InOutSine } } }
+            Column { x: 40; width: parent.width - 98; anchors.verticalCenter: parent.verticalCenter; Letra { id: kT; text: "Claude maneja tu PC"; font.weight: Font.DemiBold } Letra { id: kX; width: Math.min(implicitWidth, parent.width); elide: Text.ElideRight; text: clau.t; font.pixelSize: 13; color: "#ecdce4" } }
+            Rectangle { anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } width: 38; height: 38; radius: 19; color: kz.containsMouse ? "#ff4b3a" : "#40ffffff"; scale: kz.pressed ? 0.86 : 1; Behavior on scale { NumberAnimation { duration: 140 } } Behavior on color { ColorAnimation { duration: 120 } }
+                Rectangle { anchors.centerIn: parent; width: 12; height: 12; radius: 3; color: "#ffffff" } MouseArea { id: kz; anchors { fill: parent; margins: -4 } hoverEnabled: true; onClicked: { clau.usa = false; alertas.paraClaude() } } Accessible.role: Accessible.Button; Accessible.name: "Parar a Claude"; Accessible.onPressAction: alertas.paraClaude() } }
         Capa { de: "larga"
             Dibujo { x: 14; anchors.verticalCenter: parent.verticalCenter; traza: "M12 4v15M6 13l6 6 6-6"; SequentialAnimation on anchors.verticalCenterOffset { running: raiz.estado === "larga"; loops: Animation.Infinite; NumberAnimation { from: -3; to: 4; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: -3; duration: 500; easing.type: Easing.InOutSine } } }
             Column { x: 50; anchors.verticalCenter: parent.verticalCenter; Letra { text: "Baja despacio por la página"; font.weight: Font.DemiBold } Letra { text: captura.filas > 1 ? captura.filas + " puntos de alto" : "Va guardando lo que aparece"; font.pixelSize: 13; color: "#ecdce4" } }
