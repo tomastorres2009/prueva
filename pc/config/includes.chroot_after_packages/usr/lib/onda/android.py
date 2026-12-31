@@ -44,7 +44,7 @@ def lista():
 
 
 def estado():
-    if not os.path.exists("/usr/bin/waydroid"): return {"hay": False}
+    if not os.path.exists("/usr/bin/waydroid"): return {"hay": False, "a_medias": bool(glob.glob("/var/lib/onda/waydroid/*.deb"))}
     c = configparser.ConfigParser(); g, nv = grafica()
     try: c.read("/var/lib/waydroid/waydroid.cfg")
     except (OSError, configparser.Error): pass

@@ -23,6 +23,8 @@ Item { id: h
         derecha: [
             Tarjeta { titulo: "Cómo se abren"
                 FilaMenu { linea: false; dice: "Las apps"; opciones: [{ id: "celular", dice: "En un celular" }, { id: "ventanas", dice: "Cada una en su ventana" }]; elegida: h.d.forma || "celular"; onElige: v => app.manda(["forma", v], "Un momento") } },
+            Tarjeta { visible: !!h.d.a_medias; titulo: "Quedó a medias"
+                Fila { linea: false; dice: "El cambio de Android no terminó"; abajo: "Vuelve a como estaba. No borra tus apps"; Boton { dice: "Arreglar Android"; fuerte: true; enabled: app.paso === ""; onToque: app.raiz(["nvidia", "no"], "Arreglando Android") } } },
             Tarjeta { visible: !!h.d.solo_nvidia || !!h.d.nvidia; titulo: "Tu gráfica NVIDIA"
                 FilaSi { linea: false; dice: "Que Android la use"; abajo: "Para jugar. Baja 265 MB"; enabled: h.libre; puesto: !!h.d.nvidia; onCambia: v => app.raiz(["nvidia", v ? "si" : "no"], v ? "Preparando tu NVIDIA" : "Volviendo al Android de antes") }
                 Fila { visible: !!h.d.nvidia_cambio; dice: "Probarla otra vez"; abajo: "Cambió el controlador o el núcleo"; Boton { dice: "Probar"; fuerte: true; enabled: h.libre; onToque: app.raiz(["nvidia", "otra"], "Probándola otra vez") } }

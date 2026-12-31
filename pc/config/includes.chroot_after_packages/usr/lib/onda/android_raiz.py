@@ -12,7 +12,9 @@ AMB = {"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8", "HOME": "/r
 
 def fase(t): print("fase: " + t, flush=True)
 def falla(t): print("error: " + t, flush=True); sys.exit(1)
-def corre(*o, espera=300): return subprocess.run(o, capture_output=True, text=True, timeout=espera, env=AMB)
+def corre(*o, espera=300):
+    try: return subprocess.run(o, capture_output=True, text=True, timeout=espera, env=AMB)
+    except (OSError, subprocess.TimeoutExpired) as e: return subprocess.CompletedProcess(o, 127, "", str(e))      # que falte un programa no corta una vuelta atras
 
 
 def cfg(pone=None, quita=()):
@@ -150,15 +152,31 @@ def pon_nvidia():
 
 def sin_nvidia():
     """Vuelve el Android de Onda, tal como estaba."""
-    corre("waydroid", "container", "stop"); i = "/usr/lib/waydroid-nvidia/install.sh"
+    corre("waydroid", "container", "stop"); corre("systemctl", "stop", "waydroid-container"); i = "/usr/lib/waydroid-nvidia/install.sh"
     if os.path.exists(i): r = corre("bash", i, "--uninstall", espera=600); print((r.stdout + r.stderr)[-1500:], file=sys.stderr)
     d = sorted(glob.glob(GUARDA + "/*.deb")); r = corre("dpkg", "-i", d[-1]) if d else None
-    if not r or r.returncode: r = corre("apt-get", "install", "-y", "--reinstall", "waydroid", espera=900)
-    corre("systemctl", "daemon-reload"); corre("systemctl", "disable", "waydroid-container.service"); cfg(dibujo()); rehace()
+    if not r or r.returncode or not os.path.exists("/usr/bin/waydroid"): r = corre("apt-get", "install", "-y", "--reinstall", "waydroid", espera=900)
+    corre("systemctl", "daemon-reload"); corre("systemctl", "disable", "waydroid-container.service")
+    if not os.path.exists("/usr/bin/waydroid"): falla("Falta terminar de volver. Conéctate a internet y toca «Arreglar Android»")
+    cfg(dibujo()); rehace()
     if os.path.exists(GUARDA + "/probado"): os.unlink(GUARDA + "/probado")
 
 
+def aparta():
+    """Quita el programa de Android con todo y su configuracion (dpkg la guarda como suya y el otro instalador no la pisaria). Los datos se esconden mientras tanto."""
+    V2 = V + ".onda"; r = corre("dpkg", "--remove", "waydroid")
+    if r.returncode: return r
+    os.rename(V, V2)
+    try: return corre("dpkg", "--purge", "waydroid")
+    finally:
+        if os.path.isdir(V): shutil.rmtree(V)
+        os.rename(V2, V)
+
+
 def nvidia(que):
+    if os.path.isdir(V + ".onda"):      # se corto la luz justo ahi
+        if os.path.isdir(V): shutil.rmtree(V)
+        os.rename(V + ".onda", V)
     if que == "no": fase("Volviendo al Android de antes"); sin_nvidia(); print("listo: Android volvió a como estaba"); return
     v = lee1("/sys/module/nvidia/version")
     if not v: falla("No hay una gráfica NVIDIA con su controlador andando")
@@ -182,7 +200,9 @@ def nvidia(que):
         if not glob.glob(GUARDA + "/*.deb"): falla("No pude guardar una copia del Android de ahora. No cambié nada")
         os.makedirs(t + "/s"); r = corre("tar", "-xzf", f, "-C", t + "/s", "--strip-components=1")
         if r.returncode: falla("No se pudo abrir lo que bajó. No cambié nada")
-        corre("waydroid", "container", "stop"); corre("systemctl", "stop", "waydroid-container"); fase("Cambiando el motor de Android"); r = corre("dpkg", "--remove", "waydroid")
+        corre("waydroid", "container", "stop"); corre("systemctl", "stop", "waydroid-container"); fase("Cambiando el motor de Android")
+        try: r = aparta()
+        except OSError as e: r = subprocess.CompletedProcess([], 1, "", str(e))
         if r.returncode == 0: r = corre("bash", t + "/s/packaging/install.sh", "--tag", VN, "--from", t, "--no-deps", espera=900)
         if r.returncode: print((r.stdout + r.stderr)[-2500:], file=sys.stderr); fase("No se pudo. Dejando todo como estaba"); sin_nvidia(); falla("No se pudo instalar. Android quedó como estaba")
         cfg(quita=("ro.hardware.egl", "ro.hardware.gralloc", "ro.hardware.vulkan"))
