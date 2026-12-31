@@ -42,7 +42,8 @@ Window {
 
     title: nombre; visible: true; color: "transparent"; flags: Qt.Window | Qt.FramelessWindowHint
     width: Math.min(1220, Screen.desktopAvailableWidth - 60); height: Math.min(672, Screen.desktopAvailableHeight - 90); minimumWidth: 580; minimumHeight: 340
-    Component.onCompleted: { if (secciones.some(s => s.id === paginaInicial)) pagina = paginaInicial; entrada.start() }
+    Component.onCompleted: { if (secciones.some(s => s.id === paginaInicial)) pagina = paginaInicial; entrada.start(); sis.atentos() }
+    Connections { target: sis; function onGusto() { transp = Number(sis.lee("ondarc", "Vidrio", "transparencia", 50)); vidrio = String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"; curva = Number(sis.lee("kwinrc", "Round-Corners", "Size", 24)); leeColor() } }
     Connections { target: puerta; function onPide(p) { if (ventana.secciones.some(s => s.id === p)) ventana.pagina = p; ventana.raise(); ventana.requestActivate() } }
 
     Rectangle {

@@ -1,6 +1,6 @@
 """Lo de la 0.22, en Wayland de verdad: barras de Ajustes que se aplican al momento, transparencia en todo, menu con celular, caja Buscar, el tiempo y documentos en la busqueda."""
 from pasos import *
-va, fin = cuenta(); m = Maquina(disco("cosas22"), f"{AQUI}/onda.iso", "cosas22"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(40); m.sh("pkill onda-bienvenida"); al_dia(m); P = mano(m)
+va, fin = cuenta(); m = Maquina(disco("cosas22"), f"{AQUI}/onda.iso", "cosas22"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(40); m.sh("pkill onda-bienvenida"); al_dia(m); P = mano(m); P("systemctl --user restart plasma-plasmashell"); time.sleep(25)
 P("mkdir -p ~/Documentos; echo x > ~/Documentos/'redes sociales.txt'")
 P("nohup /usr/bin/python3 /usr/lib/onda/barra.py estrena >/tmp/estrena 2>&1 &"); time.sleep(75); m.foto("barra"); va("el tiempo llega solo a la barra", '"clima": true' in P("/usr/bin/python3 /usr/lib/onda/barra.py estado"))
 P("nohup /usr/lib/x86_64-linux-gnu/libexec/kf6/baloo_file >/dev/null 2>&1 &"); time.sleep(15)

@@ -78,7 +78,8 @@ def estrena():
             if estado()["pantallas"]: break
         except (Mal, NoContesta): pass
     else: return
-    time.sleep(6); clima(True); subprocess.run(["kwriteconfig6", *k, "si"], timeout=20)
+    time.sleep(6)
+    if clima(True).get("clima"): subprocess.run(["kwriteconfig6", *k, "si"], timeout=20)      # si no pudo, lo intenta al volver a entrar
 def fondo(n, f):
     u = f if f.startswith("file://") else "file://" + quote(os.path.abspath(os.path.expanduser(f)))
     if not os.path.isfile(unquote(urlparse(u).path)): raise Mal("Ese archivo no existe")

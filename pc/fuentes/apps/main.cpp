@@ -170,6 +170,8 @@ public:
     {
         QDBusConnection::sessionBus().connect(serv, ruta, serv, nombre, this, SLOT(llegoSesion(QString,QDBusMessage)));
     }
+    // El aspecto cambio en otra ventana (o desde la terminal): que las abiertas se enteren.
+    Q_INVOKABLE void atentos() { QDBusConnection::sessionBus().connect(QString(), u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"cambio"_s, this, SIGNAL(gusto())); }
     // Programa largo que va contando lo que hace, linea por linea (un analisis, por ejemplo).
     Q_INVOKABLE void sigue(const QString &id, const QStringList &que)
     {
@@ -230,6 +232,7 @@ public:
         senal(u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"cambio"_s);
     }
 Q_SIGNALS:
+    void gusto();
     void aviso(const QString &datos);
     void cambio(const QString &ruta);
     void suceso(const QString &nombre, const QString &datos);
