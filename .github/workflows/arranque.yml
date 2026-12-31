@@ -7,8 +7,8 @@ jobs:
     timeout-minutes: 10
     env: { ONDA_PRUEBA: "1" }
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: onda, sparse-checkout: windows/arranque }
+      - shell: cmd
+        run: mkdir windows\arranque && curl -fsSL -o windows\arranque\ArreglarArranque.cmd https://raw.githubusercontent.com/tomastorres2009/prueva/onda/windows/arranque/ArreglarArranque.cmd
       - name: Sin Onda no toca nada
         shell: cmd
         run: |
