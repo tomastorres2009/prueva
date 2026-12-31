@@ -1,3 +1,6 @@
 [Mouse]
 cursorTheme=Onda-puntero
 cursorSize=24
+
+[Libinput][Defaults][Touchpad]
+NaturalScroll=true

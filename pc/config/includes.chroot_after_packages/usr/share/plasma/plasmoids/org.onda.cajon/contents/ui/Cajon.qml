@@ -23,7 +23,7 @@ FocusScope {
     signal aparta(bool si)       // mientras se arrastra, el cajon deja ver el escritorio
     P5.DataSource { id: orden; engine: "executable"; onNewData: s => disconnectSource(s) }
 
-    function entra() { campo.text = ""; cual = 0; marca = 0; editando = false; tecleo = false; carpeta.cierra(); menu.visible = false; reja.positionViewAtBeginning(); fijas.contentY = 0; fijas.movio = false; fijas.quieto = 0; campo.forceActiveFocus(); llega.restart() }
+    function entra() { campo.text = ""; cual = 0; marca = 0; editando = false; tecleo = false; carpeta.cierra(); menu.visible = false; apagado.visible = false; reja.positionViewAtBeginning(); fijas.contentY = 0; fijas.movio = false; fijas.quieto = 0; campo.forceActiveFocus(); llega.restart() }
     property bool tecleo: false          // la marca se ve desde que se usan las flechas
     function abre(i) { if (enDiario) return fijas.abre(i); if (modelo && i >= 0 && i < reja.count) { modelo.trigger(i, "", null); cierra() } }
     ParallelAnimation { id: llega
@@ -42,6 +42,7 @@ FocusScope {
                 Keys.onPressed: e => {
                     const n = caja.enDiario ? fijas.columnas : reja.columnas, i = caja.marca, t = caja.cuantos - 1
                     if (carpeta.abierta) { if (e.key === Qt.Key_Escape) { carpeta.cierra(); e.accepted = true } return }
+                    if (apagado.visible) { apagado.tecla(e); return }
                     if (e.key === Qt.Key_Escape) { if (caja.editando) caja.edita(false); else if (text !== "") text = ""; else caja.cierra() }
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) caja.abre(i)
                     else if (e.key === Qt.Key_Down) { if (caja.enDiario && !caja.tecleo) caja.tecleo = true; else caja.marca = Math.min(t, i + n) }
@@ -58,7 +59,7 @@ FocusScope {
         Rectangle { id: listo; visible: caja.editando; implicitWidth: 92; implicitHeight: 50; radius: 25; color: lm.containsMouse ? "#f0634c" : "#e2503a"; border.width: 1; border.color: "#80ffffff"; scale: lm.pressed ? 0.94 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
             Accessible.role: Accessible.Button; Accessible.name: "Listo"; Accessible.onPressAction: caja.edita(false)
             Letra { anchors.centerIn: parent; text: "Listo"; font.weight: Font.DemiBold; font.pixelSize: 15 } MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; onClicked: caja.edita(false) } }
-        Redondo { visible: !caja.editando; glifo: "apagar"; dice: "Apagar o reiniciar"; implicitWidth: 50; implicitHeight: 50; radius: 25; onToque: { caja.cierra(); orden.connectSource("qdbus6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptAll") } }
+        Redondo { id: bApaga; visible: !caja.editando; glifo: "apagar"; dice: "Apagar o reiniciar"; implicitWidth: 50; implicitHeight: 50; radius: 25; onToque: apagado.sale() }
     }
     ListView {
         id: fichas; opacity: carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { left: arriba.left; right: arriba.right; top: arriba.bottom; topMargin: 18 } height: caja.buscando || caja.editando ? 0 : 38; visible: height > 0; clip: true
@@ -154,4 +155,20 @@ FocusScope {
                 Rectangle { id: op; required property var modelData; width: mc.width; height: 38; radius: 12; color: oz.containsMouse ? "#38ffffff" : "transparent"; Accessible.role: Accessible.MenuItem; Accessible.name: modelData.d; Accessible.onPressAction: modelData.f()
                     Letra { x: 13; anchors.verticalCenter: parent.verticalCenter; text: op.modelData.d; font.pixelSize: 14 }
                     MouseArea { id: oz; anchors.fill: parent; hoverEnabled: true; onClicked: op.modelData.f() } } } } }
+    // Apagar: sale pegado a su boton, al instante. Las apps con algo sin guardar igual preguntan antes de cerrarse.
+    MouseArea { visible: apagado.visible; anchors.fill: parent; z: 10; acceptedButtons: Qt.AllButtons; onPressed: apagado.visible = false }
+    Rectangle { id: apagado; property int cual: -1; visible: false; z: 11; width: 214; height: ac.implicitHeight + 14; radius: 18; color: "transparent"; transformOrigin: Item.TopRight
+        x: arriba.x + arriba.width - width; y: arriba.y + arriba.height + 8
+        readonly property var cosas: [{ g: "candado", d: "Bloquear", o: "loginctl lock-session" }, { g: "luna", d: "Suspender", o: "systemctl suspend" }, { g: "salir", d: "Cerrar sesión", o: "qdbus6 org.kde.Shutdown /Shutdown logout" }, { g: "reinicia", d: "Reiniciar", o: "qdbus6 org.kde.Shutdown /Shutdown logoutAndReboot" }, { g: "apagar", d: "Apagar", o: "qdbus6 org.kde.Shutdown /Shutdown logoutAndShutdown" }]
+        function sale() { cual = -1; visible = !visible; if (visible) entraA.restart(); campo.forceActiveFocus() }
+        function haz(i) { if (i < 0) return; visible = false; caja.cierra(); orden.connectSource(cosas[i].o) }
+        function tecla(e) { if (e.key === Qt.Key_Down) cual = (cual + 1) % cosas.length; else if (e.key === Qt.Key_Up) cual = (cual + cosas.length - (cual < 0 ? 0 : 1)) % cosas.length; else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) haz(cual); else visible = false; e.accepted = true }
+        Esmerilado { width: apagado.width; height: apagado.height; radio: 18; detras: caja.vista }
+        ParallelAnimation { id: entraA; NumberAnimation { target: apagado; property: "opacity"; from: 0; to: 1; duration: 90 } NumberAnimation { target: apagado; property: "scale"; from: 0.92; to: 1; duration: 150; easing.type: Easing.OutCubic } }
+        Column { id: ac; x: 7; y: 7; width: parent.width - 14
+            Repeater { model: apagado.cosas
+                Rectangle { id: ap; required property int index; required property var modelData; width: ac.width; height: 42; radius: 12; color: apagado.cual === index ? "#38ffffff" : "transparent"; Accessible.role: Accessible.MenuItem; Accessible.name: modelData.d; Accessible.onPressAction: apagado.haz(index)
+                    Glifo { nombre: ap.modelData.g; tam: 19; x: 13; anchors.verticalCenter: parent.verticalCenter }
+                    Letra { x: 44; anchors.verticalCenter: parent.verticalCenter; text: ap.modelData.d; font.pixelSize: 14 }
+                    MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: apagado.cual = ap.index; onClicked: apagado.haz(ap.index) } } } } }
 }

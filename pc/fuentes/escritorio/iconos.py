@@ -30,6 +30,7 @@ G = {
  'camara':'<path d="M4 7h4l2-3h4l2 3h4v12H4z"/><circle cx="12" cy="13" r="3.500"/>',
  'sol':'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5"/>',
  'luz':'<path d="M9 21h6M9 18h6c0-4 3-4 3-9A6 6 0 0 0 6 9c0 5 3 5 3 9z"/>',
+ 'reinicia':'<path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600M17.500 3v4h-4"/>','salir':'<path d="M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500"/>',
  'candado':'<path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3"/>','rayo':'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
  'sonido':'<path d="M4 9v6h4l5 4V5L8 9zM16 9c1.500 2 1.500 4 0 6M18.500 6.500c3 4 3 7 0 11"/>','mudo':'<path d="M4 9v6h4l5 4V5L8 9zM16.500 9.500l5 5M21.500 9.500l-5 5"/>',
  'apagar':'<path d="M12 3v9M7 6a8 8 0 1 0 10 0"/>','puntos':'<path d="M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01" stroke-width="4"/>',
