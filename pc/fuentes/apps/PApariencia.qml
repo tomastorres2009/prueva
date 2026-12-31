@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 Hoja {
     id: h
     readonly property string video: "luisbocanegra.smart.video.wallpaper.reborn"
@@ -38,7 +37,7 @@ Hoja {
         sis.plasma("var d = desktops()[0]; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; print(JSON.stringify({ v: String(d.readConfig('VideoUrls', '[]')), i: String(d.readConfig('Image', '')), p: String(d.readConfig('PauseMode', 0)), b: String(d.readConfig('BatteryPausesVideo', true)), plug: d.wallpaperPlugin}))", t => {
             try { const o = JSON.parse(t); h.inicio = o.plug === h.video ? h.primero(o.v) : o.i; h.pausaJuego = o.p !== "3"; h.pausaBateria = o.b !== "false"; } catch (e) { console.warn("Plasma no respondió", t) } })
     }
-    FileDialog { id: elegir; title: "Elegir fondo"; onAccepted: h.pon(h.para, selectedFile.toString()) }
+    Selector { id: elegir; title: "Elegir fondo"; onAccepted: h.pon(h.para, selectedFile.toString()) }
     component Muestra: ColumnLayout { id: mu; property string donde; property string dice; property string cual; Layout.fillWidth: true; Layout.preferredWidth: 100; spacing: 6
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 98; radius: 14; color: "#40000000"; border.width: 1; border.color: "#59ffffff"; clip: true; scale: mm.pressed ? 0.97 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.4 } }
             Redonda { anchors.fill: parent; anchors.margins: 1; radio: 13; fuente: h.foto(mu.cual) }

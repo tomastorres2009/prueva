@@ -1,30 +1,57 @@
-#!/bin/bash
-# Abre el instalador como administrador. Va en claro y sin vidrio: los avisos de borrado se tienen que leer sin duda. En la USB la clave no hace falta.
-# Si en el disco ya hay una Onda, primero ofrece ponerla de nuevo sin perder nada
-for c in $(sudo /usr/lib/onda/reinstala.sh cifradas 2>/dev/null); do
-  while clave=$(kdialog --title "Instalar Onda" --password "Este disco está cifrado. Si adentro hay una Onda y quieres conservar tus archivos, escribe la clave del disco. Si no, cancela." 2>/dev/null); do printf %s "$clave" | sudo /usr/lib/onda/reinstala.sh abre "$c" 2>/dev/null && break; done; unset clave
-done
-una=$(sudo /usr/lib/onda/reinstala.sh busca 2>/dev/null)
-if [ -n "$una" ]; then
-  ops=(); while IFS=$'\t' read -r dev ver gente usa _; do ops+=("$dev" "Poner Onda de nuevo y conservar los archivos de ${gente//,/, } (Onda $ver, $usa GB)"); done <<<"$una"
-  q=$(kdialog --title "Instalar Onda" --menu "En este disco ya hay una Onda. ¿Qué quieres hacer?" "${ops[@]}" cero "Abrir el instalador, para empezar de cero o ponerla en otro lado" 2>/dev/null) || exit 0
-  if [ "$q" != cero ]; then
-    kdialog --title "Poner Onda de nuevo" --warningcontinuecancel "El sistema queda como recién instalado.<br><br><b>Se quedan:</b> tus archivos, tu usuario y tu clave, las redes wifi, los aparatos enlazados y las apps de la tienda.<br><b>Se van:</b> las demás apps que instalaste. Al final te digo cuáles.<br><br>Si algo falla, todo vuelve a como estaba. Deja la PC enchufada." --continue-label "Poner de nuevo" 2>/dev/null || exit 0
-    ref=$(kdialog --title "Poner Onda de nuevo" --progressbar "Empezando" 100 2>/dev/null); fin=; apps=
-    while read -r n frase; do case "$n" in MAL) fin=$frase ;; APPS) apps=$frase ;; *) qdbus6 $ref Set "" value "$n" >/dev/null 2>&1; qdbus6 $ref setLabelText "$frase" >/dev/null 2>&1; [ "$n" = 100 ] && fin=bien ;; esac; done < <(sudo /usr/lib/onda/reinstala.sh va "$q" 2>/dev/null)
-    qdbus6 $ref close >/dev/null 2>&1
-    if [ "$fin" = bien ]; then kdialog --title "Onda está lista" --yesno "Tus archivos siguen en su lugar.${apps:+<br><br>Estas apps no volvieron, las encuentras en la Tienda: ${apps// /, }.}<br><br>¿Reinicio ahora?" 2>/dev/null && systemctl reboot; exit 0; fi
-    kdialog --title "No se pudo" --error "${fin:-Se interrumpió}.<br><br>Tus archivos están bien." 2>/dev/null; exit 1
-  fi
-fi
+#!/usr/bin/python3 -I
+"""Abre el instalador como administrador. Va en claro y sin vidrio: los avisos de borrado se tienen que leer sin duda. En la USB la clave no hace falta.
+Si en el disco ya hay una Onda, primero ofrece ponerla de nuevo sin perder nada. Y si Windows ocupa todo, lo dice antes de llegar a las particiones."""
+import json, os, re, shlex, subprocess, sys
+R = "/usr/lib/onda/reinstala.sh"
+def sale(*o, dato=None):
+    try: return subprocess.run(o, input=dato, stdin=None if dato is not None else subprocess.DEVNULL, capture_output=True, text=True)
+    except OSError: return subprocess.CompletedProcess(o, 127, "", "")
+def raiz(*o, dato=None): return sale("sudo", "-n", *o, dato=dato)
+def pregunta(**q):
+    try: return json.loads(sale("onda-pregunta", json.dumps(q, ensure_ascii=False)).stdout.strip().split("\n")[-1])
+    except ValueError: return {}
+
+for c in raiz(R, "cifradas").stdout.split():
+    mala = False
+    while True:
+        k = pregunta(titulo="Esa clave no es" if mala else "Este disco está cifrado", texto="Si adentro hay una Onda y quieres conservar tus archivos, escribe la clave del disco. Si no, sáltalo.", tipo="clave", si="Abrir", no="Saltar").get("clave")
+        if not k or raiz(R, "abre", c, dato=k).returncode == 0: break
+        mala = True
+una = [l.split("\t") for l in raiz(R, "busca").stdout.splitlines() if l.count("\t") >= 3]
+if una:
+    q = pregunta(titulo="En este disco ya hay una Onda", texto="¿Qué quieres hacer?", tipo="menu", si="Seguir", opciones=[{"id": x[0], "dice": "Poner Onda de nuevo", "abajo": f"Conserva los archivos de {x[2].replace(',', ', ')} (Onda {x[1]}, {x[3]} GB)"} for x in una] + [{"id": "cero", "dice": "Abrir el instalador", "abajo": "Para empezar de cero o ponerla en otro lado"}]).get("id")
+    if not q: sys.exit(0)
+    if q != "cero":
+        if not pregunta(titulo="Poner Onda de nuevo", texto="El sistema queda como recién instalado.<br><br><b>Se quedan:</b> tus archivos, tu usuario y tu clave, las redes wifi, los aparatos enlazados y las apps de la tienda.<br><b>Se van:</b> las demás apps que instalaste. Al final te digo cuáles.<br><br>Si algo falla, todo vuelve a como estaba. Deja la PC enchufada.", si="Poner de nuevo").get("ok"): sys.exit(0)
+        r = pregunta(titulo="Poniendo Onda de nuevo", texto="Empezando", tipo="va", corre=["sudo", "-n", R, "va", q])
+        if r.get("ok"):
+            a = next((d[5:].strip() for d in r.get("datos", []) if d.startswith("APPS ")), "")
+            if pregunta(titulo="Onda está lista", texto="Tus archivos siguen en su lugar." + (f"<br><br>Estas apps no volvieron, las encuentras en la Tienda: {', '.join(a.split())}." if a else "") + "<br><br>¿Reinicio ahora?", si="Reiniciar", no="Después").get("ok"): sale("systemctl", "reboot")
+            sys.exit(0)
+        pregunta(titulo="No se pudo", texto=(r.get("mal") or "Se interrumpió") + ".<br><br>Tus archivos están bien.", tipo="mal", no=""); sys.exit(1)
+# Con Windows ocupando todo, en Particiones solo quedaria elegir la de Windows, que la borra
+try: discos = json.loads(sale("lsblk", "-J", "-b", "-o", "PATH,TYPE,SIZE,FSTYPE,RM").stdout)["blockdevices"]
+except (ValueError, KeyError): discos = []
+win = False; hueco = 0
+for d in discos:
+    if d.get("type") != "disk" or not d.get("size") or d.get("rm"): continue
+    win |= any(h.get("fstype") in ("ntfs", "BitLocker") and int(h.get("size") or 0) > 40e9 for h in d.get("children") or [])
+    v = [int(m[1]) for m in re.finditer(r"^\s*\d+\s+\d+\s+\d+\s+(\d+)\s*$", raiz("sfdisk", "--list-free", "--bytes", d["path"]).stdout, re.M)]
+    hueco = max([hueco, *v]) if d.get("children") else max(hueco, int(d["size"]))
+if win and hueco < 25e9:
+    q = pregunta(titulo="Todavía no hay lugar para Onda", texto="Windows ocupa todo el disco. Si sigues así, lo único que podrías elegir es borrarlo.<br><br>Para tener los dos: vuelve a Windows, abre <b>Preparar Onda</b>, sube la barra a 60 GB o más y entra otra vez.", tipo="menu", si="Seguir", no="Cerrar", opciones=[{"id": "vuelve", "dice": "Volver a Windows", "abajo": "Reinicia la PC, sin cambiar nada"}, {"id": "sigue", "dice": "Abrir el instalador igual", "abajo": "Para borrar el disco o usar otro"}]).get("id")
+    if q == "vuelve": sale("systemctl", "reboot")
+    if q != "sigue": sys.exit(0)
 # fstab de la USB confunde al particionador
-[ -e /etc/fstab ] && sudo mv /etc/fstab /etc/fstab.onda-usb
-xhost +si:localuser:root >/dev/null 2>&1
+if os.path.exists("/etc/fstab"): raiz("mv", "/etc/fstab", "/etc/fstab.onda-usb")
+sale("xhost", "+si:localuser:root")
 # El instalador le pregunta el teclado a X, que en Wayland siempre contesta «inglés»
-( . /etc/default/keyboard; [ -n "$XKBLAYOUT" ] && setxkbmap -model "${XKBMODEL:-pc105}" -layout "$XKBLAYOUT" -variant "$XKBVARIANT" ) >/dev/null 2>&1
-sudo env DISPLAY="$DISPLAY" XAUTHORITY="$XAUTHORITY" QT_QPA_PLATFORM=xcb QT_STYLE_OVERRIDE=Breeze \
-    XDG_CURRENT_DESKTOP=X-Onda-Instalador LANG="${LANG:-es_CO.UTF-8}" HOME=/root calamares
-r=$?
-xhost -si:localuser:root >/dev/null 2>&1
-[ -e /etc/fstab.onda-usb ] && sudo mv /etc/fstab.onda-usb /etc/fstab
-exit $r
+try:
+    with open("/etc/default/keyboard") as f: t = dict(x.split("=", 1) for x in shlex.split(f.read(), comments=True) if "=" in x)
+except (OSError, ValueError): t = {}
+if t.get("XKBLAYOUT"): sale("setxkbmap", "-model", t.get("XKBMODEL") or "pc105", "-layout", t["XKBLAYOUT"], "-variant", t.get("XKBVARIANT", ""))
+e = os.environ
+r = subprocess.run(["sudo", "env", f"DISPLAY={e.get('DISPLAY', '')}", f"XAUTHORITY={e.get('XAUTHORITY', '')}", "QT_QPA_PLATFORM=xcb", "QT_STYLE_OVERRIDE=Breeze", "XDG_CURRENT_DESKTOP=X-Onda-Instalador", f"LANG={e.get('LANG') or 'es_CO.UTF-8'}", "HOME=/root", "calamares"]).returncode
+sale("xhost", "-si:localuser:root")
+if os.path.exists("/etc/fstab.onda-usb"): raiz("mv", "/etc/fstab.onda-usb", "/etc/fstab")
+sys.exit(r)

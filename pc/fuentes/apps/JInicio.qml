@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 Item { id: h
     property bool seguro: false; readonly property bool h24: String(sis.lee("ondarc", "Hora", "h24", false)) === "true"
     readonly property var muestra: { const p = app.plano(b.text).split(" ").filter(x => x); return (app.l || []).filter(x => { const t = app.plano(x.todo); return p.every(q => t.indexOf(q) >= 0) }) }
@@ -9,7 +8,7 @@ Item { id: h
     property var fotos: []; property bool dibuja: false; property string lienzo: ""
     function album(a) { if (!app.cual) { fotos = []; return } const id = app.cual; app.manda(a || ["fotos", id], r => { if (r.fotos && id === app.cual) h.fotos = r.fotos }) }
     Component.onCompleted: album(); Connections { target: app; function onCualChanged() { h.fotos = []; h.album() } }
-    FileDialog { id: elige; title: "Poner una foto"; nameFilters: ["Fotos (*.jpg *.jpeg *.png *.webp)"]; onAccepted: h.album(["suma", app.cual, sis.ruta(selectedFile)]) }
+    Selector { id: elige; title: "Poner una foto"; nameFilters: ["Fotos (*.jpg *.jpeg *.png *.webp)"]; onAccepted: h.album(["suma", app.cual, sis.ruta(selectedFile)]) }
     RowLayout { anchors { fill: parent; bottomMargin: 22 } spacing: 16
         ColumnLayout { Layout.preferredWidth: 270; Layout.maximumWidth: 270; Layout.fillHeight: true; spacing: 10
             RowLayout { Layout.fillWidth: true; spacing: 8; Campo { id: b; Layout.fillWidth: true; implicitHeight: 38; pista: "Buscar" } Botoncito { implicitWidth: 38; implicitHeight: 38; radius: 19; glifo: "mas"; dice: "Nota nueva"; color: app.acento; tinta: "white"; onToque: app.nueva() } }

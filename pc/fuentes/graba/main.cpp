@@ -90,7 +90,9 @@ private:
     }
     void pedazo()
     {
-        const int n = int(pedazos.size()); const qreal e = qGuiApp->devicePixelRatio();
+        const int n = int(pedazos.size()); qreal e = qGuiApp->devicePixelRatio();
+        auto cual = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/org/onda/Dedos"_s, u"org.onda.Dedos"_s, u"Escala"_s); cual << zona.x() + zona.width() / 2 << zona.y() + zona.height() / 2;
+        if (const auto r = QDBusConnection::sessionBus().call(cual, QDBus::Block, 800); r.type() == QDBusMessage::ReplyMessage && r.arguments().value(0).toDouble() >= 0.5) e = r.arguments().at(0).toDouble();
         // H.264 solo sabe de medidas pares
         QRect z = zona; while (qRound(z.width() * e) % 2) z.setWidth(z.width() - 1); while (qRound(z.height() * e) % 2) z.setHeight(z.height() - 1);
         // Para las pruebas sin grafica: un video que ya esta corriendo en PipeWire

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 Item { id: h
     property var l: null; property var mal: ({}); property string error: ""; property string nota: ""; property var ed: null; property bool revisa: false; property bool ve: false
     readonly property var ver: { const q = app.plano(b.text); return (l || []).filter(x => app.plano(x.sitio + " " + x.usuario).indexOf(q) >= 0) }
@@ -10,7 +9,7 @@ Item { id: h
     function importa(f) { manda(["trae", f], r => { di(r.traidas + " claves guardadas. Ya puedes borrar ese archivo: ahí se leen"); lee() }) }
     function filtradas() { revisa = true; manda(["filtradas"], r => { revisa = false; const m = {}; r.forEach(x => { if (x.veces || x.repetida || x.corta) m[x.id] = x }); mal = m; const n = Object.keys(m).length; di(n ? n + (n === 1 ? " clave por cambiar" : " claves por cambiar") : "Ninguna se ha filtrado") }) }
     onErrorChanged: if (error) revisa = false
-    FileDialog { id: elige; title: "Archivo CSV con tus claves"; nameFilters: ["CSV (*.csv)"]; onAccepted: h.importa(sis.ruta(selectedFile)) }
+    Selector { id: elige; title: "Archivo CSV con tus claves"; nameFilters: ["CSV (*.csv)"]; onAccepted: h.importa(sis.ruta(selectedFile)) }
     Connections { target: sis; function onLinea(id, t) { if (id !== "clave") return; let r = {}; try { r = JSON.parse(t) } catch (e) { } h.error = r.error || ""; if (!r.error) { h.ed = null; h.di("Guardada"); h.lee() } } }
     ColumnLayout { visible: !h.ed; anchors { fill: parent; bottomMargin: 18 } spacing: 12
         RowLayout { Layout.fillWidth: true; spacing: 10; Campo { id: b; Layout.fillWidth: true; pista: "Buscar" } Boton { dice: h.revisa ? "Revisando" : "¿Se filtraron?"; enabled: !h.revisa && !!h.l && h.l.length > 0; onToque: h.filtradas() } Boton { dice: "Importar"; onToque: elige.open() } Boton { dice: "Nueva"; fuerte: true; onToque: { h.ed = { id: "", sitio: "", usuario: "" }; cs.text = cu.text = cc.text = ""; h.ve = false; cs.enfoca() } } }

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 Hoja {
     id: h
     property var yo: ({ usuario: "", nombre: "", admin: false, foto: "", cambio: "", solo: false, huella: false }); property var otras: []
@@ -25,7 +24,7 @@ Hoja {
             else if (r.error) { h.bien = false; h.nota = r.error }
             else { h.bien = true; h.nota = h.dicho; if (h.yendo === "clave") { cl.limpia(); h.abierta = "llavero" } else { h.abierta = ""; ag.limpia() } } }
         function onTermino(id, c) { if (id === "cambia" || id === "entrar") { if (id === "entrar") { h.bien = c === 0; h.nota = c === 0 ? h.dicho : "No se cambió: faltó autorizarlo con la clave" } h.yendo = ""; h.lee() } } }
-    FileDialog { id: elige; title: "Elegir tu foto"; nameFilters: ["Fotos (*.jpg *.jpeg *.png *.webp)"]; onAccepted: h.hace("foto", ["foto", decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""))], null, "Foto cambiada") }
+    Selector { id: elige; title: "Elegir tu foto"; nameFilters: ["Fotos (*.jpg *.jpeg *.png *.webp)"]; onAccepted: h.hace("foto", ["foto", decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""))], null, "Foto cambiada") }
     component Escribe: Campo { Layout.fillWidth: true; Layout.bottomMargin: 8; implicitHeight: 40; tapado: true }
     component Fuerza: RowLayout { property int n: 0; property string clave; visible: clave !== ""; Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 6
         Repeater { model: 3; Rectangle { required property int index; Layout.fillWidth: true; implicitHeight: 5; radius: 2.5; color: index < parent.n ? ["#ff7b6b", "#ffc861", "#6fcf5f"][parent.n - 1] : "#33ffffff"; Behavior on color { ColorAnimation { duration: 160 } } } }

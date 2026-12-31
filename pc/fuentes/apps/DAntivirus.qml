@@ -1,9 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 Hoja { id: h
     readonly property var a: app.analisis
-    FolderDialog { id: carpeta; title: "Carpeta para analizar"; onAccepted: app.analiza([decodeURIComponent(selectedFolder.toString().replace(/^file:\/\//, ""))]) }
+    Selector { id: carpeta; modo: "carpeta"; title: "Carpeta para analizar"; onAccepted: app.analiza([decodeURIComponent(selectedFolder.toString().replace(/^file:\/\//, ""))]) }
     arriba: Rectangle { Layout.fillWidth: true; implicitHeight: ca.implicitHeight + 34; radius: 22; color: "#1affffff"; border.width: 1; border.color: "#40ffffff"
         ColumnLayout { id: ca; anchors { left: parent.left; right: parent.right; margins: 20; verticalCenter: parent.verticalCenter } spacing: 12
             RowLayout { Layout.fillWidth: true; spacing: 16

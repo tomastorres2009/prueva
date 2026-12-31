@@ -1,20 +1,147 @@
 // Los guiones de KWin saben de deslizar y pellizcar, pero no de dejar los dedos quietos. Esta pieza lo mira y dispara el atajo
 // «Cuatro dedos quietos», que atiende el guion onda-gestos: asi se elige en Ajustes, Gestos, como los demas.
+// Los deslizamientos de cuatro dedos tambien pasan por aqui: KWin les tenia puesta su vista de escritorios y se abrian las dos cosas.
+// Y Alt + 64 en el teclado numerico escribe una @, como en Windows.
 // Tambien cuenta donde esta cada ventana, para que el recuadro de las capturas se pegue a la que se señala.
+#include <core/output.h>
 #include <input.h>
+#include <input_event.h>
 #include <input_event_spy.h>
+#include <keyboard_input.h>
 #include <plugin.h>
+#include <wayland/seat.h>
+#include <wayland/textinput_v3.h>
+#include <wayland_server.h>
 #include <window.h>
 #include <workspace.h>
+#include <xkb.h>
+#include <xkbcommon/xkbcommon.h>
 #include <KPluginFactory>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
+#include <QSet>
 #include <QTimer>
+#include <cmath>
+#include <memory>
 using namespace Qt::StringLiterals;
+
+static void atajo(const QString &nombre)
+{
+    auto m = QDBusMessage::createMethodCall(u"org.kde.kglobalaccel"_s, u"/component/kwin"_s, u"org.kde.kglobalaccel.Component"_s, u"invokeShortcut"_s);
+    m << nombre;
+    QDBusConnection::sessionBus().asyncCall(m);
+}
+
+// Un teclado de mentira, por donde salen los signos. A las apps les llega como si los hubieran tecleado, tambien a las de X11.
+class Tecladito : public KWin::InputDevice
+{
+    Q_OBJECT
+public:
+    QString name() const override { return u"Signos de Onda"_s; }
+    bool isEnabled() const override { return true; }
+    void setEnabled(bool) override { }
+    bool isKeyboard() const override { return true; }
+    bool isPointer() const override { return false; }
+    bool isTouchpad() const override { return false; }
+    bool isTouch() const override { return false; }
+    bool isTabletTool() const override { return false; }
+    bool isTabletPad() const override { return false; }
+    bool isTabletModeSwitch() const override { return false; }
+    bool isLidSwitch() const override { return false; }
+    void toca(quint32 k, bool baja)
+    {
+        const auto t = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch());
+        Q_EMIT keyChanged(k, baja ? KWin::KeyboardKeyState::Pressed : KWin::KeyboardKeyState::Released, t, this);
+    }
+};
+
+class Filtro : public QObject, public KWin::InputEventFilter
+{
+    Q_OBJECT
+public:
+    // Despues de la pantalla de bloqueo, que manda, y antes de los atajos
+    Filtro() : KWin::InputEventFilter(KWin::InputFilterOrder::ScreenEdge) { KWin::input()->addInputDevice(&mio); KWin::input()->installInputEventFilter(this); }
+    ~Filtro() override { if (KWin::input()) { KWin::input()->uninstallInputEventFilter(this); KWin::input()->removeInputDevice(&mio); } }
+
+    bool swipeGestureBegin(int dedos, std::chrono::microseconds) override { cuatro = dedos == 4; hecho = false; va = {}; return cuatro; }
+    bool swipeGestureUpdate(const QPointF &d, std::chrono::microseconds) override
+    {
+        if (!cuatro) return false;
+        va += d;
+        if (!hecho && std::abs(va.y()) > 70 && std::abs(va.y()) > std::abs(va.x()) * 1.4) { hecho = true; atajo(va.y() > 0 ? u"Cuatro dedos abajo"_s : u"Cuatro dedos arriba"_s); }
+        return true;
+    }
+    bool swipeGestureEnd(std::chrono::microseconds) override { return std::exchange(cuatro, false); }
+    bool swipeGestureCancelled(std::chrono::microseconds) override { return std::exchange(cuatro, false); }
+
+    // Alt izquierdo solo, y numeros del teclado numerico. Un cero delante cambia de tabla, como en Windows.
+    bool keyboardKey(KWin::KeyboardKeyEvent *e) override
+    {
+        constexpr quint32 ALT = 56;
+        if (propio) return false;
+        const bool baja = e->state != KWin::KeyboardKeyState::Released; const quint32 k = e->nativeScanCode;
+        if (k == ALT) {
+            if (baja) { if (e->state == KWin::KeyboardKeyState::Pressed) { alt = true; numero.clear(); } return false; }
+            alt = false;
+            if (numero.isEmpty()) return false;
+            const QString n = std::exchange(numero, {});
+            // Una tecla en medio, para que la app no crea que se toco Alt solo y abra su menu
+            propio = true; mio.toca(29, true); mio.toca(29, false); propio = false;
+            QTimer::singleShot(0, this, [this, n] { pon(signo(n)); });
+            return false;
+        }
+        static const QHash<quint32, QChar> N{{82, u'0'}, {79, u'1'}, {80, u'2'}, {81, u'3'}, {75, u'4'}, {76, u'5'}, {77, u'6'}, {71, u'7'}, {72, u'8'}, {73, u'9'}};
+        if (!baja) return tragadas.remove(k);
+        if (!alt || !N.contains(k) || (e->modifiers & (Qt::ControlModifier | Qt::MetaModifier | Qt::ShiftModifier))) return false;
+        if (e->state == KWin::KeyboardKeyState::Pressed && numero.size() < 6) numero += N.value(k);
+        tragadas.insert(k);
+        return true;
+    }
+private:
+    static QChar signo(const QString &n)
+    {
+        // 850: la de las teclas Alt en español. Del 1 al 31 son los dibujitos de siempre.
+        static const QString OEM = u"ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜø£Ø×ƒáíóúñÑªº¿®¬½¼¡«»░▒▓│┤ÁÂÀ©╣║╗╝¢¥┐└┴┬├─┼ãÃ╚╔╩╦╠═╬¤ðÐÊËÈıÍÎÏ┘┌█▄¦Ì▀ÓßÔÒõÕµþÞÚÛÙýÝ¯´\u00ad±‗¾¶§÷¸°¨·¹³²■\u00a0"_s;
+        static const QString BAJO = u"☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§▬↨↑↓→←∟↔▲▼"_s;
+        static const QString WIN = u"€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008dŽ\u008f\u0090‘’“”•–—˜™š›œ\u009džŸ"_s;
+        const bool cero = n.startsWith(u'0'); int v = n.toInt();
+        if (cero && v > 255) return QChar(char16_t(v));
+        v %= 256;
+        if (v >= 32 && v < 127) return QChar(char16_t(v));
+        if (cero) return v < 32 ? QChar() : v >= 128 && v < 160 ? WIN.at(v - 128) : QChar(char16_t(v));
+        return v == 0 ? QChar() : v == 127 ? QChar(u'⌂') : v < 32 ? BAJO.at(v - 1) : OEM.at(v - 128);
+    }
+    void pon(QChar c)
+    {
+        if (c.isNull()) return;
+        // Si esta en tu teclado, se teclea: asi sirve en todas partes
+        if (auto *x = KWin::input()->keyboard()->xkb()) {
+            const auto t = x->keycodeFromKeysym(xkb_utf32_to_keysym(c.unicode()));
+            if (t && t->second >= 0 && t->second < 4) {
+                propio = true;
+                if (t->second & 1) mio.toca(42, true);
+                if (t->second & 2) mio.toca(100, true);
+                mio.toca(quint32(t->first), true); mio.toca(quint32(t->first), false);
+                if (t->second & 2) mio.toca(100, false);
+                if (t->second & 1) mio.toca(42, false);
+                propio = false; return;
+            }
+        }
+        auto *s = KWin::waylandServer()->seat();
+        if (auto *t = s->textInputV3(); t && t->isEnabled()) { t->commitString(c); t->done(); return; }
+        QProcess::startDetached(u"/usr/bin/wl-copy"_s, {u"--"_s, QString(c)});
+        auto m = QDBusMessage::createMethodCall(u"org.onda.Isla"_s, u"/org/onda/Isla"_s, u"org.onda.Isla"_s, u"Alerta"_s);
+        m << QString::fromUtf8(QJsonDocument(QJsonObject{{u"tipo"_s, u"bien"_s}, {u"titulo"_s, u"Copié %1"_s.arg(c)}, {u"texto"_s, u"Aquí no se puede escribir directo: pégalo con Ctrl + V"_s}}).toJson(QJsonDocument::Compact));
+        QDBusConnection::sessionBus().asyncCall(m);
+    }
+    Tecladito mio; QSet<quint32> tragadas; QString numero; QPointF va; bool alt = false, propio = false, cuatro = false, hecho = false;
+};
 
 class Dedos : public KWin::Plugin, public KWin::InputEventSpy
 {
@@ -26,18 +153,16 @@ public:
         reloj.setSingleShot(true);
         // libinput ya espera un instante antes de avisar que estan quietos: con esto se llega a medio segundo, como en el celular
         reloj.setInterval(330);
-        connect(&reloj, &QTimer::timeout, this, [] {
-            auto m = QDBusMessage::createMethodCall(u"org.kde.kglobalaccel"_s, u"/component/kwin"_s, u"org.kde.kglobalaccel.Component"_s, u"invokeShortcut"_s);
-            m << u"Cuatro dedos quietos"_s;
-            QDBusConnection::sessionBus().asyncCall(m);
-        });
-        if (KWin::input()) KWin::input()->installInputEventSpy(this);
+        connect(&reloj, &QTimer::timeout, this, [] { atajo(u"Cuatro dedos quietos"_s); });
+        if (KWin::input()) { KWin::input()->installInputEventSpy(this); if (KWin::waylandServer()) filtro = std::make_unique<Filtro>(); }
         QDBusConnection::sessionBus().registerObject(u"/org/onda/Dedos"_s, this, QDBusConnection::ExportScriptableSlots);
     }
     void holdGestureBegin(int dedos, std::chrono::microseconds) override { if (dedos == 4) reloj.start(); }
     void holdGestureEnd(std::chrono::microseconds) override { reloj.stop(); }
     void holdGestureCancelled(std::chrono::microseconds) override { reloj.stop(); }    // empezaron a deslizar o a pellizcar
 public Q_SLOTS:
+    // La escala de verdad de la pantalla que tiene ese punto: con 105 %, Qt solo sabe decir 2
+    Q_SCRIPTABLE double Escala(int x, int y) const { auto *e = KWin::workspace(); auto *o = e ? e->outputAt(QPointF(x, y)) : nullptr; return o ? o->scale() : 0; }
     // De la de adelante a la de atras: [{x, y, w, h, t}]
     Q_SCRIPTABLE QString Ventanas() const
     {
@@ -57,6 +182,7 @@ public Q_SLOTS:
     }
 private:
     QTimer reloj;
+    std::unique_ptr<Filtro> filtro;
 };
 
 class FabricaDedos : public KWin::PluginFactory

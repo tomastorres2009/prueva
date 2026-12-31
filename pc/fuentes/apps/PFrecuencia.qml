@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 // Tu cuenta de Frecuencia en la PC. Hasta que el servidor se conecte (/etc/onda/cuenta.json) dice que falta, y lo demas funciona igual.
 Hoja { id: h
     property var d: ({ conectada: false, entro: false, gustos: {}, perfil: {}, equipos: [], ultima: 0, nombre: "", modelo: "" }); property string nota: ""; property bool bien: false; property string yendo: ""; property var faltan: []; property string segura: ""
@@ -15,8 +14,8 @@ Hoja { id: h
     Connections { target: sis
         function onLinea(id, t) { let r; try { r = JSON.parse(t) } catch (e) { return } if (id === "cta") { h.d = r; if (r.aviso) { h.bien = false; h.nota = r.aviso } } else if (id === "cta2") { h.bien = !r.error; h.nota = r.error || h.dicho; h.faltan = r.faltan || [] } }
         function onTermino(id, c) { if (id === "cta2") { h.yendo = ""; ventana.leeColor(); ventana.vidrio = String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"; h.lee() } } }
-    FileDialog { id: guarda; title: "Guardar mis ajustes"; fileMode: FileDialog.SaveFile; defaultSuffix: "onda"; nameFilters: ["Ajustes de Onda (*.onda)"]; onAccepted: h.hace("guarda", ["guarda", h.ruta(selectedFile)], "Guardados. Ábrelos en cualquier PC con Onda") }
-    FileDialog { id: trae; title: "Traer ajustes"; nameFilters: ["Ajustes de Onda (*.onda)"]; onAccepted: h.hace("trae", ["trae", h.ruta(selectedFile)], "Listo: así se ve tu Onda") }
+    Selector { id: guarda; title: "Guardar mis ajustes"; modo: "guardar"; defaultSuffix: "onda"; nameFilters: ["Ajustes de Onda (*.onda)"]; onAccepted: h.hace("guarda", ["guarda", h.ruta(selectedFile)], "Guardados. Ábrelos en cualquier PC con Onda") }
+    Selector { id: trae; title: "Traer ajustes"; nameFilters: ["Ajustes de Onda (*.onda)"]; onAccepted: h.hace("trae", ["trae", h.ruta(selectedFile)], "Listo: así se ve tu Onda") }
     arriba: [
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 112; radius: 22; color: "#1affffff"; border.width: 1; border.color: "#40ffffff"
             Cara { id: ca; visible: h.d.entro; x: 20; lado: 72; nombre: h.d.perfil.nombre || "?"; foto: ""; anchors.verticalCenter: parent.verticalCenter } Image { visible: !h.d.entro; x: 20; width: 72; height: 72; anchors.verticalCenter: parent.verticalCenter; source: "file:///usr/share/icons/Onda/scalable/apps/onda.svg"; sourceSize: Qt.size(160, 160) }

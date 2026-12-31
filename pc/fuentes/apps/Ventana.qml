@@ -15,7 +15,7 @@ Window {
     property string pagina: inicio
     onPaginaChanged: { menu.cierra(); enlazar.cierra() }
     property var secciones: []
-    property string nombre: "Ajustes"
+    property string nombre: "Ajustes"; property string alLado: nombre
     property string prefijo: "P"                 // los archivos de pagina se llaman prefijo + Pagina.qml
     property string buscador: "Buscar un ajuste" // vacio: sin buscador
     property Component pieLado: null
@@ -53,7 +53,7 @@ Window {
             id: cuerpo; anchors.fill: parent; spacing: 0; opacity: ventana.tapa ? 0 : 1; visible: opacity > 0; Behavior on opacity { NumberAnimation { duration: 170 } }
             Rectangle { visible: ventana.lado // barra lateral
                 Layout.preferredWidth: ventana.angosta ? 62 : 262; Behavior on Layout.preferredWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } } Layout.fillHeight: true; Layout.margins: 8; radius: 18; color: "#1fffffff"; border.width: 1; border.color: "#40ffffff"
-                Letra { id: rotulo; visible: ventana.buscador === "" && !ventana.angosta; x: 19; y: 15; text: ventana.nombre; font.pixelSize: 19; font.weight: Font.DemiBold }
+                Letra { id: rotulo; visible: ventana.buscador === "" && !ventana.angosta; x: 19; y: 15; text: ventana.alLado; font.pixelSize: 19; font.weight: Font.DemiBold }
                 Rectangle { id: caja; visible: ventana.buscador !== "" && !ventana.angosta; x: 10; y: 10; width: parent.width - 20; height: 38; radius: 19; color: "#24ffffff"; border.width: 1; border.color: busca.activeFocus ? "#b0ffffff" : "#40ffffff"; Behavior on border.color { ColorAnimation { duration: 140 } }
                     Glifo { x: 13; nombre: "lupa"; tam: 18; anchors.verticalCenter: parent.verticalCenter }
                     TextInput { id: busca; anchors { fill: parent; leftMargin: 41; rightMargin: 14 } verticalAlignment: TextInput.AlignVCenter; color: "#fff"; font.family: "Onest"; font.pixelSize: 14; clip: true; selectionColor: ventana.acento

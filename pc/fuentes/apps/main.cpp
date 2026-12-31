@@ -125,6 +125,10 @@ public:
         QFile f(ruta);
         return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.read(65536)).trimmed() : QString();
     }
+    // Lo que contesta una ventana que se abrio para preguntar: sale por la salida normal del programa
+    Q_INVOKABLE void responde(const QString &t) const { QFile f; if (f.open(stdout, QIODevice::WriteOnly)) { f.write(t.toUtf8() + '\n'); f.flush(); } }
+    // Queda pegada encima de la ventana que la pidio, aunque sea de otro programa
+    Q_INVOKABLE void encimaDe(QQuickWindow *w, const QString &quien) const { if (w && !quien.isEmpty()) KWindowSystem::setMainWindow(w, quien); }
     Q_INVOKABLE bool existe(const QString &ruta) const { return QFile::exists(ruta); }
     Q_INVOKABLE QString programa(const QString &n) const { return QStandardPaths::findExecutable(n); }
     Q_INVOKABLE QString lugarDePaso(const QString &n) const { return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u'/' + n; }   // en memoria, solo de esta persona
@@ -296,7 +300,7 @@ int main(int argc, char **argv)
     auto bus = QDBusConnection::sessionBus();
     Puerta puerta;
     const QString servicio = QStringLiteral(APP_SERVICIO);
-    if (!bus.registerService(servicio)) {
+    if (!servicio.isEmpty() && !bus.registerService(servicio)) {     // las que contestan algo (elegir, preguntar) son una por pedido
         auto m = QDBusMessage::createMethodCall(servicio, u"/org/onda/Ajustes"_s, u"org.onda.Ajustes"_s, u"Abre"_s);
         m << pagina << qEnvironmentVariable("XDG_ACTIVATION_TOKEN");
         const bool mal = bus.call(m).type() == QDBusMessage::ErrorMessage;
@@ -304,7 +308,7 @@ int main(int argc, char **argv)
         if (!mal && qEnvironmentVariableIsEmpty("XDG_ACTIVATION_TOKEN")) QProcess::execute(u"/usr/bin/python3"_s, {u"-I"_s, u"/usr/lib/onda/ventanas.py"_s, u"frente"_s, QStringLiteral(APP_ID)});
         return mal;
     }
-    bus.registerObject(u"/org/onda/Ajustes"_s, &puerta, QDBusConnection::ExportAllSlots | QDBusConnection::ExportScriptableSignals);
+    if (!servicio.isEmpty()) bus.registerObject(u"/org/onda/Ajustes"_s, &puerta, QDBusConnection::ExportAllSlots | QDBusConnection::ExportScriptableSignals);
     QQuickWindow::setDefaultAlphaBuffer(true);
     QQmlApplicationEngine e;
     e.addImageProvider(u"icono"_s, new Iconos);

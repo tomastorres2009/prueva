@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 // Formatear una memoria o grabarle un sistema. Solo salen las que se pueden desconectar: nunca el disco de la PC.
 Hoja { id: h
     property var l: []; property bool listo: false; property string cual: ""; property string como: "todo"; property bool seguro: false
@@ -15,7 +14,7 @@ Hoja { id: h
     Connections { target: sis
         function onLinea(id, t) { if (id !== "usb") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.paso) { h.paso = r.paso; h.parte = r.parte || 0 } else if (r.error) { h.mal = true; h.dijo = r.error } else if (r.listo) { h.dijo = h.graba ? "Lista para encender una PC con ella. Ya la puedes sacar" : "«" + r.nombre + "» quedó lista"; h.ruta = r.ruta || ""; app.imagen = "" } }
         function onTermino(id, c) { if (id !== "usb") return; h.anda = false; if (c !== 0 && !h.dijo) { h.mal = true; h.dijo = "No se terminó. Vuelve a probar" } h.mira() } }
-    FileDialog { id: elige; title: "Elige la imagen del sistema"; nameFilters: ["Imágenes de disco (*.iso *.img)"]; onAccepted: app.imagen = sis.ruta(selectedFile) }
+    Selector { id: elige; title: "Elige la imagen del sistema"; nameFilters: ["Imágenes de disco (*.iso *.img)"]; onAccepted: app.imagen = sis.ruta(selectedFile) }
     arriba: Rectangle { visible: h.anda || h.dijo !== ""; Layout.fillWidth: true; implicitHeight: 92; radius: 22; color: h.mal ? "#40b8461a" : "#1affffff"; border.width: 1; border.color: "#40ffffff"
         Loseta { id: lo; x: 20; lado: 46; anchors.verticalCenter: parent.verticalCenter; glifo: h.anda ? "usb" : h.mal ? "alerta" : "si"; tono: h.anda ? "#3f77a6" : h.mal ? "#b8461a" : "#1f8a66" }
         Column { anchors { left: lo.right; leftMargin: 16; right: ab.visible ? ab.left : parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } spacing: 7

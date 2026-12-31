@@ -27,6 +27,9 @@ Item { id: raiz
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Down; fingerCount: 3; onActivated: raiz.hace("TresAbajo", "escritorio") }
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Down; fingerCount: 4; onActivated: raiz.hace("CuatroAbajo", "captura") }
     SwipeGestureHandler { direction: SwipeGestureHandler.Direction.Up; fingerCount: 4; onActivated: raiz.hace("CuatroArriba", "esparki") }
+    // La pieza onda-dedos atiende los de cuatro dedos antes que KWin, que les tiene puesta su vista de escritorios. Los de arriba quedan por si falta.
+    ShortcutHandler { name: "Cuatro dedos abajo"; text: "Cuatro dedos hacia abajo en el panel táctil"; onActivated: raiz.hace("CuatroAbajo", "captura") }
+    ShortcutHandler { name: "Cuatro dedos arriba"; text: "Cuatro dedos hacia arriba en el panel táctil"; onActivated: raiz.hace("CuatroArriba", "esparki") }
     // Dejarlos quietos lo siente la pieza onda-dedos, que dispara este atajo
     ShortcutHandler { name: "Cuatro dedos quietos"; text: "Cuatro dedos quietos en el panel táctil"; onActivated: raiz.hace("CuatroQuietos", "elegir") }
     PinchGestureHandler { direction: PinchGestureHandler.Direction.Contracting; fingerCount: 4; onActivated: raiz.hace("CuatroJuntos", "inicio") }

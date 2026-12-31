@@ -1,9 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 Item { id: h
     readonly property var d: app.d || ({}); readonly property var suyas: (d.apps || []).filter(x => !x.propia); readonly property bool libre: app.paso === "" && !!d.listo
-    FileDialog { id: elige; title: "Elegir la app"; nameFilters: ["Apps de Android (*.apk)"]; onAccepted: app.pone(decodeURIComponent(selectedFile.toString().replace("file://", ""))) }
+    Selector { id: elige; title: "Elegir la app"; nameFilters: ["Apps de Android (*.apk)"]; onAccepted: app.pone(decodeURIComponent(selectedFile.toString().replace("file://", ""))) }
     DropArea { anchors.fill: parent; onDropped: e => { const u = e.urls.length ? decodeURIComponent(e.urls[0].toString().replace("file://", "")) : ""; if (u.endsWith(".apk")) app.pone(u) } }
     Hoja { anchors { fill: parent; bottomMargin: 18 }
         arriba: Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 116; radius: 22; color: "#1affffff"; border.width: 1; border.color: "#40ffffff"

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 ColumnLayout { id: h; spacing: 12
     readonly property var m: app.modelo(app.elegido); readonly property bool ve: !!m && m.sabe.indexOf("Ve fotos") >= 0; readonly property bool puede: !!m && m.sabe.indexOf("Razona") >= 0
     property bool ocupado: false; property bool razona: false; property var adjuntos: []; property string pensado: ""; property string mal: ""
@@ -15,7 +14,7 @@ ColumnLayout { id: h; spacing: 12
         function onLinea(id, t) { if (id !== "charla" || t[0] !== "{") return; const r = JSON.parse(t), i = v.count - 1; if (r.error) { h.mal = r.error; return } if (i < 0) return
             if (r.piensa) h.pensado += r.piensa; if (r.t) { v.setProperty(i, "texto", v.get(i).texto + r.t); l.alFinal() } if (r.fin) v.setProperty(i, "pie", (h.m ? h.m.nombre + ", " : "") + Math.round(r.vel) + " palabras por segundo" + (r.corto ? ". Se cortó por largo" : "")) }
         function onTermino(id, c) { if (id === "charla") h.acaba("") } }
-    FileDialog { id: elige; title: "Elige una foto o un documento"; fileMode: FileDialog.OpenFiles; onAccepted: h.adjuntos = h.adjuntos.concat(selectedFiles.map(u => sis.ruta(u))).slice(0, 4) }
+    Selector { id: elige; title: "Elige una foto o un documento"; varios: true; onAccepted: h.adjuntos = h.adjuntos.concat(selectedFiles.map(u => sis.ruta(u))).slice(0, 4) }
     // Los modelos escriben con Markdown. Las imagenes se apagan: pedir una direccion de internet desde aca seria una fuga.
     function limpio(t) { return t.replace(/!\[/g, "[").replace(/<(?=\s*\/?\s*[a-z!])/gi, "<\u200b") }
     RowLayout { Layout.fillWidth: true; spacing: 10

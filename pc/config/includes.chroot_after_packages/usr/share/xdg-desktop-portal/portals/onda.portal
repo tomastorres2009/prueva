@@ -1,0 +1,4 @@
+[portal]
+DBusName=org.freedesktop.impl.portal.desktop.onda
+Interfaces=org.freedesktop.impl.portal.FileChooser;
+UseIn=KDE;

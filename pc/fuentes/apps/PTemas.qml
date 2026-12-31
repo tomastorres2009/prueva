@@ -1,14 +1,13 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 Hoja { id: h
     property var d: ({ puesto: "", temas: [] }); property string yendo: ""; property string nota: ""; property string borra: ""
     readonly property string py: "/usr/lib/onda/temas.py"
     function lee() { sis.sigue("temas", ["/usr/bin/python3", "-I", py, "lista"]) }
     function hace(que, x) { nota = ""; borra = ""; yendo = x; sis.sigue("tema", ["/usr/bin/python3", "-I", py, que, x]) }
     function tema(a, listo) { if (["comunidad"].indexOf(a[0]) < 0) h.yendo = "x"; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/temas_comparte.py"].concat(a), t => { h.yendo = ""; let r = {}; try { r = JSON.parse(t) } catch (e) { r = { error: "No me respondió" } } h.nota = r.error || ""; if (!r.error) listo(r) }) }
-    FileDialog { id: abre; title: "Abrir un tema"; nameFilters: ["Temas de Onda (*.ondatema)"]; onAccepted: h.tema(["pon", sis.ruta(selectedFile)], r => { h.nota = "Puse «" + r.nombre + "»"; h.lee() }) }
-    FileDialog { id: guarda; title: "Guardar mi tema"; fileMode: FileDialog.SaveFile; defaultSuffix: "ondatema"; nameFilters: ["Temas de Onda (*.ondatema)"]; onAccepted: h.tema(["guarda", sis.ruta(selectedFile)], r => { h.nota = "Guardado. Ya lo puedes mandar"; sis.abre(["onda-archivos", r.carpeta]) }) }
+    Selector { id: abre; title: "Abrir un tema"; nameFilters: ["Temas de Onda (*.ondatema)"]; onAccepted: h.tema(["pon", sis.ruta(selectedFile)], r => { h.nota = "Puse «" + r.nombre + "»"; h.lee() }) }
+    Selector { id: guarda; title: "Guardar mi tema"; modo: "guardar"; defaultSuffix: "ondatema"; nameFilters: ["Temas de Onda (*.ondatema)"]; onAccepted: h.tema(["guarda", sis.ruta(selectedFile)], r => { h.nota = "Guardado. Ya lo puedes mandar"; sis.abre(["onda-archivos", r.carpeta]) }) }
     Component.onCompleted: lee()
     Connections { target: sis
         function onLinea(id, t) { if (id !== "temas" && id !== "tema") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (id === "temas") h.d = r; else if (r.error) h.nota = r.error }

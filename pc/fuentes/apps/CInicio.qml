@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 Item { id: h
     property string por: "wifi"
     readonly property var lista: por === "wifi" ? app.cerca.wifi : por === "bt" ? app.cerca.bt : por === "cable" ? app.cerca.cable : []
@@ -8,7 +7,7 @@ Item { id: h
     function dibujo(n) { return /\.(mp4|mkv|mov|avi|webm)$/i.test(n) ? ["camara", "#6b45a8"] : /\.(jpe?g|png|webp|gif|heic|svg)$/i.test(n) ? ["foto", "#3f77a6"] : /\.(mp3|ogg|flac|wav|m4a|opus)$/i.test(n) ? ["musica", "#c23a58"] : /\.(zip|rar|7z|tar|gz|xz)$/i.test(n) ? ["caja", "#a58320"] : /\.[a-z0-9]+$/i.test(n) ? ["nota", "#2f73c4"] : ["carpeta", "#d08a16"] }
     function detalle(f) { if (f.texto) return f.texto; if (f.fase === "revisa") return "Defensa lo está revisando"; if (f.fase === "listo") return (f.llega ? "Recibido, " : "") + app.tam(f.total); if (f.fase === "error") return "No se pudo"
         const s = (Date.now() - f.desde) / 1000; return f.fase === "va" && s > 0.6 ? app.tam(f.total) + ", a " + app.tam(f.hecho / s) + " por segundo" : f.total ? app.tam(f.total) : "En espera" }
-    FileDialog { id: elige; title: "Elige qué compartir"; fileMode: FileDialog.OpenFiles; onAccepted: app.suma(selectedFiles.map(app.ruta)) }
+    Selector { id: elige; title: "Elige qué compartir"; varios: true; onAccepted: app.suma(selectedFiles.map(app.ruta)) }
     DropArea { id: cae; anchors.fill: parent; keys: ["text/uri-list"]; onDropped: d => { app.suma(d.urls.map(app.ruta)); d.accept(Qt.CopyAction) } }
     RowLayout { anchors.fill: parent; anchors.bottomMargin: 22; spacing: 18
         ColumnLayout { Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 62; spacing: 14

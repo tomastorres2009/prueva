@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Dialogs
 // Carpetas que otras PC de la casa abren como si fueran suyas. Piden usuario y clave, y no salen a internet.
 Hoja { id: h
     property var d: ({ l: [], pc: "", ip: "", usuario: "", hay: true }); property bool anda: false; property string dijo: ""; property bool mal: false
@@ -11,7 +10,7 @@ Hoja { id: h
         function onLinea(id, t) { if (id === "red") h.salio = t }
         function onTermino(id, c) { if (id !== "red") return; const n = h.salio; h.salio = ""; if (h.pon(app.json(n || "{}"))) { h.mal = false; h.dijo = "Ya la ven las otras PC"; app.carpeta = ""; cl.text = "" } } }
     function comparte() { anda = true; dijo = ""; sis.entrega("red", app.py.concat(["red", "comparte", app.carpeta]), cl.text) }
-    FolderDialog { id: elige; title: "Carpeta para compartir"; onAccepted: app.carpeta = sis.ruta(selectedFolder) }
+    Selector { id: elige; modo: "carpeta"; title: "Carpeta para compartir"; onAccepted: app.carpeta = sis.ruta(selectedFolder) }
     arriba: Letra { visible: h.dijo !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 17; font.weight: Font.DemiBold; text: h.dijo }
     izquierda: [ Tarjeta { titulo: "Compartidas"
             Repeater { model: h.d.l; Fila { id: f; required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre; abajo: modelData.ruta.replace(sis.casa(), "~"); Boton { dice: "Dejar de compartir"; enabled: !h.anda; onToque: { h.anda = true; app.hace(["red", "quita", f.modelData.nombre], r => { if (h.pon(r)) { h.mal = false; h.dijo = "Ya nadie más la ve" } }) } } } }
