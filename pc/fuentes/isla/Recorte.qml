@@ -13,7 +13,9 @@ Item { id: r; focus: true
     readonly property bool hay: zw > 3 && zh > 3; readonly property bool chico: zw < 90 || zh < 60
     component Resorte: SpringAnimation { spring: 5.5; damping: 0.44; epsilon: 0.3 }
     Behavior on zx { enabled: r.pega && !cap.quieto; Resorte {} } Behavior on zy { enabled: r.pega && !cap.quieto; Resorte {} } Behavior on zw { enabled: r.pega && !cap.quieto; Resorte {} } Behavior on zh { enabled: r.pega && !cap.quieto; Resorte {} }
-    function pon(x, y, w, h, suave) { pega = !!suave; zx = Math.max(0, Math.min(x, width)); zy = Math.max(0, Math.min(y, height)); zw = Math.min(w, width - zx); zh = Math.min(h, height - zy) }
+    // Con el resorte, zx todavia dice donde estaba: las cuentas y la captura van con el destino, no con lo que se ve a mitad de camino
+    property rect destino: Qt.rect(0, 0, 0, 0)
+    function pon(x, y, w, h, suave) { const a = Math.max(0, Math.min(x, width)), b = Math.max(0, Math.min(y, height)), c = Math.min(w, width - a), d = Math.min(h, height - b); destino = Qt.rect(a, b, c, d); pega = !!suave; zx = a; zy = b; zw = c; zh = d }
     function toda() { if (volando) return; forma = forma === "lazo" ? "caja" : forma; tocado = true; pon(0, 0, width, height, true) }
     function debajo(x, y) { return cap.ventanas.find(v => x >= v.x && x < v.x + v.w && y >= v.y && y < v.y + v.h) || null }
     function sigueVentana(x, y) { const v = debajo(x, y); if (v) pon(Math.max(0, v.x), Math.max(0, v.y), v.w + Math.min(0, v.x), v.h + Math.min(0, v.y), true); else pon(width * 0.2, height * 0.2, width * 0.6, height * 0.6, true) }
@@ -27,7 +29,7 @@ Item { id: r; focus: true
     Connections { target: cap
         function onMiraron() { if (r.elige && !r.tocado && !r.agarra) r.sigueVentana(raton.mouseX || r.width / 2, raton.mouseY || r.height / 2) }
         function onTermino() { if (cap.visible) r.vuela() } }
-    function datos() { const p = []; if (forma === "lazo") lazo.forEach(q => p.push(q.x, q.y)); return { x: zx, y: zy, w: zw, h: zh, forma: forma, puntos: p } }
+    function datos() { const p = []; if (forma === "lazo") lazo.forEach(q => p.push(q.x, q.y)); const q = Math.abs(destino.width - zw) + Math.abs(destino.height - zh) + Math.abs(destino.x - zx) + Math.abs(destino.y - zy) > 0.01 && pega ? destino : Qt.rect(zx, zy, zw, zh); return { x: q.x, y: q.y, w: q.width, h: q.height, forma: forma, puntos: p } }
     function hace(que) {
         if (volando || !hay) return; ponLetra()
         if (que === "graba") { grabando = true; marcando = false; return } if (que === "larga") { cap.empiezaLarga(datos()); return }

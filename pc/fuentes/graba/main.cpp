@@ -94,6 +94,7 @@ private:
         const int n = int(pedazos.size()); qreal e = qGuiApp->devicePixelRatio();
         auto cual = QDBusMessage::createMethodCall(u"org.kde.KWin"_s, u"/org/onda/Dedos"_s, u"org.onda.Dedos"_s, u"Escala"_s); cual << zona.x() + zona.width() / 2 << zona.y() + zona.height() / 2;
         if (const auto r = QDBusConnection::sessionBus().call(cual, QDBus::Block, 800); r.type() == QDBusMessage::ReplyMessage && r.arguments().value(0).toDouble() >= 0.5) e = r.arguments().at(0).toDouble();
+        e = wl_fixed_to_double(wl_fixed_from_double(e));   // Wayland la manda en 1/256: 1,05 llega como 1,0508, y KWin redondea con esa
         // H.264 solo sabe de medidas pares
         QRect z = zona; while (qRound(z.width() * e) % 2) z.setWidth(z.width() - 1); while (qRound(z.height() * e) % 2) z.setHeight(z.height() - 1);
         // Para las pruebas sin grafica: un video que ya esta corriendo en PipeWire
