@@ -3,8 +3,8 @@ name: Publicar actualización de Onda
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "Versión nueva, por ejemplo 0.13.1", required: true, default: "0.23" }
-      nota: { description: "Qué trae, en una frase", required: true, default: "Desbloquea con PIN o con patrón, menú de encendido con letras nítidas, tu logo mientras carga y bienvenida la primera vez" }
+      version: { description: "Versión nueva, por ejemplo 0.13.1", required: true, default: "0.24" }
+      nota: { description: "Qué trae, en una frase", required: true, default: "Android como un celular, botón para que use tu NVIDIA, encendido con tu título y color, puntero a tu gusto y los atajos de Windows" }
       frecuencia: { description: "Número del armado de Frecuencia, si también cambia", required: false }
 permissions: { contents: write, actions: read }
 jobs:
