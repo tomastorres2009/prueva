@@ -1,4 +1,4 @@
-# 0.21: lo que falta (27 dic 2026, 3:10 a. m.)
+# 0.21: TODO HECHO Y PROBADO (31 dic 2026). Lo de abajo queda como historia; lo abierto está al final.
 
 No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA, wifi, Bluetooth e internet bien). Falta que Windows suelte espacio para instalarla.
 
@@ -32,3 +32,11 @@ No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA,
 - Falta: quitar la copia de instalación (p4 y p5, 8,5 GB) y cambiar la clave de BitLocker, que quedó en el chat.
 10. VS Code en Onda 0.20 instalada (ASUS, solo NVIDIA): "lo único que hace es mandar errores como loco". Sin foto ni texto del error todavía. Le sugerí `code --disable-gpu`; falta su resultado. No suponer la causa: pedir el texto o reproducirlo.
 11. Apagar: hoy las opciones (apagar, reiniciar, cerrar sesión...) tardan en aparecer. Lo quiere como en Windows: al tocar el botón de apagar, un menú pequeño sale ahí mismo, pegado al botón, al instante. Nada de pantalla completa. Usar el mismo menú desde Inicio y el centro de control (sin duplicar). Medir qué demora hoy.
+
+## Abierto para la 0.22
+- VS Code: el asistente de carteras ya no sale (llavero propio, `cartera.py`). Tomás no mandó la foto de sus errores: confirmar con él que era eso.
+- PrepararOnda: los dos puntos de arriba (memoria virtual mínima en vez de ninguna; el aviso de los 60 GB; quitar los puntos de restauración, que fue el estorbo real).
+- Kate, Okular, Spectacle, Discover y el instalador (Calamares) siguen siendo ventanas ajenas: pidió que no haya ninguna.
+- La isla tapa el centro de las ventanas que llegan arriba (se vio en VS Code).
+- Android en su PC (solo NVIDIA) va sin aceleración.
+- Quitar la copia de instalación (p4 y p5, 8,5 GB) y cambiar su clave de BitLocker.
