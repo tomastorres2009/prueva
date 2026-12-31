@@ -2,8 +2,8 @@
 from pasos import *
 va, fin = cuenta(); m = Maquina(disco("cosas22"), f"{AQUI}/onda.iso", "cosas22"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(40); m.sh("pkill onda-bienvenida"); al_dia(m); P = mano(m); P("systemctl --user restart plasma-plasmashell"); time.sleep(25)
 P("mkdir -p ~/Documentos; echo x > ~/Documentos/'redes sociales.txt'")
-P("nohup /usr/bin/python3 /usr/lib/onda/barra.py estrena >/tmp/estrena 2>&1 &"); time.sleep(75); m.foto("barra"); va("el tiempo llega solo a la barra", '"clima": true' in P("/usr/bin/python3 /usr/lib/onda/barra.py estado"))
-P("nohup /usr/lib/x86_64-linux-gnu/libexec/kf6/baloo_file >/dev/null 2>&1 &"); time.sleep(15)
+print(P("/usr/bin/python3 /usr/lib/onda/barra.py estrena", 150)); time.sleep(10); m.foto("barra"); va("el tiempo llega solo a la barra", '"clima": true' in P("/usr/bin/python3 /usr/lib/onda/barra.py estado"))
+P("systemd-run --user --quiet /usr/lib/x86_64-linux-gnu/libexec/kf6/baloo_file"); time.sleep(15)
 m.tecla("meta_l"); time.sleep(4); m.foto("inicio"); m.escribe("redes"); time.sleep(6); m.foto("busca"); m.tecla("esc"); m.tecla("esc"); time.sleep(1)
 m.tecla("meta_l"); time.sleep(3); m.escribe("calculadora"); time.sleep(5); m.foto("busca-app"); m.tecla("ret"); time.sleep(6); va("Entrar abre lo elegido", m.sh("pgrep -c 'kcalc|onda-calculado'", calla=True).strip() not in ("", "0")); m.sh("pkill kcalc; pkill onda-calculado")
 # --- las barras de Ajustes ---
