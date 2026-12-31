@@ -25,7 +25,7 @@ python3 -I /usr/lib/onda/dock.py pon
 [ -f /usr/local/share/plasma/plasmoids/org.kde.plasma.taskmanager/contents/ui/OndaDock.qml ] || { echo "falta el dock"; exit 1; }
 [ -f /usr/local/share/plasma/plasmoids/org.kde.plasma.private.systemtray/onda ] || { echo "falta la bandeja"; exit 1; }
 # Las piezas de la barra y los menus, listas para claro y oscuro (las apps ya vienen convertidas)
-python3 -I /usr/lib/onda/colores_claro.py /usr/share/plasma/plasmoids/org.onda.cajon /usr/share/plasma/plasmoids/org.onda.estado /usr/share/plasma/plasmoids/org.onda.hora
+python3 -I /usr/lib/onda/colores_claro.py /usr/share/plasma/plasmoids/org.onda.cajon /usr/share/plasma/plasmoids/org.onda.estado /usr/share/plasma/plasmoids/org.onda.hora /usr/share/plasma/plasmoids/org.onda.clima
 # Los comandos de Windows en la terminal, tambien para quien ya tenia su propia configuracion
 for f in /etc/zsh/zshrc /etc/bash.bashrc; do [ ! -f $f ] || grep -q onda/terminal $f || printf '\n# Onda: los comandos de Windows\n[ ! -r /usr/share/onda/terminal/dos.sh ] || . /usr/share/onda/terminal/dos.sh\n' >> $f; done
 # Traductor sin internet

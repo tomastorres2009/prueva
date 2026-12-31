@@ -1,4 +1,4 @@
-// Una sola barra abajo, como en Windows: aplicaciones al centro; internet, sonido, batería y hora a la derecha.
+// Una sola barra abajo, como en Windows: el tiempo a la izquierda; aplicaciones al centro; internet, sonido, batería y hora a la derecha.
 // Arriba queda solo la isla.
 var d = desktopsForActivity(currentActivity());
 for (var i = 0; i < d.length; i++) {
@@ -23,6 +23,7 @@ for (var i = 0; i < d.length; i++) {
 }
 var b = new Panel;
 b.location = "bottom"; b.height = 64; b.floating = true; b.opacity = "translucent"; b.lengthMode = "fill"; b.hiding = "none";
+b.addWidget("org.onda.clima");
 b.addWidget("org.kde.plasma.panelspacer");
 var m = b.addWidget("org.onda.cajon");
 m.currentConfigGroup = ["Shortcuts"]; m.writeConfig("global", "Alt+F1");

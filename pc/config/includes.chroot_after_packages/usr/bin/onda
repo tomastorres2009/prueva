@@ -62,6 +62,16 @@ def tema(a):
     r = pieza("temas.py", que, t["id"]); dame(r) or print(verde("✓"), "Borré el tema" if que == "borra" else "Tema", t["nombre"])
 
 
+def transparencia(a):
+    """transparencia [0-100]|Cuánto se ve a través de las ventanas, la barra y los menús. 50 es lo normal"""
+    f = "/usr/lib/onda/transparencia.py"
+    if a:
+        n = a[0].rstrip("%")
+        if len(a) != 1 or not n.isdigit() or int(n) > 100: raise Mal("Va de 0 a 100: onda transparencia 70")
+        subprocess.run([sys.executable, "-I", f, "pon", n], timeout=60, check=False)
+    print("Transparencia en " + subprocess.run([sys.executable, "-I", f, "lee"], capture_output=True, text=True, timeout=20).stdout.strip() + " de 100")
+
+
 def aspecto(a):
     """aspecto [claro | oscuro | hora | fondo no/hora/clima | color si/no]|Modo claro u oscuro, y lo que cambia solo"""
     if a == ["hora"]: r = pieza("aspecto.py", "solo", "si")
@@ -809,7 +819,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [busca, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [busca, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, transparencia, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

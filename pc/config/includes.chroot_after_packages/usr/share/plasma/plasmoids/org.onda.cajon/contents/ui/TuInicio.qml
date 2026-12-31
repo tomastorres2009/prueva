@@ -36,6 +36,8 @@ Item { id: t
         Llave { dice: "Carpetas"; clave: "carpetas" }
         Llave { dice: "Recientes"; clave: "recientes" }
         Llave { dice: "Sugerencias"; clave: "sugerencias" }
+        Llave { visible: t.c.forma !== "lista"; dice: "Celular al lado"; clave: "celular" }
+        Llave { dice: "Buscar en la barra"; clave: "buscar" }
         Linea { id: lo; dice: "Ordenar"; readonly property bool gusto: t.c.ordenar === "gusto"
             Rectangle { anchors { right: parent.right; verticalCenter: parent.verticalCenter } width: og.implicitWidth + 26; height: 29; radius: 14; color: om.containsMouse ? "#50ffffff" : "#2effffff"; border.width: 1; border.color: "#50ffffff"; Letra { id: og; anchors.centerIn: parent; text: lo.gusto ? "A mi gusto" : "Por nombre"; font.pixelSize: 14 }
                 Accessible.role: Accessible.Button; Accessible.name: "Ordenar: " + og.text; Accessible.onPressAction: t.c.ordenar = lo.gusto ? "nombre" : "gusto"

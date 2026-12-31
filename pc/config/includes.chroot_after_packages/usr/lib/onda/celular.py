@@ -2,6 +2,8 @@
 """Emparejar celulares por la red de la casa (KDE Connect), contado paso a paso para la ventana.
 
   celular.py busca        va diciendo que equipos ve, hasta que la ventana lo cierra
+  celular.py mira         el celular emparejado, para el menu de inicio: si esta cerca, su carga y sus avisos
+  celular.py suena ID     lo hace sonar
   celular.py une ID       pide emparejar y cuenta como va: espera (con la clave para comparar), listo o fallo
 """
 import json, os, re, sys, time
@@ -56,7 +58,35 @@ def une(i):
     dice(fase="fallo", nota="Nadie aceptó a tiempo"); return 1
 
 
+def mira():
+    P = "org.freedesktop.DBus.Properties"
+    try: l = [i for i in pide(S, "/modules/kdeconnect", "org.kde.kdeconnect.daemon", "devices", False, True, espera=5) or [] if re.fullmatch(r"[A-Za-z0-9_]{1,64}", i)]
+    except Fallo: l = []
+    l = [i for i in l if str(dato(i, "type", "")) in ("smartphone", "phone", "tablet")] or l
+    if not l: dice(hay=False); return 0
+    i = next((x for x in l if dato(x, "isReachable", False) is True), l[0]); cerca = dato(i, "isReachable", False) is True
+    r = {"hay": True, "id": i, "nombre": str(dato(i, "name", "Tu celular"))[:60], "cerca": cerca, "carga": -1, "cargando": False, "avisos": []}
+    if cerca:
+        def de(rama, inter, k, d=None):
+            try: return pide(S, ruta(i) + rama, P, "Get", inter, k, espera=3)
+            except Fallo: return d
+        c = de("/battery", D + ".battery", "charge", -1); r["carga"] = int(c) if isinstance(c, int) else -1; r["cargando"] = de("/battery", D + ".battery", "isCharging", False) is True
+        N = D + ".notifications"
+        try: ids = pide(S, ruta(i) + "/notifications", N, "activeNotifications", espera=3) or []
+        except Fallo: ids = []
+        for n in [x for x in ids if re.fullmatch(r"[A-Za-z0-9_]{1,64}", str(x))][:12]:
+            v = {k: str(de(f"/notifications/{n}", N + ".notification", q, "") or "").strip()[:140] for k, q in (("app", "appName"), ("titulo", "title"), ("texto", "text"))}
+            if v["titulo"] or v["texto"]: r["avisos"].append(v)
+    dice(**r); return 0
+
+
+def suena(i):
+    if not re.fullmatch(r"[A-Za-z0-9_]{1,64}", i): return 2
+    try: pide(S, ruta(i) + "/findmyphone", D + ".findmyphone", "ring", espera=5); return 0
+    except Fallo: return 1
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    try: sys.exit(busca() if a == ["busca"] else une(a[1]) if len(a) == 2 and a[0] == "une" else 2)
+    try: sys.exit(busca() if a == ["busca"] else mira() if a == ["mira"] else suena(a[1]) if len(a) == 2 and a[0] == "suena" else une(a[1]) if len(a) == 2 and a[0] == "une" else 2)
     except (KeyboardInterrupt, BrokenPipeError): os._exit(0)

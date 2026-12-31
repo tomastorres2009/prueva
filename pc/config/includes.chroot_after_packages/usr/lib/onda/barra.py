@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """La barra en cada pantalla, las carpetas que se abren desde ella y un fondo distinto por pantalla.
 
-barra.py estado | todas si/no | carpeta RUTA [si/no] | fondo N ARCHIVO      (JSON; las pantallas se cuentan desde 1)
+barra.py estado | todas si/no | carpeta RUTA [si/no] | clima si/no | fondo N ARCHIVO      (JSON; las pantallas se cuentan desde 1)
 """
 import json, os, subprocess, sys, time
 from urllib.parse import quote, unquote, urlparse
@@ -16,7 +16,7 @@ def estado():
     t = plasma(BASE + "var D = desktops().filter(function(d) { return d.screen >= 0 }), o = { pantallas: D.map(function(d) { var g = screenGeometry(d.screen); d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; "
         "var f = ''; if (d.wallpaperPlugin === '" + VIDEO + "') { try { f = JSON.parse(String(d.readConfig('VideoUrls', '[]')))[0].filename } catch (e) {} } else f = String(d.readConfig('Image', '')); "
         "return { n: d.screen + 1, ancho: g.width, alto: g.height, fondo: f, barra: panels().some(function(p) { return p.screen === d.screen }) } }), todas: Q.length > 0, "
-        "carpetas: " + carpetas_js() + ".map(function(w) { w.currentConfigGroup = ['General']; return String(w.readConfig('url', '')) }) }; print(encodeURIComponent(JSON.stringify(o)))")
+        "clima: !!P && P.widgets('org.onda.clima').length > 0, carpetas: " + carpetas_js() + ".map(function(w) { w.currentConfigGroup = ['General']; return String(w.readConfig('url', '')) }) }; print(encodeURIComponent(JSON.stringify(o)))")
     try: o = json.loads(unquote(t))
     except ValueError: raise Mal("El escritorio no contestó") from None
     vistas = {}
@@ -60,6 +60,25 @@ def carpeta(r, si=None):
         "var ids = P.widgets().map(function(x) { return x.id }).filter(function(x) { return x !== w.id }); ids.splice(ids.indexOf(ti.id) + 1, 0, w.id); print(P.id + ' ' + ids.join(';')) }").split()
     if len(orden) == 2: acomoda(*orden)
     return estado()
+def clima(si):
+    """El tiempo, en la esquina izquierda. Va primero en la barra: por eso hay que acomodar."""
+    if estado().get("clima") != si:
+        if not si: plasma(BASE + "if (P) P.widgets('org.onda.clima').forEach(function(w) { w.remove() })")
+        else:
+            orden = plasma(BASE + "if (P) { var w = P.addWidget('org.onda.clima'); print(P.id + ' ' + [w.id].concat(P.widgets().map(function(x) { return x.id }).filter(function(x) { return x !== w.id })).join(';')) }").split()
+            if len(orden) == 2: acomoda(*orden)
+    return estado()
+def estrena():
+    """Una sola vez: quien ya tenia Onda recibe el tiempo en su barra. Si despues lo quita, no vuelve solo."""
+    k = ["--file", "ondarc", "--group", "Barra", "--key", "clima"]
+    if subprocess.run(["kreadconfig6", *k], capture_output=True, text=True, timeout=20).stdout.strip(): return
+    for _ in range(40):
+        time.sleep(3)
+        try:
+            if estado()["pantallas"]: break
+        except (Mal, NoContesta): pass
+    else: return
+    time.sleep(6); clima(True); subprocess.run(["kwriteconfig6", *k, "si"], timeout=20)
 def fondo(n, f):
     u = f if f.startswith("file://") else "file://" + quote(os.path.abspath(os.path.expanduser(f)))
     if not os.path.isfile(unquote(urlparse(u).path)): raise Mal("Ese archivo no existe")
@@ -71,6 +90,8 @@ def fondo(n, f):
 def main(a):
     si = {"si": True, "no": False}
     if a == ["estado"]: return estado()
+    if a == ["estrena"]: estrena(); return {}
+    if len(a) == 2 and a[0] == "clima" and a[1] in si: return clima(si[a[1]])
     if len(a) == 2 and a[0] == "todas" and a[1] in si: return todas(si[a[1]])
     if len(a) in (2, 3) and a[0] == "carpeta" and (len(a) == 2 or a[2] in si): return carpeta(a[1], si[a[2]] if len(a) == 3 else None)
     if len(a) == 3 and a[0] == "fondo" and a[1].isdigit(): return fondo(int(a[1]), a[2])

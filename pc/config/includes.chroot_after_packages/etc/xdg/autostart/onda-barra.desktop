@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Barra de Onda
+Exec=/usr/bin/python3 /usr/lib/onda/barra.py estrena
+NoDisplay=true
+OnlyShowIn=KDE;

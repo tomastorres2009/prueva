@@ -1,0 +1,6 @@
+# Debian lo trae apagado y sin esto el buscador no encuentra documentos. Solo los nombres: leer por dentro cada archivo gasta memoria y disco.
+[Basic Settings]
+Indexing-Enabled=true
+
+[General]
+only basic indexing=true

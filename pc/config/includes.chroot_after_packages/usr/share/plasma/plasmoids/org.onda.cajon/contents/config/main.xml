@@ -8,5 +8,7 @@
 <entry name="carpetas" type="Bool"><default>true</default></entry>
 <entry name="recientes" type="Bool"><default>true</default></entry>
 <entry name="sugerencias" type="Bool"><default>false</default></entry>
+<entry name="buscar" type="Bool"><default>true</default></entry>
+<entry name="celular" type="Bool"><default>true</default></entry>
 <entry name="ordenar" type="String"><default>gusto</default></entry>
 </group></kcfg>
