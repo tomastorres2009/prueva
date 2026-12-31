@@ -33,10 +33,13 @@ No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA,
 10. VS Code en Onda 0.20 instalada (ASUS, solo NVIDIA): "lo único que hace es mandar errores como loco". Sin foto ni texto del error todavía. Le sugerí `code --disable-gpu`; falta su resultado. No suponer la causa: pedir el texto o reproducirlo.
 11. Apagar: hoy las opciones (apagar, reiniciar, cerrar sesión...) tardan en aparecer. Lo quiere como en Windows: al tocar el botón de apagar, un menú pequeño sale ahí mismo, pegado al botón, al instante. Nada de pantalla completa. Usar el mismo menú desde Inicio y el centro de control (sin duplicar). Medir qué demora hoy.
 
-## Abierto para la 0.22
+## Hecho y probado en la 0.22 (31 dic 2026)
+Barras de Ajustes (faltaba `reconfigureEffect`), Transparencia, menú con celular, Buscar y tiempo en la barra, resultados en dos partes, índice de documentos.
+
+## Abierto para la 0.23
 - VS Code: el asistente de carteras ya no sale (llavero propio, `cartera.py`). Tomás no mandó la foto de sus errores: confirmar con él que era eso.
 - PrepararOnda: los dos puntos de arriba (memoria virtual mínima en vez de ninguna; el aviso de los 60 GB; quitar los puntos de restauración, que fue el estorbo real).
 - Kate, Okular, Spectacle, Discover y el instalador (Calamares) siguen siendo ventanas ajenas: pidió que no haya ninguna.
 - La isla tapa el centro de las ventanas que llegan arriba (se vio en VS Code).
-- **Lo primero de la 0.22: Android como un celular (lo pidió el 31 dic, «como BlueStacks»).** BlueStacks no existe para Linux y Waydroid no acelera con NVIDIA sola. Plan: el emulador oficial de Google (KVM, `-gpu host`, imagen con Play Store) dentro de la app Android de Onda, con marco de teléfono, girar, volumen, captura, arrastrar APK, íconos en Todas las apps y teclas para juegos. Se baja de Google en su PC, con sus condiciones a la vista: no va dentro de la ISO ni de la actualización. Un solo Android por equipo: Waydroid queda para AMD e Intel. Cuidar los 8 GB de memoria y el disco. Medirlo en su NVIDIA antes de prometer juegos.
+- **Lo primero de la 0.23: Android como un celular (lo pidió el 31 dic, «como BlueStacks»).** BlueStacks no existe para Linux y Waydroid no acelera con NVIDIA sola. Plan: el emulador oficial de Google (KVM, `-gpu host`, imagen con Play Store) dentro de la app Android de Onda, con marco de teléfono, girar, volumen, captura, arrastrar APK, íconos en Todas las apps y teclas para juegos. Se baja de Google en su PC, con sus condiciones a la vista: no va dentro de la ISO ni de la actualización. Un solo Android por equipo: Waydroid queda para AMD e Intel. Cuidar los 8 GB de memoria y el disco. Medirlo en su NVIDIA antes de prometer juegos.
 - Quitar la copia de instalación (p4 y p5, 8,5 GB) y cambiar su clave de BitLocker.
