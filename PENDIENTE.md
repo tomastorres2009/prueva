@@ -43,3 +43,10 @@ Barras de Ajustes (faltaba `reconfigureEffect`), Transparencia, menú con celula
 - La isla tapa el centro de las ventanas que llegan arriba (se vio en VS Code).
 - **Lo primero de la 0.23: Android como un celular (lo pidió el 31 dic, «como BlueStacks»).** BlueStacks no existe para Linux y Waydroid no acelera con NVIDIA sola. Plan: el emulador oficial de Google (KVM, `-gpu host`, imagen con Play Store) dentro de la app Android de Onda, con marco de teléfono, girar, volumen, captura, arrastrar APK, íconos en Todas las apps y teclas para juegos. Se baja de Google en su PC, con sus condiciones a la vista: no va dentro de la ISO ni de la actualización. Un solo Android por equipo: Waydroid queda para AMD e Intel. Cuidar los 8 GB de memoria y el disco. Medirlo en su NVIDIA antes de prometer juegos.
 - Quitar la copia de instalación (p4 y p5, 8,5 GB) y cambiar su clave de BitLocker.
+
+## 31 dic 2026, tarde
+- 0.23 publicada (PIN y patrón, menú de encendido nítido, logo al cargar, bienvenida). `plymouth quit --retain-splash` cuelga a SDDM en X11: no volver a ponerlo.
+- 0.24 en la rama `onda24` (probar.yml tiene el campo `rama`): celular Android (`Celular.qml`, `dedos.cpp` clase Telefono, `android.py celular`), Encendido (`encendido.py`), Puntero y ratón (`puntero.py`), atajos de Windows 11 (`atajos.py`, versión 3).
+- El emulador de Google queda descartado: su licencia (3.1) solo permite usarlo para desarrollar apps.
+- Android con NVIDIA: waydroid-nvidia v0.3.0 (MIT, sirve con controlador 595 y módulo abierto; la RTX 2050 es Ampere). ESPERA EL SÍ DE TOMÁS: el sistema de permisos frenó agregarlo.
+- Entrar con PIN también al encender: hace falta una pantalla de entrada propia de Onda (hoy es la de KDE).
