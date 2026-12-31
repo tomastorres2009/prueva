@@ -677,6 +677,14 @@ def portapapeles(a):
     tabla([(str(i + 1), " ".join((x.get("t") or f"Imagen de {x['an']} × {x['al']}").split())[:90], "fijado" if x.get("fijo") else "") for i, x in enumerate(l[:20])])
 
 
+def bloqueo(a):
+    """bloqueo [pin | patron | contraseña]|Cómo se desbloquea la PC. Se elige en Ajustes, para no escribir tu clave a la vista"""
+    d = pieza("pin.py", "estado")
+    if dame(d): return
+    print("Se desbloquea con", {"pin": "tu PIN", "patron": "tu patrón"}.get(d["tipo"], "tu contraseña"))
+    if a: subprocess.Popen(["onda-ajustes", "bloqueo"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); print("Te abrí Ajustes para cambiarlo")
+
+
 def ajustes(a):
     """ajustes [guarda ARCHIVO | trae ARCHIVO | nuevos | vuelve]|Lleva tu Onda a otra PC en un archivo, o déjala como recién instalada"""
     if a in (["nuevos"], ["vuelve"]):
@@ -819,7 +827,7 @@ def ayuda(a=()):
     print(tenue("\nCon --json contesta para programas. Con --si no pregunta."))
 
 
-ORDENES = [busca, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, transparencia, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
+ORDENES = [busca, bloqueo, ia, captura, grafica, potencia, nucleo, arregla, usb, escanea, red, remoto, dns, color, emoji, luego, despierta, android, modo, aspecto, transparencia, piensa, lee, dicta, convierte, trabajo, estudio, privada, corre_en, rutina, firma, video, fotos, celular, desbloqueo, responde, mira, limpia, proyecto, estilo, barra, tema, animaciones, divide, escritorio, repisa, tareas, archivos, sonido, luces, musica, texto, portapapeles, calcula, cambio, alarma, nota, copias, traduce, subtitulos, clima, agenda, ajuste, ajustes, instala, quita, seguridad, analiza, comparte, servicios, juego, widgets, punto, equipo, esparki, actualiza, ayuda]
 sys.stdout.reconfigure(line_buffering=True)   # al mandarlo a otro programa, cada renglon sale al momento
 a = sys.argv[1:]; JSON = "--json" in a; SI = "--si" in a or "-y" in a; a = [x for x in a if x not in ("--json", "--si", "-y")]
 if __name__ == "__main__":

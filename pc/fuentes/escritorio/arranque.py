@@ -38,6 +38,11 @@ for d, alto in ((G, "44%"), (V, "400")):
 desktop-image: "fondo.png"
 desktop-image-scale-method: "crop"
 terminal-font: "Unifont Regular 16"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
 + boot_menu {{
   left = 50%-355
   top = 42%
@@ -80,6 +85,10 @@ for t in VIVO: c = letras.clase(t); os.makedirs(f"{V}/icons", exist_ok=True); le
 open("config/bootloaders/grub-pc/grub.cfg", "w", encoding="utf-8").write(s)
 # --- carga y entrada al escritorio: los mismos dibujos en los mismos lugares ---
 DICE = ["Preparando tus cosas…", "Despertando la gráfica…", "Acomodando el escritorio…", "Afinando el sonido y el wifi…", "Ya casi está…"]
+# Lo que GRUB deja puesto mientras se carga el sistema: igual al primer cuadro de la pantalla de carga
+g = Image.new("RGB", (1, 1080)); a, b = (23, 10, 26), (43, 15, 36)
+for y in range(1080): g.putpixel((0, y), tuple(round(a[k] + (b[k] - a[k]) * y / 1079) for k in range(3)))
+g = g.resize((1920, 1080)).convert("RGBA"); l = logo(176, 72); g.alpha_composite(l, (960 - l.width // 2, 480 - l.height // 2)); g.alpha_composite(pastilla(320, 8, (255, 255, 255, 46)), (800, 630)); g.convert("RGB").save(f"{G}/carga.png", optimize=True)
 for d in (P, S):
     logo(176, 72).save(f"{d}/logo.png", optimize=True); pastilla(320, 8, (255, 255, 255, 46)).save(f"{d}/riel.png"); barra(320, 8).save(f"{d}/barra.png")
     letras.dibuja("Te damos la bienvenida a Onda", f"{d}/hola.png", alto=56, ancho=760, tam=32, peso=640, centro=True, sombra=0)

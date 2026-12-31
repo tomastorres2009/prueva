@@ -2,6 +2,11 @@ title-text: ""
 desktop-image: "fondo.png"
 desktop-image-scale-method: "crop"
 terminal-font: "Unifont Regular 16"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
 + boot_menu {
   left = 50%-300
   top = 45%

@@ -1,0 +1,7 @@
+[Unit]
+Description=PIN y patrón para desbloquear
+[Socket]
+ListenStream=/run/onda-pin.sock
+SocketMode=0666
+[Install]
+WantedBy=sockets.target

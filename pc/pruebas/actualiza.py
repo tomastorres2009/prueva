@@ -20,4 +20,15 @@ x = P("cat ~/Documentos/mio.txt; onda aspecto; onda nota | head -4"); va("mis ar
 x = P("onda ia; systemctl --user is-active onda-ia.socket; which zstd onda-graba; gdbus call --session -d org.kde.KWin -o /org/onda/Dedos -m org.onda.Dedos.Ventanas | cut -c1-200; onda captura toda; sleep 5; ls ~/Imágenes/Capturas; python3 - <<'X'\nimport configparser; c = configparser.RawConfigParser(strict=False, interpolation=None); c.optionxform = str; c.read('/home/tomas/.config/kglobalshortcutsrc'); [print(k, dict(c[k])) for k in c.sections() if 'spectacle' in k or 'onda-captura' in k or 'onda-graba' in k]\nX\n", 90)
 va("trae la Biblioteca de IA", "lfm3" in x and "recomendado" in x and "zstd" in x); va("trae la captura", "Captura 20" in x); va("siente los dedos y sabe de las ventanas", "([" in x or "('[" in x); m.tecla("print"); time.sleep(4); m.foto("impr-abre-la-captura"); m.tecla("esc"); time.sleep(2)
 va("lo nuevo funciona", "http" in P("onda remoto si; sleep 8; onda remoto; onda remoto no", 90)); m.sh("grep -c -i windows /boot/grub/grub.cfg; systemctl cat rescue.service | grep reparar; journalctl -b --no-pager | grep -E '\\.qml:[0-9]+' | cut -c1-200 | sort | uniq -c | tail -8"); m.abre("onda-ajustes", "general"); time.sleep(8); m.foto("ajustes")
+# --- PIN y patron: con la sesion bloqueada de verdad ---
+import json as js
+va("el servicio del PIN espera", "active" == m.sh("systemctl is-active onda-pin.socket").strip())
+def pon(que, c, clave="mareazul72"): time.sleep(3); return P(f"echo '{js.dumps({'contrasena': clave, 'clave': c})}' | python3 -I /usr/lib/onda/pin.py {que}")
+def cerrada(): return "yes" in P("loginctl show-session $(loginctl show-user $(id -u) -p Display --value) -p LockedHint --value", calla=True)
+def bloquea(): P("loginctl lock-session"); time.sleep(7); return cerrada()
+va("sin la contraseña no se pone un PIN", "error" in pon("pon pin", "4821", "otra") ); va("pone el PIN", '"tipo": "pin"' in pon("pon pin", "4821"))
+va("bloquea", bloquea()); m.tecla("shift"); time.sleep(3); m.foto("bloqueo-pin"); m.escribe("1739"); time.sleep(6); m.foto("pin-malo"); va("un PIN malo no abre", cerrada()); time.sleep(2); m.escribe("4821"); m.tecla("ret"); time.sleep(5); va("el PIN abre", not cerrada())
+va("bloquea otra vez", bloquea()); m.tecla("shift"); time.sleep(3); m.escribe("mareazul72"); m.tecla("ret"); time.sleep(5); va("la contraseña sigue abriendo", not cerrada())
+va("pone el patron", '"tipo": "patron"' in pon("pon patron", "p01246")); bloquea(); m.tecla("shift"); time.sleep(3); m.foto("bloqueo-patron"); m.escribe("p01246"); m.tecla("ret"); time.sleep(5); va("el patron abre", not cerrada())
+va("lo guardado no lo lee nadie mas", "huella" not in P("cat /var/lib/onda/pin/*.json; ls /var/lib/onda/pin")); va("vuelve a la contraseña", '"tipo": ""' in pon("quita", "")); va("nada fallo al final", not m.sh("systemctl --failed --no-legend").strip())
 va("ya no ofrece nada", '"lista": false' in m.sh("systemctl start onda-nueva.service; /usr/lib/onda/nueva.py estado", 120)); m.apaga(True); fin()

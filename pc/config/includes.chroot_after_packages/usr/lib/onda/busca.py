@@ -13,6 +13,7 @@ APAGAR = ["/usr/bin/qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt"]
 VIEJOS = {
     "ajustes:general": "panel de control;configuracion;settings;control panel;opciones;restablecer;restablecer este equipo;restaurar de fabrica", "ajustes:apariencia": "personalizacion;personalizar;fondo de pantalla;papel tapiz;pantalla de bloqueo", "ajustes:temas": "temas",
     "ajustes:dock": "barra de tareas;taskbar", "ajustes:estilo": "fuentes;letras;tipos de letra;cursores", "ajustes:red": "wifi;internet;redes;centro de redes;escritorio remoto;anydesk;teamviewer;adaptador de red;modo avion;conexiones de red;ncpa.cpl;datos usados", "ajustes:celular": "enlace movil;tu telefono;phone link",
+    "ajustes:bloqueo": "pin;patron;windows hello;opciones de inicio de sesion;desbloquear con pin",
     "ajustes:cuenta": "usuarios;cuentas de usuario;cambiar contrasena;administrador", "ajustes:familia": "control parental;family safety", "ajustes:avisos": "notificaciones;centro de actividades;asistente de concentracion",
     "ajustes:pantalla": "resolucion;luz nocturna;microfono;parlantes;segunda pantalla;proyectar;volumen;mezclador de volumen;brillo;configuracion de pantalla;tasa de refresco", "ajustes:bateria": "energia;opciones de energia;powercfg.cpl;plan de energia",
     "ajustes:apps": "agregar o quitar programas;programas y caracteristicas;desinstalar programas;aplicaciones predeterminadas;programas de inicio;appwiz.cpl;msconfig", "ajustes:teclado": "mouse;raton;touchpad;teclado en pantalla;idioma del teclado",

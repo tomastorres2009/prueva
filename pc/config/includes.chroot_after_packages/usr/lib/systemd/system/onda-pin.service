@@ -1,0 +1,13 @@
+[Unit]
+Description=PIN y patrón para desbloquear
+Requires=onda-pin.socket
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/lib/onda/pin.py servicio
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/onda
+NoNewPrivileges=yes
+MemoryMax=128M

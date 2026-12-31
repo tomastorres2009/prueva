@@ -6,9 +6,34 @@ Hoja {
     function leeMuro() { h.muro = /^ENABLED=yes/m.test(sis.archivo("/etc/ufw/ufw.conf")) }
     property var cel: ({ equipos: [] }); property string notaC: ""
     function celular(a) { notaC = ""; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/desbloquea.py"].concat(a), t => { try { const o = JSON.parse(t.trim().split("\n").pop()); if (o.error) { notaC = o.error; celular(["estado"]) } else cel = o } catch (e) { } }) }
-    Component.onCompleted: { celular(["estado"]); leeMuro(); sis.corre("lsblk -no TYPE | grep -q crypt && echo si || echo no", t => h.cifrado = t === "si" ? "Activado" : "Sin cifrar") }
+    Component.onCompleted: { celular(["estado"]); entrega(["estado"]); leeMuro(); sis.corre("lsblk -no TYPE | grep -q crypt && echo si || echo no", t => h.cifrado = t === "si" ? "Activado" : "Sin cifrar") }
+    // Con que se desbloquea. Lo comprueba y lo guarda el sistema (pin.py): aca solo se escribe, y va por la entrada del programa, nunca en la orden.
+    property string modo: ""; property string poniendo: ""; property string notaP: ""; property bool bienP: false; property string primero: ""; property bool yendoP: false
+    readonly property var forma: [{ id: "", dice: "Contraseña" }, { id: "pin", dice: "PIN" }, { id: "patron", dice: "Patrón" }]
+    function entrega(args, dato) { notaP = ""; yendoP = true; sis.entrega("pin", ["/usr/bin/python3", "-I", "/usr/lib/onda/pin.py"].concat(args), JSON.stringify(dato || {})) }
+    function empieza(m) { notaP = ""; primero = ""; repetido = false; pa.text = ""; pn.text = ""; pr.text = ""; if (pt.item) pt.item.limpia(); poniendo = m; if (m) pa.enfoca() }
+    function guardaPin() { const c = poniendo === "pin" ? pn.text : poniendo === "patron" ? primero : ""; entrega(poniendo === "nada" ? ["quita"] : ["pon", poniendo], { contrasena: pa.text, clave: c }) }
+    readonly property bool sirveP: !yendoP && pa.text !== "" && (poniendo === "nada" || poniendo === "pin" && /^[0-9]{4,12}$/.test(pn.text) && pn.text === pr.text || poniendo === "patron" && primero !== "" && repetido)
+    property bool repetido: false
+    Connections { target: sis; function onLinea(id, t) { if (id !== "pin") return; let r; try { r = JSON.parse(t) } catch (e) { return } h.yendoP = false; if (r.error) { h.bienP = false; h.notaP = r.error; return } h.modo = r.tipo; if (h.poniendo) { const n = h.poniendo; h.empieza(""); h.bienP = true; h.notaP = n === "nada" ? "Listo: se desbloquea con tu contraseña" : n === "pin" ? "Listo: ya puedes desbloquear con tu PIN" : "Listo: ya puedes desbloquear con tu patrón" } } }
     izquierda: [
         Tarjeta { titulo: "Entrar"
+            FilaMenu { linea: false; dice: "Desbloquear con"; opciones: h.forma; elegida: h.modo; onElige: v => { if (v !== h.modo || v) h.empieza(v || "nada") } }
+            Pliegue { abierto: h.poniendo !== ""
+                Campo { id: pa; Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 8; implicitHeight: 40; tapado: true; pista: "Tu contraseña de siempre"; onAcepta: h.poniendo === "pin" ? pn.enfoca() : h.sirveP && h.guardaPin() }
+                Campo { id: pn; visible: h.poniendo === "pin"; Layout.fillWidth: true; Layout.bottomMargin: 8; implicitHeight: 40; tapado: true; pista: "PIN nuevo, de 4 a 12 números"; onAcepta: pr.enfoca() }
+                Campo { id: pr; visible: h.poniendo === "pin"; Layout.fillWidth: true; Layout.bottomMargin: 8; implicitHeight: 40; tapado: true; pista: "El PIN otra vez"; onAcepta: if (h.sirveP) h.guardaPin() }
+                Letra { visible: h.poniendo === "patron"; Layout.fillWidth: true; Layout.topMargin: 4; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 15; text: !h.primero ? "Dibuja tu patrón" : h.repetido ? "Muy bien. Ahora guárdalo" : "Dibújalo otra vez" }
+                Loader { id: pt; active: h.poniendo === "patron"; visible: active; Layout.alignment: Qt.AlignHCenter; Layout.preferredWidth: 216; Layout.preferredHeight: active ? 216 : 0; source: "file:///usr/share/onda/bloqueo/Patron.qml"
+                    Connections { target: pt.item
+                        function onEmpieza() { h.notaP = ""; if (h.repetido) { h.primero = ""; h.repetido = false } }
+                        function onListo(c) { if (c.length < 5) { pt.item.mal = true; h.bienP = false; h.notaP = "Une al menos 4 puntos" } else if (!h.primero) { h.primero = c; pt.item.limpia() } else if (c === h.primero) h.repetido = true; else { pt.item.mal = true; h.primero = ""; h.bienP = false; h.notaP = "No son iguales. Empieza de nuevo" } } } }
+                RowLayout { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 10; spacing: 8
+                    Letra { Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.94; text: h.poniendo === "pin" && pr.text !== "" && pn.text !== pr.text ? "Los dos PIN no son iguales" : "" }
+                    Boton { dice: "Cancelar"; onToque: h.empieza("") }
+                    Boton { dice: h.yendoP ? "Guardando…" : h.poniendo === "nada" ? "Volver a la contraseña" : "Guardar"; fuerte: true; enabled: h.sirveP; onToque: h.guardaPin() } } }
+            Letra { visible: h.notaP !== ""; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; color: h.bienP ? "#a8efb8" : "#ffb4a8"; text: h.notaP; Accessible.role: Accessible.AlertMessage }
+            Letra { visible: h.modo !== "" && h.notaP === "" && !h.poniendo; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Tu contraseña sigue sirviendo, y es la que se pide al encender la PC. A los 5 errores hay que esperar cada vez más." }
             Fila { dice: "Contraseña"; valor: "Usuario y contraseña"; flecha: true; onToque: ventana.pagina = "cuenta" }
             FilaMenu { id: solo; dice: "Bloquear sola"; property bool auto: String(sis.lee("kscreenlockerrc", "Daemon", "Autolock", true)) === "true"
                 opciones: [{ id: "1", dice: "Al minuto" }, { id: "5", dice: "A los 5 minutos" }, { id: "10", dice: "A los 10 minutos" }, { id: "30", dice: "A los 30 minutos" }, { id: "0", dice: "Nunca" }]
