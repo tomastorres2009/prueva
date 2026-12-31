@@ -5,11 +5,12 @@ g=${1:-$(basename "$0")}
 [ "$g" != 30_os-prober ] || [ -n "${1:-}" ] || [ ! -x /etc/grub.d/11_windows ] || exit 0   # ya lo puso 11_windows, mas arriba
 t=$("/usr/lib/onda/grub/$g.original") || exit $?
 [ -n "$t" ] || exit 0
-printf '%s\n' "$t" | sed -E "/^[[:space:]]*(menuentry|submenu) /{
+t=$(printf '%s\n' "$t" | sed -E "/^[[:space:]]*(menuentry|submenu) /{
 s#'Advanced options for Onda GNU/Linux'#'Más opciones de Onda'#
 s#'Onda GNU/Linux, with Linux ([^' ]+) \(recovery mode\)'#'Onda para reparar, núcleo \1'#
 s#'Onda GNU/Linux, with Linux ([^' ]+)'#'Onda, núcleo \1'#
 s#'Onda GNU/Linux'#'Onda'#
 s#'UEFI Firmware Settings'#'Ajustes de la placa (UEFI)'#
 s#'Windows Boot Manager \(on [^)]*\)'#'Windows'#
-}"
+}")
+exec /usr/lib/onda/grub/con-letras printf '%s\n' "$t"

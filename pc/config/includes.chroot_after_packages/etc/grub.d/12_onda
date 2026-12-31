@@ -1,4 +1,5 @@
 #!/bin/sh
+[ -n "${ONDA_LETRAS:-}" ] || { export ONDA_LETRAS=1; exec /usr/lib/onda/grub/con-letras sh "$0"; }
 # Las mismas salidas, a mano. Vuelven a leer el menu con la opcion puesta: asi sirven para cualquier nucleo.
 # El otro nucleo que haya instalado, a un toque: si el wifi o la suspension fallan con uno, se prueba con el otro sin cambiar nada.
 otro=""

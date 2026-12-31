@@ -1,4 +1,5 @@
 #!/bin/sh
+[ -n "${ONDA_LETRAS:-}" ] || { export ONDA_LETRAS=1; exec /usr/lib/onda/grub/con-letras sh "$0"; }
 # Si en el disco esta la copia de arranque que dejo «Preparar Onda» (sin USB), se ofrece como rescate. Se mira al encender: si la copia se borra, desaparece sola.
 cat <<'EOF'
 if search --no-floppy --label --set=onda_copia ONDA-ARR; then

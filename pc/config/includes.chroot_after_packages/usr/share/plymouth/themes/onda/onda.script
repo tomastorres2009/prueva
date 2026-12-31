@@ -1,12 +1,28 @@
-Window.SetBackgroundTopColor(0.11, 0.05, 0.09); Window.SetBackgroundBottomColor(0.11, 0.05, 0.09);
+// Lo mismo que Splash.qml, en los mismos lugares: de una a otra no se nota el cambio.
+Window.SetBackgroundTopColor(0.09, 0.04, 0.10); Window.SetBackgroundBottomColor(0.17, 0.06, 0.14);
 w = Window.GetWidth(); h = Window.GetHeight();
-logo.i = Image("logo.png"); logo.s = Sprite(logo.i); logo.s.SetX(w / 2 - logo.i.GetWidth() / 2); logo.s.SetY(h / 2 - logo.i.GetHeight());
-riel.i = Image("riel.png"); riel.s = Sprite(riel.i); bx = w / 2 - riel.i.GetWidth() / 2; by = h / 2 + 60; riel.s.SetPosition(bx, by, 1);
+logo.i = Image("logo.png"); logo.s = Sprite(logo.i); logo.s.SetPosition(Math.Int(w / 2 - logo.i.GetWidth() / 2), Math.Int(h / 2 - 60 - logo.i.GetHeight() / 2), 1);
+riel.i = Image("riel.png"); riel.s = Sprite(riel.i); bx = Math.Int(w / 2 - riel.i.GetWidth() / 2); by = Math.Int(h / 2 + 90); riel.s.SetPosition(bx, by, 1);
 barra.o = Image("barra.png"); barra.s = Sprite(); barra.s.SetPosition(bx, by, 2);
-fun avance(t, p) { a = barra.o.GetWidth() * p; if (a < 8) a = 8; barra.s.SetImage(barra.o.Crop(0, 0, Math.Int(a), barra.o.GetHeight())); }
+va = 0; meta = 0.05; cuadros = 0; escribe = 0;
+fun avance(t, p) { if (p > meta) meta = p; }
 Plymouth.SetBootProgressFunction(avance);
+// Si el encendido se alarga (la primera vez, sobre todo), cuenta en que anda.
+for (i = 0; i < 5; i++) { dice[i].i = Image("dice" + i + ".png"); dice[i].s = Sprite(dice[i].i); dice[i].s.SetPosition(Math.Int(w / 2 - dice[i].i.GetWidth() / 2), by + 30, 2); dice[i].s.SetOpacity(0); dice[i].o = 0; }
+fun pinta()
+{
+    cuadros++; va += (meta - va) * 0.06; if (va > 1) va = 1;
+    a = Math.Int(barra.o.GetWidth() * va); if (a < 8) a = 8;
+    if (a != ancho) { ancho = a; barra.s.SetImage(barra.o.Crop(0, 0, a, barra.o.GetHeight())); }
+    cual = Math.Int((cuadros - 200) / 250); if (cuadros < 200 || escribe) cual = -1; if (cual > 4) cual = 4;
+    for (i = 0; i < 5; i++) {
+        o = dice[i].o; if (i == cual) o += 0.05; else o -= 0.08; if (o > 1) o = 1; if (o < 0) o = 0;
+        if (o != dice[i].o) { dice[i].o = o; dice[i].s.SetOpacity(o); }
+    }
+}
+Plymouth.SetRefreshFunction(pinta);
 clave.s = Sprite();
-fun pedir(texto, puntos) { m = texto + "  "; for (i = 0; i < puntos; i++) m += "*"; im = Image.Text(m, 1, 0.93, 0.9); clave.s.SetImage(im); clave.s.SetPosition(w / 2 - im.GetWidth() / 2, by + 50, 3); }
+fun pedir(texto, puntos) { escribe = 1; m = texto + "  "; for (i = 0; i < puntos; i++) m += "*"; im = Image.Text(m, 1, 0.93, 0.9); clave.s.SetImage(im); clave.s.SetPosition(w / 2 - im.GetWidth() / 2, by + 36, 3); }
 Plymouth.SetDisplayPasswordFunction(pedir);
-fun normal() { clave.s.SetImage(Image.Text("", 1, 1, 1)); }
+fun normal() { escribe = 0; clave.s.SetImage(Image.Text("", 1, 1, 1)); }
 Plymouth.SetDisplayNormalFunction(normal);

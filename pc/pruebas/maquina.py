@@ -41,6 +41,21 @@ class Maquina:
         self.n += 1; f = f"{FOTOS}/{self.nombre}-{self.n:02d}-{dice}"; self.qmp("screendump", filename=f + ".ppm"); time.sleep(.4)
         subprocess.run(["convert", f + ".ppm", "-quality", "82", f + ".jpg"]); os.unlink(f + ".ppm"); print(f"[{time.time() - self.t0:.0f}s] foto {dice}", flush=True); return f + ".jpg"
 
+    def pelicula(self, dice, segundos, cada=1.0):
+        """Una foto por segundo en una sola hoja, y cuantos segundos seguidos estuvo la pantalla en negro."""
+        from PIL import Image, ImageDraw, ImageStat
+        v = []; t0 = time.time(); f = f"{AQUI}/cuadro.ppm"
+        while time.time() - t0 < segundos:
+            t = time.time(); self.qmp("screendump", filename=f); time.sleep(.12)
+            try: i = Image.open(f).convert("RGB")
+            except (OSError, ValueError, SyntaxError): continue
+            v.append((t - t0, ImageStat.Stat(i.convert("L")).extrema[0][1] < 24, i.resize((320, 180)))); time.sleep(max(0, cada - (time.time() - t)))
+        W = Image.new("RGB", (320 * 6, 180 * ((len(v) + 5) // 6))); d = ImageDraw.Draw(W); peor = 0; ini = None
+        for k, (t, n, i) in enumerate(v):
+            W.paste(i, (k % 6 * 320, k // 6 * 180)); d.text((k % 6 * 320 + 6, k // 6 * 180 + 4), f"{t:.0f}s{' NEGRO' if n else ''}", fill=(255, 220, 90))
+            ini = (t if ini is None else ini) if n else None; peor = max(peor, t - ini if ini is not None else 0)
+        self.n += 1; W.save(f"{FOTOS}/{self.nombre}-{self.n:02d}-{dice}.jpg", quality=80); print(f"[{time.time() - self.t0:.0f}s] pelicula {dice}: {len(v)} cuadros, lo mas largo en negro {peor:.0f} s", flush=True); return peor
+
     def clic(self, x, y, espera=1.2, doble=False):
         ev = lambda *e: self.qmp("input-send-event", events=list(e))
         ev({"type": "abs", "data": {"axis": "x", "value": int(x * 32767 / ANCHO)}}, {"type": "abs", "data": {"axis": "y", "value": int(y * 32767 / ALTO)}}); time.sleep(.25)

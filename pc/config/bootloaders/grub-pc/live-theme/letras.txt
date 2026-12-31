@@ -1,0 +1,40 @@
+title-text: ""
+desktop-image: "fondo.png"
+desktop-image-scale-method: "crop"
+terminal-font: "Unifont Regular 16"
++ boot_menu {
+  left = 50%-355
+  top = 42%
+  width = 710
+  height = 400
+  item_font = "Onda Regular 20"
+  selected_item_font = "Onda Regular 20"
+  item_color = "#ffffff00"
+  selected_item_color = "#ffffff00"
+  item_height = 24
+  item_padding = 0
+  item_spacing = 38
+  icon_width = 580
+  icon_height = 46
+  item_icon_space = 0
+  scrollbar = false
+  item_pixmap_style = "nada_*.png"
+  selected_item_pixmap_style = "sel_*.png"
+}
++ progress_bar {
+  id = "__timeout__"
+  left = 50%-180
+  top = 100%-122
+  width = 360
+  height = 40
+  text = ""
+  bar_style = "riel_*.png"
+  highlight_style = "va_*.png"
+}
++ image {
+  left = 50%-350
+  top = 100%-78
+  width = 700
+  height = 40
+  file = "pie.png"
+}

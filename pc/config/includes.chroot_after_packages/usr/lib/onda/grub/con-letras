@@ -1,0 +1,6 @@
+#!/bin/sh
+# Corre un pedazo del menu de encendido y le pone las imagenes de sus letras. Si algo de eso falla, sale tal cual: el menu nunca depende de un adorno.
+t=$("$@") || exit $?
+[ -n "$t" ] || exit 0
+n=$(printf '%s\n' "$t" | timeout 60 /usr/bin/python3 -I /usr/lib/onda/grub/letras.py filtra 2>/dev/null) && [ -n "$n" ] || n=$t
+printf '%s\n' "$n"

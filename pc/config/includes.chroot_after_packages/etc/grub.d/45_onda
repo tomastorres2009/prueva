@@ -1,0 +1,4 @@
+#!/bin/sh
+# Al final, con el menu ya escrito: si todas las entradas tienen su imagen, se usa el tema de letras suaves.
+m=/boot/grub/grub.cfg.new
+[ ! -s "$m" ] || timeout 30 /usr/bin/python3 -I /usr/lib/onda/grub/letras.py elige "$m" 2>/dev/null || true
