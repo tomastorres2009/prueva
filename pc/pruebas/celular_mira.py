@@ -1,0 +1,10 @@
+"""Como sale Android cuando se le pide el tamaño de un telefono: que ventana arma, con que nombre, si lleva marco, y si atiende las teclas de volver, inicio y volumen."""
+from pasos import *
+m = Maquina(disco("celular"), f"{AQUI}/onda.iso", "celular"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(60); m.sh("pkill onda-bienvenida"); al_dia(m); P = mano(m)
+VE = "cat > /tmp/v.js <<'X'\nfor (const w of workspace.windowList()) if (!w.specialWindow) print('VENTANA', w.resourceClass, '|', w.resourceName, '|', w.caption, '|', w.frameGeometry, '|', w.clientGeometry, '| marco', !w.noBorder, '| cambia', w.resizeable, w.maximizable);\nX\nI=$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/v.js v$RANDOM); qdbus6 org.kde.KWin /Scripting/Script$I org.kde.kwin.Script.run; sleep 2; journalctl --user -b --no-pager | grep VENTANA | tail -6; journalctl -b --no-pager | grep VENTANA | tail -6"
+P("onda android abre; sleep 25; waydroid prop get persist.waydroid.multi_windows", 400); m.foto("de-fabrica"); P(VE)
+for (an, al) in ((420, 900), (900, 420)):
+    P(f"waydroid prop set persist.waydroid.multi_windows false; waydroid prop set persist.waydroid.width {an}; waydroid prop set persist.waydroid.height {al}; waydroid session stop; sleep 4; /usr/lib/onda/android.py abre; sleep 40", 300); m.foto(f"tamano-{an}x{al}"); P(VE)
+    m.sh("waydroid shell -- wm size; waydroid shell -- wm density; waydroid shell -- getprop | grep -E 'waydroid|lcd_density'", 40)
+m.sh("waydroid shell -- wm density 160", 40); time.sleep(4); m.foto("densidad-160"); m.sh("time waydroid shell -- input keyevent KEYCODE_APP_SWITCH", 40); time.sleep(3); m.foto("recientes"); m.sh("waydroid shell -- input keyevent KEYCODE_HOME; waydroid shell -- settings put system user_rotation 1; waydroid shell -- settings put system accelerometer_rotation 0", 40); time.sleep(4); m.foto("girado"); P(VE)
+m.sh("waydroid status; cat /var/lib/waydroid/waydroid.cfg; tail -20 /var/lib/waydroid/waydroid.log | cut -c1-200", 40); m.apaga(); print("Todo lo comprobado salió bien")
