@@ -12,7 +12,7 @@ Item { id: h
                 Letra { width: parent.width; font.pixelSize: 14; wrapMode: Text.WordWrap; maximumLineCount: 2; opacity: 0.92; color: app.error ? "#ffd0c8" : "#ffffff"; text: app.error || (h.d.solo_nvidia ? "No usa la gráfica NVIDIA: las apps van bien, los juegos pesados no." : h.d.prendido ? "Apágalo cuando termines y libera la memoria." : "Despierta solo cuando abres una app.") } }
             Row { id: bs; anchors { right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter } spacing: 8
                 Boton { visible: !!h.d.prendido; enabled: h.libre; dice: "Apagar"; onToque: app.manda(["apaga"], "Apagando Android") }
-                Boton { enabled: h.libre; dice: "Pantalla completa"; fuerte: true; onToque: app.manda(["completo"], "Despertando Android") } } }
+                Boton { enabled: h.libre; dice: "Abrir el celular"; fuerte: true; onToque: sis.abre(["onda-celular"]) } } }
         izquierda: Tarjeta { titulo: "Tus apps"
             Letra { visible: h.suyas.length === 0; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.WordWrap; font.pixelSize: 14; text: "Abre un archivo APK, o suéltalo aquí. La app queda también en el menú de inicio." }
             Repeater { model: h.suyas; Fila { id: f; required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre
@@ -21,6 +21,8 @@ Item { id: h
                 Boton { visible: !q.seguro; enabled: h.libre; dice: "Abrir"; fuerte: true; onToque: app.manda(["abre", f.modelData.id], "Abriendo " + f.modelData.nombre) } } }
             Boton { Layout.bottomMargin: 12; Layout.topMargin: 4; enabled: h.libre; dice: "Instalar un APK"; onToque: elige.open() } }
         derecha: [
+            Tarjeta { titulo: "Cómo se abren"
+                FilaMenu { linea: false; dice: "Las apps"; opciones: [{ id: "celular", dice: "En un celular" }, { id: "ventanas", dice: "Cada una en su ventana" }]; elegida: h.d.forma || "celular"; onElige: v => app.manda(["forma", v], "Un momento") } },
             Tarjeta { titulo: "Más compatible"
                 FilaSi { linea: false; dice: "Apps para ARM"; abajo: "Baja 15 MB. La mayoría de los juegos lo piden"; enabled: h.libre; puesto: !!h.d.arm; onCambia: v => app.raiz(["arm", v ? "si" : "no"], v ? "Preparando lo de ARM" : "Quitando lo de ARM") }
                 FilaSi { dice: "Google Play"; abajo: "Baja cerca de 1 GB desde Waydroid"; enabled: h.libre; puesto: !!h.d.google; onCambia: v => app.raiz(["google", v ? "si" : "no"], v ? "Preparando Google Play" : "Volviendo al Android sin Google") }
