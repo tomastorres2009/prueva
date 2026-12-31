@@ -70,8 +70,12 @@ def forma(): return corre("kreadconfig6", "--file", "ondarc", "--group", "Androi
 def viste(f):
     """Como sale Android: en un telefono, o cada app en su ventana. Lo decide al empezar, asi que si estaba de la otra forma vuelve a empezar."""
     quiere = "false" if f == "celular" else "true"
-    if corre("waydroid", "prop", "get", "persist.waydroid.multi_windows").stdout.strip() == quiere: return
-    corre("waydroid", "prop", "set", "persist.waydroid.multi_windows", quiere); print(json.dumps({"fase": "Dándole forma de celular" if f == "celular" else "Preparando las ventanas"}, ensure_ascii=False), flush=True)
+    # Sin el fondo aparte: ese se queda del tamaño con que nacio (toda la pantalla) y taparia lo que hay alrededor del telefono
+    P = {"persist.waydroid.multi_windows": quiere, "persist.waydroid.no_background_subsurface": "true" if f == "celular" else "false"}
+    dice = {k: corre("waydroid", "prop", "get", k).stdout.strip() for k in P}
+    if all(dice[k] == v or v == "false" and not dice[k] for k, v in P.items()): return
+    for k, v in P.items(): corre("waydroid", "prop", "set", k, v)
+    print(json.dumps({"fase": "Dándole forma de celular" if f == "celular" else "Preparando las ventanas"}, ensure_ascii=False), flush=True)
     corre("waydroid", "session", "stop", espera=40); time.sleep(3); despierta()
 
 
