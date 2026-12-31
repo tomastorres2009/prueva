@@ -46,7 +46,7 @@ Barras de Ajustes (faltaba `reconfigureEffect`), Transparencia, menú con celula
 
 ## 31 dic 2026, tarde
 - 0.23 publicada (PIN y patrón, menú de encendido nítido, logo al cargar, bienvenida). `plymouth quit --retain-splash` cuelga a SDDM en X11: no volver a ponerlo.
-- 0.24 en la rama `onda24` (probar.yml tiene el campo `rama`): celular Android (`Celular.qml`, `dedos.cpp` clase Telefono, `android.py celular`), Encendido (`encendido.py`), Puntero y ratón (`puntero.py`), atajos de Windows 11 (`atajos.py`, versión 3).
+- 0.24 lista en `onda`, prueba final 53049569418 sin malos; falta que Tomás la publique. Viene de `onda24` (probar.yml tiene el campo `rama`): celular Android (`Celular.qml`, `dedos.cpp` clase Telefono, `android.py celular`), Encendido (`encendido.py`), Puntero y ratón (`puntero.py`), atajos de Windows 11 (`atajos.py`, versión 3).
 - El emulador de Google queda descartado: su licencia (3.1) solo permite usarlo para desarrollar apps.
-- Android con NVIDIA: waydroid-nvidia v0.3.0 (MIT, sirve con controlador 595 y módulo abierto; la RTX 2050 es Ampere). ESPERA EL SÍ DE TOMÁS: el sistema de permisos frenó agregarlo.
+- Android con NVIDIA: waydroid-nvidia v0.3.0 (MIT, sirve con controlador 595 y módulo abierto; la RTX 2050 es Ampere). Tomás dijo que sí a un botón («Si agrega el boton»): lo prende él con su clave, viene apagado, piezas fijadas por huella, prueba la gráfica y vuelve atrás solo. Nada automático. `android_raiz.py nvidia si|no|otra`. Probado en la nube el caso sin NVIDIA, el rechazo y la vuelta atrás (53048520501); que ande en una NVIDIA de verdad solo se puede ver en su PC.
 - Entrar con PIN también al encender: hace falta una pantalla de entrada propia de Onda (hoy es la de KDE).
