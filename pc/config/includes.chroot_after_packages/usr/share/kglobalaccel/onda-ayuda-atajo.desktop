@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Ayuda a distancia
+Exec=onda-ajustes red
+X-KDE-Shortcuts=Meta+Ctrl+Q

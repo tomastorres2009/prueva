@@ -2,4 +2,4 @@
 Type=Application
 Name=Capturar toda la pantalla
 Exec=gdbus call --session -d org.onda.Isla -o /org/onda/Captura -m org.onda.Captura.Toma entera
-X-KDE-Shortcuts=Meta+Print,Shift+Print
+X-KDE-Shortcuts=Meta+Print,Shift+Print,Ctrl+Print

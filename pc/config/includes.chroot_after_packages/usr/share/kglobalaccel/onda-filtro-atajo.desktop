@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Pantalla en grises
+Exec=/usr/bin/python3 -I /usr/lib/onda/atajos.py filtro
+X-KDE-Shortcuts=Meta+Ctrl+C

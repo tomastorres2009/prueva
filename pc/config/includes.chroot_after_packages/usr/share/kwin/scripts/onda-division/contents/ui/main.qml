@@ -78,6 +78,13 @@ Suelto { id: raiz
     ShortcutHandler { name: "Dividir en una y dos"; text: "Dividir en una y dos"; sequence: "Meta+Alt+4"; onActivated: raiz.reparte(3) }
     ShortcutHandler { name: "Dividir en cuatro"; text: "Dividir en cuatro"; sequence: "Meta+Alt+5"; onActivated: raiz.reparte(4) }
 
+    // Windows + Z: la misma barrita, pero se toca con el raton en vez de soltar la ventana encima
+    property bool aMano: false
+    function muestra() { if (aMano) { aMano = false; return } const v = sirve(Workspace.activeWindow) ? Workspace.activeWindow : candidatas()[0]; if (!v) return; activa = v; lugar = Workspace.clientArea(KWin.MaximizeArea, v); libres = []; aMano = true; seva.restart() }
+    function toca(f, q) { const v = activa; aMano = false; forma = parte = -1; Workspace.hideOutline(); if (!sirve(v)) return; grupo = []; const l = formas[f].filter((p, i) => i !== q); pon(v, formas[f][q]); libres = l; sigue() }
+    Timer { id: seva; interval: 7000; onTriggered: { raiz.aMano = false; raiz.forma = raiz.parte = -1; Workspace.hideOutline() } }
+    ShortcutHandler { name: "Elegir división"; text: "Elegir cómo dividir la pantalla"; sequence: "Meta+Z"; onActivated: raiz.muestra() }
+
     // --- mientras se arrastra
     function mira() {
         if (!llevada || !llevada.move) return
@@ -131,13 +138,13 @@ Suelto { id: raiz
         function onCurrentDesktopChanged() { raiz.libres = [] } }
 
     component Texto: Text { color: "#ffffff"; font.family: "Onest"; font.pixelSize: 15; style: Text.Raised; styleColor: "#40000000"; elide: Text.ElideRight }
-    Window { id: barra; readonly property bool sale: raiz.cerca && !!raiz.llevada
-        title: "División de Onda"; color: "transparent"; flags: Qt.X11BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
+    Window { id: barra; readonly property bool sale: raiz.cerca && !!raiz.llevada || raiz.aMano
+        title: "División de Onda"; color: "transparent"; flags: Qt.X11BypassWindowManagerHint | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus | (raiz.aMano ? 0 : Qt.WindowTransparentForInput)
         width: 744; height: 96; x: raiz.lugar.x + (raiz.lugar.width - width) / 2; y: raiz.lugar.y + 62; visible: sale || caja.opacity > 0.01
         Rectangle { id: caja; anchors.fill: parent; radius: 30; color: "#d92a1840"; border.width: 1; border.color: "#73ffffff"; opacity: barra.sale ? 1 : 0; scale: barra.sale ? 1 : 0.94; Behavior on opacity { NumberAnimation { duration: 150 } } Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
             Row { x: 24; y: 18; spacing: 24
                 Repeater { model: raiz.formas; Item { id: fo; required property var modelData; required property int index; width: 120; height: 60
-                    Repeater { model: fo.modelData; Rectangle { required property var modelData; required property int index; readonly property bool es: raiz.forma === fo.index && raiz.parte === index
+                    Repeater { model: fo.modelData; Rectangle { required property var modelData; required property int index; readonly property bool es: raiz.forma === fo.index && raiz.parte === index; MouseArea { anchors.fill: parent; enabled: raiz.aMano; hoverEnabled: true; onEntered: { seva.restart(); raiz.forma = fo.index; raiz.parte = parent.index; Workspace.showOutline(raiz.cuadro(raiz.formas[fo.index][parent.index])) } onClicked: raiz.toca(fo.index, parent.index) }
                         x: modelData[0] * 124 + (modelData[0] ? 2 : 0); y: modelData[1] * 64 + (modelData[1] ? 2 : 0); width: modelData[2] * 124 - 6; height: modelData[3] * 64 - (modelData[3] < 1 ? 6 : 4); radius: 8; color: es ? "#ff7d5c" : raiz.forma === fo.index ? "#b3ffffff" : "#4dffffff"; Behavior on color { ColorAnimation { duration: 110 } } } } } } } } }
 
     Instantiator { model: raiz.lineas

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Ayudas para ver y oír
+Exec=onda-ajustes acceso
+X-KDE-Shortcuts=Meta+Ctrl+Return

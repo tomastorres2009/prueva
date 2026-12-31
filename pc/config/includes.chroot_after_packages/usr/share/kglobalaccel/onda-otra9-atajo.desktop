@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Abrir otra ventana de la app 9
+Exec=/usr/bin/python3 -I /usr/lib/onda/atajos.py otra 9
+X-KDE-Shortcuts=Meta+Shift+9

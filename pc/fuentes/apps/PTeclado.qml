@@ -21,7 +21,14 @@ Hoja {
         Atajo { dice: "Ver todas las ventanas"; teclas: "Windows + Tab" }
         Atajo { dice: "Repartir las ventanas"; teclas: "Windows + Alt + 0" }
         Atajo { dice: "Dividir en dos, tres o cuatro"; teclas: "Windows + Alt + 1 a 5" }
-        Atajo { dice: "Ventana con una mano"; teclas: "Windows + Z" }
+        Atajo { dice: "Elegir cómo dividir la pantalla"; teclas: "Windows + Z" }
+        Atajo { dice: "Minimizar todo, y traerlo"; teclas: "Windows + M, y con Shift" }
+        Atajo { dice: "Dejar solo esta ventana"; teclas: "Windows + Inicio" }
+        Atajo { dice: "Abrir una app de la barra"; teclas: "Windows + 1 a 9" }
+        Atajo { dice: "Otra ventana de esa app"; teclas: "Windows + Shift + 1 a 9" }
+        Atajo { dice: "Pantalla en grises"; teclas: "Windows + Ctrl + C" }
+        Atajo { dice: "Destrabar la pantalla"; teclas: "Windows + Ctrl + Shift + B" }
+        Atajo { dice: "Ventana con una mano"; teclas: "Windows + Shift + Z" }
         Atajo { dice: "Ventana flotante pequeña"; teclas: "Windows + Shift + P" }
         Atajo { dice: "Leer en voz alta lo marcado"; teclas: "Windows + Shift + L" }
         Atajo { dice: "Dictar en cualquier caja"; teclas: "Windows + H" }

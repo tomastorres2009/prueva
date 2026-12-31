@@ -32,6 +32,15 @@ Item { id: raiz
     ShortcutHandler { name: "Cuatro dedos arriba"; text: "Cuatro dedos hacia arriba en el panel táctil"; onActivated: raiz.hace("CuatroArriba", "esparki") }
     // Dejarlos quietos lo siente la pieza onda-dedos, que dispara este atajo
     ShortcutHandler { name: "Cuatro dedos quietos"; text: "Cuatro dedos quietos en el panel táctil"; onActivated: raiz.hace("CuatroQuietos", "elegir") }
+    // --- teclas de Windows que KWin no trae
+    property var bajadas: []
+    function sirve(v) { return !!v && v.normalWindow && v.minimizable && !v.minimized && !v.skipTaskbar && (!v.desktops.length || v.desktops.indexOf(Workspace.currentDesktop) >= 0) }
+    function baja(menos) { const l = Workspace.stackingOrder.filter(v => sirve(v) && v !== menos); if (!l.length) return false; l.forEach(v => v.minimized = true); bajadas = l; return true }
+    function sube() { bajadas.forEach(v => { try { v.minimized = false } catch (e) { } }); bajadas = [] }
+    ShortcutHandler { name: "Minimizar todo"; text: "Minimizar todas las ventanas"; sequence: "Meta+M"; onActivated: raiz.baja(null) }
+    ShortcutHandler { name: "Traer lo minimizado"; text: "Traer de vuelta lo que se minimizó"; sequence: "Meta+Shift+M"; onActivated: raiz.sube() }
+    ShortcutHandler { name: "Dejar solo esta ventana"; text: "Minimizar las demás ventanas, o traerlas"; sequence: "Meta+Home"; onActivated: { const v = Workspace.activeWindow; if (!raiz.baja(v)) { raiz.sube(); if (v) Workspace.activeWindow = v } } }
+    ShortcutHandler { name: "Mandar al fondo"; text: "Mandar la ventana al fondo y pasar a la siguiente"; sequence: "Alt+Esc"; onActivated: { const l = Workspace.stackingOrder.filter(v => raiz.sirve(v)); if (l.length > 1) { Workspace.slotWindowLower(); Workspace.activeWindow = l[l.length - 2] } } }
     PinchGestureHandler { direction: PinchGestureHandler.Direction.Contracting; fingerCount: 4; onActivated: raiz.hace("CuatroJuntos", "inicio") }
     PinchGestureHandler { direction: PinchGestureHandler.Direction.Expanding; fingerCount: 4; onActivated: raiz.hace("CuatroAbiertos", "repartir") }
 }

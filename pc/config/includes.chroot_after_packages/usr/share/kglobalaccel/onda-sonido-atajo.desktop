@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Sonido y salida de audio
+Exec=onda-ajustes pantalla
+X-KDE-Shortcuts=Meta+Ctrl+V

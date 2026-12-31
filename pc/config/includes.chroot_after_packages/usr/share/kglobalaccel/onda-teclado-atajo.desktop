@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Teclado en pantalla
+Exec=/usr/bin/python3 -I /usr/lib/onda/atajos.py teclado
+X-KDE-Shortcuts=Meta+Ctrl+O

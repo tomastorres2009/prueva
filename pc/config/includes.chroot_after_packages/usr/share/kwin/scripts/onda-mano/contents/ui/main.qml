@@ -17,7 +17,7 @@ Suelto { id: raiz
         v.frameGeometry = Qt.rect(raiz.zurdo ? area.x + 24 : area.x + area.width - an - 24, area.y + area.height - al - 24, an, al)
     }
     function saca(g) { agarres = agarres.filter(a => a !== g); g.destroy() }
-    ShortcutHandler { name: "Ventana con una mano"; text: "Ventana con una mano"; sequence: "Meta+Z"; onActivated: raiz.pon(Workspace.activeWindow) }
+    ShortcutHandler { name: "Ventana con una mano"; text: "Ventana con una mano"; sequence: "Meta+Shift+Z"; onActivated: raiz.pon(Workspace.activeWindow) }
     Connections { target: Workspace; function onWindowRemoved(v) { const g = raiz.de(v); if (g) raiz.saca(g) } }
     Component { id: molde; Agarre { onFuera: raiz.saca(this) } }
 }
