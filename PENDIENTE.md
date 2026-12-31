@@ -38,5 +38,5 @@ No está publicada. Onda 0.20 ya arrancó en la ASUS de Tomás (gráfica NVIDIA,
 - PrepararOnda: los dos puntos de arriba (memoria virtual mínima en vez de ninguna; el aviso de los 60 GB; quitar los puntos de restauración, que fue el estorbo real).
 - Kate, Okular, Spectacle, Discover y el instalador (Calamares) siguen siendo ventanas ajenas: pidió que no haya ninguna.
 - La isla tapa el centro de las ventanas que llegan arriba (se vio en VS Code).
-- Android en su PC (solo NVIDIA) va sin aceleración.
+- **Lo primero de la 0.22: Android como un celular (lo pidió el 31 dic, «como BlueStacks»).** BlueStacks no existe para Linux y Waydroid no acelera con NVIDIA sola. Plan: el emulador oficial de Google (KVM, `-gpu host`, imagen con Play Store) dentro de la app Android de Onda, con marco de teléfono, girar, volumen, captura, arrastrar APK, íconos en Todas las apps y teclas para juegos. Se baja de Google en su PC, con sus condiciones a la vista: no va dentro de la ISO ni de la actualización. Un solo Android por equipo: Waydroid queda para AMD e Intel. Cuidar los 8 GB de memoria y el disco. Medirlo en su NVIDIA antes de prometer juegos.
 - Quitar la copia de instalación (p4 y p5, 8,5 GB) y cambiar su clave de BitLocker.
