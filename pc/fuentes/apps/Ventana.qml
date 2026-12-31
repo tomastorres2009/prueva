@@ -11,7 +11,7 @@ Window {
     property bool vidrio: String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"
     // Cuanto se ve a traves de la ventana: 50 es lo de fabrica (transparencia.py hace lo mismo con la barra y los demas programas).
     property real transp: Number(sis.lee("ondarc", "Vidrio", "transparencia", 50))
-    function tenue(c) { const a = c.a, n = transp; return Qt.rgba(c.r, c.g, c.b, n <= 50 ? 0.97 + (a - 0.97) * n / 50 : a + (a * 0.3 - a) * (n - 50) / 50) }
+    function tenue(c) { const a = c.a, n = transp, min = c.hslLightness > 0.5 ? 0.72 : 0.3; /* en claro el texto es oscuro: con menos fondo no se lee */ return Qt.rgba(c.r, c.g, c.b, n <= 50 ? 0.97 + (a - 0.97) * n / 50 : a + (a * min - a) * (n - 50) / 50) }
     property real curva: Number(sis.lee("kwinrc", "Round-Corners", "Size", 24))   // las mismas esquinas que las demas ventanas
     function ponVidrio(si) { vidrio = si; sis.abre(["/usr/lib/onda/vidrio.sh", si ? "si" : "no"]) }
     property bool tapa: false                    // algo ocupa toda la ventana: lo de abajo se va

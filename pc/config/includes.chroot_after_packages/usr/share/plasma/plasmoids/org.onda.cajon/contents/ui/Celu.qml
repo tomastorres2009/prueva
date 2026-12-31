@@ -13,10 +13,10 @@ Item { id: p
         MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; onClicked: b.toque() } }
     // Una compu y un celular de vidrio
     component Dibujo: Item { width: 150; height: 104
-        Rectangle { width: 112; height: 74; y: 14; radius: 10; border.width: 2; border.color: "#c0ffffff"; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#e2503a" } GradientStop { position: 1; color: "#a8407f" } } }
+        Rectangle { width: 112; height: 74; y: 14; radius: 10; border.width: 2; border.color: "white"; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#e2503a" } GradientStop { position: 1; color: "#a8407f" } } }
         Rectangle { x: -8; y: 90; width: 128; height: 6; radius: 3; color: "#c0ffffff" }
-        Rectangle { x: 98; width: 48; height: 92; radius: 11; border.width: 2; border.color: "#e0ffffff"; gradient: Gradient { GradientStop { position: 0; color: "#7a55c0" } GradientStop { position: 1; color: "#2f73c4" } } Rectangle { width: 16; height: 4; radius: 2; color: "#c0ffffff"; y: 6; anchors.horizontalCenter: parent.horizontalCenter } }
-        Row { x: 16; y: 40; spacing: 6; Repeater { model: ["campana", "celular", "enviar"]; Rectangle { required property string modelData; width: 24; height: 24; radius: 8; color: "#e6ffffff"; Glifo { anchors.centerIn: parent; nombre: parent.modelData; tam: 14; tinta: "#6a2a6a" } } } } }
+        Rectangle { x: 98; width: 48; height: 92; radius: 11; border.width: 2; border.color: "white"; gradient: Gradient { GradientStop { position: 0; color: "#7a55c0" } GradientStop { position: 1; color: "#2f73c4" } } Rectangle { width: 16; height: 4; radius: 2; color: "#c0ffffff"; y: 6; anchors.horizontalCenter: parent.horizontalCenter } }
+        Row { x: 16; y: 40; spacing: 6; Repeater { model: ["campana", "celular", "enviar"]; Rectangle { required property string modelData; width: 24; height: 24; radius: 8; color: "white"; opacity: 0.92; Glifo { anchors.centerIn: parent; nombre: parent.modelData; tam: 14; tinta: "indigo" } } } } }
 
     Column { visible: !p.hay; anchors.verticalCenter: parent.verticalCenter; width: parent.width; spacing: 14
         Dibujo { anchors.horizontalCenter: parent.horizontalCenter }
@@ -27,7 +27,7 @@ Item { id: p
 
     Item { visible: p.hay; anchors.fill: parent
         Column { id: ca; width: parent.width; spacing: 10
-            Rectangle { width: 54; height: 96; radius: 13; anchors.horizontalCenter: parent.horizontalCenter; border.width: 2; border.color: "#e0ffffff"; opacity: p.hay && p.d.cerca ? 1 : 0.5; gradient: Gradient { GradientStop { position: 0; color: "#7a55c0" } GradientStop { position: 1; color: "#e2503a" } } Rectangle { width: 18; height: 4; radius: 2; color: "#c0ffffff"; y: 7; anchors.horizontalCenter: parent.horizontalCenter }
+            Rectangle { width: 54; height: 96; radius: 13; anchors.horizontalCenter: parent.horizontalCenter; border.width: 2; border.color: "white"; opacity: p.hay && p.d.cerca ? 1 : 0.5; gradient: Gradient { GradientStop { position: 0; color: "#7a55c0" } GradientStop { position: 1; color: "#e2503a" } } Rectangle { width: 18; height: 4; radius: 2; color: "#c0ffffff"; y: 7; anchors.horizontalCenter: parent.horizontalCenter }
                 Letra { visible: p.hay && p.d.carga >= 0; anchors.centerIn: parent; text: p.hay ? p.d.carga + "%" : ""; color: "white"; font.pixelSize: 14; font.weight: Font.DemiBold } }
             Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: p.hay ? p.d.nombre : ""; font.pixelSize: 17; font.weight: Font.DemiBold }
             Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; opacity: 0.9; wrapMode: Text.Wrap; elide: Text.ElideNone; text: !p.hay ? "" : !p.d.cerca ? "No lo veo. Ponlo en el mismo wifi" : p.d.cargando ? "Conectado y cargando" : "Conectado" }

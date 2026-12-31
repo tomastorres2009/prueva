@@ -35,7 +35,7 @@ def tema(n):
                 def otra(m):
                     a = float(re.search(r'fill-opacity="([\d.]+)"', m[0])[1])
                     if a == 0 or re.search(r'fill="#(fff|000|f0f|0ff)"', m[0]): return m[0]
-                    return re.sub(r'fill-opacity="[\d.]+"', 'fill-opacity="%.3f"' % entre(n, .95, a, a * .12), m[0])
+                    return re.sub(r'fill-opacity="[\d.]+"', 'fill-opacity="%.3f"' % entre(n, .95, a, a * (.7 if t == "onda-claro" else .12)), m[0])   # en claro el texto es oscuro: con menos fondo no se lee
                 s = re.sub(r"<[^>]*fill-opacity=[^>]*>", otra, s)
                 with gzip.open(f"{b}/{f}", "wt", encoding="utf-8") as g: g.write(s)
         # Plasma guarda los temas ya dibujados y los reconoce por su version.
@@ -46,7 +46,7 @@ def tema(n):
         if n == 50 or not os.path.isdir(f"{KDE}/{t}"): continue
         os.makedirs(KV, exist_ok=True); shutil.copytree(f"{KDE}/{t}", d); f = f"{d}/{t}.kvconfig"
         with open(f, encoding="utf-8") as g: s = g.read()
-        for k, claro in (("reduce_window_opacity", 74), ("reduce_menu_opacity", 64)):
+        for k, claro in (("reduce_window_opacity", 74 if t == "Onda" else 60), ("reduce_menu_opacity", 64 if t == "Onda" else 50)):
             s = re.sub(rf"(?m)^{k}=(\d+)", lambda m: f"{k}={round(entre(n, 4, int(m[1]), claro))}", s)
         with open(f, "w", encoding="utf-8") as g: g.write(s)
 
