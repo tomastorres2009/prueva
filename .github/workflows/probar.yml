@@ -5,6 +5,7 @@ on:
       guion: { description: "Qué prueba correr", default: "mira" }
       arreglos: { description: "Poner encima los arreglos de la receta (si o no)", default: "no" }
       frecuencia: { description: "Corrida de donde sale Frecuencia (opcional)", default: "" }
+      rama: { description: "De qué rama salen la prueba y los arreglos", default: "onda" }
       armado: { description: "De qué armado sale la ISO", default: "51508065203" }
 permissions: { contents: read, actions: read }
 jobs:
@@ -13,7 +14,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with: { ref: onda, sparse-checkout: "pc/pruebas\npc/herramientas\npc/config/includes.chroot_after_packages\npc/config/packages.chroot" }
+        with: { ref: "${{ inputs.rama }}", sparse-checkout: "pc/pruebas\npc/herramientas\npc/config/includes.chroot_after_packages\npc/config/packages.chroot" }
       - name: Preparar
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
