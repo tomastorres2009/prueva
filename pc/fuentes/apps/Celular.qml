@@ -13,18 +13,21 @@ Window { id: ventana
     readonly property var py: ["/usr/bin/python3", "-I", "/usr/lib/onda/android.py"]
     readonly property rect hueco: Qt.rect(lado, arriba, width - 2 * lado - tira, height - arriba - abajo)
     function dile(met, args, cb) { sis.llama("org.kde.KWin", "/org/onda/Dedos", "org.onda.Dedos", met, args || [], cb || (() => { })) }
-    function acomoda() { dile("CelularHueco", [[hueco.x, hueco.y, hueco.width, hueco.height].join(",")], t => { const si = t === "true"; if (listo && !si && van > 3) { if (cambiando) return; Qt.quit() } if (si) { listo = true; paso = ""; error = "" } }) }
+    function acomoda() { dile("CelularHueco", [[hueco.x, hueco.y, hueco.width, hueco.height].join(",")], t => { const si = t === "true"
+        // Mientras despierta, Android abre y cierra ventanas propias: solo cuando termino, que falte quiere decir que lo cerraron
+        if (obra) return
+        if (si) { listo = true; faltas = 0; paso = ""; error = "" } else if (listo && ++faltas > 2) ventana.close() }) }
+    property bool obra: false; property int faltas: 0
     onHuecoChanged: mira.restart()
     Timer { id: mira; interval: 40; onTriggered: ventana.acomoda() }
     Timer { interval: 1000; repeat: true; running: true; onTriggered: { ventana.van++; ventana.acomoda() } }
-    property bool cambiando: false
-    function empieza(app) { error = ""; paso = "Despertando Android"; cambiando = !!app; sis.sigue("cel", py.concat(["celular"], app ? [app] : [])) }
+    function empieza(app) { error = ""; paso = "Despertando Android"; obra = true; sis.sigue("cel", py.concat(["celular"], app ? [app] : [])) }
     Component.onCompleted: empieza(paginaInicial)
     onClosing: sis.abre(py.concat(["descansa"]))
     Connections { target: puerta; function onPide(p) { if (p) ventana.empieza(p); ventana.requestActivate() } }
     Connections { target: sis
         function onLinea(id, t) { if (id !== "cel" && id !== "apk") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.fase) ventana.paso = r.fase; if (r.error) { ventana.paso = ""; ventana.error = r.error } if (id === "apk" && r.instalada) { ventana.paso = ""; ventana.dice = "Lista: " + r.instalada.nombre; borra.restart() } }
-        function onTermino(id, c) { if (id === "cel") { ventana.cambiando = false; if (c && !ventana.error) ventana.error = "Android no pudo abrir" } } }
+        function onTermino(id, c) { if (id === "cel") { ventana.obra = false; if (c && !ventana.error) ventana.error = "Android no pudo abrir" } } }
     property string dice: ""; Timer { id: borra; interval: 3500; onTriggered: ventana.dice = "" }
     function gira() { const a = hueco.width, b = hueco.height, an = Math.min(b, Screen.desktopAvailableWidth - 2 * lado - tira - 20), al = Math.min(a, Screen.desktopAvailableHeight - arriba - abajo - 20); acostado = !acostado; width = an + 2 * lado + tira; height = al + arriba + abajo }
     function pone(f) { paso = "Instalando la app"; sis.sigue("apk", py.concat(["instala", f])) }
