@@ -195,6 +195,8 @@ public:
         QDBusConnection::sessionBus().send(m);
     }
     Q_INVOKABLE void kwin() { llama(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s, u"reconfigure"_s); }
+    // «reconfigure» solo prende y apaga efectos: para que uno lea sus valores nuevos hay que pedirselo por su nombre.
+    Q_INVOKABLE void afina(const QString &n) { llama(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s, u"reconfigureEffect"_s, {n}); }
     Q_INVOKABLE void efecto(const QString &n, bool si)
     {
         pon(u"kwinrc"_s, u"Plugins"_s, n + u"Enabled"_s, si);
@@ -216,7 +218,7 @@ public:
     }
     Q_INVOKABLE void ponTactil(const QString &ruta, const QString &prop, const QVariant &v) const
     {
-        QDBusInterface(u"org.kde.KWin"_s, ruta, u"org.kde.KWin.InputDevice"_s).setProperty(prop.toLatin1().constData(), v);
+        QDBusInterface(u"org.kde.KWin"_s, ruta, u"org.kde.KWin.InputDevice"_s).setProperty(prop.toLatin1().constData(), prop == u"pointerAcceleration"_s ? QVariant(v.toDouble()) : v);
     }
 
     // Que el resto de Onda (isla, bloqueo) se entere de un cambio.

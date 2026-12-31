@@ -10,6 +10,10 @@ Hoja {
         { id: "file:///usr/share/wallpapers/Onda-Videos/neon.mp4", dice: "Neón en movimiento", foto: "file:///usr/share/wallpapers/Onda-Neon/contents/images/1920x1080.jpg" },
         { id: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg", dice: "Lago, foto fija", foto: "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg" }]
     property string inicio: ""; property string bloqueo: ""; property bool pausaJuego: true; property bool pausaBateria: true
+    // La ventana cambia mientras se arrastra; la barra y los demas programas, al soltar. De a uno: si llega otro valor mientras tanto, va despues.
+    property int borra: -1; property int radio: -1; property int guarda: -1; property bool guardando: false
+    onGuardaChanged: guardaYa()
+    function guardaYa() { if (guardando || guarda < 0) return; const n = guarda; guardando = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/transparencia.py", "pon", String(n)], () => { guardando = false; if (guarda !== n) guardaYa() }) }
     property string para: "inicio"; property var pantallas: []; property int pantalla: 0
     function barra(a) { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/barra.py"].concat(a), t => { try { const o = JSON.parse(t.trim().split("\n").pop()); if (o.pantallas) { pantallas = o.pantallas; if (pantalla) inicio = o.pantallas[pantalla - 1].fondo } } catch (e) { } }) }
     function esVideo(u) { return /\.(mp4|webm|mkv|mov)$/i.test(u) }
@@ -77,9 +81,11 @@ Hoja {
         Tarjeta { Va { va: "temas"; linea: false } Va { va: "dock" } Va { va: "isla" } Va { va: "widgets" } Va { va: "animaciones" } Va { va: "estilo" } },
         Tarjeta { titulo: "Vidrio líquido"
             FilaSi { dice: "Usar vidrio líquido"; abajo: "Apágalo si algún juego va lento"; puesto: ventana.vidrio; onCambia: v => ventana.ponVidrio(v) }
-            Fila { dice: "Desenfoque"; Deslizador { dice: "Desenfoque"; pasos: 14; valor: (Number(sis.lee("kwinrc", "Effect-blurplus", "BlurStrength", 6)) - 1) / 14
-                onSuelta: v => { sis.pon("kwinrc", "Effect-blurplus", "BlurStrength", Math.round(v * 14) + 1); sis.kwin() } } }
+            Fila { visible: ventana.vidrio; dice: "Transparencia"; Deslizador { dice: "Transparencia"; pasos: 20; valor: Number(sis.lee("ondarc", "Vidrio", "transparencia", 50)) / 100
+                onMueve: v => ventana.transp = v * 100; onSuelta: v => h.guarda = Math.round(v * 100) } }
+            Fila { visible: ventana.vidrio; dice: "Desenfoque"; Deslizador { dice: "Desenfoque"; pasos: 14; valor: (Number(sis.lee("kwinrc", "Effect-blurplus", "BlurStrength", 6)) - 1) / 14
+                onMueve: v => { const n = Math.round(v * 14) + 1; if (n !== h.borra) { h.borra = n; sis.pon("kwinrc", "Effect-blurplus", "BlurStrength", n); sis.afina("forceblur") } } } }
             Fila { dice: "Esquinas redondas"; Deslizador { dice: "Esquinas redondas"; pasos: 16; valor: Number(sis.lee("kwinrc", "Round-Corners", "Size", 24)) / 32
-                onSuelta: v => { const r = Math.round(v * 32); ["Size", "InactiveCornerRadius"].forEach(k => sis.pon("kwinrc", "Round-Corners", k, r)); ["TopCornerRadius", "BottomCornerRadius"].forEach(k => sis.pon("kwinrc", "Effect-blurplus", k, r)); sis.kwin() } } } }
+                onMueve: v => { const r = Math.round(v * 32); if (r === h.radio) return; h.radio = r; ventana.curva = r; ["Size", "InactiveCornerRadius"].forEach(k => sis.pon("kwinrc", "Round-Corners", k, r)); ["TopCornerRadius", "BottomCornerRadius"].forEach(k => sis.pon("kwinrc", "Effect-blurplus", k, r)); sis.afina("kwin4_effect_shapecorners"); sis.afina("forceblur") } } } }
     ]
 }

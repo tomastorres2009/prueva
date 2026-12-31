@@ -9,6 +9,10 @@ Window {
     property color acento: colorPuesto()
     // Sin el efecto de KWin no hay desenfoque: el fondo pasa a ser solido para que se lea.
     property bool vidrio: String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"
+    // Cuanto se ve a traves de la ventana: 50 es lo de fabrica (transparencia.py hace lo mismo con la barra y los demas programas).
+    property real transp: Number(sis.lee("ondarc", "Vidrio", "transparencia", 50))
+    function tenue(c) { const a = c.a, n = transp; return Qt.rgba(c.r, c.g, c.b, n <= 50 ? 0.97 + (a - 0.97) * n / 50 : a + (a * 0.3 - a) * (n - 50) / 50) }
+    property real curva: Number(sis.lee("kwinrc", "Round-Corners", "Size", 24))   // las mismas esquinas que las demas ventanas
     function ponVidrio(si) { vidrio = si; sis.abre(["/usr/lib/onda/vidrio.sh", si ? "si" : "no"]) }
     property bool tapa: false                    // algo ocupa toda la ventana: lo de abajo se va
     property string inicio: ""                   // a donde lleva «Volver»; ahi no se muestra
@@ -43,7 +47,7 @@ Window {
 
     Rectangle {
         id: marco
-        anchors.fill: parent; radius: ventana.visibility === Window.Maximized ? 0 : 24; color: ventana.tapa ? (ventana.vidrio ? "#a61c0f28" : "#ff1c0f28") : ventana.vidrio ? "#8f2c1038" : "#ff2a1634"; Behavior on color { ColorAnimation { duration: 220 } } border.width: 1; border.color: "#59ffffff"; clip: true
+        anchors.fill: parent; radius: ventana.visibility === Window.Maximized ? 0 : ventana.curva; color: ventana.tapa ? (ventana.vidrio ? ventana.tenue(Qt.color("#a61c0f28")) : "#ff1c0f28") : ventana.vidrio ? ventana.tenue(Qt.color("#8f2c1038")) : "#ff2a1634"; Behavior on color { ColorAnimation { duration: 220 } } border.width: 1; border.color: "#59ffffff"; clip: true
         ParallelAnimation { id: entrada; NumberAnimation { target: marco; property: "opacity"; from: 0; to: 1; duration: 180 } NumberAnimation { target: cuerpo; property: "scale"; from: 0.975; to: 1; duration: 320; easing.type: Easing.OutCubic } }
         // Mover la ventana desde cualquier zona libre; doble clic la agranda.
         DragHandler { target: null; onActiveChanged: if (active) ventana.startSystemMove() }
