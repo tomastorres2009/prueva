@@ -8,7 +8,11 @@ Categories=Utility;
 MimeType=application/vnd.android.package-archive;
 Keywords=apk;waydroid;celular;juegos;play;
 SingleMainWindow=true
-Actions=Completo;Apagar;
+Actions=Celular;Completo;Apagar;
+
+[Desktop Action Celular]
+Name=Abrir el celular
+Exec=onda-celular
 
 [Desktop Action Completo]
 Name=Pantalla completa

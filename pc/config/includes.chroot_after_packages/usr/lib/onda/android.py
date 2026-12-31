@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Android dentro de Onda (Waydroid). android.py estado | abre [PAQUETE] | completo | instala ARCHIVO.apk | quita PAQUETE | apaga   (JSON)
+"""Android dentro de Onda (Waydroid). android.py estado | celular [PAQUETE] | forma celular|ventanas | abre [PAQUETE] | completo | instala ARCHIVO.apk | quita PAQUETE | apaga   (JSON)
 Android solo gasta memoria mientras se usa: despierta al abrir algo y se apaga desde su ventana."""
 import configparser, glob, json, os, re, subprocess, sys, time, zipfile
 CASA = os.path.expanduser("~"); APPS = CASA + "/.local/share/applications"
@@ -66,8 +66,24 @@ def despierta():
     print(json.dumps({"error": "Android no terminó de despertar"}, ensure_ascii=False)); raise SystemExit(1)
 
 
+def forma(): return corre("kreadconfig6", "--file", "ondarc", "--group", "Android", "--key", "forma", "--default", "celular").stdout.strip() or "celular"
+def viste(f):
+    """Como sale Android: en un telefono, o cada app en su ventana. Lo decide al empezar, asi que si estaba de la otra forma vuelve a empezar."""
+    quiere = "false" if f == "celular" else "true"
+    if corre("waydroid", "prop", "get", "persist.waydroid.multi_windows").stdout.strip() == quiere: return
+    corre("waydroid", "prop", "set", "persist.waydroid.multi_windows", quiere); print(json.dumps({"fase": "Dándole forma de celular" if f == "celular" else "Preparando las ventanas"}, ensure_ascii=False), flush=True)
+    corre("waydroid", "session", "stop", espera=40); time.sleep(3); despierta()
+
+
 def main(a):
-    if a == ["estado"]: return estado()
+    if a == ["estado"]: return {**estado(), "forma": forma()}
+    if len(a) == 2 and a[0] == "forma" and a[1] in ("celular", "ventanas"): corre("kwriteconfig6", "--file", "ondarc", "--group", "Android", "--key", "forma", a[1]); return {"forma": a[1]}
+    if a == ["descansa"]:
+        # Al cerrar el telefono espera tres minutos por si lo vuelven a abrir; si no, Android se apaga y devuelve la memoria
+        subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--unit=onda-android-descansa", "--on-active=180", "/usr/bin/python3", "-I", os.path.abspath(__file__), "duerme"], stderr=subprocess.DEVNULL); return {}
+    if a == ["duerme"]:
+        if corre("pgrep", "-x", "onda-celular").returncode: corre("waydroid", "session", "stop", espera=40)
+        return {}
     e = estado()
     if not e["hay"]: return {"error": "Android no está instalado"}
     if a == ["apaga"]: corre("waydroid", "session", "stop", espera=40); return {"apagado": True}
@@ -88,9 +104,18 @@ def main(a):
             if nueva: return {"instalada": nueva}
             time.sleep(1)
         return {"instalada": {"nombre": os.path.basename(f)}}
+    if a[0] == "celular" and (len(a) == 1 or len(a) == 2 and re.fullmatch(r"[A-Za-z][\w]*(\.[A-Za-z0-9_]+)+", a[1])):
+        corre("systemctl", "--user", "stop", "onda-android-descansa.timer"); despierta(); viste("celular")
+        # Que la ventana la decida quien la mira: con un tamaño fijo, girarlo o agrandarlo no le llegaria
+        for k in ("width", "height"):
+            if corre("waydroid", "prop", "get", "persist.waydroid." + k).stdout.strip(): corre("waydroid", "prop", "set", "persist.waydroid." + k, "")
+        subprocess.Popen(["waydroid", "show-full-ui"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        if len(a) == 2: time.sleep(2); corre("waydroid", "app", "launch", a[1], espera=40)
+        return {"celular": True}
+    if a[0] == "abre" and forma() == "celular": subprocess.Popen(["onda-celular", *a[1:]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); return {"abre": a[-1]}
     if a[0] in ("abre", "quita") and len(a) == 2 and re.fullmatch(r"[A-Za-z][\w]*(\.[A-Za-z0-9_]+)+", a[1]):
         despierta()
-        if a[0] == "abre": r = corre("waydroid", "app", "launch", a[1], espera=40); return {"abre": a[1]} if not r.returncode else {"error": "Esa app no abrió"}
+        if a[0] == "abre": viste("ventanas"); r = corre("waydroid", "app", "launch", a[1], espera=40); return {"abre": a[1]} if not r.returncode else {"error": "Esa app no abrió"}
         r = corre("waydroid", "app", "remove", a[1], espera=60); return {"quitada": a[1]} if not r.returncode else {"error": "No se pudo quitar"}
     if a in (["completo"], ["abre"]): despierta(); subprocess.Popen(["waydroid", "show-full-ui"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); return {"completo": True}
     return {"error": "No conozco esa orden"}

@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Mi celular
-Comment=Su pantalla, su cámara y su micrófono, en la PC
-Exec=onda-ajustes celular
-Icon=smartphone
-Categories=Utility;
+Name=Celular Android
+Comment=Un celular Android en tu PC
+Exec=onda-celular %u
+Icon=onda-android
+Categories=Game;Utility;
+Keywords=android;bluestacks;emulador;celular;telefono;play store;juegos;apk;
+SingleMainWindow=true

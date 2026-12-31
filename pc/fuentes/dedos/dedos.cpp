@@ -2,6 +2,7 @@
 // «Cuatro dedos quietos», que atiende el guion onda-gestos: asi se elige en Ajustes, Gestos, como los demas.
 // Los deslizamientos de cuatro dedos tambien pasan por aqui: KWin les tenia puesta su vista de escritorios y se abrian las dos cosas.
 // Y Alt + 64 en el teclado numerico escribe una @, como en Windows.
+// Y mantiene la pantalla de Android pegada dentro del telefono que dibuja onda-celular (Android no deja que nadie le ponga marco).
 // Tambien cuenta donde esta cada ventana, para que el recuadro de las capturas se pegue a la que se señala.
 #include <core/output.h>
 #include <input.h>
@@ -21,6 +22,7 @@
 #include <QDBusMessage>
 #include <QDBusPendingCall>
 #include <QHash>
+#include <QPointer>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -143,6 +145,73 @@ private:
     Tecladito mio; QSet<quint32> tragadas; QString numero; QPointF va; bool alt = false, propio = false, cuatro = false, hecho = false;
 };
 
+// Dos ventanas que se portan como una: el cuerpo del telefono (onda-celular) y la pantalla de Android, que va en su hueco.
+class Telefono : public QObject
+{
+    Q_OBJECT
+public:
+    Telefono()
+    {
+        auto *e = KWin::workspace();
+        connect(e, &KWin::Workspace::windowAdded, this, &Telefono::llega);
+        tarde.setSingleShot(true); tarde.setInterval(90); connect(&tarde, &QTimer::timeout, this, [this] { encaja(true); });
+        for (auto *w : e->windows()) llega(w);
+    }
+    void hueco(const QRectF &r) { dentro = r; encaja(true); }
+    // La tecla va directo a Android: por el teclado, un atajo de la PC se quedaria con «Inicio»
+    void tecla(quint32 k)
+    {
+        if (!android) return;
+        KWin::workspace()->activateWindow(android);
+        auto *s = KWin::waylandServer() ? KWin::waylandServer()->seat() : nullptr;
+        if (s) { s->notifyKeyboardKey(k, KWin::KeyboardKeyState::Pressed); QTimer::singleShot(40, s, [s, k] { s->notifyKeyboardKey(k, KWin::KeyboardKeyState::Released); }); }
+    }
+    void entera() { if (android) { android->setFullScreen(!android->isFullScreen()); KWin::workspace()->activateWindow(android); } }
+    bool hay() const { return android; }
+private:
+    static bool deAndroid(const KWin::Window *w) { const QString n = w->resourceClass(); return n.compare(u"waydroid"_s, Qt::CaseInsensitive) == 0 || n.startsWith(u"waydroid."_s, Qt::CaseInsensitive); }
+    void llega(KWin::Window *w)
+    {
+        if (w->resourceClass() == u"onda-celular"_s && w->isNormalWindow()) {
+            cuerpo = w; w->setSkipTaskbar(true); w->setSkipPager(true); w->setSkipSwitcher(true);
+            connect(w, &KWin::Window::frameGeometryChanged, this, [this](const QRectF &antes) { if (cuerpo) encaja(antes.size() == cuerpo->frameGeometry().size()); });
+            connect(w, &KWin::Window::interactiveMoveResizeFinished, this, [this] { encaja(true); });
+            connect(w, &KWin::Window::activeChanged, this, [this] { if (cuerpo && cuerpo->isActive() && android) KWin::workspace()->activateWindow(android); });
+            connect(w, &KWin::Window::minimizedChanged, this, [this] { if (android && cuerpo) android->setMinimized(cuerpo->isMinimized()); });
+            connect(w, &KWin::Window::closed, this, [this] { if (android) android->closeWindow(); });
+            for (auto *o : KWin::workspace()->windows()) if (deAndroid(o)) toma(o);
+        } else if (cuerpo && deAndroid(w)) toma(w);
+    }
+    void toma(KWin::Window *w)
+    {
+        if (android == w) return;
+        if (android) disconnect(android, nullptr, this, nullptr);
+        android = w; w->setNoBorder(true);
+        connect(w, &KWin::Window::frameGeometryChanged, this, [this] { if (!mio) tarde.start(); });      // Android intenta agrandarse solo al empezar
+        connect(w, &KWin::Window::activeChanged, this, [this] { if (android && android->isActive() && cuerpo) apila(); });
+        connect(w, &KWin::Window::minimizedChanged, this, [this] { if (android && cuerpo) cuerpo->setMinimized(android->isMinimized()); });
+        connect(w, &KWin::Window::closed, this, [this, w] { if (android == w) { android = nullptr; Q_EMIT cambio(false); } });
+        encaja(true); apila(); KWin::workspace()->activateWindow(w); Q_EMIT cambio(true);
+    }
+    void apila() { KWin::workspace()->raiseWindow(cuerpo); KWin::workspace()->raiseWindow(android); }
+    void encaja(bool todo)
+    {
+        if (!android || !cuerpo || dentro.isEmpty() || mio) return;
+        // Entera (pantalla completa) no necesita telefono
+        if (android->isFullScreen()) return;
+        const QRectF r = dentro.translated(cuerpo->frameGeometry().topLeft());
+        mio = true;
+        if (android->maximizeMode() != KWin::MaximizeRestore) android->setMaximize(false, false, r);
+        // Mover es gratis; cambiar de tamaño le cuesta a Android, asi que se hace al ratito y no en cada punto
+        if (todo && !cuerpo->isInteractiveResize()) { if (android->moveResizeGeometry() != r) android->moveResize(r); } else { android->move(r.topLeft()); tarde.start(); }
+        mio = false;
+    }
+Q_SIGNALS:
+    void cambio(bool hay);
+private:
+    QPointer<KWin::Window> cuerpo, android; QRectF dentro; QTimer tarde; bool mio = false;
+};
+
 class Dedos : public KWin::Plugin, public KWin::InputEventSpy
 {
     Q_OBJECT
@@ -155,12 +224,19 @@ public:
         reloj.setInterval(330);
         connect(&reloj, &QTimer::timeout, this, [] { atajo(u"Cuatro dedos quietos"_s); });
         if (KWin::input()) { KWin::input()->installInputEventSpy(this); if (KWin::waylandServer()) filtro = std::make_unique<Filtro>(); }
-        QDBusConnection::sessionBus().registerObject(u"/org/onda/Dedos"_s, this, QDBusConnection::ExportScriptableSlots);
+        if (KWin::workspace()) { tel = std::make_unique<Telefono>(); connect(tel.get(), &Telefono::cambio, this, &Dedos::Celular); }
+        QDBusConnection::sessionBus().registerObject(u"/org/onda/Dedos"_s, this, QDBusConnection::ExportScriptableSlots | QDBusConnection::ExportScriptableSignals);
     }
     void holdGestureBegin(int dedos, std::chrono::microseconds) override { if (dedos == 4) reloj.start(); }
     void holdGestureEnd(std::chrono::microseconds) override { reloj.stop(); }
     void holdGestureCancelled(std::chrono::microseconds) override { reloj.stop(); }    // empezaron a deslizar o a pellizcar
+Q_SIGNALS:
+    Q_SCRIPTABLE void Celular(bool encendido);
 public Q_SLOTS:
+    // onda-celular dice donde esta el hueco de su pantalla, y devuelve si Android ya esta ahi
+    Q_SCRIPTABLE bool CelularHueco(const QString &d) { const auto l = d.split(u','); if (!tel || l.size() != 4) return false; tel->hueco(QRectF(l[0].toDouble(), l[1].toDouble(), l[2].toDouble(), l[3].toDouble())); return tel->hay(); }
+    Q_SCRIPTABLE void CelularEntera() { if (tel) tel->entera(); }
+    Q_SCRIPTABLE void CelularTecla(int k) { if (tel && (k == 158 || k == 172)) tel->tecla(quint32(k)); }
     // La escala de verdad de la pantalla que tiene ese punto: con 105 %, Qt solo sabe decir 2
     Q_SCRIPTABLE double Escala(int x, int y) const { auto *e = KWin::workspace(); auto *o = e ? e->outputAt(QPointF(x, y)) : nullptr; return o ? o->scale() : 0; }
     // De la de adelante a la de atras: [{x, y, w, h, t}]
@@ -183,6 +259,7 @@ public Q_SLOTS:
 private:
     QTimer reloj;
     std::unique_ptr<Filtro> filtro;
+    std::unique_ptr<Telefono> tel;
 };
 
 class FabricaDedos : public KWin::PluginFactory

@@ -17,7 +17,7 @@ BlurStrength=6
 NoiseStrength=2
 BlurMatching=false
 BlurNonMatching=true
-WindowClasses=kwin_x11
+WindowClasses=kwin_x11\nonda-celular
 BlurDecorations=true
 BlurMenus=true
 BlurDocks=false
@@ -46,6 +46,7 @@ BorderSize=None
 BorderSizeAuto=false
 
 [Round-Corners]
+ExclusionList=onda-celular
 Size=24
 InactiveCornerRadius=24
 OutlineThickness=1

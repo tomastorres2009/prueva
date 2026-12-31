@@ -1,6 +1,9 @@
 // Lo mismo que Splash.qml, en los mismos lugares: de una a otra no se nota el cambio.
-Window.SetBackgroundTopColor(0.09, 0.04, 0.10); Window.SetBackgroundBottomColor(0.17, 0.06, 0.14);
+Window.SetBackgroundTopColor(0, 0, 0); Window.SetBackgroundBottomColor(0, 0, 0);
 w = Window.GetWidth(); h = Window.GetHeight();
+fondo.i = Image("fondo.png"); fondo.s = Sprite(fondo.i.Scale(w, h)); fondo.s.SetPosition(0, 0, -10);
+// El titulo que eligio la persona (Ajustes, Encendido); sin titulo es un punto transparente
+titulo.i = Image("titulo.png"); titulo.s = Sprite(titulo.i); titulo.s.SetPosition(Math.Int(w / 2 - titulo.i.GetWidth() / 2), Math.Int(h * 0.889 - titulo.i.GetHeight() / 2), 1);
 logo.i = Image("logo.png"); logo.s = Sprite(logo.i); logo.s.SetPosition(Math.Int(w / 2 - logo.i.GetWidth() / 2), Math.Int(h / 2 - 60 - logo.i.GetHeight() / 2), 1);
 riel.i = Image("riel.png"); riel.s = Sprite(riel.i); bx = Math.Int(w / 2 - riel.i.GetWidth() / 2); by = Math.Int(h / 2 + 90); riel.s.SetPosition(bx, by, 1);
 barra.o = Image("barra.png"); barra.s = Sprite(); barra.s.SetPosition(bx, by, 2);

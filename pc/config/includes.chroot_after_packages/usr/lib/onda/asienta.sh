@@ -37,6 +37,7 @@ for u in onda-pin.socket onda-guardia onda-primera onda-llegue onda-arregla onda
 for g in 10_linux 30_os-prober 30_uefi-firmware; do [ ! -f /usr/lib/onda/grub/$g.original ] || install -m 755 /usr/lib/onda/grub/en-espanol /etc/grub.d/$g; done
 # La pantalla de carga viaja dentro del arranque: si cambio, hay que meterla de nuevo. Solo entonces, porque tarda.
 if [ -d /run/systemd/system ] && [ ! -d /run/live ] && [ -x /usr/sbin/update-initramfs ]; then
+  /usr/lib/onda/encendido.py rehace >/dev/null 2>&1 || true      # lo que la persona eligio va encima de lo que trae la version
   h=$(cat /usr/share/plymouth/themes/onda/* | sha256sum | cut -c1-32)
   [ "$(cat /var/lib/onda/carga 2>/dev/null)" = "$h" ] || { update-initramfs -u -k all >/dev/null 2>&1 && mkdir -p /var/lib/onda && echo "$h" > /var/lib/onda/carga; } || true
 fi
