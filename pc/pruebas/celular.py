@@ -28,6 +28,9 @@ c = d.get("cuerpo") or {"x": 0, "y": 0, "width": 480, "height": 900}; E = 1920 /
 def boton(n): m.clic(int((c["x"] + c["width"] - 27) * E), int((c["y"] + n) * E))
 P("onda android"); m.clic(int((c["x"] + 60) * E), int((c["y"] + c["height"] - 110) * E)); time.sleep(9); m.foto("app"); P("qdbus6 org.kde.KWin /org/onda/Dedos org.onda.Dedos.CelularTecla 172"); time.sleep(4); m.foto("inicio")
 boton(18 + 8 + 86 + 5 + 88 + 21); time.sleep(12); m.foto("girado"); d = ve(); va("girado entra acostado", dentro(d) and d["android"]["width"] > d["android"]["height"] * 1.6); m.sh("waydroid shell -- wm size", 30)
+ANTES = d
+for k in range(4):      # ida y vuelta varias veces: antes fallaba de a ratos
+    c = ANTES.get("cuerpo") or c; boton(18 + 8 + 86 + 5 + 88 + 21); time.sleep(6); d = ve(); eran = ANTES["android"]["width"] > ANTES["android"]["height"]; va(f"gira otra vez {k + 1}", dentro(d) and (d["android"]["width"] > d["android"]["height"]) != eran); ANTES = d
 P("I=$(qdbus6 org.kde.KWin /org/onda/Dedos org.onda.Dedos.CelularEntera)"); time.sleep(8); m.foto("entera"); P("qdbus6 org.kde.KWin /org/onda/Dedos org.onda.Dedos.CelularEntera"); time.sleep(8); d = ve(); va("vuelve al telefono", dentro(d))
 P("pkill -x onda-celular"); time.sleep(5); m.foto("cerrado"); d = ve(); va("se cierran juntas", not d)
 P("onda android; /usr/lib/onda/android.py forma ventanas; /usr/lib/onda/android.py abre com.android.settings; sleep 20", 300); m.foto("en-ventana"); m.sh("free -m; journalctl -b --no-pager | grep -iE 'kwin.*(crash|segf)|onda-celular' | tail -5 | cut -c1-200"); m.apaga(True); fin()

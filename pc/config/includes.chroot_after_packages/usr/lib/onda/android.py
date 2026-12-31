@@ -23,6 +23,11 @@ def grafica():
     return {"amdgpu": "AMD", "i915": "Intel", "xe": "Intel", "nouveau": "NVIDIA libre"}.get(b, b), "nvidia" in v
 
 
+def cambio():
+    """Se probo con otro controlador u otro nucleo: hay que probarlo de nuevo."""
+    try:
+        with open("/var/lib/onda/waydroid/probado") as f, open("/sys/module/nvidia/version") as g: return f.read().strip() != g.read().strip() + " " + os.uname().release
+    except OSError: return False
 def prendido(): return "RUNNING" in corre("waydroid", "status", espera=15).stdout
 
 
@@ -44,7 +49,7 @@ def estado():
     try: c.read("/var/lib/waydroid/waydroid.cfg")
     except (OSError, configparser.Error): pass
     listo = c.has_section("waydroid"); p = dict(c["properties"]) if c.has_section("properties") else {}
-    return {"hay": True, "listo": listo, "prendido": listo and prendido(), "grafica": g, "solo_nvidia": nv and not g, "arm": "ro.dalvik.vm.native.bridge" in p,
+    return {"hay": True, "listo": listo, "prendido": listo and prendido(), "grafica": g, "solo_nvidia": nv and not g, "nvidia": os.path.exists("/usr/bin/waydroid-nvidia-setup"), "nvidia_cambio": cambio(), "arm": "ro.dalvik.vm.native.bridge" in p,
             "google": listo and "/usr/share" not in c["waydroid"].get("images_path", "/usr/share"), "apps": lista()}
 
 

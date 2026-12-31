@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Lo de Android que necesita permiso de toda la PC. android_raiz.py prepara | arm si|no | google si|no | codigo
+"""Lo de Android que necesita permiso de toda la PC. android_raiz.py prepara | arm si|no | google si|no | nvidia si|no|otra | codigo
 Imprime «fase: texto» y al final «listo: texto» o «error: texto»."""
 import configparser, glob, hashlib, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 V = "/var/lib/waydroid"; CFG = V + "/waydroid.cfg"; TRAIDAS = "/usr/share/waydroid-extra/images"
@@ -116,8 +116,79 @@ def google(si):
         if r.returncode: falla("No se pudo volver")
         for f in ("system.img", "vendor.img"):
             if os.path.exists(f"{V}/images/{f}"): os.unlink(f"{V}/images/{f}")
+    if os.path.exists(NV): fase("Volviendo a poner lo de NVIDIA"); pon_nvidia() or falla("Cambió, pero lo de NVIDIA no quedó. Apágalo y vuelve a prenderlo")
     p = {"persist.waydroid.multi_windows": "true", **(PROPS if os.path.exists(V + "/onda-arm.lista") else {})}
     cfg(p); rehace(); print("listo: " + ("Google Play está puesto. La primera vez hay que registrar el equipo" if si else "Volvió el Android sin Google"))
+
+
+# --- Android dibujando con la NVIDIA: github.com/Shiro836/waydroid-nvidia (MIT). Solo si la persona prende el boton, y con su clave.
+# Se baja de ahi, con las huellas de la version que se reviso; no viaja dentro de Onda y no se actualiza solo.
+VN = "v0.3.0"; BN = f"https://github.com/Shiro836/waydroid-nvidia/releases/download/{VN}/"; NV = "/usr/bin/waydroid-nvidia-setup"; GUARDA = "/var/lib/onda/waydroid"
+PIEZAS = {
+    f"waydroid-nvidia-host-x86_64-{VN}.tar.zst": "0da15da39ef91859bc647d8c97ffc52f7d64485dc62b75c14b76278eac3de18f",
+    f"waydroid-nvidia-guest-android-x86_64-{VN}.tar.zst": "2aba1bdee8cdbc10e591edd534f8a16e73aeeeb5eb04187f5f5ed6defb5a821c",
+    f"waydroid-nvidia-guest-prebuilts-{VN}.tar.zst": "152a706245ec0b7ed30078224201fc67fba6a60cdf389dbfece32b4432be6cbe",
+    f"waydroid-nvidia-native-x86_64-{VN}.tar.zst": "6181d9d062493c7647d47aaa45b93c721c123a131f8337c69269e2c35a40c3f8",
+    f"waydroid-nvidia-vendor-x86_64-{VN}.zip": "fd02c4ad11fc4a2b46119bb9f14c9d8481d40cb7ede1ebf20397c6ddfdbfe64c",
+    f"waydroid-nvidia-vendor-ota-{VN}.json": "72622d5c84e1387d7e8a11c241ae870024bdfe5a59f636b2222f5325ebf5e529"}
+FUENTE = (f"https://github.com/Shiro836/waydroid-nvidia/archive/refs/tags/{VN}.tar.gz", "88730458e7e6d6a402b509d28a6a87c1c16d7dcc457e222d0a473336ccb6930a")
+def lee1(f):
+    try:
+        with open(f) as g: return g.read().strip()
+    except OSError: return ""
+def equipo(): return lee1("/sys/module/nvidia/version") + " " + os.uname().release
+
+
+def pon_nvidia():
+    """Su instalador prueba el controlador en la grafica antes de cambiar nada, y si algo no va deja la imagen que habia."""
+    r = corre(NV, espera=1500); print((r.stdout + r.stderr)[-2500:], file=sys.stderr)
+    if r.returncode == 0:
+        os.makedirs(GUARDA, exist_ok=True)
+        with open(GUARDA + "/probado", "w") as f: f.write(equipo())
+    return r.returncode == 0
+
+
+def sin_nvidia():
+    """Vuelve el Android de Onda, tal como estaba."""
+    corre("waydroid", "container", "stop"); i = "/usr/lib/waydroid-nvidia/install.sh"
+    if os.path.exists(i): r = corre("bash", i, "--uninstall", espera=600); print((r.stdout + r.stderr)[-1500:], file=sys.stderr)
+    d = sorted(glob.glob(GUARDA + "/*.deb")); r = corre("dpkg", "-i", d[-1]) if d else None
+    if not r or r.returncode: r = corre("apt-get", "install", "-y", "--reinstall", "waydroid", espera=900)
+    corre("systemctl", "daemon-reload"); corre("systemctl", "disable", "waydroid-container.service"); cfg(dibujo()); rehace()
+    if os.path.exists(GUARDA + "/probado"): os.unlink(GUARDA + "/probado")
+
+
+def nvidia(que):
+    if que == "no": fase("Volviendo al Android de antes"); sin_nvidia(); print("listo: Android volvió a como estaba"); return
+    v = lee1("/sys/module/nvidia/version")
+    if not v: falla("No hay una gráfica NVIDIA con su controlador andando")
+    if int(v.split(".")[0]) < 570: falla("El controlador de NVIDIA es muy viejo. Actualiza Onda y vuelve a probar")
+    if lee1("/sys/module/nvidia_drm/parameters/modeset") != "Y": falla("Falta reiniciar para que la gráfica quede lista")
+    if que == "otra":      # cambio el controlador o el nucleo: hay que probarla de nuevo o Android no abre
+        fase("Probándolo otra vez en tu gráfica"); pon_nvidia() or falla("Tu gráfica no pasó la prueba. Apágalo para volver al Android de antes"); print("listo: Android ya usa tu NVIDIA"); return
+    if not os.path.exists(CFG): prepara()
+    if shutil.disk_usage("/var/lib").free < 5e9: falla("Faltan 5 GB libres")
+    with tempfile.TemporaryDirectory(dir="/var/tmp") as t:
+        f = f"{t}/waydroid-nvidia-{VN}.tar.gz"
+        try:
+            for n, h in PIEZAS.items(): baja(BN + n, h, f"{t}/{n}")
+            baja(*FUENTE, f)
+        except OSError: falla("Se cortó la descarga. No cambié nada")
+        with open(t + "/SHA256SUMS", "w") as s: s.writelines(f"{h}  {n}\n" for n, h in PIEZAS.items())
+        fase("Preparando el cambio"); os.makedirs(GUARDA, exist_ok=True); PQ = ["lxc", "python3-gbinder", "python3-dbus", "python3-gi", "gir1.2-gtk-3.0", "nftables", "dnsmasq-base", "binutils", "e2fsprogs", "zstd", "git", "make", "patch", "curl"]
+        corre("apt-get", "update", espera=300); r = corre("apt-get", "install", "-y", "--no-install-recommends", *PQ, espera=900)
+        if r.returncode: print(r.stderr[-800:], file=sys.stderr); falla("Faltó un programa de apoyo. No cambié nada")
+        if not glob.glob(GUARDA + "/*.deb"): os.chmod(GUARDA, 0o755); subprocess.run(["apt-get", "download", "-o", "APT::Sandbox::User=root", "waydroid"], cwd=GUARDA, env=AMB, capture_output=True, timeout=300)      # para poder volver aunque no haya internet
+        if not glob.glob(GUARDA + "/*.deb"): falla("No pude guardar una copia del Android de ahora. No cambié nada")
+        os.makedirs(t + "/s"); r = corre("tar", "-xzf", f, "-C", t + "/s", "--strip-components=1")
+        if r.returncode: falla("No se pudo abrir lo que bajó. No cambié nada")
+        corre("waydroid", "container", "stop"); corre("systemctl", "stop", "waydroid-container"); fase("Cambiando el motor de Android"); r = corre("dpkg", "--remove", "waydroid")
+        if r.returncode == 0: r = corre("bash", t + "/s/packaging/install.sh", "--tag", VN, "--from", t, "--no-deps", espera=900)
+        if r.returncode: print((r.stdout + r.stderr)[-2500:], file=sys.stderr); fase("No se pudo. Dejando todo como estaba"); sin_nvidia(); falla("No se pudo instalar. Android quedó como estaba")
+        cfg(quita=("ro.hardware.egl", "ro.hardware.gralloc", "ro.hardware.vulkan"))
+    fase("Probándolo en tu gráfica. Tarda un par de minutos")
+    if not pon_nvidia(): fase("Tu gráfica no lo aceptó. Dejando todo como estaba"); sin_nvidia(); falla("Tu gráfica no pasó la prueba. Android quedó como estaba")
+    print("listo: Android ya usa tu NVIDIA")
 
 
 def codigo():
@@ -129,5 +200,6 @@ def codigo():
 a = sys.argv[1:]
 if a == ["prepara"]: prepara()
 elif len(a) == 2 and a[0] in ("arm", "google") and a[1] in ("si", "no"): {"arm": arm, "google": google}[a[0]](a[1] == "si")
+elif len(a) == 2 and a[0] == "nvidia" and a[1] in ("si", "no", "otra"): nvidia(a[1])
 elif a == ["codigo"]: codigo()
 else: sys.exit(2)

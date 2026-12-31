@@ -29,7 +29,11 @@ Window { id: ventana
         function onLinea(id, t) { if (id !== "cel" && id !== "apk") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.fase) ventana.paso = r.fase; if (r.error) { ventana.paso = ""; ventana.error = r.error } if (id === "apk" && r.instalada) { ventana.paso = ""; ventana.dice = "Lista: " + r.instalada.nombre; borra.restart() } }
         function onTermino(id, c) { if (id === "cel") { ventana.obra = false; if (c && !ventana.error) ventana.error = "Android no pudo abrir" } } }
     property string dice: ""; Timer { id: borra; interval: 3500; onTriggered: ventana.dice = "" }
-    function gira() { const a = hueco.width, b = hueco.height, an = Math.min(b, Screen.desktopAvailableWidth - 2 * lado - tira - 20), al = Math.min(a, Screen.desktopAvailableHeight - arriba - abajo - 20); acostado = !acostado; width = an + 2 * lado + tira; height = al + arriba + abajo }
+    function gira() { const a = hueco.width, b = hueco.height, an = Math.min(b, Screen.desktopAvailableWidth - 2 * lado - tira - 20), al = Math.min(a, Screen.desktopAvailableHeight - arriba - abajo - 20); acostado = !acostado; quiere = Qt.size(Math.round(an + 2 * lado + tira), Math.round(al + arriba + abajo)); veces = 0; aplica() }
+    // El ancho y el alto viajan por separado, y KWin puede contestar con la medida vieja entre uno y otro: se insiste hasta que quede
+    property size quiere: Qt.size(0, 0); property int veces: 0
+    function aplica() { width = quiere.width; height = quiere.height; insiste.restart() }
+    Timer { id: insiste; interval: 220; onTriggered: if ((Math.abs(ventana.width - ventana.quiere.width) > 2 || Math.abs(ventana.height - ventana.quiere.height) > 2) && ++ventana.veces < 8) ventana.aplica() }
     function pone(f) { paso = "Instalando la app"; sis.sigue("apk", py.concat(["instala", f])) }
 
     // --- cuerpo ---
