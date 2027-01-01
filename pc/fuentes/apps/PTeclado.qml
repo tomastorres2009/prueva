@@ -39,9 +39,9 @@ Hoja {
         Fila { dice: "Cambiar o crear atajos"; flecha: true; onToque: ventana.pagina = "atajos" } }
     derecha: [
         Tarjeta { titulo: "División de pantalla"
-            FilaSi { dice: "Repartir ventanas al arrastrar"; abajo: "Lleva una ventana hacia arriba y suéltala en un cuadro"; puesto: String(sis.lee("kwinrc", "Plugins", "onda-divisionEnabled", true)) === "true"; onCambia: v => { sis.pon("kwinrc", "Plugins", "onda-divisionEnabled", v); sis.kwin() } } },
+            FilaSi { dice: "Repartir ventanas al arrastrar"; abajo: "Lleva una ventana hacia arriba y suéltala en un cuadro"; puesto: String(sis.lee("kwinrc", "Plugins", "onda-divisionEnabled", true)) === "true"; onCambia: v => { puesto = v; sis.pon("kwinrc", "Plugins", "onda-divisionEnabled", v); sis.kwin() } } },
         Tarjeta { titulo: "Ventanas"
-            FilaSi { dice: "Recordar el lugar de cada programa"; abajo: "Abre donde lo dejaste, y del mismo tamaño"; puesto: String(sis.lee("kwinrc", "Script-onda-lugar", "Recuerda", true)) === "true"; onCambia: v => { sis.pon("kwinrc", "Script-onda-lugar", "Recuerda", v); sis.kwin() } } },
+            FilaSi { dice: "Recordar el lugar de cada programa"; abajo: "Abre donde lo dejaste, y del mismo tamaño"; puesto: String(sis.lee("kwinrc", "Script-onda-lugar", "Recuerda", true)) === "true"; onCambia: v => { puesto = v; sis.pon("kwinrc", "Script-onda-lugar", "Recuerda", v); sis.kwin() } } },
         Tarjeta { titulo: "Ventana con una mano"
             FilaMenu { dice: "Esquina para jalar"; property string cual: String(sis.lee("kwinrc", "Script-onda-mano", "Mano", "derecha")); elegida: cual; opciones: [{ id: "derecha", dice: "Derecha" }, { id: "izquierda", dice: "Izquierda" }]
                 onElige: v => { cual = v; sis.pon("kwinrc", "Script-onda-mano", "Mano", v); sis.kwin() } }
