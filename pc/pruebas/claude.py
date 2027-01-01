@@ -1,12 +1,12 @@
 """Que Claude vea y maneje la PC: apagado no puede nada, prenderlo pide la clave, ve, toca, escribe y ordena; lo de administrador lo acepta la persona, y pararlo corta todo."""
 from pasos import *
-import json, re, shlex
+import base64, json, re, shlex
 CLAVE = "mareazul72"; va, fin = cuenta(); m = Maquina(disco("claude"), f"{AQUI}/onda.iso", "claude"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(50); m.sh("pkill onda-bienvenida"); al_dia(m); time.sleep(6)
 # la sesion de prueba deja hacer todo sin clave: aca se pone como en una PC instalada
 m.sh(f"echo onda:{CLAVE} | chpasswd; ls /etc/polkit-1/rules.d /usr/share/polkit-1/rules.d /var/lib/polkit-1 2>/dev/null; grep -lis live /etc/polkit-1/rules.d/* /usr/share/polkit-1/rules.d/*; rm -f /etc/polkit-1/rules.d/*live* /usr/share/polkit-1/rules.d/*live*; id onda; systemctl restart polkit; ls -l /usr/lib/onda/claude*.py")
 m.trae_a("pruebas/claude_dentro.py", "/tmp/dentro.py"); P = mano(m)
 def C(n, d=None, foto="", espera=60): return P(f"python3 /tmp/dentro.py {n} {shlex.quote(json.dumps(d or {}))} {foto}", espera)
-def suelto(o): m.sh("rm -f /tmp/suelto", calla=True); m.abre("bash", "-c", shlex.quote(shlex.quote(f"({o}) >/tmp/suelto 2>&1; echo FIN >>/tmp/suelto")))
+def suelto(o): b = base64.b64encode(f"export LANG=es_CO.UTF-8 NO_COLOR=1; ( {o} ) >/tmp/suelto 2>&1; echo FIN >>/tmp/suelto".encode()).decode(); m.sh("rm -f /tmp/suelto", calla=True); m.abre("bash", "-c", f"'echo {b} | base64 -d | bash'")
 def llega(t, s=40): return "si" in m.sh(f"for i in $(seq {s}); do grep -q FIN /tmp/suelto 2>/dev/null && break; sleep 1; done; cat /tmp/suelto | cut -c1-300; grep -qF {shlex.quote(t)} /tmp/suelto && echo si", s + 15).splitlines()[-1:]
 def dentro(n, d): return f"python3 /tmp/dentro.py {n} {shlex.quote(json.dumps(d))}"
 
