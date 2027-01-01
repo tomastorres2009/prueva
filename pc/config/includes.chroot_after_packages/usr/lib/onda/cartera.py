@@ -24,7 +24,7 @@ def abre(llave):
     os.environ.setdefault("DBUS_SESSION_BUS_ADDRESS", f"unix:path=/run/user/{os.getuid()}/bus")
     import dbus
     k = dbus.Interface(dbus.SessionBus().get_object("org.kde.kwalletd6", "/modules/kwalletd6"), "org.kde.KWallet")
-    if not k.isOpen("kdewallet"): k.pamOpen("kdewallet", dbus.ByteArray(llave), 0)
+    if not k.isOpen("kdewallet", signature="s"): k.pamOpen("kdewallet", dbus.ByteArray(llave), 0)
 if __name__ == "__main__":
     if sys.argv[1:] in (["clave"], ["llave"]):      # las llama PAM al desbloquear; nunca estorban
         try:
