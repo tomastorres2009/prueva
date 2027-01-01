@@ -17,8 +17,11 @@ Item {
     property date ahora: new Date()
     // Al encender, la sesion se arma bloqueada, detras de esta pantalla. Si la clave llega antes que el escritorio, se espera aca con la foto: despues ya no se ve nada a medias.
     property bool entrando: false; readonly property bool listo: !sabe.item || sabe.item.listo
-    function pasa() { if (listo) { Qt.quit(); return } activa = true; entrando = true; tope.start() }
-    onListoChanged: if (entrando) Qt.quit()
+    // La primera vez desde que se encendio se saluda siempre, aunque el escritorio ya este; las demas se entra al instante
+    property bool saludado: false; function sale() { if (entrando && listo && saludado) Qt.quit() }
+    function pasa() { if (entrando) return; var nueva = sabe.item && sabe.item.recien; if (listo && !nueva) { Qt.quit(); return } saludado = !nueva; activa = true; entrando = true; tope.start(); if (nueva) saludo.start() }
+    onListoChanged: sale()
+    Timer { id: saludo; interval: 1500; onTriggered: { ui.saludado = true; ui.sale() } }
     Timer { id: tope; interval: 15000; onTriggered: Qt.quit() }
     Loader { id: sabe; source: "EnlaceSesion.qml" }
     readonly property real e: Math.min(1, height / 860)

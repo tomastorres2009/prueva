@@ -349,11 +349,11 @@ WallpaperItem {
         // Onda: la foto del mismo paisaje queda debajo, para que nunca se vea negro mientras carga el video.
         Image {
             anchors.fill: parent
-            readonly property string cual: String(main.currentSource?.filename ?? "")   // al nacer todavia no se sabe: no se pone uno que despues cambie
-            source: cual ? "file:///usr/share/wallpapers/" + (cual.indexOf("aurora") >= 0 ? "Onda-Aurora" : "Onda-Atardecer") + "/contents/images/2560x1440.jpg" : ""
+            readonly property string cual: String(main.configuration.VideoUrls ?? "")   // del ajuste y no del reproductor: se sabe desde el primer cuadro
+            source: cual ? "file:///usr/share/wallpapers/" + (cual.indexOf("aurora.mp4") >= 0 ? "Onda-Aurora/contents/images/2560x1440.jpg" : cual.indexOf("neon.mp4") >= 0 ? "Onda-Neon/contents/images/1920x1080.jpg" : "Onda-Atardecer/contents/images/2560x1440.jpg") : ""
             sourceSize.width: width
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            asynchronous: false   // con la pantalla bloqueada solo se dibuja un cuadro: si la foto llegara tarde, al entrar se veria negro un instante
         }
 
         FadePlayer {
