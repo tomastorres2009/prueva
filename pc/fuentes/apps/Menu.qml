@@ -11,7 +11,7 @@ Item {
         hoja.x = Math.max(12, p.x - hoja.width + 9); const alto = Math.min(340, ops.length * 38 + 14)
         const cabe = p.y + alto < n.height - 12
         hoja.y = cabe ? p.y : Math.max(12, p.y - quien.height - alto); hoja.origen = cabe ? Item.TopRight : Item.BottomRight
-        abierto = true; vista.currentIndex = Math.max(0, ops.findIndex(o => String(o.id) === elegida)); vista.forceActiveFocus()
+        abierto = true; vista.currentIndex = Math.max(0, ops.findIndex(o => String(o.id) === elegida)); vista.forceLayout(); vista.positionViewAtIndex(vista.currentIndex, ListView.Center); vista.forceActiveFocus()
     }
     // Menu del clic derecho: donde esta el puntero.
     function abreEn(quien, x, y, ops, cb) {
@@ -30,6 +30,7 @@ Item {
         Behavior on scale { SpringAnimation { spring: 5; damping: 0.42; epsilon: 0.002 } }
         Esmerilado { width: hoja.width; height: hoja.height; detras: n.detras }
         ListView { id: vista; anchors.fill: parent; anchors.margins: 7; clip: true; model: n.opciones; boundsBehavior: Flickable.StopAtBounds
+            highlightMoveDuration: 0      // sin esto una lista larga se deslizaba hasta 3 segundos al abrir, y lo que uno tocaba mientras tanto se perdia
             Keys.onEscapePressed: n.cierra(); Keys.onReturnPressed: n.toma(n.opciones[currentIndex])
             delegate: Rectangle { required property var modelData; required property int index
                 width: vista.width; height: 38; radius: 11; color: q.containsMouse || ListView.isCurrentItem && vista.activeFocus ? "#33ffffff" : "transparent"
