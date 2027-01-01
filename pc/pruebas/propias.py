@@ -1,4 +1,5 @@
 """Las apps que reemplazan a las de KDE: Textos, PDF, Tienda y Reproductor. Que abran solas al tocar un archivo y hagan lo suyo."""
+import re
 from pasos import *
 import json
 va, fin = cuenta(); m = Maquina(disco("propias"), f"{AQUI}/onda.iso", "propias"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(40); m.sh("pkill onda-bienvenida"); al_dia(m); m.sh("sh /usr/lib/onda/asienta.sh 2>&1 | tail -3; apt-get update -qq; DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $(cat /usr/share/onda/hacen-falta) 2>&1 | tail -3", 400); m.sh("systemctl stop sddm; for i in $(seq 40); do pgrep -u 1000 >/dev/null || break; sleep .5; done; systemctl start sddm", 60); time.sleep(15); m.hasta("pgrep -x plasmashell", "escritorio otra vez", 200); time.sleep(45); m.sh("pkill onda-bienvenida"); P = mano(m)
@@ -23,7 +24,7 @@ m.tecla("meta_l", "shift", "p"); time.sleep(3); m.foto("ventanita"); m.sh("pkill
 # Tienda
 m.abre("onda-tienda"); time.sleep(25); m.foto("tienda"); r = P("python3 -I /usr/lib/onda/tienda.py lista | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d.get(\"l\", [])), d.get(\"error\"))'", 90)
 if r.split()[:1] == ["0"] or "None" not in r: time.sleep(120); m.foto("tienda-trajo"); r = P("python3 -I /usr/lib/onda/tienda.py lista | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d.get(\"l\", [])), d.get(\"error\"))'", 90)
-va("la Tienda tiene catalogo", r.split()[:1] != [] and r.split()[0].isdigit() and int(r.split()[0]) > 1000); m.abre("onda-tienda", "busca:dibujar"); time.sleep(6); m.foto("tienda-busca"); m.abre("onda-tienda", "appstream://org.gimp.GIMP"); time.sleep(12); m.foto("tienda-ficha"); m.sh("pkill onda-tienda")
+va("la Tienda tiene catalogo", r.split()[:1] != [] and r.split()[0].isdigit() and int(r.split()[0]) > 1000); m.abre("onda-tienda", "busca:dibujar"); time.sleep(6); m.foto("tienda-busca"); m.abre("onda-tienda", "appstream://org.gimp.GIMP"); time.sleep(12); m.foto("tienda-ficha"); r = P("python3 -I /usr/lib/onda/tienda.py ficha org.gimp.GIMP"); va("la ficha sale en español", "GIMP es" in r and not re.search("[\u0400-\u04ff]", r)); m.sh("pkill onda-tienda")
 # Buscar, Archivos y Ajustes como los pidio Tomas
 P("python3 -I /usr/lib/onda/atajos.py buscar"); time.sleep(3); m.foto("buscar"); m.escribe("calcu"); time.sleep(3); m.foto("buscar-calcu"); m.tecla("ret"); time.sleep(5); va("lo que se busca se abre", viva("onda-calculadora")); m.sh("pkill onda-calculador")
 m.tecla("meta_l", "s"); time.sleep(3); m.foto("windows-s"); m.tecla("esc"); time.sleep(1)

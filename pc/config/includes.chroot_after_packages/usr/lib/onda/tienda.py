@@ -89,12 +89,13 @@ def trae():
 
 
 def texto(x):
-    """La descripcion, parrafo por parrafo, en español si lo hay."""
+    """La descripcion, parrafo por parrafo, en español si lo hay y si no en ingles. El idioma viene en cada parrafo o en la descripcion entera: un programa puede traer una por idioma."""
     a, b = [], []
-    for e in x.iter():
-        if e.tag not in ("p", "li"): continue
-        t = " ".join("".join(e.itertext()).split()); l = e.get(L, "")
-        if t and l[:2] in ("", "es"): (a if l else b).append(("• " if e.tag == "li" else "") + t)
+    for d in x.findall("description"):
+        for e in d.iter():
+            if e.tag not in ("p", "li"): continue
+            t = " ".join("".join(e.itertext()).split()); l = (e.get(L) or d.get(L) or "").replace("_", "-").lower()
+            if t and l in ("", "c", "en", "es"): (a if l == "es" else b).append(("• " if e.tag == "li" else "") + t)
     return ("\n".join(a), True) if len(a) * 2 > len(b) else ("\n".join(b), False)
 def al_espanol(t):
     sys.path.insert(0, "/usr/lib/onda"); sys.dont_write_bytecode = True
@@ -108,7 +109,7 @@ def ficha(i):
     for _, x in ET.iterparse(abre(f)):
         if x.tag != "component": continue
         if x.findtext("id", "").removesuffix(".desktop") != i: x.clear(); continue
-        d = x.find("description"); t, e = texto(d) if d is not None else ("", True); g = f"{C}/tienda-fichas/{i}.json"; v = next((r for r in x.findall("releases/release")), None); ya = lee(g) or {}
+        t, e = texto(x); g = f"{C}/tienda-fichas/{i}.json"; v = next((r for r in x.findall("releases/release")), None); ya = lee(g) or {}
         if t and not e:
             if ya.get("de") != t[:200]: ya = {"de": t[:200], "t": al_espanol(t[:4000])}; pone(g, ya)
             t = ya["t"]
