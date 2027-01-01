@@ -74,7 +74,7 @@ def prueba(p):
             subprocess.run("for a in $(ps -eo comm,args | grep -oE '^onda-[a-z]+' | sort -u | grep -vE 'onda-(ajustes|isla)'); do pkill -x $a; done", shell=True); time.sleep(.8); continue
         if n.endswith(", Elegir"): r["bien"] += len(op) > 1; continue      # una lista para agregar, no guarda nada
         if ", " in n and len(op) > 1:      # una lista: se elige otra y tiene que quedar
-            vale = n.split(", ", 1)[1]; otra = next(((y, m) for y, m in op if m and m != vale and not m.startswith(vale + " ") and not re.search(r"otro|…|\.\.\.", m)), None)
+            vale = n.split(", ", 1)[1]; otra = next(((y, m) for y, m in op if m and m != vale and not m.startswith(vale + " ") and not re.search(r"otro|…|\.\.\.|^(5120|4096|3840|2560) ×", m)), None)
             if not otra: continue
             boton(otra[0]); time.sleep(2.4); dentro(p); q = next((m for m, _ in filas() if m.split(", ")[0] == clave), None)
             if q is None: r["raro"].append(f"lista «{clave}»: ya no esta despues de elegir «{otra[1]}»"); continue
