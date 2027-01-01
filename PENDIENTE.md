@@ -55,3 +55,8 @@ Barras de Ajustes (faltaba `reconfigureEffect`), Transparencia, menú con celula
 - Control de Claude (lo pidió a las 18:48: «que tú puedas controlar mi PC por completo»). La app oficial de Claude para Linux no trae control de pantalla; Onda se le conecta como herramienta MCP. `claude.py` (mcp, sirve, prende, apaga), `claude_raiz.py` (administrador), `org.onda.claude.policy`, `PClaude.qml`, estado «claude» de la isla, Ctrl + Alt + Esc, `onda claude`, voz. Prueba: `claude.py`.
 - Reglas que no se aflojan: apagado de fábrica; prenderlo pide la clave y deja una marca del administrador en /run; cada orden de administrador se pregunta con la orden a la vista y la clave (sin «keep»); con la clave a medio escribir o la pantalla bloqueada no mira ni toca; apagarlo mata lo que esté en marcha.
 - Falta ver con la cuenta de Tomás: que la app de Claude cargue la herramienta, y usarlo desde el celular (tareas en la nube enlazadas a la PC, con Claude abierto ahí; planes de pago).
+
+## 1 ene 2027: 0.25 publicada, 0.26 lista
+- 0.25 publicada (53108663607), firma y archivos verificados.
+- 0.26 en `onda` desde `onda26`. Pruebas: actualiza 53118810122 y entrada 53128094344, todo bien. Trae: entrada bloqueada desde el arranque (`entra.sh`, LockOnStart), foto y clave, clave y PIN que valen al reiniciar y abren el llavero (`cartera.py`, `pin.py`, `persona.py`), luz/puntero/turbo al instante, cajón a pantalla completa, sin ventanas viejas.
+- Queda para la 0.27: entre el logo y la entrada aún hay ~3 s en negro; `onda-quieta` (logo en la consola) se apaga antes de tiempo.
