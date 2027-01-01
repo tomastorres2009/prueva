@@ -8,7 +8,7 @@ from entiende import plano
 from recado import Fallo, pide
 
 SIGNOS = {"punto": ".", "coma": ",", "dos puntos": ":", "punto y coma": ";", "signo de pregunta": "?", "cierra pregunta": "?", "cierra signo de pregunta": "?", "signo de exclamacion": "!", "cierra exclamacion": "!", "puntos suspensivos": "…"}
-RENGLON = r"(?:punto y aparte|nuev[oa] (?:rengl[oó]n|l[ií]nea|p[aá]rrafo)|salto de l[ií]nea)"
+RENGLON = r"(?:punto,? (?:y |i |e |ya |gl?i |li |il |en |el )?a ?parte|nuev[oa] (?:rengl[oó]n|l[ií]nea|p[aá]rrafo)|salto de l[ií]nea)"
 DENTRO = [(rf"[\s,.]*\b{RENGLON}\b[\s,.]*", lambda m: ("." if "punto" in m[0].lower() else "") + "\n"),
           (r"[\s,.]*\bpunto y seguido\b[\s,.]*", ". "), (r"[\s,.]*\bpunto y coma\b[,.]*", ";"),
           (r"\babre (?:signo de )?pregunta\b[\s,.]*", "¿"), (r"[\s,.]*\bcierra (?:signo de )?pregunta\b[,.]*", "?"),
