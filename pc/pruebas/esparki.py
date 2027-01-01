@@ -3,7 +3,7 @@ from pasos import *
 import json as js, re
 va, fin = cuenta(); m = Maquina(disco("esparki"), f"{AQUI}/onda.iso", "esparki"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(40); m.sh("pkill onda-bienvenida"); al_dia(m)
 m.sh("cd /tmp; F=$(curl -s http://10.0.2.2:8124/ | grep -o 'onda-vidrio_[0-9.]*_amd64.deb' | sort -V | tail -1); curl -fsS http://10.0.2.2:8124/$F -o $F && dpkg -i $F 2>&1 | tail -1; apt-get update -q 2>&1 | tail -1; apt-get install -y -q python3-onnxruntime 2>&1 | tail -2", 400)
-m.sh("systemctl restart sddm", 60); time.sleep(15); m.hasta("pgrep -x plasmashell", "escritorio otra vez", 200); time.sleep(40); m.sh("pkill onda-bienvenida"); P = mano(m)
+m.sh("systemctl stop sddm; for i in $(seq 40); do pgrep -u 1000 >/dev/null || break; sleep .5; done; systemctl start sddm", 60); time.sleep(15); m.hasta("pgrep -x plasmashell", "escritorio otra vez", 200); time.sleep(40); m.sh("pkill onda-bienvenida"); P = mano(m)
 P("kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; qdbus6 org.freedesktop.ScreenSaver /ScreenSaver configure; pactl load-module module-null-sink sink_name=mic; pactl load-module module-null-sink sink_name=sale; pactl set-default-sink sale; pactl set-default-source mic.monitor; pactl info | tail -4")
 HAZ = r'''
 import sys, wave, array; sys.path[:0] = ["/usr/lib/onda/esparki", "/usr/lib/onda/voz"]; import voz; b = voz.Boca(); t = b.prepara()
