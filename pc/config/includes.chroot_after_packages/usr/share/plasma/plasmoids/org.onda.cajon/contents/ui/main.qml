@@ -87,13 +87,13 @@ PlasmoidItem {
         onWidthChanged: ubica(); onHeightChanged: ubica()
         function ubica() {
             const g = Qt.rect(raiz.Screen.virtualX, raiz.Screen.virtualY, raiz.Screen.width, raiz.Screen.height)
-            if (cajon.enLista) { x = g.x + 14; y = g.y + g.height - 82 - height } else { x = g.x + (g.width - width) / 2; y = g.y + Math.max(raiz.forma === "completo" ? 50 : 56, (g.height - 76 - height) / 2 + 14) }
+            if (cajon.grande) { x = g.x; y = g.y } else if (cajon.enLista) { x = g.x + 14; y = g.y + g.height - 82 - height } else { x = g.x + (g.width - width) / 2; y = g.y + Math.max(raiz.forma === "completo" ? 50 : 56, (g.height - 76 - height) / 2 + 14) }
         }
         mainItem: Cajon { id: cajon; categorias: raiz.categorias; runner: busca; diario: arbol.favoritesModel; onCierra: raiz.abierto = false; onAparta: si => { d.hideOnWindowDeactivate = !si; d.opacity = si ? 0 : 1; zona.visible = si }
             recientes: papeles; usadas: masUsadas
             readonly property real extra: editando ? 300 : Plasmoid.configuration.celular && raiz.forma === "ventana" ? 244 : 0
             // Crece con las filas hasta donde alcance la pantalla: con iconos grandes no hay que rodar tanto.
-            width: Math.min(raiz.Screen.width - 60, raiz.forma === "completo" ? raiz.Screen.width - 60 : raiz.forma === "lista" ? 400 + extra : 948 + extra)
-            height: raiz.forma === "completo" ? raiz.Screen.height - 150 : raiz.forma === "lista" ? Math.min(700, raiz.Screen.height - 170) : Math.min(raiz.Screen.height - 170, Math.max(editando ? 600 : 460, justo)) }
+            width: grande ? raiz.Screen.width - d.margins.left - d.margins.right : Math.min(raiz.Screen.width - 60, raiz.forma === "completo" ? raiz.Screen.width - 60 : raiz.forma === "lista" ? 400 + extra : 948 + extra)
+            height: grande ? raiz.Screen.height - 78 - d.margins.top - d.margins.bottom : raiz.forma === "completo" ? raiz.Screen.height - 150 : raiz.forma === "lista" ? Math.min(700, raiz.Screen.height - 170) : Math.min(raiz.Screen.height - 170, Math.max(editando ? 600 : 460, justo)) }
     }
 }
