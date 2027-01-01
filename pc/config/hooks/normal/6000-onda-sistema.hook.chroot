@@ -65,7 +65,7 @@ if ldd /usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/plugins/onda-dedos.so | grep '
 f=/usr/share/kglobalaccel/org.kde.spectacle.desktop; if [ -e $f ]; then dpkg-divert --quiet --local --rename --divert /usr/share/onda/spectacle-teclas.kde --add $f || exit 1; fi
 # El comando y sus piezas tienen que abrir
 python3 -I /usr/bin/onda ayuda >/dev/null; python3 -I -c "import dbus, gi, PIL"
-for x in onda-isla onda-compartir onda-internet onda-ajustes onda-defensa onda-esparki onda-bienvenida onda-gaming onda-musica onda-galeria onda-tareas onda-calculadora onda-claves onda-estudio onda-pdf onda-video onda-android onda-alarmas onda-notas onda-clima onda-calendario onda-grabadora onda-portapapeles onda-traductor onda-camara onda-herramientas onda-ia onda-graba; do if ldd /usr/bin/$x | grep "not found"; then exit 1; fi; done
+for x in onda-isla onda-codigos onda-compartir onda-internet onda-ajustes onda-defensa onda-esparki onda-bienvenida onda-gaming onda-musica onda-galeria onda-tareas onda-calculadora onda-claves onda-estudio onda-pdf onda-video onda-android onda-alarmas onda-notas onda-clima onda-calendario onda-grabadora onda-portapapeles onda-traductor onda-camara onda-herramientas onda-ia onda-graba; do if ldd /usr/bin/$x | grep "not found"; then exit 1; fi; done
 # Windows + punto abre los emojis de Onda, no los de KDE
 sed -i '/^X-KDE-Shortcuts=/d' $(readlink -f /usr/share/applications/org.kde.plasma.emojier.desktop) $(readlink -f /usr/share/kglobalaccel/org.kde.plasma.emojier.desktop 2>/dev/null) || true
 # Compartir carpetas en la red viene apagado: lo prende Herramientas cuando se comparte la primera

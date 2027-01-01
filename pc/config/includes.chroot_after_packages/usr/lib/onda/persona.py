@@ -69,9 +69,17 @@ def clave(d):
     vieja, nueva = str(d.get("actual") or ""), clave_limpia(d.get("nueva"))
     if re.search(r"[\x00-\x1f]", vieja): raise Mal("La contraseña actual no es esa")
     if vieja == nueva: raise Mal("La nueva es igual a la que ya tienes")
+    import importlib.util
+    def pieza(n): s = importlib.util.spec_from_file_location(n, f"/usr/lib/onda/{n}.py"); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+    cod = pieza("codigos")
+    if cod.pide({"que": "cod_puede"}).get("ok") is False: raise Mal(cod.NO)
     # Con «passwd» el sistema comprueba la actual; el camino de administrador se la saltaria.
     r = subprocess.run(["passwd"], input=f"{vieja}\n{nueva}\n{nueva}\n", capture_output=True, text=True, timeout=40, env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"})
-    if r.returncode == 0: return {"bien": True}
+    if r.returncode == 0:
+        cod.pide({"que": "cod_hecho"})
+        try: pieza("cartera").muda(vieja, nueva)      # el llavero de Chrome y del wifi se sigue abriendo solo, ahora con la nueva
+        except Exception as e: print("llavero:", repr(e), file=sys.stderr)
+        return {"bien": True}
     t = (r.stdout + r.stderr).lower()
     if "longer" in t or "short" in t: raise Mal("Es muy corta. Prueba una más larga")
     if "simple" in t or "palindrome" in t or "similar" in t or "wrapped" in t or "case changes" in t: raise Mal("Se parece mucho a la anterior o es muy fácil")

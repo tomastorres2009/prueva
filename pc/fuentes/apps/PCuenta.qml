@@ -11,6 +11,11 @@ Hoja {
     // Lo escrito va por la entrada del programa: una clave en la orden quedaria a la vista de cualquiera.
     function hace(que, args, dato, hecho) { nota = ""; yendo = que; dicho = hecho; sis.entrega("cambia", py.concat(args), JSON.stringify(dato || {})) }
     property string dicho: ""
+    // Con la proteccion con codigos puesta, cambiar la contraseña pide un codigo y una hora
+    property var cod: ({ si: false, fase: "", falta: 0 }); readonly property bool frena: cod.si && cod.fase !== "listo"
+    function codigos(q, d) { sis.entrega("cod", ["/usr/bin/python3", "-I", "/usr/lib/onda/codigos.py", q], JSON.stringify(d || {})) }
+    Timer { interval: 15000; repeat: true; running: h.visible && h.cod.si; onTriggered: h.codigos("estado") }
+    Connections { target: sis; function onLinea(id, t) { if (id !== "cod") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.error) { h.bien = false; h.nota = r.error } else { h.cod = r; if (r.nuevo) { h.nota = ""; qn.enfoca() } } } }
     property string dedo: ""; property bool leyendo: false; property int veces: 0
     Connections { target: sis
         function onLinea(id, t) { if (id !== "huella") return; if (/enroll-stage-passed/.test(t)) { h.veces++; h.dedo = "Bien. Levántalo y ponlo otra vez (" + h.veces + ")" } else if (/enroll-completed/.test(t)) h.dedo = "Listo, ya puedes entrar con ese dedo"; else if (/retry|swipe|centered|remove/.test(t)) h.dedo = "No se leyó bien. Prueba otra vez"; else if (/enroll-(failed|data-full|duplicate|disconnected|unknown)/.test(t)) h.dedo = /duplicate/.test(t) ? "Ese dedo ya está guardado" : "No se pudo guardar" }
@@ -19,14 +24,14 @@ Hoja {
     function usuarioDe(n) { return ventana.plano(n).replace(/[^a-z0-9]+/g, "").replace(/^[0-9]+/, "").slice(0, 30) }
     // Cuenta largo y variedad; es una guia, no una traba.
     function fuerza(c) { if (c.length < 6) return 0; const t = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(r => r.test(c)).length; return c.length >= 14 || c.length >= 10 && t >= 3 ? 3 : c.length >= 8 && t >= 2 ? 2 : 1 }
-    Component.onCompleted: lee()
+    Component.onCompleted: { lee(); codigos("estado") }
     Connections { target: sis
         function onLinea(id, t) {
             if (id !== "persona" && id !== "cambia") return
             let r; try { r = JSON.parse(t) } catch (e) { return }
             if (id === "persona") { if (r.yo) { h.yo = r.yo; h.otras = r.otras } }
             else if (r.error) { h.bien = false; h.nota = r.error }
-            else { h.bien = true; h.nota = h.dicho; if (h.yendo === "clave") { cl.limpia(); h.abierta = "llavero" } else { h.abierta = ""; ag.limpia() } } }
+            else { h.bien = true; h.nota = h.dicho; if (h.yendo === "clave") { cl.limpia(); h.codigos("estado") } else ag.limpia(); h.abierta = "" } }
         function onTermino(id, c) { if (id === "cambia" || id === "entrar") { if (id === "entrar") { h.bien = c === 0; h.nota = c === 0 ? h.dicho : "No se cambió: faltó autorizarlo con la clave" } h.yendo = ""; h.lee() } } }
     Selector { id: elige; title: "Elegir tu foto"; nameFilters: ["Fotos (*.jpg *.jpeg *.png *.webp)"]; onAccepted: h.hace("foto", ["foto", decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""))], null, "Foto cambiada") }
     component Escribe: Campo { Layout.fillWidth: true; Layout.bottomMargin: 8; implicitHeight: 40; tapado: true }
@@ -52,8 +57,18 @@ Hoja {
             FilaTexto { dice: "Nombre"; texto: h.yo.nombre; ocupado: h.yendo === "nombre"; onGuarda: t => h.hace("nombre", ["nombre"], { nombre: t }, "Nombre cambiado") }
             Fila { dice: "Usuario"; abajo: "El de tus carpetas; no cambia"; valor: h.yo.usuario } },
         Tarjeta { titulo: "Contraseña"
-            Fila { dice: "Contraseña de esta PC"; abajo: h.sello(h.yo.cambio); Boton { dice: h.abierta === "clave" ? "Cancelar" : "Cambiar"; enabled: h.yendo !== "clave"; onToque: { cl.limpia(); h.nota = ""; h.abierta = h.abierta === "clave" ? "" : "clave"; if (h.abierta) ca.enfoca() } } }
-            Pliegue { abierto: h.abierta === "clave"
+            Fila { dice: "Contraseña de esta PC"; abajo: h.sello(h.yo.cambio); Boton { dice: h.abierta === "clave" ? "Cancelar" : "Cambiar"; enabled: h.yendo !== "clave"; onToque: { cl.limpia(); h.nota = ""; h.abierta = h.abierta === "clave" ? "" : "clave"; if (h.abierta) (h.frena ? qa : ca).enfoca() } } }
+            Pliegue { abierto: h.abierta === "clave" && h.frena
+            ColumnLayout { Layout.fillWidth: true; Layout.topMargin: 6; spacing: 0
+                Letra { Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; text: h.cod.fase === "espera" ? "Podrás cambiarla en " + Math.max(1, Math.ceil(h.cod.falta / 60)) + " minutos. Te aviso." : h.cod.fase === "codigo" ? "El código está en la app Códigos. Cópialo y escríbelo aquí." : "Primero pide un código. Una hora después de ponerlo ya puedes cambiarla." }
+                Escribe { id: qa; visible: h.cod.fase === ""; pista: "Tu contraseña de ahora"; onAcepta: qp.toque() }
+                Escribe { id: qn; visible: h.cod.fase === "codigo"; tapado: false; pista: "El código de 6 números"; onAcepta: qc.toque() }
+                RowLayout { Layout.bottomMargin: 10; spacing: 8
+                    Boton { id: qp; visible: h.cod.fase === ""; dice: "Pedir código"; fuerte: true; enabled: qa.text !== ""; onToque: { h.codigos("pide", { contrasena: qa.text, para: "Cambiar la contraseña" }); qa.text = "" } }
+                    Boton { id: qc; visible: h.cod.fase === "codigo"; dice: "Confirmar"; fuerte: true; enabled: qn.text.replace(/\D/g, "").length === 6; onToque: { h.codigos("confirma", { codigo: qn.text }); qn.text = "" } }
+                    Boton { visible: h.cod.fase === "codigo"; dice: "Abrir Códigos"; onToque: sis.abre(["onda-codigos"]) }
+                    Boton { visible: h.cod.fase !== ""; dice: "Cancelar el pedido"; onToque: h.codigos("cancela") } } } }
+            Pliegue { abierto: h.abierta === "clave" && !h.frena
             ColumnLayout { id: cl; Layout.fillWidth: true; Layout.topMargin: 6; spacing: 0
                 function limpia() { ca.text = ""; cn.text = ""; cr.text = "" }
                 readonly property bool sirve: ca.text !== "" && cn.text.length >= 6 && cn.text === cr.text && !h.yendo
@@ -65,9 +80,9 @@ Hoja {
                 RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10
                     Letra { Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.9; text: cr.text !== "" && cn.text !== cr.text ? "Las dos nuevas no son iguales" : "" }
                     Boton { dice: h.yendo === "clave" ? "Cambiando…" : "Guardar contraseña"; fuerte: true; enabled: cl.sirve; onToque: cl.va() } } } }
-            Fila { visible: h.abierta === "llavero"; dice: "Tus claves guardadas"; abajo: "Aún abren con la contraseña anterior"; Boton { dice: "Ponerles la nueva"; onToque: { sis.abre(["gdbus", "call", "--session", "-d", "org.kde.kwalletd6", "-o", "/modules/kwalletd6", "-m", "org.kde.KWallet.changePassword", "kdewallet", "0", "onda-ajustes"]); h.abierta = "" } } }
             FilaSi { dice: "Entrar sin contraseña al encender"; abajo: "Cualquiera que prenda la PC entra a lo tuyo"; puesto: h.yo.solo; onCambia: v => { h.dicho = v ? "Listo: la PC entra sola al encender" : "Listo: la PC pide la contraseña al encender"; h.nota = ""; h.yendo = "entrar"; sis.sigue("entrar", ["pkexec", "/usr/lib/onda/raiz.py", "entrar", v ? h.yo.usuario : "-"]) } }
             Fila { visible: h.yo.huella; dice: "Huella"; abajo: h.dedo; Boton { dice: h.leyendo ? "Cancelar" : "Agregar"; onToque: { if (h.leyendo) { sis.para("huella"); h.leyendo = false; h.dedo = ""; return } h.leyendo = true; h.veces = 0; h.dedo = "Pon el índice derecho en el lector"; sis.sigue("huella", ["fprintd-enroll", "-f", "right-index-finger"]) } } }
+            Fila { dice: "Protección con códigos"; abajo: "Un código y una hora de espera para cambiarla"; valor: h.cod.si ? "Puesta" : "Sin poner"; flecha: true; onToque: sis.abre(["onda-codigos"]) }
             Fila { dice: "Claves guardadas"; abajo: "Las del wifi y las de tus apps"; flecha: true; onToque: sis.abre(["onda-claves"]) }
             Fila { dice: "Al bloquear la PC"; valor: "Bloqueo y entrada"; flecha: true; onToque: ventana.pagina = "bloqueo" } }
     ]

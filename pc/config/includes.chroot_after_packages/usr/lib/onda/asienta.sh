@@ -40,8 +40,9 @@ P=/etc/pam.d/sddm; if [ -f $P ]; then
   grep -q onda/entro.env $P || printf '\n# Onda: la sesion nace abierta, porque la clave ya se escribio aca\nsession optional        pam_env.so envfile=/etc/onda/entro.env\n' >> $P
   grep -q onda/pin.py $P || sed -i '0,/^@include common-auth/s//# Onda: el PIN o el patron\nauth    sufficient      pam_exec.so quiet expose_authtok \/usr\/bin\/python3 -I \/usr\/lib\/onda\/pin.py pam\n@include common-auth/' $P
 fi
+P=/etc/pam.d/passwd; [ ! -f $P ] || grep -q onda/codigos.py $P || sed -i '0,/^[^#]/s//# Onda: con la proteccion con codigos puesta, tambien por aqui hace falta el codigo y la hora\npassword        requisite       pam_exec.so quiet stdout \/usr\/bin\/python3 -I \/usr\/lib\/onda\/codigos.py pam\n&/' $P
 P=/etc/pam.d/sddm-autologin; [ ! -f $P ] || grep -q onda/solo.env $P || printf '\n# Onda: solo si la persona pidio entrar sin clave\nsession optional        pam_env.so envfile=/run/onda/solo.env\n' >> $P
-for u in onda-entra onda-pin.socket onda-guardia onda-primera onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook onda-duerme onda-nueva.timer onda-android; do systemctl enable -q $u; done
+for u in onda-entra onda-quieta onda-pin.socket onda-guardia onda-primera onda-llegue onda-arregla onda-basico onda-puntos.timer onda-notebook onda-duerme onda-nueva.timer onda-android; do systemctl enable -q $u; done
 for g in 10_linux 30_os-prober 30_uefi-firmware; do [ ! -f /usr/lib/onda/grub/$g.original ] || install -m 755 /usr/lib/onda/grub/en-espanol /etc/grub.d/$g; done
 # La pantalla de carga viaja dentro del arranque: si cambio, hay que meterla de nuevo. Solo entonces, porque tarda.
 if [ -d /run/systemd/system ] && [ ! -d /run/live ] && [ -x /usr/sbin/update-initramfs ]; then

@@ -349,7 +349,8 @@ WallpaperItem {
         // Onda: la foto del mismo paisaje queda debajo, para que nunca se vea negro mientras carga el video.
         Image {
             anchors.fill: parent
-            source: "file:///usr/share/wallpapers/" + (String(main.currentSource?.filename ?? "").indexOf("aurora") >= 0 ? "Onda-Aurora" : "Onda-Atardecer") + "/contents/images/2560x1440.jpg"
+            readonly property string cual: String(main.currentSource?.filename ?? "")   // al nacer todavia no se sabe: no se pone uno que despues cambie
+            source: cual ? "file:///usr/share/wallpapers/" + (cual.indexOf("aurora") >= 0 ? "Onda-Aurora" : "Onda-Atardecer") + "/contents/images/2560x1440.jpg" : ""
             sourceSize.width: width
             fillMode: Image.PreserveAspectCrop
             asynchronous: true

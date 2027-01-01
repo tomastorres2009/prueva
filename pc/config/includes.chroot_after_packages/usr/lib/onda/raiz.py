@@ -35,6 +35,9 @@ def entrar(u):
     except KeyError: mal("usuario")
     # Cada quien lo activa solo para si.
     if p.pw_uid < 1000 or str(p.pw_uid) != os.environ.get("PKEXEC_UID"): mal("usuario")
+    import importlib.util
+    m = importlib.util.spec_from_file_location("codigos", "/usr/lib/onda/codigos.py"); c = importlib.util.module_from_spec(m); m.loader.exec_module(c)
+    if not c.permitido(p.pw_uid): mal(c.NO)
     escribe(ENTRAR, f"[Autologin]\nUser={u}\nSession=plasma\n")
 
 

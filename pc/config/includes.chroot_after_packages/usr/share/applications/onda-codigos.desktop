@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Códigos
+Comment=Los códigos para cambiar tu contraseña
+Exec=onda-codigos
+Icon=onda-codigos
+Categories=Utility;Security;
+Keywords=código;contraseña;protección;seguridad;verificación;
+SingleMainWindow=true

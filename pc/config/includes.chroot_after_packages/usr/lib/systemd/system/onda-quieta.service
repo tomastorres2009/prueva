@@ -1,0 +1,15 @@
+[Unit]
+Description=Logo de Onda mientras nace el escritorio
+ConditionPathExists=!/run/live
+ConditionPathExists=/dev/fb0
+ConditionKernelCommandLine=splash
+After=local-fs.target plymouth-start.service
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+[Service]
+Type=simple
+ExecStart=/usr/lib/onda/quieta.py
+Nice=5
+[Install]
+WantedBy=sysinit.target
