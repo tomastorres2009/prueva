@@ -23,9 +23,9 @@ def app():
         time.sleep(.3)
 def todo(roles): w = app(); return [] if w is None else [(x, rol, s, nombre(x)) for x, rol, s in recorre(w, roles, 9000, 8)]
 def boton(x):
-    n = seguro(x.get_n_actions, 0)
-    for i in range(n):
-        if (seguro(lambda: x.get_action_name(i)) or "").lower() in ("press", "click", "toggle"): return bool(seguro(lambda: x.do_action(i)))
+    n = seguro(x.get_n_actions, 0); d = [(seguro(lambda i=i: x.get_action_name(i)) or "").lower() for i in range(n)]
+    for q in ("press", "click", "toggle"):
+        if q in d: return bool(seguro(lambda: x.do_action(d.index(q))))
     return bool(n and seguro(lambda: x.do_action(0)))
 def ve(p): subprocess.run(["onda-ajustes", p], stdin=subprocess.DEVNULL, timeout=30); time.sleep(1.1)
 def dentro(p): ve("acerca" if p != "acerca" else "general"); ve(p); time.sleep(1.2)
@@ -68,8 +68,9 @@ def prueba(p):
             if nueva or AJENAS.search(v1.replace(v0, "")): r["mal"].append(f"«{clave}» abre una ventana ajena: {nueva or v1[-200:]}"); corre("pkill", "-f", "kcmshell6|systemsettings|kinfocenter|plasma-discover|kwalletmanager")
             else: r["bien"] += 1
             subprocess.run("for a in $(ps -eo comm,args | grep -oE '^onda-[a-z]+' | sort -u | grep -vE 'onda-(ajustes|isla)'); do pkill -x $a; done", shell=True); time.sleep(.8); continue
+        if n.endswith(", Elegir"): r["bien"] += len(op) > 1; continue      # una lista para agregar, no guarda nada
         if ", " in n and len(op) > 1:      # una lista: se elige otra y tiene que quedar
-            vale = n.split(", ", 1)[1]; otra = next(((y, m) for y, m in op if m and m != vale and not re.search(r"otro|…|\.\.\.", m)), None)
+            vale = n.split(", ", 1)[1]; otra = next(((y, m) for y, m in op if m and m != vale and not m.startswith(vale + " ") and not re.search(r"otro|…|\.\.\.", m)), None)
             if not otra: continue
             boton(otra[0]); time.sleep(2.4); dentro(p); q = next((m for m, _ in filas() if m.split(", ")[0] == clave), None)
             if q is None: r["raro"].append(f"lista «{clave}»: ya no esta despues de elegir «{otra[1]}»"); continue
@@ -77,9 +78,12 @@ def prueba(p):
             r["bien"] += 1; x = next((x for m, x in filas() if m == q), None); x is not None and boton(x); time.sleep(1.2)
             y = next((y for y, rol, s, m in todo({R.MENU_ITEM, R.RADIO_MENU_ITEM, R.CHECK_MENU_ITEM, R.LIST_ITEM}) if m == vale), None); y is not None and boton(y); time.sleep(1.4); continue
         h1 = huella()
-        if h1 == h0: time.sleep(1.5); h1 = huella()
-        if h1 == h0: r["raro"].append(f"«{clave}»: no se vio que hiciera nada")
+        for _ in range(6):      # Chrome y los archivos tardan en abrir
+            if h1 != h0 or ventanas() != v0: break
+            time.sleep(1.2); h1 = huella()
+        if h1 == h0 and ventanas() == v0: r["raro"].append(f"«{clave}»: no se vio que hiciera nada")
         else: r["bien"] += 1
+        if ventanas() != v0: subprocess.run("pkill chrome; pkill soffice; for a in $(ps -eo comm | grep -oE '^onda-[a-z]+' | sort -u | grep -vE 'onda-(ajustes|isla)'); do pkill $a; done", shell=True); time.sleep(1.5)
     return r
 
 

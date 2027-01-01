@@ -183,7 +183,8 @@ class Llamador:
         from entiende import llama, plano
         t = self.oido.texto(x); p = plano(t); q = p.translate(str.maketrans("спбвткаиз", "spbvtkaiz"))
         # Si lo escribio en español corriente, es que se lo decian a otro: «oye, es para aquí», «oye, espera», «esparcí la arena»
-        if n < 0.97 and re.search(r"\b(?:es (?:par\w*|para|pati|patri\w*|por|paquit\w*|tarde|carlos)|esparc\w*|paquita|espera\w*|espana|espa[cn]\w*|especi\w*|esta\w*|este|esto\w*|martes|marq\w*|parce\w*|pati)\b", p) and not re.search(r"\b(?:es )?parq?[uk]?[iy]\b", p): return False
+        if re.search(r"\b(?:es (?:parte|parec\w*|parej\w*|patri\w*|tarde|carlos)|esparc\w*|espera\w*|espana|espa[cn]\w*|especi\w*|martes)\b", p): return False
+        if n < 0.97 and re.search(r"\b(?:es (?:par\w*|para|pati|por|paquit\w*)|paquita|esta\w*|este|esto\w*|marq\w*|parce\w*|pati)\b", p) and not re.search(r"\b(?:es )?parq?[uk]?[iy]\b", p): return False
         if llama(t) or n >= 0.985: return True
         return bool(re.search(r"[szx] ?(?:e ?)?[pbvt] ?[aeiouyr]", q)) and len(t) < 60 and (n > 0.6 or self.parecido(q) > 0.55)
 

@@ -134,6 +134,7 @@ class Esparki(dbus.service.Object):
         except OSError: raise NoPude("No encontré el micrófono") from None
         finally: self.oyendo = False
         if self.corta.is_set(): return
+        if t and not trozos and not entiende(t) and entiende(u := corrige(voz.Llamador.sin_nombre(t))): t = u      # dijo su nombre otra vez, y salio mal escrito
         if t is None and (sigue or trozos): return      # no quiso decir nada mas: se despide callado
         if t is None:
             self.contesta("No te oí. Revisa el micrófono en Ajustes", False) if self.espera is None else self.confirma(False, True); return

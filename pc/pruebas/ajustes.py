@@ -5,13 +5,11 @@ va, fin = cuenta(); m = Maquina(disco("ajustes"), f"{AQUI}/onda.iso", "ajustes")
 P("kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; qdbus6 org.freedesktop.ScreenSaver /ScreenSaver configure"); m.sh("systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target 2>&1 | tail -1; loginctl unlock-sessions"); m.trae_a("pruebas/ajustes_dentro.py", "/usr/local/bin/ajustes_dentro.py")
 PAG = 'apariencia temas dock isla widgets animaciones estilo puntero encendido modos k-pc k-ventiladores k-potencia k-luces bateria rendimiento mando pantalla k-sonido red vpn n-inicio celular z-red cuenta familia frecuencia bloqueo d-inicio d-antivirus d-cuarentena d-red d-conexiones d-permisos d-integridad d-accesos d-volver d-copias d-privada d-apps d-equipo d-historial d-motores b-privacidad claude avisos apps instaladas b-limpieza teclado atajos gestos acceso z-arregla z-usb z-escaner z-color z-luego b-equipo general actualizar b-nucleo espacio nube fecha impresoras acerca b-proyecto'.split(); MITAD = os.environ.get("MITAD", "1"); PAG = PAG[:36] if MITAD == "1" else PAG[36:]
 m.abre("sh", "-c", f"'python3 /usr/local/bin/ajustes_dentro.py /tmp/ajustes.json {','.join(PAG)} >/tmp/ajustes.txt 2>&1; touch /tmp/ajustes.fin'"); t = time.time(); van = 0; quieto = time.time()
-visto = 0; malas = 0
+malas = 0
 while time.time() - t < 6600:
-    time.sleep(25); r = m.sh(f"cat /tmp/ajustes.txt | tail -n +{visto + 1}; ls /tmp/ajustes.fin 2>/dev/null; loginctl unlock-sessions", 30, True)
-    for l in re.findall(r"\{\"pagina.*\}", r):
-        try: d = js.loads(l)
-        except ValueError: continue
-        visto += 1; van += 1; quieto = time.time(); print(f"{d['pagina']}: bien {d['bien']}", *["\n   MAL  " + x for x in d["mal"]], *["\n   raro " + x for x in d["raro"]], flush=True); malas += len(d["mal"])
+    time.sleep(25); r = m.sh("cat /tmp/ajustes.json 2>/dev/null; echo; ls /tmp/ajustes.fin 2>/dev/null; loginctl unlock-sessions", 30, True)
+    for d in [js.loads(x) for x in re.findall(r'\{"pagina": [^{}]*\}', r)][van:]:
+        van += 1; quieto = time.time(); print(f"{d['pagina']}: bien {d['bien']}", *["\n   MAL  " + x for x in d["mal"]], *["\n   raro " + x for x in d["raro"]], flush=True); malas += len(d["mal"])
         if van % 4 == 0 or d["mal"]: m.foto(f"pag-{d['pagina']}")
     if "ajustes.fin" in r: break
     if time.time() - quieto > 900: m.foto("trabada"); m.sh("tail -3 /tmp/ajustes.err; free -m; ps aux --sort=-rss | head -5 | cut -c1-150"); break
