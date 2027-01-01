@@ -8,7 +8,7 @@ archivos.py crea CARPETA carpeta|texto NOMBRE | renombra RUTA NOMBRE | deshace
 archivos.py ordena [CARPETA]                       pilas: cada archivo suelto a la carpeta de su tipo (sin CARPETA, el Escritorio)
 archivos.py comprime DESTINO zip|7z|tar.gz RUTA... | extrae RUTA DESTINO   (la clave, si lleva, entra por stdin)
 archivos.py previa RUTA | pesa RUTA... | minis RUTA... | busca CARPETA TEXTO
-archivos.py especial recientes|favoritos|papelera | lugares | monta NODO | expulsa NODO | favorito RUTA si|no | etiqueta COLOR|nada RUTA...
+archivos.py especial recientes|favoritos|compartido|papelera | lugares | monta NODO | expulsa NODO | favorito RUTA si|no | etiqueta COLOR|nada RUTA...
 archivos.py ejecuta RUTA.AppImage
 archivos.py con RUTA | abrecon APP RUTA... | siempre APP RUTA
 archivos.py espacio CARPETA | repetidos CARPETA | viejas
@@ -308,6 +308,14 @@ def xdg(q, d):
     return b if b and os.path.realpath(b) != os.path.realpath(CASA) else f"{CASA}/{d}"
 def especial(q):
     if q == "favoritos": return fichas(lee(MIO, {}).get("favoritos", []))
+    if q == "compartido":       # lo que llego del celular o de otra PC: compartir.py le deja una marca
+        v = []
+        for d, ds, fs in os.walk(xdg("DOWNLOAD", "Descargas")):
+            if d.count("/") - xdg("DOWNLOAD", "Descargas").count("/") > 2: ds[:] = []
+            v += [os.path.join(d, x) for x in fs if atributo(os.path.join(d, x), "onda.llego")]
+        r = fichas(v)
+        for x in r: x["c"] = int(float(atributo(x["r"], "onda.llego") or 0)) or x["c"]
+        return sorted(r, key=lambda x: -x["c"])[:200]
     if q == "papelera":
         v = []
         for b in [BASURA] + [f"{m}/.Trash-{os.getuid()}" for m in montados()]:
@@ -336,7 +344,7 @@ def especial(q):
     for p, c in sorted(v.items(), key=lambda x: -x[1])[:140]:
         try: f = ficha(p)
         except OSError: continue
-        if not f["d"]: f["c"] = int(c); r.append(f)
+        if not f["d"] and not p.endswith((".desktop", ".crdownload", ".part")): f["c"] = int(c); r.append(f)
     return r[:100]
 
 
@@ -614,7 +622,7 @@ def main():
         elif q == "pesa": pesa(r)
         elif q == "minis": minis(r)
         elif q == "busca" and len(r) == 2: busca(r[0], r[1])
-        elif q == "especial" and r and r[0] in ("recientes", "favoritos", "papelera"): dice(l=especial(r[0]))
+        elif q == "especial" and r and r[0] in ("recientes", "favoritos", "compartido", "papelera"): dice(l=especial(r[0]))
         elif q == "lugares": dice(**lugares())
         elif q in ("monta", "expulsa") and len(r) == 1: disco(q, r[0])
         elif q == "favorito" and len(r) == 2:

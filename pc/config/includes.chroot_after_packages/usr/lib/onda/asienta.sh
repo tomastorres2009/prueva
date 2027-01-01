@@ -64,4 +64,7 @@ D=/usr/share/plasma/plasmoids/org.kde.plasma.devicenotifier/contents/config/main
 # El antivirus duerme hasta que haya algo que revisar. Con este renglon, cada lista nueva de virus lo despertaba para nada (1 GB de memoria).
 [ ! -f /etc/clamav/freshclam.conf ] || sed -i 's/^NotifyClamd/# Onda: &/' /etc/clamav/freshclam.conf
 # Al entrar no prende lo que casi nadie usa: cuida.py llama al del celular si hay uno enlazado, y al de accesibilidad si esta puesto. Juntos eran 160 MB.
-for u in org.kde.xwaylandvideobridge org.kde.kdeconnect.daemon kaccess; do systemctl --global mask "app-$u@autostart.service" >/dev/null 2>&1 || true; done
+for u in app-org.kde.xwaylandvideobridge@autostart app-org.kde.kdeconnect.daemon@autostart app-kaccess@autostart plasma-kaccess; do systemctl --global mask "$u.service" >/dev/null 2>&1 || true; done
+# El icono del celular de KDE en la bandeja tambien lo prendia, y el celular ya esta en el menu de inicio de Onda
+D=/usr/local/share/plasma/plasmoids/org.kde.kdeconnect
+[ ! -f /usr/share/plasma/plasmoids/org.kde.kdeconnect/metadata.json ] || { mkdir -p $D && cp -r /usr/share/plasma/plasmoids/org.kde.kdeconnect/. $D/ && sed -i '/"X-Plasma-NotificationArea":/d;/"EnabledByDefault":/d' $D/metadata.json; }

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import org.kde.plasma.plasma5support as P5
 // Tu celular al lado del menu de inicio. Usa el enlace por wifi que ya se hace en Ajustes: si no hay uno, invita a conectarlo.
 Item { id: p
@@ -6,7 +7,7 @@ Item { id: p
     readonly property bool hay: !!d && d.hay
     function lee() { o.connectSource("/usr/bin/python3 -I /usr/lib/onda/celular.py mira") }
     P5.DataSource { id: o; engine: "executable"; onNewData: (s, r) => { disconnectSource(s); if (/ mira$/.test(s)) try { p.d = JSON.parse(r.stdout.trim().split("\n").pop()) } catch (e) { p.d = { hay: false } } } }
-    Timer { interval: 12000; repeat: true; running: p.visible; triggeredOnStart: true; onTriggered: p.lee() }
+    Timer { interval: 12000; repeat: true; running: p.visible && !!p.Window.window && p.Window.window.visible; triggeredOnStart: true; onTriggered: p.lee() }
     component Boton: Rectangle { id: b; property string dice; property string glifo; property bool fuerte: false; signal toque(); width: parent.width; height: 40; radius: 20; color: fuerte ? (bm.containsMouse ? "#f0634c" : "#e2503a") : bm.containsMouse ? "#40ffffff" : "#26ffffff"; border.width: 1; border.color: "#50ffffff"; scale: bm.pressed ? 0.96 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
         Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque()
         Row { anchors.centerIn: parent; spacing: 9; Glifo { visible: b.glifo !== ""; nombre: b.glifo; tam: 17; anchors.verticalCenter: parent.verticalCenter } Letra { text: b.dice; font.pixelSize: 14; font.weight: Font.DemiBold; anchors.verticalCenter: parent.verticalCenter } }

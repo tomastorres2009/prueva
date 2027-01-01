@@ -58,8 +58,13 @@ def une(i):
     dice(fase="fallo", nota="Nadie aceptó a tiempo"); return 1
 
 
+def enlazados():
+    """Sin ningun celular enlazado no hay a quien preguntarle: asi no se prende KDE Connect para nada."""
+    try: return any(re.fullmatch(r"[0-9a-f_-]{16,}", x) for x in os.listdir((os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")) + "/kdeconnect"))
+    except OSError: return False
 def mira():
     P = "org.freedesktop.DBus.Properties"
+    if not enlazados(): dice(hay=False); return 0
     try: l = [i for i in pide(S, "/modules/kdeconnect", "org.kde.kdeconnect.daemon", "devices", False, True, espera=5) or [] if re.fullmatch(r"[A-Za-z0-9_]{1,64}", i)]
     except Fallo: l = []
     l = [i for i in l if str(dato(i, "type", "")) in ("smartphone", "phone", "tablet")] or l

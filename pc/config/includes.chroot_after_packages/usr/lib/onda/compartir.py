@@ -92,7 +92,7 @@ def copia(destino, rutas):
                     b.write(t); hecho += len(t)
                     if time.monotonic() - antes > .2: antes = time.monotonic(); di(n=n, nombre=nom, hecho=hecho, total=total, fase="va")
                 b.flush(); os.fsync(b.fileno())
-            os.replace(fin + ".onda", fin); di(n=n, nombre=nom, hecho=total, total=total, fase="listo")
+            os.replace(fin + ".onda", fin); llego(fin); di(n=n, nombre=nom, hecho=total, total=total, fase="listo")
         except OSError as e: di(n=n, nombre=nom, hecho=hecho, total=total, fase="error", texto=e.strerror or str(e))
     return 0
 
@@ -141,6 +141,10 @@ def tam(b):
         b /= 1000
 
 
+def llego(ruta):
+    """Para la parte «Compartido» de Archivos. En una memoria sin estas marcas no pasa nada."""
+    try: os.setxattr(ruta, "user.onda.llego", str(int(time.time())).encode())
+    except OSError: pass
 def sano(ruta):
     """Lo que llega se revisa antes de quedar en Descargas: con el motor en vivo si esta prendido, y si no con el completo, que tarda mas."""
     for orden in (["clamdscan", "--fdpass", "--no-summary"], ["clamscan", "--no-summary"]):
@@ -212,7 +216,7 @@ def por_qr(rutas):
                 di(n=n, nombre=nom, hecho=total, total=total, fase="revisa", llega=True)
                 bien = sano(tmp)
                 if bien is False: os.unlink(tmp); di(n=n, nombre=nom, hecho=total, total=total, fase="error", llega=True, texto="Tenía un virus. No se guardó"); self.corto(422, "La PC no lo aceptó: tiene un virus"); return
-                with candado: fin = libre(destino, nom); os.link(tmp, fin); os.unlink(tmp)
+                with candado: fin = libre(destino, nom); os.link(tmp, fin); os.unlink(tmp); llego(fin)
                 di(n=n, nombre=os.path.basename(fin), hecho=total, total=total, fase="listo", llega=True, ruta=fin, texto="" if bien else "Recibido, pero no se pudo revisar"); self.corto(200, "listo")
             except OSError as e:
                 if os.path.exists(tmp): os.unlink(tmp)

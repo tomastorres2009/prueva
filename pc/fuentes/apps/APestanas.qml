@@ -9,6 +9,6 @@ Item {
             MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => m.button === Qt.MiddleButton ? app.cierraPestana(p.index) : app.cual = p.index }
             Rectangle { anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter } width: 24; height: 24; radius: 12; color: x.containsMouse ? "#40ffffff" : "transparent"; Glifo { anchors.centerIn: parent; nombre: "x"; tam: 12; grosor: 2.6 } MouseArea { id: x; anchors.fill: parent; hoverEnabled: true; onClicked: app.cierraPestana(p.index) } Accessible.role: Accessible.Button; Accessible.name: "Cerrar pestaña" }
             DropArea { id: c; anchors.fill: parent; onEntered: salta.restart(); onExited: salta.stop(); onDropped: d => { salta.stop(); const v = app.rutasDe(d); if (v.length && p.r[0] === "/") { d.accept(Qt.CopyAction); app.llega(d, p.r, v) } } Timer { id: salta; interval: 650; onTriggered: app.cual = p.index } } } }
-    Botoncito { x: li.width + 8; anchors.verticalCenter: li.verticalCenter; glifo: "mas"; dice: "Otra pestaña"; onToque: app.abrePestana(app.casa) }
+    Botoncito { x: li.width + 8; anchors.verticalCenter: li.verticalCenter; glifo: "mas"; dice: "Otra pestaña"; onToque: app.abrePestana("@inicio") }
     Shortcut { sequence: "Ctrl+W"; onActivated: app.cierraPestana(app.cual) }
 }

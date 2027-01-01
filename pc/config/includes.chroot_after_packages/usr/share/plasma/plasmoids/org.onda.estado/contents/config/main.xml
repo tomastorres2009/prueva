@@ -3,5 +3,7 @@
   <kcfgfile name=""/>
   <group name="General">
     <entry name="enIsla" type="String"><default>[]</default></entry>
+    <entry name="emojis" type="Bool"><default>true</default></entry>
+    <entry name="idioma" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>

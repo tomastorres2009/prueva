@@ -1,8 +1,20 @@
 import QtQuick
-Ventana {
-    nombre: "Ajustes"
+Ventana { id: aj
+    nombre: "Ajustes"; inicio: "inicio"; readonly property var ventana: aj
+    // Lo ultimo que se abrio, para ofrecerlo en Inicio
+    property var usados: { try { return JSON.parse(sis.lee("ondarc", "Ajustes", "usados", "[]")) } catch (e) { return [] } }
+    onPaginaChanged: if (pagina && pagina !== "inicio" && secciones.some(s => s.id === pagina)) { usados = [pagina].concat(usados.filter(x => x !== pagina)).slice(0, 8); sis.pon("ondarc", "Ajustes", "usados", JSON.stringify(usados)) }
+    // Quien eres, siempre arriba a la izquierda
+    property string persona: ""; property string foto: ""
+    Component.onCompleted: { sis.corre("n=$(getent passwd $(id -un) | cut -d: -f5 | cut -d, -f1); echo \"${n:-$(id -un)}\"", t => aj.persona = t.charAt(0).toUpperCase() + t.slice(1)); sis.corre("f=/var/lib/AccountsService/icons/$(id -un); [ -r $f ] && echo $f", t => aj.foto = t) }
+    topeLado: Component { Item { implicitHeight: 62; Accessible.role: Accessible.Button; Accessible.name: "Usuario y contraseña"; Accessible.onPressAction: aj.pagina = "cuenta"
+        Rectangle { anchors.fill: parent; radius: 14; color: "#ffffff"; opacity: pz.pressed ? 0.2 : pz.containsMouse || aj.pagina === "cuenta" ? 0.11 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+        Cara { id: ca; x: aj.angosta ? (parent.width - width) / 2 : 8; lado: aj.angosta ? 34 : 46; nombre: aj.persona; foto: aj.foto; anchors.verticalCenter: parent.verticalCenter }
+        Column { visible: !aj.angosta; x: 66; width: parent.width - 72; anchors.verticalCenter: parent.verticalCenter; spacing: 1; Letra { width: parent.width; text: aj.persona; font.pixelSize: 16; font.weight: Font.DemiBold } Letra { width: parent.width; text: "Tu usuario"; font.pixelSize: 13; opacity: 0.94 } }
+        MouseArea { id: pz; anchors.fill: parent; hoverEnabled: true; onClicked: aj.pagina = "cuenta" } } }
     // Todo en un solo lugar. «en» dice dentro de que parte vive; «mod», que parte guarda su estado (ModDefensa, ModCentro...).
     secciones: [
+        { id: "inicio", fija: true, dice: "Inicio", glifo: "casa", tono: "#e2402c", sub: "Tu PC de un vistazo", busca: "inicio principal" },
         { id: "apariencia", dice: "Apariencia", glifo: "gota", tono: "#a8407f", sub: "Temas, fondos, dock, isla, widgets", busca: "tema fondo video wallpaper color vidrio desenfoque esquinas transparencia" },
         { id: "temas", en: "apariencia", dice: "Temas", glifo: "paleta", tono: "#7a55c0", sub: "Vidrio, clásico o minimalista", busca: "compartir exportar comunidad tema estilo aspecto clasico minimalista liquid glass vidrio liquido windows sencillo mezcla rendimiento" },
         { id: "dock", en: "apariencia", dice: "Barra de abajo", glifo: "barra", tono: "#2f6fc4", sub: "Tamaño, lugar y vista previa", busca: "barra tareas dock iconos agrandar zoom rebote esconder ocultar vista previa avisos progreso tamaño forma lugar arriba" },

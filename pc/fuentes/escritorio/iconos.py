@@ -38,7 +38,7 @@ G = {
  'foto':'<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.01"/>','caja':'<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>',
  'papelera':'<path d="M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14M10.500 11v6M13.500 11v6"/>','equipo':'<path d="M4 5h16v11H4zM2 20h20"/>',
  'atras':'<path d="M15 5l-7 7 7 7"/>','adelante':'<path d="M9 5l7 7-7 7"/>','x':'<path d="M6 6l12 12M18 6L6 18"/>',
- 'pausa':'<path d="M8.500 5v14M15.500 5v14"/>','menos':'<path d="M5 12h14"/>','mini':'<path d="M5 18h14"/>','maxi':'<path d="M6 6h12v12H6z"/>','mas':'<path d="M12 5v14M5 12h14"/>','si':'<path d="M5 12.500l4.500 4.500L19 7"/>',
+ 'filtro':'<path d="M4 5h16l-6.200 7.500V19l-3.600 1.500v-8z"/>','ordenar':'<path d="M8 4v15M4.500 15.500L8 19l3.500-3.500M16 20V5M12.500 8.500L16 5l3.500 3.500"/>','cara':'<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14c1.500 2.400 5.500 2.400 7 0M9 9.500v.400M15 9.500v.400"/>','pausa':'<path d="M8.500 5v14M15.500 5v14"/>','menos':'<path d="M5 12h14"/>','mini':'<path d="M5 18h14"/>','maxi':'<path d="M6 6h12v12H6z"/>','mas':'<path d="M12 5v14M5 12h14"/>','si':'<path d="M5 12.500l4.500 4.500L19 7"/>',
  'gota':'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>','isla':'<path d="M7 8h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8zM8 12h4M16 12h.01"/>',
  'pantalla':'<path d="M3 4h18v12H3zM8 20h8M12 16v4"/>','vuelta':'<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/>',
  'apps':'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>','persona':'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-10 16-10 16 0"/>',

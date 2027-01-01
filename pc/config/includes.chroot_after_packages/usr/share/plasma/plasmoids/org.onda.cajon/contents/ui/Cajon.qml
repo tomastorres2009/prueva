@@ -11,6 +11,8 @@ FocusScope {
     readonly property bool buscando: campo.text.trim() !== ""
     readonly property var modelo: buscando ? (runner.count > 0 ? runner.modelForRow(0) : null) : (categorias[cual] ? categorias[cual].modelo : null)
     signal cierra()
+    // Abierto desde la caja Buscar de la barra: se escribe alli mismo, y arriba no va nada
+    property bool soloBusca: false; readonly property alias escrito: campo.text; property int marcaB: -1
     readonly property var ajuste: Plasmoid.configuration
     readonly property bool enLista: ajuste.forma === "lista"; readonly property bool enDiario: !buscando && cual === 0
     property bool editando: false; property var recientes; property var usadas
@@ -24,14 +26,14 @@ FocusScope {
     readonly property int cols: enLista ? 1 : grande ? Math.max(ajuste.columnas, Math.floor((width - orilla * 2) / (tamano + 62))) : ajuste.columnas
     function agranda(si) { grande = si; if (si && cual === 0 && !buscando && categorias.length > 1) cual = 1; marca = 0; reja.positionViewAtBeginning(); campo.forceActiveFocus(); crece.restart() }
     NumberAnimation { id: crece; target: caja; property: "scale"; from: caja.grande ? 0.94 : 1.03; to: 1; duration: Kirigami.Units.longDuration * 1.3; easing.type: Easing.OutCubic }
-    readonly property bool conCelu: !grande && ajuste.celular && !enLista && !editando && !buscando
+    readonly property bool conCelu: !grande && ajuste.celular && !enLista && !editando && !buscando && !soloBusca
     property int marca: 0; onMarcaChanged: { reja.currentIndex = marca; if (enDiario && marca >= 0) { const y = Math.floor(marca / fijas.columnas) * fijas.celdaH; if (y < fijas.contentY) fijas.contentY = y; else if (y + fijas.celdaH > fijas.contentY + fijas.height) fijas.contentY = y + fijas.celdaH - fijas.height } }
     property string llevando: ""
     function suelta() { if (llevando) orden.connectSource("python3 -I /usr/lib/onda/anclar.py poner inicio '" + llevando.replace(/[^\w.+-]/g, "") + "'") }
     signal aparta(bool si)       // mientras se arrastra, el cajon deja ver el escritorio
     P5.DataSource { id: orden; engine: "executable"; onNewData: s => disconnectSource(s) }
 
-    function entra() { campo.text = ""; cual = 0; marca = 0; editando = false; grande = false; tecleo = false; carpeta.cierra(); menu.visible = false; apagado.visible = false; reja.positionViewAtBeginning(); fijas.contentY = 0; fijas.movio = false; fijas.quieto = 0; campo.forceActiveFocus(); llega.restart() }
+    function entra() { campo.text = ""; cual = 0; marca = 0; marcaB = -1; editando = false; grande = false; tecleo = false; carpeta.cierra(); menu.visible = false; apagado.visible = false; reja.positionViewAtBeginning(); fijas.contentY = 0; fijas.movio = false; fijas.quieto = 0; campo.forceActiveFocus(); llega.restart() }
     property bool tecleo: false          // la marca se ve desde que se usan las flechas
     function lanza(que) { orden.connectSource(que.map(x => "'" + String(x).replace(/'/g, "'\\''") + "'").join(" ")); cierra() }
     function enWeb() { lanza(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(campo.text.trim())]) }
@@ -41,14 +43,14 @@ FocusScope {
         NumberAnimation { target: caja; property: "scale"; from: 0.94; to: 1; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
 
     RowLayout {
-        id: arriba; opacity: carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { left: parent.left; right: lado.left; top: parent.top; margins: 26; leftMargin: caja.orilla; rightMargin: caja.editando ? 22 : caja.orilla; topMargin: caja.grande ? 40 : 26 } height: 50; spacing: 12
+        id: arriba; opacity: caja.soloBusca ? 0 : carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { left: parent.left; right: lado.left; top: parent.top; margins: 26; leftMargin: caja.orilla; rightMargin: caja.editando ? 22 : caja.orilla; topMargin: caja.soloBusca ? 8 : caja.grande ? 40 : 26 } height: caja.soloBusca ? 0 : 50; spacing: 12; clip: caja.soloBusca
         Rectangle { Layout.fillWidth: true; Layout.fillHeight: true; radius: 25; color: campo.activeFocus ? "#30ffffff" : "#22ffffff"; border.width: 1; border.color: "#70ffffff"
             Glifo { id: lupa; nombre: "lupa"; tam: 21; x: 18; anchors.verticalCenter: parent.verticalCenter }
             TextInput {
                 id: campo; focus: true; anchors { left: lupa.right; leftMargin: 14; right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
                 color: "#ffffff"; font.family: "Onest"; font.pixelSize: 15; clip: true; selectByMouse: true; selectionColor: "#d9432f"
                 Accessible.role: Accessible.EditableText; Accessible.name: "Buscar"
-                onTextChanged: { caja.runner.query = text; caja.marca = 0; if (text !== "" && caja.editando) caja.edita(false) }
+                onTextChanged: { caja.runner.query = text; caja.marca = 0; caja.marcaB = -1; if (text !== "" && caja.editando) caja.edita(false) }
                 Keys.onPressed: e => {
                     const n = caja.enDiario ? fijas.columnas : reja.columnas, i = caja.marca, t = caja.cuantos - 1
                     if (carpeta.abierta) { if (e.key === Qt.Key_Escape) { carpeta.cierra(); e.accepted = true } return }
@@ -57,6 +59,7 @@ FocusScope {
                         if (e.key === Qt.Key_Down) hallados.mueve(1); else if (e.key === Qt.Key_Up) hallados.mueve(-1); else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) hallados.entrar(); else if (e.key === Qt.Key_Tab) hallados.pasa(1); else if (e.key === Qt.Key_Backtab) hallados.pasa(-1); else return
                         e.accepted = true; return
                     }
+                    if (caja.soloBusca) { if (e.key === Qt.Key_Escape) { if (text !== "") text = ""; else caja.cierra() } else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab) caja.marcaB = Math.min(sugiere.cuantos - 1, caja.marcaB + 1); else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab) caja.marcaB = Math.max(0, caja.marcaB - 1); else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) sugiere.abre(caja.marcaB); else return; e.accepted = true; return }
                     if (e.key === Qt.Key_Escape) { if (caja.editando) caja.edita(false); else if (text !== "") text = ""; else if (caja.grande) caja.agranda(false); else caja.cierra() }
                     else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) caja.abre(i)
                     else if (e.key === Qt.Key_Down) { if (caja.enDiario && !caja.tecleo) caja.tecleo = true; else caja.marca = Math.min(t, i + n) }
@@ -78,7 +81,7 @@ FocusScope {
         Redondo { id: bApaga; visible: !caja.editando; glifo: "apagar"; dice: "Apagar o reiniciar"; implicitWidth: 50; implicitHeight: 50; radius: 25; onToque: apagado.sale() }
     }
     ListView {
-        id: fichas; opacity: carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { left: arriba.left; right: arriba.right; top: arriba.bottom; topMargin: 18 } height: caja.buscando || caja.editando ? 0 : 38; visible: height > 0; clip: true
+        id: fichas; opacity: carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { left: arriba.left; right: arriba.right; top: arriba.bottom; topMargin: 18 } height: caja.buscando || caja.editando || caja.soloBusca ? 0 : 38; visible: height > 0; clip: true
         orientation: ListView.Horizontal; spacing: 9; model: caja.categorias
         delegate: Rectangle { id: f; required property int index; required property var modelData
             height: 38; width: ft.implicitWidth + 32; radius: 14; color: caja.cual === index ? "#66ffffff" : fm.containsMouse ? "#30ffffff" : "#1cffffff"; border.width: 1; border.color: caja.cual === index ? "#8cffffff" : "#40ffffff"
@@ -86,13 +89,13 @@ FocusScope {
             Letra { id: ft; anchors.centerIn: parent; text: f.modelData.nombre; font.pixelSize: 14; font.weight: caja.cual === f.index ? Font.DemiBold : Font.Medium }
             MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: { caja.cual = f.index; caja.marca = 0; reja.positionViewAtBeginning(); campo.forceActiveFocus() } } }
     }
-    Fijadas { id: fijas; opacity: carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } parent: caja; visible: caja.enDiario; diario: caja.diario; editando: caja.editando; enLista: caja.enLista; columnas: caja.cols; tam: caja.tamano
+    Fijadas { id: fijas; opacity: carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } parent: caja; visible: caja.enDiario && !caja.soloBusca; diario: caja.diario; editando: caja.editando; enLista: caja.enLista; columnas: caja.cols; tam: caja.tamano
         elegida: caja.tecleo && !caja.editando ? caja.marca : -1
         anchors { left: arriba.left; right: arriba.right; top: fichas.bottom; topMargin: 20; bottom: abajo.top; bottomMargin: 10 }
         onAbrio: caja.cierra(); onPideMenu: (q, p) => menu.sale(q, p); onAbreCarpeta: i => carpeta.muestra(i)
         onLleva: (q, si) => { if (si) { caja.llevando = q; caja.aparta(true) } else { caja.llevando = ""; caja.aparta(false); caja.cierra() } } }
     // Lo ultimo que abriste y lo que mas usas. Sale de la libreta de actividad de Plasma, que no sale de la PC.
-    Column { id: abajo; opacity: carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { left: arriba.left; right: arriba.right; bottom: parent.bottom; bottomMargin: height > 0 ? 24 : 12 } spacing: 14; visible: caja.enDiario
+    Column { id: abajo; opacity: carpeta.abierta ? 0.32 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { left: arriba.left; right: arriba.right; bottom: parent.bottom; bottomMargin: height > 0 ? 24 : 12 } spacing: 14; visible: caja.enDiario && !caja.soloBusca
         component Tira: Column { id: ti; property string titulo; property var de; property bool quiere; readonly property int caben: caja.enLista ? 2 : Math.max(2, Math.floor(abajo.width / 245)); visible: quiere && tr.count > 0; width: abajo.width; spacing: 10
             Letra { text: ti.titulo; font.pixelSize: 15; font.weight: Font.DemiBold }
             Grid { columns: caja.enLista ? 1 : ti.caben; spacing: 10; width: parent.width
@@ -109,6 +112,7 @@ FocusScope {
         Rectangle { width: 1; height: parent.height - 52; y: 26; color: "#33ffffff" }
         TuInicio { visible: caja.editando; x: 24; y: 28; width: 250; height: parent.height - 40 }
         Celu { visible: caja.conCelu; x: 20; y: 28; width: 204; height: parent.height - 52; onPrograma: q => caja.lanza(q); onOculta: caja.ajuste.celular = false } }
+    Busqueda { id: sugiere; visible: caja.soloBusca && !caja.buscando; usadas: caja.usadas; recientes: caja.recientes; diario: caja.diario; marca: caja.marcaB; anchors { left: arriba.left; right: arriba.right; top: arriba.bottom; topMargin: 18; bottom: parent.bottom; bottomMargin: 16 } onAbrio: caja.cierra(); onLanza: q => caja.lanza(q) }
     Hallados { id: hallados; visible: caja.buscando; angosta: caja.enLista; modelo: caja.buscando ? caja.modelo : null; texto: caja.buscando ? campo.text.trim() : ""; diario: caja.diario
         anchors { left: arriba.left; right: arriba.right; top: arriba.bottom; topMargin: 16; bottom: parent.bottom; bottomMargin: 16 }
         onAbre: i => caja.abre(i); onWeb: caja.enWeb(); onPrograma: q => caja.lanza(q); onHace: a => { caja.modelo.trigger(a.i, a.a, a.v); caja.cierra() }

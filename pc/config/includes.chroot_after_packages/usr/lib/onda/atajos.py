@@ -85,6 +85,9 @@ if __name__ == "__main__":
     if a == ["sesion"]: sesion()
     elif len(a) == 2 and a[0] == "otra" and a[1].isdigit(): otra(int(a[1]))
     elif a == ["teclado"]: corre("qdbus6", "org.kde.KWin", "/VirtualKeyboard", "org.kde.kwin.VirtualKeyboard.forceActivate") if corre("qdbus6", "org.kde.KWin", "/VirtualKeyboard", "org.kde.kwin.VirtualKeyboard.available") == "true" else corre("gdbus", "call", "--session", "-d", "org.kde.kglobalaccel", "-o", "/component/onda_acceso_atajo_desktop", "-m", "org.kde.kglobalaccel.Component.invokeShortcut", "_launch")
+    elif a == ["buscar"]:       # el boton no se puede tocar desde aqui: se le cambia un numero y el solo se abre
+        import dbus
+        dbus.SessionBus().get_object("org.kde.plasmashell", "/PlasmaShell").evaluateScript("var w = null; panels().forEach(p => { if (!w) w = p.widgets('org.onda.cajon')[0] }); if (w) { w.currentConfigGroup = ['General']; w.writeConfig('pide', %d); w.reloadConfig() }" % (int(time.time() * 10) % 1000000000 + 1), dbus_interface="org.kde.PlasmaShell")
     elif a == ["filtro"]: efecto("colorblindnesscorrection")
     elif a == ["video"]: corre("systemctl", "--user", "restart", "plasma-plasmashell"); corre("qdbus6", "org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
     elif a in (["escritorio", "nuevo"], ["escritorio", "cierra"]): escritorio(a[1])

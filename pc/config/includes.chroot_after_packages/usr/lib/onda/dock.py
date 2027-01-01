@@ -46,7 +46,7 @@ BANDEJA = {
     function ondaApp(m, f, p, rol) { return m.data(m.index(f, 0, p), rol - 5) === "StatusNotifier" && !/videobridge/i.test(String(m.data(m.index(f, 0, p), rol - 4))) }
     function ondaGuarda(m, f, p, rol) {
         const i = m.index(f, 0, p), id = String(m.data(i, rol - 4)), estado = m.data(i, rol - 1)
-        if (m.data(i, rol - 5) !== "StatusNotifier") return false
+        if (m.data(i, rol - 5) !== "StatusNotifier") return /keyboardlayout/.test(id)      // el idioma lo muestra Onda, al lado del wifi
         return !/microphone/i.test(id) && Plasmoid.configuration.shownItems.indexOf(id) < 0 && estado !== PlasmaCore.Types.NeedsAttentionStatus && estado !== PlasmaCore.Types.RequiresAttentionStatus
     }
     KItemModels.KSortFilterProxyModel {

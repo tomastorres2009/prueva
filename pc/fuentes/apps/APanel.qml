@@ -4,7 +4,7 @@ import QtQuick.Layouts
 Rectangle { id: p
     property int lado: 0; readonly property bool activo: app.foco === lado; readonly property string ruta: app.rutaP(app.tab.l[lado]); property var todo: null; property string error: ""; property bool escribe: true; property bool cargando: false
     property var sel: ({}); property int cur: -1; property int ancla: -1; property var minis: ({}); property var pesos: ({}); property int pedido: 0; readonly property bool lista: app.ver === "lista"; readonly property bool especial: ruta[0] === "@"
-    readonly property var l: { app.orden; app.alreves; return todo === null ? [] : especial && ruta !== "@favoritos" ? todo : app.ordena(todo) }
+    readonly property var l: { app.orden; app.alreves; app.solo; return todo === null ? [] : especial && ruta !== "@favoritos" ? app.soloEstos(todo) : app.ordena(todo) }
     readonly property var marcados: l.filter(f => sel[f.r]); readonly property real mayor: { let m = 1; l.forEach(f => m = Math.max(m, pesos[f.r] || f.t)); return m }
     onMarcadosChanged: if (activo) app.marcados = marcados; onActivoChanged: if (activo) app.marcados = marcados
     radius: 20; color: "#1affffff"; border.width: activo && app.tab.doble ? 2 : 1; border.color: caer.containsDrag && caer.sirve ? "#e6ffffff" : activo && app.tab.doble ? "#8cffffff" : "#38ffffff"
@@ -15,7 +15,7 @@ Rectangle { id: p
         function onLinea(id, t) { if (id === "minis" + p.lado) { const r = app.json(t, {}); if (r.ruta) { p.minis[r.ruta] = r.mini; pinta.restart() } } else if (id === "pesa" + p.lado) { const r = app.json(t, {}); if (r.ruta) { p.pesos[r.ruta] = r.pesa; pinta.restart() } } else if (id === "busca" + p.lado) { const r = app.json(t, null); if (r && r.r) { p.junta.push(r); reune.restart() } } }
         function onTermino(id) { if (id === "busca" + p.lado) { p.cargando = false; p.todo = p.junta.slice(); p.extras(p.todo) } } }
     property var junta: []; Timer { id: reune; interval: 90; onTriggered: p.todo = p.junta.slice() } Timer { id: pinta; interval: 120; onTriggered: { p.minisChanged(); p.pesosChanged() } } Timer { id: otra; interval: 180; onTriggered: p.carga() }
-    function carga() { const n = ++pedido, r = ruta; cargando = true; sis.para("busca" + lado); if (r === "@espacio") { cargando = false; return }
+    function carga() { const n = ++pedido, r = ruta; cargando = true; sis.para("busca" + lado); if (r === "@espacio" || r === "@inicio" || r === "@equipo") { cargando = false; return }
         const pon = (v, e, w) => { if (n !== pedido) return; cargando = false; error = e || ""; escribe = w; const s = {}; v.forEach(f => { if (sel[f.r]) s[f.r] = true }); let foco = -1; if (activo && app.elige.length) { const m = app.elige; if (v.some(f => m.indexOf(f.r) >= 0)) { for (const k in s) delete s[k]; m.forEach(x => s[x] = true); foco = 1; app.elige = [] } } todo = v; sel = s; if (foco > 0) { cur = l.findIndex(f => s[f.r]); ancla = cur; vista.positionViewAtIndex(cur, GridView.Contain) } else if (cur >= v.length) cur = v.length - 1; extras(v) }
         if (r.startsWith("@busca:")) { junta = []; const k = r.indexOf("|"); if (todo === null || !r) todo = null; sis.sigue("busca" + lado, ["/usr/bin/python3", "-I", app.py, "busca", r.slice(k + 1), r.slice(7, k)]) }
         else if (r[0] === "@") app.motor(["especial", r.slice(1)], x => pon(x.l || [], "", false))

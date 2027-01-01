@@ -31,6 +31,10 @@ Hoja { id: h
     derecha: [
         Tarjeta { titulo: "Forma"
             FilaSi { dice: "Caja de buscar"; abajo: "Al lado del botón de inicio"; puesto: h.b.buscar !== false; onCambia: v => { h.anota("buscar", v); sis.plasma("panels().forEach(function(p) { p.widgets('org.onda.cajon').forEach(function(w) { w.currentConfigGroup = ['General']; w.writeConfig('buscar', " + v + "); w.reloadConfig() }) })") } }
+            component Pone: FilaSi { property string pieza; property string clave2; Component.onCompleted: sis.plasma("var v = true; panels().forEach(function(p) { p.widgets('" + pieza + "').forEach(function(w) { w.currentConfigGroup = ['General']; v = String(w.readConfig('" + clave2 + "', true)) === 'true' }) }); print(v)", t => puesto = t.trim() !== "false"); onCambia: v => { puesto = v; sis.plasma("panels().forEach(function(p) { p.widgets('" + pieza + "').forEach(function(w) { w.currentConfigGroup = ['General']; w.writeConfig('" + clave2 + "', " + v + "); w.reloadConfig() }) })") } }
+            Pone { pieza: "org.onda.cajon"; clave2: "ventanas"; dice: "Ver las ventanas abiertas"; abajo: "El botón al lado de Buscar" }
+            Pone { pieza: "org.onda.estado"; clave2: "emojis"; dice: "Emojis" }
+            Pone { pieza: "org.onda.estado"; clave2: "idioma"; dice: "Idioma del teclado" }
             FilaSi { enabled: h.sabe && !h.anda; dice: "El tiempo en la esquina"; puesto: !!h.ba.clima; onCambia: v => h.barra(["clima", v ? "si" : "no"]) }
             FilaMenu { dice: "Largo"; opciones: [{ id: "fill", dice: "De lado a lado" }, { id: "custom", dice: "Isla corta" }]; elegida: h.b.ancho; onElige: v => h.forma(v) }
             Fila { dice: "Tamaño"; Deslizador { dice: "Tamaño del dock"; pasos: 10; valor: (h.b.alto - 44) / 40; onSuelta: v => h.panel("alto", Math.round(44 + v * 40)) } }

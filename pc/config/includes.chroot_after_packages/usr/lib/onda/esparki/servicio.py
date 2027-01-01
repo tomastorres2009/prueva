@@ -256,7 +256,7 @@ class Esparki(dbus.service.Object):
     def descansan(self): self.oido.descansa(); self.boca.descansa()
     def atento(self):
         if voz.hay():
-            if not voz.justa() and voz.libre() > 3.5: self.oido.calienta()      # con memoria de sobra, el oido queda listo desde que se entra
+            if (not voz.justa() or self.oido.lento) and voz.libre() > 3.5: self.oido.calienta()      # con memoria de sobra, el oido queda listo desde que se entra
             else: time.sleep(25); self.oido.a_mano()      # primero que termine de encender lo demas
         while True:
             if not self.op["llamado"] or not voz.hay() or self.fase != "nada":

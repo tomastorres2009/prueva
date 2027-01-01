@@ -1,35 +1,53 @@
 import QtQuick
 import QtQuick.Layouts
-Flickable {
-    id: h; contentHeight: c.implicitHeight + 20; clip: true; boundsBehavior: Flickable.StopAtBounds
-    property string nombre: ""; property string foto: ""; property string equipo: ""; property int pendientes: -1
+import org.kde.plasma.networkmanagement as Red
+import org.kde.bluezqt as BluezQt
+// Lo primero que se ve: tu PC, lo que mas cambias, tu fondo y tus aparatos.
+Flickable { id: h; contentHeight: todo.implicitHeight + 20; clip: true; boundsBehavior: Flickable.StopAtBounds
+    property string equipo: ""; property string modelo: ""; property string conexion: ""; property int pendientes: -1; property string fondo: ""; property var disco: ({ libre: 0, total: 1 }); property string cuenta: ""
+    readonly property string video: "luisbocanegra.smart.video.wallpaper.reborn"; readonly property bool bt: BluezQt.Manager.bluetoothOperational; readonly property var radio: BluezQt.Manager.usableAdapter
+    readonly property var fondos: [["Atardecer", "file:///usr/share/wallpapers/Onda-Videos/atardecer.mp4", "Onda-Atardecer/contents/images/2560x1440.jpg"], ["Aurora", "file:///usr/share/wallpapers/Onda-Videos/aurora.mp4", "Onda-Aurora/contents/images/2560x1440.jpg"], ["Neón", "file:///usr/share/wallpapers/Onda-Videos/neon.mp4", "Onda-Neon/contents/images/1920x1080.jpg"], ["Lago", "file:///usr/share/wallpapers/Onda-Lago/contents/images/2560x1440.jpg", "Onda-Lago/contents/images/2560x1440.jpg"]].map(x => ({ dice: x[0], id: x[1], foto: "file:///usr/share/wallpapers/" + x[2] }))
+    readonly property string foto: { const f = fondos.find(x => x.id === fondo); return f ? f.foto : /\.(mp4|webm|mkv|mov)$/i.test(fondo) ? "" : fondo }
+    Red.EnabledConnections { id: radios } Red.Handler { id: manejo }
+    function gb(b) { return b >= 1e12 ? (b / 1e12).toLocaleString(Qt.locale("es_CO"), "f", 1) + " TB" : Math.round(b / 1e9) + " GB" }
+    function red() { sis.corre("LC_ALL=C nmcli -t -f TYPE,NAME connection show --active | grep -E '^(802-11-wireless|802-3-ethernet|gsm|bluetooth):' | head -1 | sed 's/\\\\:/:/g'", t => { const i = t.indexOf(":"); h.conexion = i < 0 ? "" : t.startsWith("802-3") ? "Por cable" : t.slice(i + 1) }) } Timer { interval: 6000; repeat: true; running: ventana.active; triggeredOnStart: true; onTriggered: h.red() }
+    function ponFondo(u) { const v = /\.mp4$/.test(u); fondo = u; sis.plasma("desktops().forEach(function(d) { d.wallpaperPlugin = '" + (v ? video : "org.kde.image") + "'; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; d.writeConfig('" + (v ? "VideoUrls" : "Image") + "', " + JSON.stringify(v ? JSON.stringify([{ filename: u, enabled: true, duration: 0, customDuration: 0, playbackRate: 0, alternativePlaybackRate: 0, loop: true }]) : u) + "); d.reloadConfig() })") }
     Component.onCompleted: {
-        sis.corre("n=$(getent passwd $(id -un) | cut -d: -f5 | cut -d, -f1); echo \"${n:-$(id -un)}\"", t => h.nombre = t.charAt(0).toUpperCase() + t.slice(1))
-        sis.corre("f=/var/lib/AccountsService/icons/$(id -un); [ -r $f ] && echo $f", t => h.foto = t)
-        sis.corre(". /etc/os-release; m=$(cat /sys/class/dmi/id/product_name 2>/dev/null | sed 's/\\([^ _]*\\)_\\1$/\\1/'); echo \"${m:+$m, }Onda ${VERSION%% *}\"", t => h.equipo = t)
-        sis.corre("LC_ALL=C apt list --upgradable 2>/dev/null | grep -c /", t => h.pendientes = Number(t))
-    }
-    ColumnLayout { id: c; width: h.width - 6; spacing: 14
-        Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 88; radius: 22; color: "#1affffff"; border.width: 1; border.color: "#40ffffff"
-            MouseArea { id: zc; anchors.fill: parent; hoverEnabled: true; onClicked: ventana.pagina = "cuenta"; Accessible.role: Accessible.Button; Accessible.name: "Usuario y contraseña"; Accessible.onPressAction: ventana.pagina = "cuenta"; Rectangle { anchors.fill: parent; radius: 22; color: "#ffffff"; opacity: zc.pressed ? 0.12 : zc.containsMouse ? 0.06 : 0 } }
-            Cara { id: cara; x: 18; lado: 58; nombre: h.nombre; foto: h.foto; anchors.verticalCenter: parent.verticalCenter }
-            Column { anchors { left: cara.right; leftMargin: 14; right: dia.left; rightMargin: 12; verticalCenter: parent.verticalCenter } spacing: 2
-                Letra { width: parent.width; text: h.nombre; font.pixelSize: 19; font.weight: Font.DemiBold }
-                Letra { width: parent.width; text: h.equipo; font.pixelSize: 14; opacity: 0.94 } }
-            Boton { id: dia; anchors { right: parent.right; rightMargin: 18; verticalCenter: parent.verticalCenter } visible: h.pendientes >= 0
-                dice: h.pendientes === 0 ? "Todo al día" : h.pendientes + (h.pendientes === 1 ? " actualización" : " actualizaciones"); fuerte: h.pendientes > 0; onToque: ventana.pagina = "actualizar" } }
-        GridLayout { Layout.fillWidth: true; columns: width > 780 ? 3 : 2; rowSpacing: 10; columnSpacing: 10; uniformCellWidths: true
-            Repeater { model: ventana.secciones.filter(s => !s.en)
-                Rectangle { id: k; required property var modelData; Layout.fillWidth: true; Layout.preferredHeight: 74; radius: 18
-                    color: z.containsMouse ? "#33ffffff" : "#1affffff"; border.width: 1; border.color: "#38ffffff"; scale: z.pressed ? 0.97 : 1
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                    Behavior on scale { SpringAnimation { spring: 5; damping: 0.4 } }
-                    activeFocusOnTab: true; Keys.onReturnPressed: ventana.pagina = modelData.id; Accessible.role: Accessible.Button; Accessible.name: modelData.dice; Accessible.onPressAction: ventana.pagina = modelData.id
-                    Rectangle { anchors.fill: parent; radius: 18; color: "transparent"; border.width: 2; border.color: "#c0ffffff"; visible: k.activeFocus }
-                    Loseta { id: l; x: 14; lado: 44; glifo: k.modelData.glifo; tono: k.modelData.tono; anchors.verticalCenter: parent.verticalCenter }
-                    Column { anchors { left: l.right; leftMargin: 12; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } spacing: 1
-                        Letra { width: parent.width; text: k.modelData.dice; font.weight: Font.DemiBold }
-                        Letra { width: parent.width; text: k.modelData.sub; font.pixelSize: 13; font.weight: Font.Normal; opacity: 0.94 } }
-                    MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; onClicked: ventana.pagina = k.modelData.id } } } }
-    }
+        sis.corre("hostnamectl --static 2>/dev/null || hostname", t => h.equipo = t); sis.corre("cat /sys/class/dmi/id/product_name 2>/dev/null | sed 's/\\([^ _]*\\)_\\1$/\\1/'", t => h.modelo = t)
+        sis.corre("LC_ALL=C apt list --upgradable 2>/dev/null | grep -c /", t => h.pendientes = Number(t)); disco = sis.disco("/"); sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/cuenta.py", "mira"], t => { try { const r = JSON.parse(t.trim().split("\n").pop()); h.cuenta = r.entro ? (r.perfil && (r.perfil.nombre || r.perfil.usuario) || "Conectada") : "" } catch (e) { } })
+        sis.plasma("var d = desktops()[0]; d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General']; print(JSON.stringify({ v: String(d.readConfig('VideoUrls', '[]')), i: String(d.readConfig('Image', '')), p: d.wallpaperPlugin }))", t => { try { const o = JSON.parse(t); h.fondo = o.p === h.video ? JSON.parse(o.v)[0].filename : o.i } catch (e) { } }) }
+    component Dato: Item { id: da; property string glifo; property string tono; property string dice; property string abajo; signal toque(); implicitWidth: 196; implicitHeight: 54; Accessible.role: Accessible.Button; Accessible.name: dice + ", " + abajo; Accessible.onPressAction: toque()
+        Rectangle { anchors.fill: parent; radius: 14; color: "#ffffff"; opacity: dm.pressed ? 0.2 : dm.containsMouse ? 0.11 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } } Loseta { x: 9; lado: 34; glifo: da.glifo; tono: da.tono; anchors.verticalCenter: parent.verticalCenter }
+        Column { x: 53; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; spacing: 1; Letra { width: parent.width; text: da.dice; font.weight: Font.DemiBold; font.pixelSize: 14 } Letra { width: parent.width; text: da.abajo; font.pixelSize: 13; opacity: 0.94 } } MouseArea { id: dm; anchors.fill: parent; hoverEnabled: true; onClicked: da.toque() } }
+    // Lo ultimo que abriste en Ajustes; mientras no haya, lo que casi todos buscan
+    readonly property var usados: { const l = ventana.usados.filter(x => x !== "red"); for (const x of ["pantalla", "k-sonido", "bateria", "apariencia"]) if (l.length < 4 && l.indexOf(x) < 0) l.push(x); return l.slice(0, 4).map(i => ventana.secciones.find(s => s.id === i)).filter(s => s) }
+    ColumnLayout { id: todo; width: h.width - 6; spacing: 14
+        RowLayout { Layout.fillWidth: true; spacing: 14
+            Rectangle { Layout.preferredWidth: 128; Layout.preferredHeight: 74; radius: 14; color: "#40000000"; border.width: 1; border.color: "#59ffffff"; Redonda { anchors.fill: parent; anchors.margins: 1; radio: 13; fuente: h.foto } Glifo { visible: !h.foto; anchors.centerIn: parent; nombre: "video"; tam: 24 } }
+            Column { Layout.fillWidth: true; spacing: 1; Letra { width: parent.width; text: h.equipo || "Tu PC"; font.pixelSize: 19; font.weight: Font.DemiBold } Letra { width: parent.width; text: h.modelo; font.pixelSize: 14; opacity: 0.94 }
+                Letra { text: "Cambiar nombre"; font.pixelSize: 14; font.weight: Font.DemiBold; font.underline: cn.containsMouse; topPadding: 3; color: Application.styleHints.colorScheme === 1 ? Qt.darker(ventana.acento, 1.35) : Qt.lighter(ventana.acento, 1.45); MouseArea { id: cn; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.role: Accessible.Button; Accessible.name: "Cambiar nombre"; onClicked: ventana.pagina = "acerca" } } }
+            Dato { visible: h.width > 620; glifo: h.conexion ? "wifi" : "sinred"; tono: "#2f73c4"; dice: h.conexion || "Sin conexión"; abajo: h.conexion ? "Conectada" : "Toca para conectarte"; onToque: ventana.pagina = "red" }
+            Dato { visible: h.width > 620; glifo: "vuelta"; tono: h.pendientes > 0 ? "#d9432f" : "#1f8a66"; dice: "Actualizaciones"; abajo: h.pendientes < 0 ? "Mirando…" : h.pendientes === 0 ? "Todo al día" : h.pendientes === 1 ? "Hay una" : "Hay " + h.pendientes; onToque: ventana.pagina = "actualizar" } }
+        GridLayout { Layout.fillWidth: true; columns: h.width < 540 ? 1 : 2; uniformCellWidths: columns > 1; columnSpacing: 14; rowSpacing: 14
+            ColumnLayout { Layout.fillWidth: true; Layout.preferredWidth: 100; Layout.alignment: Qt.AlignTop; spacing: 14
+                Tarjeta { titulo: "Lo que más cambias"
+                    Fila { dice: "Wifi"; valor: radios.wirelessEnabled ? "Encendido" : "Apagado"; flecha: true; onToque: ventana.pagina = "red"; Interruptor { dice: "Wifi"; puesto: radios.wirelessEnabled; anchors.verticalCenter: parent ? parent.verticalCenter : undefined; onToque: v => manejo.enableWireless(v) } }
+                    Repeater { model: h.usados; Fila { required property var modelData; dice: modelData.dice; abajo: modelData.sub; flecha: true; onToque: ventana.irA(modelData.id) } } }
+                Tarjeta { titulo: "Personaliza tu PC"
+                    GridLayout { Layout.fillWidth: true; Layout.bottomMargin: 6; columns: 4; columnSpacing: 9; rowSpacing: 9; uniformCellWidths: true
+                        Repeater { model: h.fondos
+                            Rectangle { id: fo; required property var modelData; readonly property bool es: h.fondo === modelData.id; Layout.fillWidth: true; Layout.preferredHeight: width * 0.66; radius: 12; color: "transparent"; border.width: es ? 2.5 : 1; border.color: es ? ventana.acento : "#59ffffff"; scale: fm.pressed ? 0.95 : fm.containsMouse ? 1.03 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.4 } } Accessible.role: Accessible.RadioButton; Accessible.name: "Fondo " + modelData.dice; Accessible.checked: es; Accessible.onPressAction: h.ponFondo(modelData.id)
+                                Redonda { anchors.fill: parent; anchors.margins: fo.es ? 3 : 1; radio: 11; fuente: fo.modelData.foto } MouseArea { id: fm; anchors.fill: parent; hoverEnabled: true; onClicked: h.ponFondo(fo.modelData.id) } } } }
+                    Fila { dice: "Colores"; abajo: "Claro, oscuro y el color de Onda"; flecha: true; onToque: ventana.pagina = "apariencia" } Fila { dice: "Temas"; flecha: true; onToque: ventana.pagina = "temas" } } }
+            ColumnLayout { Layout.fillWidth: true; Layout.preferredWidth: 100; Layout.alignment: Qt.AlignTop; spacing: 14
+                Tarjeta { titulo: "Tu cuenta y tu espacio"
+                    Fila { linea: false; dice: "Cuenta de Frecuencia"; abajo: h.cuenta || "Entra y tus ajustes te siguen a cualquier PC"; flecha: true; onToque: ventana.pagina = "frecuencia" }
+                    Fila { dice: "Almacenamiento"; abajo: h.gb(h.disco.libre) + " libres de " + h.gb(h.disco.total); flecha: true; onToque: ventana.pagina = "espacio"; Rectangle { width: 96; height: 7; radius: 3.5; color: "#33ffffff"; anchors.verticalCenter: parent ? parent.verticalCenter : undefined; Rectangle { height: 7; radius: 3.5; width: parent.width * Math.min(1, 1 - h.disco.libre / Math.max(1, h.disco.total)); color: ventana.acento } } }
+                    Fila { dice: "Nubes"; abajo: "Drive, OneDrive y Dropbox en Archivos"; flecha: true; onToque: ventana.pagina = "nube" } }
+                Tarjeta { titulo: "Bluetooth"
+                    FilaSi { linea: false; dice: "Bluetooth"; abajo: h.bt && h.radio ? "Te ven como «" + h.radio.name + "»" : h.bt ? "Encendido" : "Apagado"; puesto: h.bt; onCambia: v => { BluezQt.Manager.bluetoothBlocked = !v; BluezQt.Manager.adapters.forEach(a => a.powered = v) } }
+                    Repeater { model: h.bt ? BluezQt.Manager.devices.filter(d => d.paired).slice(0, 4) : []; Fila { required property var modelData; dice: modelData.name; valor: modelData.connected ? "Conectado" : "Guardado"; flecha: true; onToque: ventana.pagina = "red" } }
+                    Fila { dice: "Ver todos los dispositivos"; flecha: true; onToque: ventana.pagina = "red"; Boton { dice: "Agregar"; anchors.verticalCenter: parent ? parent.verticalCenter : undefined; onToque: ventana.enlaza("bt") } } }
+                Tarjeta { titulo: "Protección"; Fila { linea: false; dice: "Seguridad"; abajo: "Antivirus, cortafuegos y copias"; flecha: true; onToque: ventana.irA("d-inicio") } Fila { dice: "Bloqueo y entrada"; abajo: "PIN, patrón o contraseña"; flecha: true; onToque: ventana.pagina = "bloqueo" } } } } }
+    Rectangle { visible: h.contentHeight > h.height + 4; parent: h; x: h.width - 4; width: 4; radius: 2; color: "#66ffffff"; height: h.height * h.height / h.contentHeight; y: h.visibleArea.yPosition * h.height; opacity: h.moving ? 1 : 0.4 }
 }

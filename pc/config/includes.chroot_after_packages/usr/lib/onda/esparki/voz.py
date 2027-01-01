@@ -42,13 +42,14 @@ def devuelve():
 
 class Oido:
     def __init__(self):
-        self.escribe = None; self.candado = threading.Lock(); self.usado = 0
+        self.escribe = None; self.candado = threading.Lock(); self.usado = 0; self.lento = os.path.isdir("/run/live")      # desde una memoria USB cargar tarda mucho: ahi se queda puesto
 
     def _modelo(self):
         if self.escribe is None:
             import sherpa_onnx
-            w = f"{MODELOS}/oido"
+            t0 = time.monotonic(); w = f"{MODELOS}/oido"
             self.escribe = sherpa_onnx.OfflineRecognizer.from_transducer(encoder=f"{w}/encoder.int8.onnx", decoder=f"{w}/decoder.int8.onnx", joiner=f"{w}/joiner.int8.onnx", tokens=f"{w}/tokens.txt", model_type="nemo_transducer", num_threads=hilos())
+            self.lento = self.lento or time.monotonic() - t0 > 4      # en un disco lento no se suelta mas: haria esperar cada vez que la llaman
         self.usado = time.monotonic()
         return self.escribe
 
@@ -66,7 +67,7 @@ class Oido:
 
     def descansa(self):
         """Suelta la memoria del modelo si hace rato que nadie habla y a la PC le hace falta."""
-        if self.escribe is None or time.monotonic() - self.usado < (300 if justa() else 600) or not justa() and libre() > 2.5: return
+        if self.escribe is None or self.lento and libre() > 0.8 or time.monotonic() - self.usado < (300 if justa() else 600) or not justa() and libre() > 2.5: return
         if not self.candado.acquire(blocking=False): return      # alguien lo esta usando
         try: self.escribe = None
         finally: self.candado.release()

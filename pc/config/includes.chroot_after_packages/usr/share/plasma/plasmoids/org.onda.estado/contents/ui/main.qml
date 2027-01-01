@@ -11,6 +11,7 @@ import org.kde.plasma.private.batterymonitor as Energia
 import org.kde.plasma.private.brightnesscontrolplugin as Brillo
 import org.kde.notificationmanager as Avisos
 import org.kde.plasma.plasma5support as P5
+import org.kde.plasma.workspace.keyboardlayout as Teclas
 
 PlasmoidItem {
     id: raiz
@@ -61,8 +62,15 @@ PlasmoidItem {
         avisos.notificationsInhibitedUntil = d; avisos.save()
     }
     // La lista de redes se cierra sola cada vez que se guarda el panel.
-    property bool verRedes: false
-    onExpandedChanged: abierto => { if (!abierto) verRedes = false }
+    property bool verRedes: false; property bool verIdioma: false
+    // --- con que teclado se escribe
+    Teclas.KeyboardLayout { id: tec }
+    property string fijo: "latam"; P5.DataSource { engine: "executable"; connectedSources: ["sed -n 's/^XKBLAYOUT=\"\\?\\([a-z]*\\).*/\\1/p' /etc/default/keyboard"]; onNewData: (s, d) => { const t = String(d.stdout || "").trim(); if (t) raiz.fijo = t; disconnectSource(s) } }
+    readonly property var nombres: ({ latam: ["ESP", "LAA", "Español", "Latinoamérica"], es: ["ESP", "ES", "Español", "España"], us: ["ING", "US", "Inglés", "Estados Unidos"], gb: ["ING", "RU", "Inglés", "Reino Unido"], br: ["POR", "BR", "Portugués", "Brasil"], pt: ["POR", "PT", "Portugués", "Portugal"], fr: ["FRA", "FR", "Francés", "Francia"], de: ["ALE", "DE", "Alemán", "Alemania"], it: ["ITA", "IT", "Italiano", "Italia"] })
+    readonly property var idiomas: { const l = tec.layoutsList.length ? tec.layoutsList.map(x => x.shortName) : [fijo]; return l.map((s, i) => { const n = nombres[s]; return n ? { a: n[0], b: n[1], idioma: n[2], lugar: n[3] } : { a: s.toUpperCase().slice(0, 3), b: "", idioma: tec.layoutsList[i] ? tec.layoutsList[i].longName : s, lugar: "" } }) }
+    readonly property int idioma: tec.layoutsList.length ? Math.min(tec.layout, idiomas.length - 1) : 0
+    function ponIdioma(i) { orden.corre("qdbus6 org.kde.keyboard /Layouts org.kde.KeyboardLayouts.setLayout " + i); cierra() }
+    onExpandedChanged: abierto => { if (!abierto) { verRedes = false; verIdioma = false } }
     function ajustes(p) { orden.corre("onda-ajustes " + p); cierra() }
     function cierra() { raiz.expanded = false }
     function dura(ms) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h > 0 ? h + " h " + (m % 60) + " min" : m + " min" }
@@ -73,12 +81,19 @@ PlasmoidItem {
         Layout.minimumWidth: fila.implicitWidth + 22; Layout.preferredWidth: Layout.minimumWidth
         hoverEnabled: true
         // Tocar justo el globito de «sin red» abre de una vez la lista para conectarse
-        onClicked: e => { if (!raiz.expanded) raiz.verRedes = !red.hay && radios.wirelessHwEnabled && e.x < fila.x + dibujoRed.width + 6; raiz.expanded = !raiz.expanded }
+        onClicked: e => {
+            if (cara.visible && e.x < fila.x + cara.width + 6) { raiz.cierra(); orden.corre("onda-portapapeles emojis"); return }
+            if (sigla.visible && e.x > fila.x + sigla.x - 6 && e.x < fila.x + sigla.x + sigla.width + 6) { const ya = raiz.expanded && raiz.verIdioma; raiz.verRedes = false; raiz.verIdioma = !ya; raiz.expanded = !ya; return }
+            if (raiz.expanded && raiz.verIdioma) { raiz.verIdioma = false; return }
+            if (!raiz.expanded) raiz.verRedes = !red.hay && radios.wirelessHwEnabled && e.x < fila.x + dibujoRed.x + dibujoRed.width + 6; raiz.expanded = !raiz.expanded }
         onWheel: w => { if (raiz.salida) { raiz.salida.volume = Math.max(0, Math.min(Sonido.PulseAudio.NormalVolume, raiz.salida.volume + (w.angleDelta.y > 0 ? 1 : -1) * Sonido.PulseAudio.NormalVolume * 0.05)); raiz.salida.muted = false } }
         Accessible.role: Accessible.Button; Accessible.name: raiz.toolTipMainText
         Rectangle { anchors.fill: parent; anchors.margins: 5; radius: 13; color: "#ffffff"; opacity: raiz.expanded ? 0.2 : compacto.containsMouse ? 0.12 : 0; Behavior on opacity { NumberAnimation { duration: 140 } } }
         Row {
             id: fila; anchors.centerIn: parent; spacing: 12
+            Glifo { id: cara; visible: plasmoid.configuration.emojis; nombre: "cara"; tam: 21; anchors.verticalCenter: parent.verticalCenter; Accessible.role: Accessible.Button; Accessible.name: "Emojis" }
+            Column { id: sigla; visible: plasmoid.configuration.idioma; anchors.verticalCenter: parent.verticalCenter; Accessible.role: Accessible.Button; Accessible.name: "Idioma del teclado"; spacing: -2
+                Letra { anchors.horizontalCenter: parent.horizontalCenter; text: raiz.idiomas[raiz.idioma].a; font.pixelSize: 12; font.weight: Font.DemiBold } Letra { visible: text !== ""; anchors.horizontalCenter: parent.horizontalCenter; text: raiz.idiomas[raiz.idioma].b; font.pixelSize: 12; font.weight: Font.DemiBold } }
             Glifo { id: dibujoRed; nombre: red.glifo; anchors.verticalCenter: parent.verticalCenter }
             Glifo { nombre: raiz.mudo ? "mudo" : "sonido"; anchors.verticalCenter: parent.verticalCenter }
             Pila { visible: bat.hasBatteries; carga: bat.percent; enchufada: bat.pluggedIn; anchors.verticalCenter: parent.verticalCenter }
@@ -89,14 +104,15 @@ PlasmoidItem {
     // --- panel ---
     fullRepresentation: Item {
         Layout.preferredWidth: 404; Layout.minimumWidth: 404; Layout.maximumWidth: 404
-        Layout.preferredHeight: (raiz.verRedes ? redes.implicitHeight : col.implicitHeight) + 16; Layout.minimumHeight: Layout.preferredHeight; Layout.maximumHeight: Layout.preferredHeight
-        Redes { id: redes; visible: raiz.verRedes; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+        Layout.preferredHeight: (raiz.verIdioma ? idio.implicitHeight : raiz.verRedes ? redes.implicitHeight : col.implicitHeight) + 16; Layout.minimumHeight: Layout.preferredHeight; Layout.maximumHeight: Layout.preferredHeight
+        Idioma { id: idio; visible: raiz.verIdioma; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 } lista: raiz.idiomas; cual: raiz.idioma; onElige: i => raiz.ponIdioma(i); onMas: raiz.ajustes("teclado") }
+        Redes { id: redes; visible: raiz.verRedes && !raiz.verIdioma; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
             manejo: raiz.mando; prendido: radios.wirelessEnabled
             onVolver: raiz.verRedes = false; onEnciende: si => manejo.enableWireless(si); onAjustes: { raiz.ajustes("red") } }
         ColumnLayout {
-            visible: !raiz.verRedes
+            visible: !raiz.verRedes && !raiz.verIdioma
             id: col; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 } spacing: 10
-            readonly property bool ver: raiz.expanded && !raiz.verRedes
+            readonly property bool ver: raiz.expanded && !raiz.verRedes && !raiz.verIdioma
             RowLayout {
                 Layout.fillWidth: true; spacing: 10; uniformCellSizes: true
                 Tarjeta { turno: 0; ver: col.ver; Layout.fillWidth: true; Layout.preferredWidth: 10; Layout.preferredHeight: 160
