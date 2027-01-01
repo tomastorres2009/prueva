@@ -12,7 +12,7 @@ APAGAR = ["/usr/bin/qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt"]
 # id de la pagina -> como se llamaba en Windows
 VIEJOS = {
     "ajustes:general": "panel de control;configuracion;settings;control panel;opciones;restablecer;restablecer este equipo;restaurar de fabrica", "ajustes:apariencia": "personalizacion;personalizar;fondo de pantalla;papel tapiz;pantalla de bloqueo", "ajustes:temas": "temas",
-    "ajustes:dock": "barra de tareas;taskbar", "ajustes:estilo": "fuentes;letras;tipos de letra;cursores", "ajustes:red": "wifi;internet;redes;centro de redes;escritorio remoto;anydesk;teamviewer;adaptador de red;modo avion;conexiones de red;ncpa.cpl;datos usados", "ajustes:celular": "enlace movil;tu telefono;phone link",
+    "ajustes:dock": "barra de tareas;taskbar", "ajustes:estilo": "fuentes;letras;tipos de letra;cursores", "ajustes:red": "wifi;internet;redes;centro de redes;escritorio remoto;anydesk;teamviewer;adaptador de red;modo avion;conexiones de red;ncpa.cpl;datos usados", "ajustes:vpn": "vpn;proxy;dns;ip fija;ipconfig;red oculta", "ajustes:atajos": "atajos de teclado;teclas rapidas;combinaciones de teclas", "ajustes:instaladas": "desinstalar un programa;agregar o quitar programas", "ajustes:celular": "enlace movil;tu telefono;phone link",
     "ajustes:puntero": "mouse;raton;propiedades del mouse;main.cpl;puntero del mouse;color del puntero;velocidad del mouse;doble clic", "ajustes:encendido": "pantalla de inicio;boot logo;logo de arranque;bienvenida al encender",
     "ajustes:bloqueo": "pin;patron;windows hello;opciones de inicio de sesion;desbloquear con pin",
     "ajustes:cuenta": "usuarios;cuentas de usuario;cambiar contrasena;administrador", "ajustes:familia": "control parental;family safety", "ajustes:avisos": "notificaciones;centro de actividades;asistente de concentracion",
@@ -45,6 +45,9 @@ HACE = [
 ]
 
 
+ANTES = {"k": "centro", "d": "defensa", "z": "herramientas", "b": "bienvenida"}      # partes de Ajustes que tenian su ventana: sus nombres viejos siguen sirviendo
+def viejos(i):
+    p, _, h = i.partition(":"); return VIEJOS.get(i, "") + (";" + VIEJOS.get(f"{ANTES.get(h[0], '')}:{h[2:]}", "") if h[1:2] == "-" else "")
 def cosas():
     """(id, lo que se lee, icono, de donde es, orden, nombres enteros, palabras sueltas, lo que KDE ya encuentra solo)"""
     r = []
@@ -53,7 +56,7 @@ def cosas():
     except (OSError, ValueError): paginas = []
     for p in paginas:
         if p["id"] == "ajustes:solo" and not os.path.isdir("/boot/efi/EFI/Microsoft"): continue
-        r.append((p["id"], "Ajustes" if p["id"] == "ajustes:general" else p["dice"], p["icono"], p["de"], p["orden"], [llana(p["dice"])] + [llana(x) for x in VIEJOS.get(p["id"], "").split(";") if x], set(llana(p["busca"] + " " + p["sub"]).split()), ""))
+        r.append((p["id"], "Ajustes" if p["id"] == "ajustes:general" else p["dice"], p["icono"], p["de"], p["orden"], [llana(p["dice"])] + [llana(x) for x in viejos(p["id"]).split(";") if x], set(llana(p["busca"] + " " + p["sub"]).split()), ""))
     for i, dice, icono, orden, n in HACE:
         if i == "dormir" and os.path.exists("/etc/systemd/sleep.conf.d/onda-no-duerme.conf"): continue   # en esta PC no despierta bien
         r.append((i, dice, icono, "Onda", orden, [llana(x) for x in n.split(";")], set(), ""))

@@ -40,7 +40,6 @@ Window {
     property real altoFila: 39
     readonly property bool angosta: width < 860   // en media pantalla o menos, la barra lateral queda en iconos
     readonly property var actual: secciones.find(s => s.id === pagina)
-    function abreKde(m) { sis.abre(["kcmshell6", m]) }
     function despliega(quien, opciones, elegida, listo) { menu.abre(quien, opciones, elegida, listo) }
     function menuea(quien, x, y, l, cb) { menu.abreEn(quien, x, y, l, cb) }
     function enlaza(clase) { enlazar.abre(clase) }
@@ -78,15 +77,17 @@ Window {
                     // Las que viven dentro de otra (en) salen al buscar, y debajo de la suya cuando se esta ahi.
                     readonly property var rama: { const r = []; let s = ventana.actual; while (s) { r.push(s.id); s = s.en ? ventana.secciones.find(x => x.id === s.en) : null } return r }
                     model: ventana.secciones.filter(s => (palabras.length || !s.en || rama.indexOf(s.en) >= 0) && palabras.every(p => ventana.plano(s.dice + " " + s.sub + " " + s.busca).indexOf(p) >= 0))
+                    onModelChanged: Qt.callLater(muestra); function muestra() { if (palabras.length) return; const i = model.findIndex(s => s.id === ventana.pagina); if (i < 0) return; let f = i; while (f + 1 < model.length && model[f + 1].en === ventana.pagina) f++; positionViewAtIndex(f, ListView.Contain); positionViewAtIndex(i, ListView.Contain) }
                     delegate: Rectangle { id: fila
                         required property var modelData; readonly property bool esta: ventana.pagina === modelData.id; readonly property bool hija: !!modelData.en && !lista.palabras.length
-                        x: hija && !ventana.angosta ? 16 : 0; width: lista.width - x; height: ventana.altoFila; radius: 12; color: esta ? "#59ffffff" : z.containsMouse ? "#1fffffff" : "transparent"; border.width: esta ? 1 : 0; border.color: "#73ffffff"
+                        readonly property int mete: hija && !ventana.angosta ? 15 : 0
+                        width: lista.width; height: ventana.altoFila; radius: 12; color: esta ? "#59ffffff" : z.containsMouse ? "#1fffffff" : "transparent"; border.width: esta ? 1 : 0; border.color: "#73ffffff"
                         Behavior on color { ColorAnimation { duration: 150 } }
                         Accessible.role: Accessible.PageTab; Accessible.name: modelData.dice; Accessible.selected: esta; Accessible.onPressAction: ventana.vaA(modelData.id)
                         activeFocusOnTab: true; Keys.onReturnPressed: ventana.vaA(modelData.id); Keys.onSpacePressed: ventana.vaA(modelData.id)
                         Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 2; border.color: "#c0ffffff"; visible: fila.activeFocus || cae.containsDrag }
-                        Loseta { x: Math.min(9, (parent.width - width) / 2); lado: fila.hija ? 23 : 27; glifo: fila.modelData.glifo; tono: fila.modelData.tono; anchors.verticalCenter: parent.verticalCenter; scale: z.pressed ? 0.88 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } } }
-                        Letra { visible: !ventana.angosta; x: 47; width: parent.width - 56; text: fila.modelData.dice; anchors.verticalCenter: parent.verticalCenter }
+                        Loseta { x: Math.min(9, (parent.width - width) / 2) + fila.mete; lado: fila.hija ? 23 : 27; glifo: fila.modelData.glifo; tono: fila.modelData.tono; anchors.verticalCenter: parent.verticalCenter; scale: z.pressed ? 0.88 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } } }
+                        Letra { visible: !ventana.angosta; x: 47 + fila.mete; width: parent.width - 56 - fila.mete; text: fila.modelData.dice; font.pixelSize: fila.hija ? 14 : 15; anchors.verticalCenter: parent.verticalCenter }
                         MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => ventana.vaA(fila.modelData.id, m.button === Qt.MiddleButton) }
                         Glifo { visible: !!fila.modelData.expulsa && !ventana.angosta; nombre: "expulsar"; tam: 16; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: fila.modelData.expulsa() } }
                         DropArea { id: cae; anchors.fill: parent; enabled: !!ventana.acepta && ventana.acepta(fila.modelData.id); onDropped: d => ventana.suelta(fila.modelData.id, d) } } }

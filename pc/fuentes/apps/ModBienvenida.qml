@@ -6,12 +6,16 @@ Modulo { id: app; letra: "B"
     function mira() { sis.corre("/usr/lib/onda/equipo.sh", t => { try { app.pc = JSON.parse(t) } catch (e) { app.nota = "No pude revisar la PC" } }) }
     function tiene(id) { return app.pc !== null && app.pc.apps.indexOf(id) >= 0 }
     function marca(id, t) { const a = Object.assign({}, andan); if (t) a[id] = t; else delete a[id]; andan = a }
-    function instala(id) { if (andan[id]) return; nota = ""; marca(id, "Instalando…"); sis.sigue("fp:" + id, ["flatpak", "install", "--noninteractive", "-y", "flathub", id]) }
+    // De a una: las demas esperan su turno
+    property var cola: []; readonly property alias motor: mo
+    Motor { id: mo; onListo: (q, bien) => { app.marca(q, ""); if (!bien) app.nota = error; app.mira(); app.sigue() } onPasoChanged: if (cual) app.marca(cual, paso) }
+    function sigue() { if (mo.anda || !cola.length) return; const id = cola[0]; cola = cola.slice(1); marca(id, "Preparando"); mo.corre(id, ["flatpak", id], false) }
+    function instala(id) { if (andan[id]) return; nota = ""; marca(id, "En espera"); cola = cola.concat([id]); sigue() }
     function cambia(que) { if (andan[que]) return; nota = ""; marca(que, "Esperando tu clave…"); sis.sigue("ca:" + que, ["pkexec", "/usr/lib/onda/cambia.sh", que]) }
     property bool codigoYa: false   // «codigo»: Mi equipo con el QR ya abierto
     function pedido(p) { if (p === "codigo") codigoYa = true }
     Component.onCompleted: mira()
     Connections { target: sis
         function onLinea(id, t) { if (!id.startsWith("ca:")) return; const m = /^(fase|listo|error): (.*)$/.exec(t); if (!m) return; if (m[1] === "fase") app.marca(id.slice(3), m[2]); else app.nota = m[2] }
-        function onTermino(id, c) { const k = id.slice(3); if (id.startsWith("fp:")) { app.marca(k, ""); if (c) app.nota = "No se pudo instalar. Revisa el internet" } else if (id.startsWith("ca:")) { app.marca(k, ""); if (c && !app.nota) app.nota = "No cambié nada" } app.mira() } }
+        function onTermino(id, c) { const k = id.slice(3); if (id.startsWith("ca:")) { app.marca(k, ""); if (c && !app.nota) app.nota = "No cambié nada" } app.mira() } }
 }

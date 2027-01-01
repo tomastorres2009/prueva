@@ -34,9 +34,13 @@ Hoja { id: h
             RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10; spacing: 8; Item { Layout.fillWidth: true }
                 Boton { visible: !!h.puesto && !!h.puesto.propio; enabled: !h.paso; dice: "Como venía"; onToque: h.guarda("defecto") }
                 Boton { enabled: h.cambio && !h.paso; fuerte: true; dice: h.paso ? "Guardando…" : "Guardar"; onToque: h.guarda("pon") } } } ]
-    derecha: Tarjeta { titulo: "El título"
+    derecha: [ Tarjeta { visible: !!h.puesto; titulo: "Al prender"
+        FilaSi { linea: false; dice: "Mostrar el menú de encendido"; abajo: "Apagado sale al tocar Esc con el logo"; puesto: !!h.puesto && !!h.puesto.menu; onCambia: v => sis.ejecuta(["pkexec", "/usr/lib/onda/encendido.py", "menu", v ? "si" : "no"], () => h.lee()) }
+        Fila { visible: !!h.puesto && !!h.puesto.windows; dice: "Ir a Windows"; abajo: "Reinicia y entra directo"; Boton { dice: h.va ? "¿Reiniciar ya?" : "Reiniciar"; fuerte: h.va; onToque: { if (h.va) sis.ejecuta(h.py.concat(["windows"])); else h.va = true } } } },
+      Tarjeta { titulo: "El título"
         FilaTexto { linea: false; dice: "Qué dice"; texto: h.d.texto; largo: 60; vacio: true; pista: "Bienvenido: " + sis.lee("ondarc", "Persona", "nombre", "TOMÁS"); onGuarda: t => h.pon("texto", t) }
         FilaMenu { dice: "Letra"; opciones: h.letras.map(x => ({ id: x, dice: x })); elegida: h.d.letra; onElige: v => h.pon("letra", v) }
         Fila { dice: "Tamaño"; Deslizador { dice: "Tamaño del título"; valor: (h.d.tam - 18) / 72; onMueve: v => h.pon("tam", Math.round(18 + v * 72)) } }
-        Colores { dice: "Color"; elegido: h.d.color; onElige: c => h.pon("color", c) } }
+        Colores { dice: "Color"; elegido: h.d.color; onElige: c => h.pon("color", c) } } ]
+    property bool va: false
 }

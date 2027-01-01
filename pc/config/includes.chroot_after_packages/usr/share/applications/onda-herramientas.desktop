@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
+NoDisplay=true
 Name=Herramientas
 Comment=Arreglar problemas, memorias USB, escanear y más
-Exec=onda-herramientas
+Exec=onda-ajustes z-arregla
 Icon=onda-herramientas
 Categories=System;Utility;
 Keywords=arreglar;problema;solucionar;internet;sonido;impresora;usb;formatear;grabar;iso;escaner;escanear;color;cuentagotas;red;compartir carpeta;samba;apagar;temporizador;despierta;

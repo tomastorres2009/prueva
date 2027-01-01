@@ -22,7 +22,7 @@ Hoja {
         Repeater { model: h.partes.filter(p => p[0] !== "papelera")
             Fila { id: q; required property var modelData; readonly property string carpeta: ({ fotos: "PICTURES", videos: "VIDEOS", musica: "MUSIC", documentos: "DOCUMENTS", descargas: "DOWNLOAD" })[modelData[0]] || ""
                 dice: modelData[1]; flecha: carpeta !== "" || modelData[0] === "apps"; valor: h.pesos[modelData[0]] === undefined ? "…" : h.gb(h.pesos[modelData[0]])
-                onToque: modelData[0] === "apps" ? sis.abre(["plasma-discover", "--mode", "installed"]) : sis.corre("xdg-open \"$(xdg-user-dir " + carpeta + ")\"") } } }
+                onToque: modelData[0] === "apps" ? ventana.irA("instaladas") : sis.corre("xdg-open \"$(xdg-user-dir " + carpeta + ")\"") } } }
     derecha: [
         Tarjeta { titulo: "Hacer espacio"
             Fila { dice: "Papelera"; abajo: h.segura === "papelera" ? "Se borra para siempre" : ""; Letra { text: h.gb(h.pesos.papelera || 0); font.pixelSize: 14; opacity: 0.94; anchors.verticalCenter: parent.verticalCenter }

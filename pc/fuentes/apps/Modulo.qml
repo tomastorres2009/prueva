@@ -7,7 +7,7 @@ Item { id: m
     readonly property bool active: hoja !== "" && ventana.active
     readonly property bool seVe: hoja !== "" && ventana.visibility !== 3 && ventana.visibility !== 0      // ni minimizada ni escondida
     readonly property color acento: ventana.acento
-    readonly property var secciones: ventana.secciones.filter(s => s.mod && s.id.indexOf(clave) === 0 && s.id !== clave + "inicio")
+    readonly property var secciones: ventana.secciones.filter(s => s.en === clave + "inicio")
     function vaA(id) { ventana.irA(clave + id) }
     function pedido(dato) { }                                 // lo que llega despues de los dos puntos: «z-usb:/ruta»
     Loader { id: l; anchors.fill: parent; source: m.hoja ? m.letra + m.hoja.charAt(0).toUpperCase() + m.hoja.slice(1) + ".qml" : ""; onLoaded: entra.restart()

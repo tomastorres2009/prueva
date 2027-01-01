@@ -1,7 +1,8 @@
 [Desktop Entry]
 Type=Application
+NoDisplay=true
 Name=Revisar mi equipo
 Comment=Comprueba gráfica, wifi, sonido y lo demás
-Exec=onda-bienvenida equipo
+Exec=onda-ajustes b-equipo
 Icon=onda-revisar
 Categories=System;

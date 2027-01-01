@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """El control como teclado y mouse, para juegos que no lo entienden. Mientras esta puesto, el control es solo de aqui.
 
-mandoteclas.py estado | si | no | pon BOTON TECLA | fabrica | corre
+mandoteclas.py estado | si | no | pon BOTON TECLA | fabrica | corre | prueba      (prueba: cuenta cada boton mientras se aprieta, para la pagina de Ajustes)
 """
 import fcntl, json, os, select, struct, subprocess, sys, time
 sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import mando  # noqa: E402
@@ -77,8 +77,37 @@ def corre():
             for c in list(s.baja): s.baja[c].clear(); s.ev(1, c, 0)
             s.ev(0, 0, 0)
         finally: os.close(d)
+def prueba():
+    """Lo que se aprieta, sin quitarselo al juego: {"nombre", "b": [botones], "e": [izq x, izq y, der x, der y], "g": [gatillo izq, der]}"""
+    def di(**k): print(json.dumps(k, ensure_ascii=False), flush=True)
+    while True:
+        f = next(mando.controles(), None)
+        if not f: di(nada=True); time.sleep(1); continue
+        try: d = os.open(f, os.O_RDONLY | os.O_NONBLOCK)
+        except OSError: di(nada=True, cerrado=True); time.sleep(1.5); continue
+        n = os.path.basename(f); ps = int(mando.lee(f"/sys/class/input/{n}/device/id/vendor", "045e"), 16) in (0x054c, 0x057e); b = {**mando.BOTON, **(mando.LUGAR if ps else mando.LETRA), **MAS}; rg = {e: mando.rango(d, e) or (-32768, 32767) for e in (0, 1, 2, 3, 4, 5, 9, 10)}
+        ej = mando.bits(n, "abs"); der = (3, 4) if ej >> 3 & 1 and ej >> 4 & 1 else (2, 5); gat = {2: 0, 5: 1} if der == (3, 4) else {10: 0, 9: 1}; lugar = {0: 0, 1: 1, der[0]: 2, der[1]: 3}
+        nombre = mando.lee(f"/sys/class/input/{n}/device/name", "Control").strip(); ap = set(); e = [0.0] * 4; g = [0.0, 0.0]; visto = None; ult = 0
+        try:
+            while True:
+                if select.select([d], [], [], .05)[0]:
+                    q = os.read(d, EV.size * 32)
+                    for i in range(0, len(q), EV.size):
+                        _, _, tp, c, v = EV.unpack_from(q, i)
+                        if tp == 1 and c in b and v in (0, 1): (ap.add if v else ap.discard)(b[c])
+                        elif tp == 3 and c in mando.CRUZ:
+                            for k, w in enumerate(mando.CRUZ[c]): (ap.add if v and (v > 0) == bool(k) else ap.discard)(w)
+                        elif tp == 3 and c in rg:
+                            lo, hi = rg[c]; z = (v - lo) / max(1, hi - lo)
+                            if c in gat: g[gat[c]] = round(z, 2)
+                            elif c in lugar: e[lugar[c]] = round(z * 2 - 1, 2)
+                h = (tuple(sorted(ap)), tuple(e), tuple(g)); t = time.monotonic()
+                if h != visto and t - ult > .03: di(nombre=nombre, b=list(h[0]), e=e, g=g); visto = h; ult = t
+        except OSError: pass
+        finally: os.close(d)
 def main(a):
     if a == ["corre"]: return corre()
+    if a == ["prueba"]: return prueba()
     if a == ["si"]:
         if not os.access("/dev/uinput", os.W_OK): raise Mal("Esta PC no me deja crear teclas. Reinicia y prueba otra vez")
         subprocess.run(["systemd-run", "--user", "--collect", "--quiet", f"--unit={U}", "/usr/bin/python3", "-I", os.path.abspath(__file__), "corre"], capture_output=True)

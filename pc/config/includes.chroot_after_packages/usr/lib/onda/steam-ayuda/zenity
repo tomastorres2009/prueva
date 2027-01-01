@@ -1,0 +1,6 @@
+#!/bin/sh
+# Solo atiende la primera pregunta del instalador de Steam; lo demas sigue de largo al zenity de verdad.
+case " $* " in
+  *"Steam installer"*) d=$(mktemp -d); mkfifo "$d/r"; setsid /usr/bin/onda-instala steam > "$d/r" 2>/dev/null & read -r r < "$d/r"; rm -rf "$d"; [ "$r" = si ]; exit ;;
+esac
+exec /usr/bin/zenity "$@"

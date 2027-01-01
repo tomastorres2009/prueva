@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
+NoDisplay=true
 Name=Centro de tu PC
 Comment=Ventiladores, sonido, luces y modos
-Exec=onda-centro %u
+Exec=onda-ajustes k-pc
 Icon=onda-centro
 Categories=System;Settings;HardwareSettings;
 Keywords=ventiladores;fan;armoury;asus;turbo;silencioso;ecualizador;envolvente;sonido;luces;teclado;rgb;temperatura;

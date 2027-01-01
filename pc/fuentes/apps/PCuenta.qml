@@ -11,6 +11,10 @@ Hoja {
     // Lo escrito va por la entrada del programa: una clave en la orden quedaria a la vista de cualquiera.
     function hace(que, args, dato, hecho) { nota = ""; yendo = que; dicho = hecho; sis.entrega("cambia", py.concat(args), JSON.stringify(dato || {})) }
     property string dicho: ""
+    property string dedo: ""; property bool leyendo: false; property int veces: 0
+    Connections { target: sis
+        function onLinea(id, t) { if (id !== "huella") return; if (/enroll-stage-passed/.test(t)) { h.veces++; h.dedo = "Bien. Levántalo y ponlo otra vez (" + h.veces + ")" } else if (/enroll-completed/.test(t)) h.dedo = "Listo, ya puedes entrar con ese dedo"; else if (/retry|swipe|centered|remove/.test(t)) h.dedo = "No se leyó bien. Prueba otra vez"; else if (/enroll-(failed|data-full|duplicate|disconnected|unknown)/.test(t)) h.dedo = /duplicate/.test(t) ? "Ese dedo ya está guardado" : "No se pudo guardar" }
+        function onTermino(id, c) { if (id === "huella") h.leyendo = false } }
     function sello(f) { if (!f) return ""; const p = f.split("-").map(Number); return "Cambiada el " + new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(Qt.locale(), "d 'de' MMMM 'de' yyyy") }
     function usuarioDe(n) { return ventana.plano(n).replace(/[^a-z0-9]+/g, "").replace(/^[0-9]+/, "").slice(0, 30) }
     // Cuenta largo y variedad; es una guia, no una traba.
@@ -63,9 +67,9 @@ Hoja {
                     Boton { dice: h.yendo === "clave" ? "Cambiando…" : "Guardar contraseña"; fuerte: true; enabled: cl.sirve; onToque: cl.va() } } } }
             Fila { visible: h.abierta === "llavero"; dice: "Tus claves guardadas"; abajo: "Aún abren con la contraseña anterior"; Boton { dice: "Ponerles la nueva"; onToque: { sis.abre(["gdbus", "call", "--session", "-d", "org.kde.kwalletd6", "-o", "/modules/kwalletd6", "-m", "org.kde.KWallet.changePassword", "kdewallet", "0", "onda-ajustes"]); h.abierta = "" } } }
             FilaSi { dice: "Entrar sin contraseña al encender"; abajo: "Cualquiera que prenda la PC entra a lo tuyo"; puesto: h.yo.solo; onCambia: v => { h.dicho = v ? "Listo: la PC entra sola al encender" : "Listo: la PC pide la contraseña al encender"; h.nota = ""; h.yendo = "entrar"; sis.sigue("entrar", ["pkexec", "/usr/lib/onda/raiz.py", "entrar", v ? h.yo.usuario : "-"]) } }
-            Fila { visible: h.yo.huella; dice: "Huella"; flecha: true; onToque: ventana.abreKde("kcm_users") }
-            Fila { dice: "Claves guardadas"; abajo: "Las del wifi y las de tus apps"; flecha: true; onToque: sis.abre(["kwalletmanager5"]) }
-            Fila { dice: "Al bloquear la PC"; valor: "Bloqueo y seguridad"; flecha: true; onToque: ventana.pagina = "bloqueo" } }
+            Fila { visible: h.yo.huella; dice: "Huella"; abajo: h.dedo; Boton { dice: h.leyendo ? "Cancelar" : "Agregar"; onToque: { if (h.leyendo) { sis.para("huella"); h.leyendo = false; h.dedo = ""; return } h.leyendo = true; h.veces = 0; h.dedo = "Pon el índice derecho en el lector"; sis.sigue("huella", ["fprintd-enroll", "-f", "right-index-finger"]) } } }
+            Fila { dice: "Claves guardadas"; abajo: "Las del wifi y las de tus apps"; flecha: true; onToque: sis.abre(["onda-claves"]) }
+            Fila { dice: "Al bloquear la PC"; valor: "Bloqueo y entrada"; flecha: true; onToque: ventana.pagina = "bloqueo" } }
     ]
     derecha: [
         Tarjeta { titulo: "Otras personas"
@@ -101,6 +105,6 @@ Hoja {
         Tarjeta { titulo: "Prestar la PC"
             Fila { linea: false; dice: "Invitado y niños"; abajo: "Una cuenta que se borra sola, y límites de tiempo"; flecha: true; onToque: ventana.pagina = "familia" } },
         Tarjeta { titulo: "Copia de mis archivos"
-            Fila { dice: "Copias a un disco externo"; abajo: "Guarda versiones de tus carpetas"; flecha: true; onToque: ventana.abreKde("kcm_kup") } }
+            Fila { dice: "Copias a un disco externo"; abajo: "Guarda versiones de tus carpetas"; flecha: true; onToque: ventana.irA("d-copias") } }
     ]
 }

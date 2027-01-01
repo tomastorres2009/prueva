@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar programa
+Comment=Instala un archivo .deb mostrando todo el avance
+Exec=onda-instala %f
+Icon=system-software-install
+NoDisplay=true
+MimeType=application/vnd.debian.binary-package;application/x-deb;

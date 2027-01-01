@@ -2,9 +2,23 @@ import QtQuick
 import QtQuick.Layouts
 Hoja { id: h
     property var d: ({ si: false, hay: false, puede: true, l: [], teclas: [] }); property string error: ""
-    function manda(a) { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py"].concat(a), t => { try { const r = JSON.parse(t); h.error = r.error || ""; if (!r.error) h.d = r } catch (e) { } }) } Component.onCompleted: manda(["estado"])
+    function manda(a) { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py"].concat(a), t => { try { const r = JSON.parse(t); h.error = r.error || ""; if (!r.error) h.d = r } catch (e) { } }) } Component.onCompleted: { manda(["estado"]); if (ve) sis.sigue("mando", ["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py", "prueba"]) }
     readonly property var teclas: d.teclas.map(x => ({ id: x, dice: x }))
     component Botones: Tarjeta { id: b; property var l: []; Repeater { model: b.l; FilaMenu { required property var modelData; required property int index; linea: index > 0; dice: modelData.dice; opciones: h.teclas; elegida: modelData.tecla; onElige: v => h.manda(["pon", modelData.id, v]) } } }
+    property var v: ({ nada: true, b: [], e: [0, 0, 0, 0], g: [0, 0] })
+    Connections { target: sis; function onLinea(id, t) { if (id !== "mando") return; try { h.v = Object.assign({ b: [], e: [0, 0, 0, 0], g: [0, 0] }, JSON.parse(t)) } catch (e) { } } }
+    readonly property bool ve: ventana.active; onVeChanged: ve ? sis.sigue("mando", ["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py", "prueba"]) : sis.para("mando"); Component.onDestruction: sis.para("mando")
+    component Luz: Rectangle { property string b; property string t; readonly property bool si: h.v.b.indexOf(b) >= 0; width: Math.max(34, lt.implicitWidth + 20); height: 34; radius: 17; color: si ? ventana.acento : "#26ffffff"; border.width: 1; border.color: si ? "#ffffff" : "#40ffffff"; scale: si ? 1.1 : 1; Behavior on scale { NumberAnimation { duration: 90 } } Letra { id: lt; anchors.centerIn: parent; text: parent.t; font.pixelSize: 13; font.weight: Font.DemiBold } }
+    component Palo: Rectangle { property real px; property real py; property string b; width: 74; height: 74; radius: 37; color: "#26000000"; border.width: 1; border.color: "#59ffffff"; Rectangle { width: 32; height: 32; radius: 16; x: 21 + parent.px * 20; y: 21 + parent.py * 20; color: h.v.b.indexOf(parent.b) >= 0 ? ventana.acento : "#e6ffffff" } }
+    component Gatillo: Rectangle { property real v; property string t; width: 110; height: 26; radius: 13; color: "#26ffffff"; clip: true; Rectangle { height: 26; radius: 13; width: parent.width * parent.v; color: ventana.acento } Letra { anchors.centerIn: parent; text: parent.t; font.pixelSize: 13 } }
+    arriba: Tarjeta { titulo: h.v.nada ? "Probar el control" : h.v.nombre
+        Letra { visible: !!h.v.nada; Layout.fillWidth: true; Layout.bottomMargin: 10; wrapMode: Text.Wrap; font.pixelSize: 14; opacity: 0.94; text: h.v.cerrado ? "Veo un control, pero no me deja leerlo. Desconéctalo y conéctalo otra vez." : "Conecta un control por cable o Bluetooth. Al apretar cada botón se prende aquí." }
+        RowLayout { visible: !h.v.nada; Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 12; spacing: 18
+            Column { spacing: 8; Gatillo { t: "LT / L2"; v: h.v.g[0] } Luz { b: "lb"; t: "LB / L1" } } Palo { px: h.v.e[0]; py: h.v.e[1]; b: "l3" }
+            Grid { columns: 3; spacing: 4; Item { width: 34; height: 34 } Luz { b: "arriba"; t: "↑" } Item { width: 34; height: 34 } Luz { b: "izquierda"; t: "←" } Item { width: 34; height: 34 } Luz { b: "derecha"; t: "→" } Item { width: 34; height: 34 } Luz { b: "abajo"; t: "↓" } }
+            Item { Layout.fillWidth: true } Column { spacing: 8; Luz { b: "ver"; t: "Ver" } Luz { b: "casa"; t: "Inicio" } Luz { b: "menu"; t: "Menú" } } Item { Layout.fillWidth: true }
+            Grid { columns: 3; spacing: 4; Item { width: 34; height: 34 } Luz { b: "y"; t: "Y" } Item { width: 34; height: 34 } Luz { b: "x"; t: "X" } Item { width: 34; height: 34 } Luz { b: "b"; t: "B" } Item { width: 34; height: 34 } Luz { b: "a"; t: "A" } }
+            Palo { px: h.v.e[2]; py: h.v.e[3]; b: "r3" } Column { spacing: 8; Gatillo { t: "RT / R2"; v: h.v.g[1] } Luz { b: "rb"; t: "RB / R1" } } } }
     izquierda: [ Tarjeta { titulo: "Control como teclado y mouse"
             FilaSi { linea: false; dice: "Usarlo así"; abajo: "Para juegos que no entienden el control"; puesto: h.d.si; onCambia: v => h.manda([v ? "si" : "no"]) }
             Fila { dice: "Palanca izquierda"; valor: "W A S D" } Fila { dice: "Palanca derecha"; valor: "Mueve el mouse" }

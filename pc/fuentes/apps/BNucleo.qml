@@ -11,7 +11,8 @@ Hoja { id: h
         Fila { dice: "Driver"; valor: h.p.driver ? "NVIDIA " + h.p.driver : h.p.nvidia ? "Sin cargar" : "Incluido en el sistema"; abajo: h.p.nvidia && !h.p.driver && !h.p.seguro ? "Reinicia, o prueba otro núcleo" : "" }
         Fila { visible: h.p.nvidia && h.p.seguro && !h.p.driver; dice: "Secure Boot no deja entrar a tu NVIDIA"; abajo: app.andan["firma-nvidia"] || (h.p.solaNvidia ? "Tu PC no tiene otra gráfica: por eso se ve lenta" : "Mientras tanto dibuja la otra gráfica"); Boton { dice: "Arreglar"; enabled: !app.andan["firma-nvidia"]; onToque: app.cambia("firma-nvidia") } }
         Fila { visible: h.p.nvidia; dice: "Panel de NVIDIA"; flecha: true; onToque: sis.abre(["nvidia-settings"]) }
-        Fila { dice: "Firmware de la PC"; flecha: true; onToque: sis.abre(["plasma-discover", "--mode", "update"]) } }
+        Fila { dice: "Firmware de la PC"; abajo: h.placa; Boton { visible: h.firmes > 0; dice: "Actualizar"; enabled: !h.subiendo; onToque: { h.subiendo = true; h.placa = "Actualizando. No apagues la PC"; sis.ejecuta(["fwupdmgr", "update", "-y", "--no-unreported-check"], (t, c) => { h.subiendo = false; h.firmes = 0; h.placa = c ? "No se pudo" : "Listo. Reinicia para terminar" }) } } Boton { visible: !h.firmes && !h.subiendo; dice: "Buscar"; onToque: { h.placa = "Buscando…"; sis.corre("fwupdmgr refresh >/dev/null 2>&1; fwupdmgr get-updates --json 2>/dev/null", t => { try { h.firmes = (JSON.parse(t).Devices || []).length } catch (e) { h.firmes = 0 } h.placa = h.firmes ? h.firmes + (h.firmes === 1 ? " parte por actualizar" : " partes por actualizar") : "Al día" }) } } } }
+    property string placa: "Lo que trae la placa de fábrica"; property int firmes: 0; property bool subiendo: false
     // Las tres ramas y lo que gana o pierde cada una, dicho claro.
     readonly property var ramas: [
         { id: "", rama: "estable", nombre: "Estable", de: "Debian 13", dice: "La más probada.", puesta: true },

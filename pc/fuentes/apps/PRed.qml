@@ -50,7 +50,7 @@ Hoja {
                         TextInput { id: clave; anchors { fill: parent; leftMargin: 12; rightMargin: 12 } verticalAlignment: TextInput.AlignVCenter; color: "#fff"; font.family: "Onest"; font.pixelSize: 14; echoMode: TextInput.Password; passwordCharacter: "●"; clip: true; onAccepted: d.entra(); Keys.onEscapePressed: { text = ""; h.abierta = "" } }
                         Letra { visible: !clave.text; x: 12; anchors.verticalCenter: parent.verticalCenter; text: "Clave del wifi"; font.pixelSize: 14; opacity: 0.8 } }
                     Boton { id: entrar; visible: d.pide; anchors.right: parent.right; y: 47; dice: "Conectar"; fuerte: true; enabled: clave.text.length >= 5; onToque: d.entra() } } }
-            Fila { dice: "Más opciones de red"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") } },
+            Fila { dice: "Redes guardadas, DNS e IP"; flecha: true; onToque: ventana.pagina = "vpn" } },
         Tarjeta { titulo: "Internet y archivos"
             Fila { dice: "Internet"; valor: "Velocidad, datos y zona wifi"; flecha: true; onToque: ventana.irA("n-inicio") }
             Fila { dice: "Conectar tu celular"; abajo: "Por el wifi de la casa"; Boton { dice: "Buscar"; onToque: ventana.enlaza("celular") } }
@@ -81,7 +81,7 @@ Hoja {
             Fila { id: fd; property string dns: "auto"; readonly property var nombres: ({ auto: "El de tu internet", rapido: "Rápido", seguro: "Contra páginas falsas", familia: "Para la familia", otro: "Uno propio" }); dice: "Quién busca las páginas"; abajo: "DNS de la red en la que estás"; valor: nombres[dns] || ""; flecha: true
                 function pon(q) { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/herramientas.py", "dns"].concat(q ? [q] : []), t => { try { const r = JSON.parse(t.trim().split("\n").pop()); if (r.dns) dns = r.dns } catch (e) { } }) }
                 Component.onCompleted: pon(""); onToque: ventana.despliega(this, [{ id: "auto", dice: "El de tu internet" }, { id: "rapido", dice: "Rápido, de Cloudflare" }, { id: "seguro", dice: "Bloquea páginas falsas, de Quad9" }, { id: "familia", dice: "Bloquea páginas para adultos, de Cloudflare" }], dns, v => pon(v)) }
-            Fila { dice: "VPN"; valor: "Agregar o editar"; flecha: true; onToque: ventana.abreKde("kcm_networkmanagement") }
-            Fila { dice: "Proxy"; flecha: true; onToque: ventana.abreKde("kcm_proxy") } }
+            Fila { dice: "VPN"; valor: "Agregar o conectar"; flecha: true; onToque: ventana.pagina = "vpn" }
+            Fila { dice: "Proxy"; flecha: true; onToque: ventana.pagina = "vpn" } }
     ]
 }

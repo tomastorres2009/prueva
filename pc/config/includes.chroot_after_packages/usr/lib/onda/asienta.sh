@@ -33,6 +33,8 @@ sh /usr/lib/onda/traductor.sh /
 # Fotos: quitar fondos, borrar cosas y escanear
 sh /usr/lib/onda/fotos_ia.sh /
 gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
+# Steam: su instalador, con la ventana de Onda que cuenta cuanto falta
+[ ! -e /usr/games/steam.distrib ] || install -m 755 /usr/lib/onda/steam-en-espanol /usr/games/steam
 # La pantalla de entrada: acepta el PIN, y avisa a la sesion si la persona ya escribio su clave (ver entra.sh)
 P=/etc/pam.d/sddm; if [ -f $P ]; then
   grep -q onda/entro.env $P || printf '\n# Onda: la sesion nace abierta, porque la clave ya se escribio aca\nsession optional        pam_env.so envfile=/etc/onda/entro.env\n' >> $P

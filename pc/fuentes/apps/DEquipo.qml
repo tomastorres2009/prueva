@@ -10,7 +10,7 @@ Hoja { id: h
             Fila { dice: "Chip de seguridad (TPM)"; valor: h.d.tpm ? "Presente" : "No encontrado" }
             Fila { dice: "Disco cifrado"; abajo: h.d.cif > 0 ? "" : "Se elige al instalar Onda"; valor: h.d.cif > 0 ? "Activado" : "Sin cifrar" } },
         Tarjeta { titulo: "Entrar a la PC"
-            Fila { dice: "Contraseña"; flecha: true; onToque: app.abreKde("kcm_users") }
+            Fila { dice: "Contraseña"; flecha: true; onToque: ventana.irA("cuenta") }
             Fila { dice: "Bloqueo automático"; flecha: true; onToque: ventana.irA("bloqueo") } }
     ]
     derecha: Tarjeta { titulo: "Sistema"

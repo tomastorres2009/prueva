@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Onda</vendor>
+  <action id="org.onda.instala">
+    <description>Install programs</description>
+    <description xml:lang="es">Instalar programas</description>
+    <message>Authentication is required to install or remove programs</message>
+    <message xml:lang="es">Escribe tu clave para instalar, quitar o actualizar programas</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/onda/instala.py</annotate>
+  </action>
+</policyconfig>

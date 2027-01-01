@@ -17,17 +17,21 @@ Window { id: ventana
         // Mientras despierta, Android abre y cierra ventanas propias: solo cuando termino, que falte quiere decir que lo cerraron
         if (obra) return
         if (si) { listo = true; faltas = 0; paso = ""; error = "" } else if (listo && ++faltas > 2) ventana.close() }) }
-    property bool obra: false; property int faltas: 0
+    property bool obra: false; property int faltas: 0; property string remedio: ""; property int espera: 0; property int intentos: 0; property string pidio: ""
+    // Android dijo que esta listo y su ventana no aparece: se intenta una vez mas desde cero, y si no, se dice por que.
+    Timer { interval: 1000; repeat: true; running: !ventana.obra && !ventana.listo && !ventana.error && ventana.paso !== ""; onTriggered: { if (++ventana.espera === 12) ventana.paso = "Esperando su pantalla"; if (ventana.espera < 30) return; ventana.espera = 0; if (ventana.intentos++ < 1) { ventana.paso = "Empezando otra vez"; ventana.obra = true; sis.sigue("cel", ["env", "ONDA_DE_NUEVO=1"].concat(ventana.py, ["celular"], ventana.pidio ? [ventana.pidio] : [])) } else ventana.pregunta() } }
+    function pregunta() { paso = ""; sis.ejecuta(py.concat(["porque"]), t => { let r = {}; try { r = JSON.parse(t.trim().split("\n").pop()) } catch (e) { } ventana.error = r.error || "Android no pudo abrir"; ventana.remedio = r.arregla === undefined ? "arregla" : r.arregla }) }
+    function repara() { if (remedio === "nucleo") { sis.abre(["onda-ajustes", "b-nucleo"]); return } error = ""; paso = "Esperando tu clave"; obra = true; sis.sigue("rep", ["pkexec", "/usr/lib/onda/android_raiz.py"].concat(remedio === "nvidia" ? ["nvidia", "otra"] : ["arregla"])) }
     onHuecoChanged: mira.restart()
     Timer { id: mira; interval: 40; onTriggered: ventana.acomoda() }
     Timer { interval: 1000; repeat: true; running: true; onTriggered: { ventana.van++; ventana.acomoda() } }
-    function empieza(app) { error = ""; paso = "Despertando Android"; obra = true; sis.sigue("cel", py.concat(["celular"], app ? [app] : [])) }
+    function empieza(app) { error = ""; remedio = ""; paso = "Despertando Android"; obra = true; listo = false; espera = 0; intentos = 0; pidio = app || ""; sis.sigue("cel", py.concat(["celular"], app ? [app] : [])) }
     Component.onCompleted: empieza(paginaInicial)
     onClosing: sis.abre(py.concat(["descansa"]))
     Connections { target: puerta; function onPide(p) { if (p) ventana.empieza(p); ventana.requestActivate() } }
     Connections { target: sis
-        function onLinea(id, t) { if (id !== "cel" && id !== "apk") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.fase) ventana.paso = r.fase; if (r.error) { ventana.paso = ""; ventana.error = r.error } if (id === "apk" && r.instalada) { ventana.paso = ""; ventana.dice = "Lista: " + r.instalada.nombre; borra.restart() } }
-        function onTermino(id, c) { if (id === "cel") { ventana.obra = false; if (c && !ventana.error) ventana.error = "Android no pudo abrir" } } }
+        function onLinea(id, t) { if (id === "rep") { const m = t.match(/^(fase|error): (.*)$/); if (m && m[1] === "fase") ventana.paso = m[2]; else if (m) ventana.error = m[2]; return } if (id !== "cel" && id !== "apk") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.fase) ventana.paso = r.fase; if (r.error) { ventana.paso = ""; ventana.error = r.error; if (r.arregla !== undefined) ventana.remedio = r.arregla } if (id === "apk" && r.instalada) { ventana.paso = ""; ventana.dice = "Lista: " + r.instalada.nombre; borra.restart() } }
+        function onTermino(id, c) { if (id === "cel") { ventana.obra = false; if (c && !ventana.error) ventana.pregunta() } else if (id === "rep") { ventana.obra = false; if (c === 0) ventana.empieza(ventana.pidio); else { ventana.paso = ""; if (!ventana.error) ventana.error = c === 126 || c === 127 ? "Sin tu clave no lo puedo arreglar" : "No se pudo arreglar" } } } }
     property string dice: ""; Timer { id: borra; interval: 3500; onTriggered: ventana.dice = "" }
     function gira() { const a = hueco.width, b = hueco.height, an = Math.min(b, Screen.desktopAvailableWidth - 2 * lado - tira - 20), al = Math.min(a, Screen.desktopAvailableHeight - arriba - abajo - 20); acostado = !acostado; quiere = Qt.size(Math.round(an + 2 * lado + tira), Math.round(al + arriba + abajo)); veces = 0; aplica() }
     // El ancho y el alto viajan por separado, y KWin puede contestar con la medida vieja entre uno y otro: se insiste hasta que quede
@@ -47,7 +51,9 @@ Window { id: ventana
                 Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: 17; text: ventana.error || ventana.paso }
                 Rectangle { visible: ventana.paso !== ""; anchors.horizontalCenter: parent.horizontalCenter; width: 150; height: 5; radius: 2.5; color: "#33ffffff"; clip: true
                     Rectangle { width: 54; height: 5; radius: 2.5; color: ventana.acento; SequentialAnimation on x { running: ventana.paso !== ""; loops: Animation.Infinite; NumberAnimation { from: -54; to: 150; duration: 1200; easing.type: Easing.InOutQuad } } } }
-                Boton { visible: ventana.error !== ""; anchors.horizontalCenter: parent.horizontalCenter; dice: "Probar otra vez"; fuerte: true; onToque: ventana.empieza("") } } }
+                Boton { visible: ventana.error !== "" && ventana.remedio !== ""; anchors.horizontalCenter: parent.horizontalCenter; dice: ventana.remedio === "nucleo" ? "Ir a esa página" : "Arreglar Android"; fuerte: true; onToque: ventana.repara() }
+                Boton { visible: ventana.error !== ""; anchors.horizontalCenter: parent.horizontalCenter; dice: "Probar otra vez"; fuerte: ventana.remedio === ""; onToque: ventana.empieza(ventana.pidio) }
+                Letra { visible: ventana.error !== "" && ventana.remedio === "arregla"; width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; elide: Text.ElideNone; font.pixelSize: 13; opacity: 0.9; text: "Arreglarlo no borra tus apps ni sus datos" } } }
         // Orillas para cambiarle el tamaño
         MouseArea { anchors { right: parent.right; bottom: parent.bottom } width: 34; height: 34; cursorShape: Qt.SizeFDiagCursor; onPressed: ventana.startSystemResize(Qt.RightEdge | Qt.BottomEdge) }
         MouseArea { anchors { left: parent.left; bottom: parent.bottom } width: 34; height: 34; cursorShape: Qt.SizeBDiagCursor; onPressed: ventana.startSystemResize(Qt.LeftEdge | Qt.BottomEdge) }

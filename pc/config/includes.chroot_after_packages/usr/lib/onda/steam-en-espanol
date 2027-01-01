@@ -1,5 +1,5 @@
-#!/bin/bash
-# Steam de Debian, con su primera pregunta en espanol. El original sigue aparte y se actualiza solo; si cambia el texto, sale como venga.
-exec sh -c "$(sed -e 's/^\( *\)--title="Steam installer"/\1--title="Instalar Steam"/' -e 's/--ok-label="Install"/--ok-label="Instalar"/' -e 's/--cancel-label="Cancel"/--cancel-label="Ahora no"/' \
-    -e 's/--text="Steam is proprietary (binary-only) software\./--text="Steam es un programa cerrado: lo hace Valve, no Debian ni Onda. Se descarga ahora desde internet./' \
-    -e 's|^See /usr/share/doc/steam-installer/README.Debian for more information about this package\.$|Esto se pregunta solo la primera vez.|' -e 's/^Steam will be installed into: /Se guarda en: /' /usr/games/steam.distrib)" /usr/games/steam "$@"
+#!/bin/sh
+# Steam de Debian, con la ventana de Onda en vez de la suya: pregunta, muestra cuanto falta y se cierra cuando Steam abre.
+# El original sigue aparte (steam.distrib) y se actualiza solo. Si no hay ventana de Onda, sale la de siempre.
+if [ -x /usr/bin/onda-instala ] && [ -z "$ONDA_STEAM" ]; then ONDA_STEAM=1 PATH=/usr/lib/onda/steam-ayuda:$PATH; export ONDA_STEAM PATH; fi
+exec /usr/games/steam.distrib "$@"

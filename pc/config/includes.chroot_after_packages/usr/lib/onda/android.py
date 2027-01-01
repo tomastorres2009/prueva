@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Android dentro de Onda (Waydroid). android.py estado | celular [PAQUETE] | forma celular|ventanas | abre [PAQUETE] | completo | instala ARCHIVO.apk | quita PAQUETE | apaga   (JSON)
+"""Android dentro de Onda (Waydroid). android.py estado | celular [PAQUETE] | forma celular|ventanas | abre [PAQUETE] | completo | instala ARCHIVO.apk | quita PAQUETE | apaga | porque   (JSON; porque: que le pasa si no abre)
 Android solo gasta memoria mientras se usa: despierta al abrir algo y se apaga desde su ventana."""
 import configparser, glob, json, os, re, subprocess, sys, time, zipfile
 CASA = os.path.expanduser("~"); APPS = CASA + "/.local/share/applications"
@@ -64,11 +64,45 @@ def despierta():
     if not prendido():
         with open(DICE, "w"): pass
         subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--unit=onda-android-sesion", "-p", f"StandardOutput=append:{DICE}", "-p", f"StandardError=append:{DICE}", "--setenv=PYTHONUNBUFFERED=1", "waydroid", "session", "start"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    fin = time.time() + 240
-    while time.time() < fin:
+    t0 = time.time(); dicho = 0
+    while time.time() - t0 < 240:
         if listo(): time.sleep(1.5); return
+        # Si su proceso se murio, esperar cuatro minutos no arregla nada: se dice que paso
+        if time.time() - t0 > 4 and corre("systemctl", "--user", "is-active", "onda-android-sesion").stdout.strip() not in ("active", "activating") and not prendido(): break
+        for s, t in ((25, "Sigue encendiendo. La primera vez tarda más"), (70, "Está tardando más de lo normal")):
+            if time.time() - t0 > s > dicho: dicho = s; fase(t)
         time.sleep(1)
-    print(json.dumps({"error": "Android no terminó de despertar"}, ensure_ascii=False)); raise SystemExit(1)
+    print(json.dumps(porque(), ensure_ascii=False)); raise SystemExit(1)
+def fase(t): print(json.dumps({"fase": t}, ensure_ascii=False), flush=True)
+def duerme():
+    """Apaga la sesion y espera a que de verdad este apagada: abrirla mientras se cierra la deja trabada."""
+    corre("waydroid", "session", "stop", espera=40); corre("systemctl", "--user", "stop", "onda-android-sesion"); fin = time.time() + 25
+    while prendido() and time.time() < fin: time.sleep(1)
+    try: os.unlink(DICE)      # su «listo» era de la vez pasada
+    except OSError: pass
+    time.sleep(1.5)
+
+
+def porque():
+    """Lo que no deja abrir a Android, dicho claro, y si Onda lo puede arreglar. Mira de lo mas seguro a lo mas vago."""
+    def lee(r):
+        try:
+            with open(r, errors="replace") as f: return f.read()
+        except OSError: return ""
+    def di(t, que="arregla"): return {"error": t, "arregla": que}
+    d = lee(DICE)[-4000:]; r = lee("/var/lib/waydroid/waydroid.log")[-6000:]; g, nv = grafica(); c = configparser.ConfigParser()
+    try: c.read("/var/lib/waydroid/waydroid.cfg")
+    except (OSError, configparser.Error): pass
+    p = dict(c["properties"]) if c.has_section("properties") else {}; propio = os.path.exists("/usr/bin/waydroid-nvidia-setup")
+    m = re.search(r"MemAvailable:\s+(\d+)", lee("/proc/meminfo")); s = os.statvfs("/var/lib")
+    if "binder" not in lee("/proc/filesystems") and corre("modinfo", "binder_linux").returncode: return di("El núcleo que estás usando no trae lo que Android necesita. Elige el Estable en Ajustes, Drivers y núcleo", "nucleo")
+    if s.f_bavail * s.f_frsize < 8e8: return di("No queda espacio en el disco para Android", "")
+    if propio and cambio(): return di("Cambió el controlador de tu NVIDIA y hay que probarlo otra vez con Android", "nvidia")
+    if nv and not g and not propio and p.get("ro.hardware.egl") != "swiftshader": return di("Android estaba dibujando con una gráfica que no entiende")
+    if m and int(m[1]) < 900000: return di("Falta memoria: cierra algunas ventanas o pestañas y prueba otra vez", "")
+    if corre("systemctl", "is-active", "waydroid-container").stdout.strip() != "active": return di("El motor de Android está apagado")
+    if re.search(r"[Bb]inder", d + r[-1500:]) and re.search(r"rror|ailed", d + r[-1500:]): return di("Android no pudo hablar con el núcleo de tu PC")
+    return di("Android encendió, pero no mostró su pantalla" if prendido() else "Android no terminó de despertar")
 
 
 def forma(): return corre("kreadconfig6", "--file", "ondarc", "--group", "Android", "--key", "forma", "--default", "celular").stdout.strip() or "celular"
@@ -81,10 +115,11 @@ def viste(f):
     if all(dice[k] == v or v == "false" and not dice[k] for k, v in P.items()): return
     for k, v in P.items(): corre("waydroid", "prop", "set", k, v)
     print(json.dumps({"fase": "Dándole forma de celular" if f == "celular" else "Preparando las ventanas"}, ensure_ascii=False), flush=True)
-    corre("waydroid", "session", "stop", espera=40); time.sleep(3); despierta()
+    duerme(); despierta()
 
 
 def main(a):
+    if a == ["porque"]: return porque()
     if a == ["estado"]: return {**estado(), "forma": forma()}
     if len(a) == 2 and a[0] == "forma" and a[1] in ("celular", "ventanas"): corre("kwriteconfig6", "--file", "ondarc", "--group", "Android", "--key", "forma", a[1]); return {"forma": a[1]}
     if a == ["descansa"]:
@@ -114,7 +149,9 @@ def main(a):
             time.sleep(1)
         return {"instalada": {"nombre": os.path.basename(f)}}
     if a[0] == "celular" and (len(a) == 1 or len(a) == 2 and re.fullmatch(r"[A-Za-z][\w]*(\.[A-Za-z0-9_]+)+", a[1])):
-        corre("systemctl", "--user", "stop", "onda-android-descansa.timer"); despierta(); viste("celular")
+        corre("systemctl", "--user", "stop", "onda-android-descansa.timer")
+        if os.environ.get("ONDA_DE_NUEVO"): fase("Empezando Android otra vez"); duerme()
+        despierta(); viste("celular")
         # Que la ventana la decida quien la mira: con un tamaño fijo, girarlo o agrandarlo no le llegaria
         for k in ("width", "height"):
             if corre("waydroid", "prop", "get", "persist.waydroid." + k).stdout.strip(): corre("waydroid", "prop", "set", "persist.waydroid." + k, "")

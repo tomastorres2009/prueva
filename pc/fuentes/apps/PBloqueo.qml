@@ -71,7 +71,7 @@ Hoja {
             Fila { id: ej; readonly property bool esta: h.widgets.some(w => w.app === "onda-ajustes"); dice: "Widget de ejemplo"; Boton { dice: ej.esta ? "Quitar" : "Poner"; onToque: h.widget(ej.esta ? "olvida" : "ejemplo", ej.esta ? "onda-ajustes" : "") } }
             Letra { visible: h.notaW !== ""; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; text: h.notaW; font.pixelSize: 14 } },
         Tarjeta { titulo: "Permisos de las apps"
-            Fila { dice: "Cámara, micrófono y archivos"; abajo: "De las apps instaladas desde la Tienda"; valor: "Ver"; flecha: true; onToque: sis.abre(["systemsettings", "kcm_app-permissions"]) } },
+            Fila { dice: "Cámara, micrófono y archivos"; abajo: "De las apps instaladas desde la Tienda"; valor: "Ver"; flecha: true; onToque: ventana.irA("d-permisos") } },
         Tarjeta { titulo: "Protección"
             Fila { dice: "Cifrado del disco"; valor: h.cifrado }
             Fila { dice: "Cortafuegos"; valor: h.muro ? "Activado" : "Apagado" }

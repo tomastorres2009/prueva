@@ -4,9 +4,9 @@ Hoja {
     id: h
     readonly property string rutaFps: sis.casa() + "/.config/plasma-workspace/env/onda-fps.sh"
     izquierda: [
-        Tarjeta { titulo: "Tu PC"
-            Fila { dice: "Centro de tu PC"; abajo: "Silencioso o Turbo, ventiladores, gráficas, potencia y luces"; flecha: true; onToque: ventana.irA("k-pc") }
-            Fila { dice: "Un modo para cada situación"; abajo: "Enchufada, con batería o batería baja"; flecha: true; onToque: ventana.abreKde("kcm_powerdevilprofilesconfig") }
+        Tarjeta { titulo: "Tu PC al jugar"
+            Fila { linea: false; dice: "Silencioso, Equilibrado o Turbo"; abajo: "Con ventiladores, gráficas y luces"; flecha: true; onToque: ventana.irA("k-pc") }
+            Fila { dice: "Un modo para cada situación"; abajo: "Enchufada, con batería o batería baja"; flecha: true; onToque: ventana.irA("bateria") }
             Fila { dice: "Ver qué está abierto"; flecha: true; onToque: sis.abre(["onda-tareas"]) } }
     ]
     derecha: [
@@ -18,6 +18,6 @@ Hoja {
                 sis.corre(v ? "mkdir -p ~/.config/plasma-workspace/env && printf 'export MANGOHUD=1\\n' > ~/.config/plasma-workspace/env/onda-fps.sh" : "rm -f ~/.config/plasma-workspace/env/onda-fps.sh") } }
             Fila { dice: "Steam"; valor: "Abrir"; flecha: true; onToque: sis.abre(["/usr/games/steam"]) }
             Fila { dice: "Control como teclado y mouse"; abajo: "Para juegos que no lo entienden"; flecha: true; onToque: ventana.pagina = "mando" }
-            Fila { dice: "Controles de juego"; flecha: true; onToque: ventana.abreKde("kcm_gamecontroller") } }
+            Fila { dice: "Probar un control"; abajo: "Mira si cada botón responde"; flecha: true; onToque: ventana.pagina = "mando" } }
     ]
 }

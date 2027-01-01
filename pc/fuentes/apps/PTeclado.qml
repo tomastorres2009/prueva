@@ -3,7 +3,9 @@ import QtQuick.Layouts
 Hoja {
     id: h
     property var panel: ({}); property string distribucion: ""
-    Component.onCompleted: { panel = sis.tactil(); const l = String(sis.lee("kxkbrc", "Layout", "LayoutList", "")); const m = sis.archivo("/etc/default/keyboard").match(/XKBLAYOUT="?([a-z,]+)/); distribucion = (l || (m ? m[1] : "latam")).split(",")[0] }
+    Component.onCompleted: { panel = sis.tactil(); const l = String(sis.lee("kxkbrc", "Layout", "LayoutList", "")); const m = sis.archivo("/etc/default/keyboard").match(/XKBLAYOUT="?([a-z,]+)/); const d = (l || (m ? m[1] : "latam")).split(","); distribucion = d[0]; segunda = d[1] || "" }
+    property string segunda: ""; readonly property var todas: [{ id: "latam", dice: "Español latino" }, { id: "es", dice: "Español de España" }, { id: "us", dice: "Inglés de Estados Unidos" }, { id: "gb", dice: "Inglés británico" }, { id: "br", dice: "Portugués de Brasil" }, { id: "fr", dice: "Francés" }, { id: "de", dice: "Alemán" }, { id: "it", dice: "Italiano" }]
+    function guarda() { sis.pon("kxkbrc", "Layout", "Use", true); sis.pon("kxkbrc", "Layout", "LayoutList", distribucion + (segunda ? "," + segunda : "")); sis.pon("kxkbrc", "Layout", "VariantList", segunda ? "," : ""); sis.senal("/Layouts", "org.kde.keyboard", "reloadConfig") }
     function pon(k, v) { const p = Object.assign({}, panel); p[k] = v; panel = p; sis.ponTactil(p.ruta, k, v) }
     component Atajo: Fila { id: a; property string teclas
         Rectangle { implicitWidth: tt.implicitWidth + 20; implicitHeight: 28; radius: 9; color: "#33ffffff"; border.width: 1; border.color: "#59ffffff"; Letra { id: tt; anchors.centerIn: parent; text: a.teclas; font.pixelSize: 13; font.weight: Font.DemiBold } } }
@@ -34,7 +36,7 @@ Hoja {
         Atajo { dice: "Dictar en cualquier caja"; teclas: "Windows + H" }
         Atajo { dice: "Subtítulos en vivo"; teclas: "Windows + Ctrl + L" }
         Atajo { dice: "Cambiar de ventana"; teclas: "Alt + Tab" }
-        Fila { dice: "Cambiar o crear atajos"; flecha: true; onToque: ventana.abreKde("kcm_keys") } }
+        Fila { dice: "Cambiar o crear atajos"; flecha: true; onToque: ventana.pagina = "atajos" } }
     derecha: [
         Tarjeta { titulo: "División de pantalla"
             FilaSi { dice: "Repartir ventanas al arrastrar"; abajo: "Lleva una ventana hacia arriba y suéltala en un cuadro"; puesto: String(sis.lee("kwinrc", "Plugins", "onda-divisionEnabled", true)) === "true"; onCambia: v => { sis.pon("kwinrc", "Plugins", "onda-divisionEnabled", v); sis.kwin() } } },
@@ -53,9 +55,12 @@ Hoja {
             Fila { dice: "Gestos con tres y cuatro dedos"; flecha: true; onToque: ventana.pagina = "gestos" }
             Fila { dice: "Ratón"; flecha: true; onToque: ventana.pagina = "puntero" } },
         Tarjeta { titulo: "Teclado"
-            FilaMenu { dice: "Distribución"; elegida: h.distribucion; opciones: [{ id: "latam", dice: "Español latino" }, { id: "es", dice: "Español de España" }, { id: "us", dice: "Inglés de Estados Unidos" }]
-                onElige: v => { h.distribucion = v; sis.pon("kxkbrc", "Layout", "Use", true); sis.pon("kxkbrc", "Layout", "LayoutList", v); sis.pon("kxkbrc", "Layout", "VariantList", ""); sis.senal("/Layouts", "org.kde.keyboard", "reloadConfig") } }
+            FilaMenu { dice: "Distribución"; elegida: h.distribucion; opciones: h.todas; onElige: v => { h.distribucion = v; if (h.segunda === v) h.segunda = ""; h.guarda() } }
             Fila { dice: "Idioma y región"; flecha: true; onToque: ventana.pagina = "fecha" }
-            Fila { dice: "Más opciones del teclado"; flecha: true; onToque: ventana.abreKde("kcm_keyboard") } }
+            FilaMenu { dice: "Segunda distribución"; abajo: "Cambias con Windows + Espacio"; elegida: h.segunda; opciones: [{ id: "", dice: "Ninguna" }].concat(h.todas.filter(x => x.id !== h.distribucion)); onElige: v => { h.segunda = v; h.guarda() } }
+            FilaMenu { dice: "Bloq Mayús"; property string v: String(sis.lee("kxkbrc", "Layout", "Options", "")); elegida: (v.match(/caps:[a-z]+|ctrl:nocaps/) || [""])[0]; opciones: [{ id: "", dice: "Como siempre" }, { id: "ctrl:nocaps", dice: "Que sea otro Ctrl" }, { id: "caps:escape", dice: "Que sea Esc" }, { id: "caps:none", dice: "Que no haga nada" }]; onElige: x => { v = x; sis.pon("kxkbrc", "Layout", "ResetOldOptions", true); sis.pon("kxkbrc", "Layout", "Options", x); sis.senal("/Layouts", "org.kde.keyboard", "reloadConfig") } }
+            FilaMenu { dice: "Números del costado al encender"; property string v: String(sis.lee("kcminputrc", "Keyboard", "NumLock", 0)); elegida: v; opciones: [{ id: "0", dice: "Encendidos" }, { id: "1", dice: "Apagados" }, { id: "2", dice: "Como los dejé" }]; onElige: x => { v = x; sis.pon("kcminputrc", "Keyboard", "NumLock", Number(x)) } }
+            Fila { dice: "Espera al dejar apretado"; Deslizador { dice: "Espera al dejar apretado"; valor: (Number(sis.lee("kcminputrc", "Keyboard", "RepeatDelay", 600)) - 150) / 850; onSuelta: v => sis.pon("kcminputrc", "Keyboard", "RepeatDelay", Math.round(150 + v * 850)) } }
+            Fila { dice: "Rapidez al repetir"; Deslizador { dice: "Rapidez al repetir"; valor: (Number(sis.lee("kcminputrc", "Keyboard", "RepeatRate", 25)) - 5) / 55; onSuelta: v => sis.pon("kcminputrc", "Keyboard", "RepeatRate", Math.round(5 + v * 55)) } } }
     ]
 }

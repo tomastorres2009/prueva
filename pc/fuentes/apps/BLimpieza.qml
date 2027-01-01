@@ -11,7 +11,7 @@ Hoja { id: h
         Quita { que: "quita-programar"; hay: app.pc !== null && app.pc.docker; dice: "Herramientas de programar"; abajo: "VS Code, Docker, Java" }
         Quita { que: "quita-firefox"; hay: app.pc !== null && app.pc.firefox; dice: "Firefox"; abajo: "Te queda Chrome" }
         Quita { que: "quita-voz"; hay: app.pc !== null && app.pc.voz; dice: "Voz de Esparki"; abajo: "Sigue funcionando por escrito" }
-        Fila { dice: "Las demás apps"; flecha: true; onToque: sis.abre(["plasma-discover", "--mode", "installed"]) } }
+        Fila { dice: "Las demás apps"; flecha: true; onToque: ventana.irA("instaladas") } }
     derecha: Tarjeta { titulo: "Ahora mismo"
         Fila { dice: "Memoria en uso"; valor: app.pc ? (app.pc.memoria / 1000).toLocaleString(Qt.locale(), "f", 1) + " GB" : "…" }
         Fila { dice: "Qué abre al encender"; flecha: true; onToque: ventana.irA("apps") } }

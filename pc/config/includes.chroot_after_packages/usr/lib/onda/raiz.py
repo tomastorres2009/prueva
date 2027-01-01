@@ -2,6 +2,7 @@
 """Cambios de toda la PC que pide Ajustes, con clave (pkexec). Solo estas ordenes, y cada dato se revisa.
 
   raiz.py nombre TEXTO | entrar USUARIO | entrar - | zona REGION/CIUDAD | hora si/no | idioma xx_XX | repara PAQUETE
+  raiz.py fecha "AAAA-MM-DD HH:MM" | puerto "si NOMBRE PUERTO[-PUERTO]" | puerto "no NOMBRE"      (puerto: solo lo abre para las redes de casa)
   raiz.py servicio NOMBRE | completa paquetes | comparte CARPETA | nocomparte NOMBRE      (comparte: la clave de la red entra por la entrada estandar)
 """
 import os, pwd, re, subprocess, sys, unicodedata
@@ -73,6 +74,35 @@ def completa(q):
     corre(*e, "apt-get", "-y", "--no-remove", "-f", *o, "install")
 
 
+def fecha(t):
+    import datetime
+    try: d = datetime.datetime.strptime(t, "%Y-%m-%d %H:%M")
+    except ValueError: mal("fecha")
+    if not 2024 <= d.year <= 2100: mal("fecha")
+    corre("timedatectl", "set-ntp", "false"); corre("timedatectl", "set-time", t + ":00")
+
+
+PUERTOS = "/etc/onda/puertos.json"      # lo que abrio la persona, para mostrarlo sin pedir permisos
+def puerto(t):
+    import json
+    try:
+        with open(PUERTOS) as f: d = json.load(f)
+    except (OSError, ValueError): d = {}
+    que, _, resto = t.partition(" ")
+    def regla(p, *mas):
+        for red in CASA:
+            for proto in ("tcp", "udp"): corre("ufw", *mas, "allow", "proto", proto, "from", red, "to", "any", "port", p.replace("-", ":"))
+    if que == "si":
+        n, _, p = resto.rpartition(" "); n = re.sub(r"[^\w .:+-]", "", n).strip()[:40]
+        m = re.fullmatch(r"(\d{1,5})(?:-(\d{1,5}))?", p)
+        if not n or not m or not all(1 <= int(x) <= 65535 for x in m.groups() if x) or m[2] and not 0 < int(m[2]) - int(m[1]) <= 1000: mal("puerto")
+        if n in d: regla(d[n], "delete")
+        regla(p); d[n] = p
+    elif que == "no" and resto in d: regla(d.pop(resto), "delete")
+    else: mal("puerto")
+    os.makedirs("/etc/onda", exist_ok=True); escribe(PUERTOS, json.dumps(d, ensure_ascii=False))
+
+
 # --- carpetas en la red (Samba). Cada una es de quien la comparte y pide su clave; solo se ve desde redes de casa.
 RED, CASA = "/etc/samba/onda.conf", ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
 def quien():
@@ -119,6 +149,6 @@ def nocomparte(n):
 a = sys.argv[1:]
 if len(a) != 2: mal("uso")
 if a[0] == "hora" and a[1] in ("si", "no"): corre("timedatectl", "set-ntp", "true" if a[1] == "si" else "false")
-elif a[0] in ("servicio", "completa", "comparte", "nocomparte"): {"servicio": servicio, "completa": completa, "comparte": comparte, "nocomparte": nocomparte}[a[0]](a[1])
+elif a[0] in ("servicio", "completa", "comparte", "nocomparte", "fecha", "puerto"): {"fecha": fecha, "puerto": puerto, "servicio": servicio, "completa": completa, "comparte": comparte, "nocomparte": nocomparte}[a[0]](a[1])
 elif a[0] in ("nombre", "entrar", "zona", "idioma", "repara"): {"nombre": nombre, "entrar": entrar, "zona": zona, "idioma": idioma, "repara": repara}[a[0]](a[1])
 else: mal("uso")

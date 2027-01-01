@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Lo de Android que necesita permiso de toda la PC. android_raiz.py prepara | arm si|no | google si|no | nvidia si|no|otra | codigo
+"""Lo de Android que necesita permiso de toda la PC. android_raiz.py prepara | arm si|no | google si|no | nvidia si|no|otra | codigo | arregla
 Imprime «fase: texto» y al final «listo: texto» o «error: texto»."""
 import configparser, glob, hashlib, os, re, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
 V = "/var/lib/waydroid"; CFG = V + "/waydroid.cfg"; TRAIDAS = "/usr/share/waydroid-extra/images"
@@ -217,8 +217,30 @@ def codigo():
     m = re.search(r"^\d{10,}$", r.stdout, re.M); print("listo: " + m[0]) if m else falla("Abre Google Play una vez y vuelve a intentar")
 
 
+def arregla():
+    """Android no abre: se apaga todo, se revisa pieza por pieza y se vuelve a armar. Las apps y sus datos no se tocan."""
+    fase("Apagando Android"); corre("waydroid", "container", "stop", espera=60); corre("systemctl", "stop", "waydroid-container", espera=60)
+    for p in corre("pgrep", "-f", "lxc-start.*waydroid").stdout.split(): corre("kill", "-9", p)
+    fase("Revisando sus piezas"); corre("modprobe", "binder_linux"); corre("mount", "-t", "binder", "binder", "/dev/binderfs") if os.path.isdir("/dev/binderfs") and not os.listdir("/dev/binderfs") else None
+    if not os.path.exists("/usr/bin/waydroid"):
+        fase("Volviendo a poner Android"); corre("apt-get", "update"); r = corre("apt-get", "install", "-y", "--reinstall", "waydroid", espera=900)
+        if r.returncode: falla("No se pudo volver a poner. Revisa el internet")
+    if not os.path.exists(CFG) or not os.path.isdir(V + "/rootfs"):
+        fase("Preparándolo de nuevo"); r = corre("waydroid", "init", "-f", espera=1500)
+        if r.returncode or not os.path.exists(CFG): print((r.stdout + r.stderr)[-1500:], file=sys.stderr); falla("Android no se pudo preparar en este equipo")
+    propio = os.path.exists(NV)
+    if propio and lee1(GUARDA + "/probado") != equipo():
+        fase("Probando tu NVIDIA")
+        if not pon_nvidia(): fase("No pasó la prueba. Vuelvo al Android de antes"); sin_nvidia(); propio = False
+    if not propio: cfg(dibujo())      # sin una grafica que entienda, dibuja con el procesador
+    cfg(deaqui()); rehace(); fase("Encendiéndolo"); corre("systemctl", "daemon-reload"); corre("systemctl", "reset-failed", "waydroid-container"); corre("systemctl", "start", "waydroid-container", espera=60); time.sleep(2)
+    if corre("systemctl", "is-active", "waydroid-container").stdout.strip() != "active": print(corre("journalctl", "-u", "waydroid-container", "-n", "20", "--no-pager").stdout, file=sys.stderr); falla("El motor de Android no quiere encender")
+    print("listo: Android quedó como nuevo")
+
+
 a = sys.argv[1:]
 if a == ["prepara"]: prepara()
+elif a == ["arregla"]: arregla()
 elif len(a) == 2 and a[0] in ("arm", "google") and a[1] in ("si", "no"): {"arm": arm, "google": google}[a[0]](a[1] == "si")
 elif len(a) == 2 and a[0] == "nvidia" and a[1] in ("si", "no", "otra"): nvidia(a[1])
 elif a == ["codigo"]: codigo()

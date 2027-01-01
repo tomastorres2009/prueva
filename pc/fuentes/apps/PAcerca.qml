@@ -17,14 +17,16 @@ Hoja {
         Fila { dice: "Gráfica"; valor: h.d.gpu || "Sin datos" }
         Fila { dice: "Memoria"; valor: h.d.mem || "Sin datos" }
         Fila { dice: "Disco"; valor: h.d.dis || "Sin datos" }
-        Fila { dice: "Más detalles"; flecha: true; onToque: sis.abre(["kinfocenter"]) } }
+        Fila { dice: h.mas ? "Ver menos" : "Más detalles"; flecha: true; onToque: { h.mas = !h.mas; if (h.mas && !h.det.length) sis.corre("echo \"Placa|$(cat /sys/class/dmi/id/board_name 2>/dev/null)\"; echo \"BIOS|$(cat /sys/class/dmi/id/bios_version 2>/dev/null), $(cat /sys/class/dmi/id/bios_date 2>/dev/null)\"; echo \"Hilos del procesador|$(nproc)\"; echo \"Driver de NVIDIA|$(cat /sys/module/nvidia/version 2>/dev/null)\"; echo \"Mesa|$(dpkg-query -W -f='${Version}' libgl1-mesa-dri 2>/dev/null | cut -d- -f1)\"; echo \"Escritorio|Plasma $(dpkg-query -W -f='${Version}' plasma-workspace 2>/dev/null | sed 's/^[0-9]*://; s/-.*//')\"; echo \"Base|Debian $(cat /etc/debian_version)\"; echo \"Prendida desde|$(uptime -s | cut -c1-16)\"", t => h.det = t.split("\n").map(l => l.split("|")).filter(p => p[1] && p[1].trim() !== ",")) } }
+        Pliegue { abierto: h.mas; Repeater { model: h.det; Fila { required property var modelData; dice: modelData[0]; valor: modelData[1] } } } }
+    property bool mas: false; property var det: []
     derecha: [
         Tarjeta { titulo: "Sistema"
             FilaTexto { dice: "Nombre de la PC"; abajo: h.notaN || "Así la ven el celular y tu wifi"; texto: h.d.nom || ""; largo: 40; pista: "La PC de Tomás"; ocupado: h.yendo; onGuarda: t => { h.notaN = ""; h.espera = t; h.yendo = true; sis.sigue("nombrepc", ["pkexec", "/usr/lib/onda/raiz.py", "nombre", t]) } }
             Fila { dice: "Núcleo"; valor: h.d.nuc || "" }
             Fila { dice: "Usuario"; valor: "Usuario y contraseña"; flecha: true; onToque: ventana.pagina = "cuenta" } },
         Tarjeta { titulo: "Ayuda"
-            Fila { dice: "Novedades y reportar un error"; flecha: true; onToque: ventana.irA("b-proyecto") }
-            Fila { dice: "Ajustes avanzados de KDE"; flecha: true; onToque: sis.abre(["systemsettings"]) } }
+            Fila { linea: false; dice: "Novedades y reportar un error"; flecha: true; onToque: ventana.irA("b-proyecto") }
+            Fila { dice: "Revisar mi equipo"; flecha: true; onToque: ventana.irA("b-equipo") } }
     ]
 }

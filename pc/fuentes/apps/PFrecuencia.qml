@@ -44,7 +44,7 @@ Hoja { id: h
             Fila { dice: "Guardar mis ajustes"; abajo: "Para otra PC, o antes de reinstalar"; Boton { dice: "Guardar"; enabled: !h.yendo; onToque: guarda.open() } }
             Fila { dice: "Traer de un archivo"; Boton { dice: "Elegir"; enabled: !h.yendo; onToque: trae.open() } } },
         Tarjeta { visible: h.faltan.length > 0; titulo: "Te faltan estas apps"
-            Repeater { model: h.faltan.slice(0, 12); Fila { required property string modelData; dice: modelData.split(".").pop(); abajo: modelData; Boton { dice: "Ver en la tienda"; onToque: sis.abre(["plasma-discover", "--application", parent.modelData]) } } } },
+            Repeater { model: h.faltan.slice(0, 12); Fila { required property string modelData; dice: modelData.split(".").pop(); abajo: modelData; Boton { dice: "Instalar"; onToque: sis.abre(["onda-instala", "flatpak:" + parent.modelData]) } } } },
         Tarjeta { titulo: "Mis equipos"
             Fila { visible: !h.d.entro; dice: h.d.nombre || "Esta PC"; abajo: h.d.modelo; valor: "Esta PC" }
             Repeater { model: h.d.equipos; Fila { required property var modelData; readonly property bool esta: modelData.id === h.d.equipo; dice: modelData.nombre; abajo: modelData.modelo; valor: esta ? "Esta PC" : ""; Boton { visible: !parent.esta; dice: h.segura === parent.modelData.id ? "Sí, quitar" : "Quitar"; onToque: { if (h.segura !== parent.modelData.id) h.segura = parent.modelData.id; else { h.segura = ""; h.hace("quita", ["quita", parent.modelData.id], "Se quitó de tu cuenta") } } } } } } ]
