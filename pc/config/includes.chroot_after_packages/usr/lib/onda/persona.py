@@ -71,7 +71,12 @@ def clave(d):
     if vieja == nueva: raise Mal("La nueva es igual a la que ya tienes")
     # Con «passwd» el sistema comprueba la actual; el camino de administrador se la saltaria.
     r = subprocess.run(["passwd"], input=f"{vieja}\n{nueva}\n{nueva}\n", capture_output=True, text=True, timeout=40, env={"LC_ALL": "C", "PATH": "/usr/bin:/bin"})
-    if r.returncode == 0: return {"bien": True}
+    if r.returncode == 0:
+        try:      # el llavero de Chrome y del wifi se sigue abriendo solo, ahora con la nueva
+            import importlib.util
+            s = importlib.util.spec_from_file_location("cartera", "/usr/lib/onda/cartera.py"); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); m.muda(vieja, nueva)
+        except Exception as e: print("llavero:", repr(e), file=sys.stderr)
+        return {"bien": True}
     t = (r.stdout + r.stderr).lower()
     if "longer" in t or "short" in t: raise Mal("Es muy corta. Prueba una más larga")
     if "simple" in t or "palindrome" in t or "similar" in t or "wrapped" in t or "case changes" in t: raise Mal("Se parece mucho a la anterior o es muy fácil")

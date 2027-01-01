@@ -22,7 +22,7 @@ Hoja {
             let r; try { r = JSON.parse(t) } catch (e) { return }
             if (id === "persona") { if (r.yo) { h.yo = r.yo; h.otras = r.otras } }
             else if (r.error) { h.bien = false; h.nota = r.error }
-            else { h.bien = true; h.nota = h.dicho; if (h.yendo === "clave") { cl.limpia(); h.abierta = "llavero" } else { h.abierta = ""; ag.limpia() } } }
+            else { h.bien = true; h.nota = h.dicho; if (h.yendo === "clave") cl.limpia(); else ag.limpia(); h.abierta = "" } }
         function onTermino(id, c) { if (id === "cambia" || id === "entrar") { if (id === "entrar") { h.bien = c === 0; h.nota = c === 0 ? h.dicho : "No se cambió: faltó autorizarlo con la clave" } h.yendo = ""; h.lee() } } }
     Selector { id: elige; title: "Elegir tu foto"; nameFilters: ["Fotos (*.jpg *.jpeg *.png *.webp)"]; onAccepted: h.hace("foto", ["foto", decodeURIComponent(selectedFile.toString().replace(/^file:\/\//, ""))], null, "Foto cambiada") }
     component Escribe: Campo { Layout.fillWidth: true; Layout.bottomMargin: 8; implicitHeight: 40; tapado: true }
@@ -61,7 +61,6 @@ Hoja {
                 RowLayout { Layout.fillWidth: true; Layout.bottomMargin: 10
                     Letra { Layout.fillWidth: true; font.pixelSize: 13; opacity: 0.9; text: cr.text !== "" && cn.text !== cr.text ? "Las dos nuevas no son iguales" : "" }
                     Boton { dice: h.yendo === "clave" ? "Cambiando…" : "Guardar contraseña"; fuerte: true; enabled: cl.sirve; onToque: cl.va() } } } }
-            Fila { visible: h.abierta === "llavero"; dice: "Tus claves guardadas"; abajo: "Aún abren con la contraseña anterior"; Boton { dice: "Ponerles la nueva"; onToque: { sis.abre(["gdbus", "call", "--session", "-d", "org.kde.kwalletd6", "-o", "/modules/kwalletd6", "-m", "org.kde.KWallet.changePassword", "kdewallet", "0", "onda-ajustes"]); h.abierta = "" } } }
             FilaSi { dice: "Entrar sin contraseña al encender"; abajo: "Cualquiera que prenda la PC entra a lo tuyo"; puesto: h.yo.solo; onCambia: v => { h.dicho = v ? "Listo: la PC entra sola al encender" : "Listo: la PC pide la contraseña al encender"; h.nota = ""; h.yendo = "entrar"; sis.sigue("entrar", ["pkexec", "/usr/lib/onda/raiz.py", "entrar", v ? h.yo.usuario : "-"]) } }
             Fila { visible: h.yo.huella; dice: "Huella"; flecha: true; onToque: ventana.abreKde("kcm_users") }
             Fila { dice: "Claves guardadas"; abajo: "Las del wifi y las de tus apps"; flecha: true; onToque: sis.abre(["kwalletmanager5"]) }

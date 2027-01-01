@@ -31,11 +31,14 @@ def facil(tipo, c):
 
 # El llavero (claves de Chrome, del wifi) se abre con la contraseña. Para que el PIN tambien lo abra, su llave se guarda tapada con el PIN: sin el, no sirve de nada.
 def tapa(c, sal): return hashlib.scrypt(c.encode(), salt=sal, n=2 ** 16, r=8, p=1, maxmem=2 ** 27, dklen=56)
-def guarda_llave(uid, clave, c):
-    try:
-        with open(pwd.getpwuid(uid).pw_dir + "/.local/share/kwalletd/kdewallet.salt", "rb") as f: s = f.read(200)
-    except (OSError, KeyError): return {}
-    k = hashlib.pbkdf2_hmac("sha512", clave.encode(), s, 50000, 56); sal = secrets.token_bytes(16); return {"llave": bytes(a ^ b for a, b in zip(k, tapa(c, sal))).hex(), "llave_sal": sal.hex()}
+def guarda_llave(uid, clave, c, k=b""):
+    if not k:
+        try:
+            import importlib.util
+            s = importlib.util.spec_from_file_location("cartera", "/usr/lib/onda/cartera.py"); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+            k = m.suya(pwd.getpwuid(uid).pw_dir + "/.local/share/kwalletd", clave.encode())
+        except (OSError, KeyError, ValueError): return {}
+    sal = secrets.token_bytes(16); return {"llave": bytes(a ^ b for a, b in zip(k, tapa(c, sal))).hex(), "llave_sal": sal.hex()}
 def abre_llave(d, c): return bytes(a ^ b for a, b in zip(bytes.fromhex(d["llave"]), tapa(c, bytes.fromhex(d["llave_sal"])))).hex() if d.get("llave") else ""
 
 
@@ -61,8 +64,15 @@ def atiende(uid, p, ahora=time.time):
         if (e := d.get("hasta", 0) - ahora()) > 0: return {"ok": False, "espera": round(e)}
         # El error se anota antes de mirar: cortar la luz justo ahi no regala intentos.
         n = d.get("fallos", 0) + 1; d["fallos"] = n; d["hasta"] = ahora() + min(3600, 30 * 2 ** (n - LIBRES)) if n >= LIBRES else 0; guarda(uid, d)
-        if hmac.compare_digest(molida(c, bytes.fromhex(d["sal"])), d["huella"]): d["fallos"] = 0; d["hasta"] = 0; guarda(uid, d); return {"ok": True, "llave": abre_llave(d, c)}
+        if hmac.compare_digest(molida(c, bytes.fromhex(d["sal"])), d["huella"]):
+            d["fallos"] = 0; d["hasta"] = 0
+            if k := d.pop("cruda", ""): d.update(guarda_llave(uid, "", c, bytes.fromhex(k)))
+            guarda(uid, d); return {"ok": True, "llave": abre_llave(d, c)}
         return {"ok": False, "espera": round(max(0, d["hasta"] - ahora()))}
+    if q == "llave":      # un PIN puesto antes de que abriera el llavero: la aprende al entrar con la contraseña, y se tapa con el PIN la proxima vez que se use
+        k = str(p.get("llave", ""))
+        if d and not d.get("llave") and re.fullmatch(r"[0-9a-f]{112}", k): d["cruda"] = k; guarda(uid, d)
+        return {}
     if q in ("pon", "quita"):
         # Quien se sienta en una sesion abierta no puede cambiarlo sin saber la contraseña.
         k = f"{D}/.{int(uid)}.c"; t = 0
@@ -128,6 +138,7 @@ def main(a):
         r = pide({"que": "prueba", "clave": c, "de": os.environ.get("PAM_USER", "")}); bien = r.get("ok") is True
         if bien and r.get("llave") and os.getuid(): subprocess.run(["/usr/bin/python3", "-I", "/usr/lib/onda/cartera.py", "llave"], input=r["llave"].encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
         return 0 if bien else 1
+    if a == ["llave"]: pide({"que": "llave", "llave": sys.stdin.read(200).strip()}); return 0
     if a == ["estado"]: r = pide({"que": "estado"})
     elif a == ["quita"] or len(a) == 2 and a[0] == "pon" and a[1] in FORMA:
         try: d = json.loads(sys.stdin.read(4096))
