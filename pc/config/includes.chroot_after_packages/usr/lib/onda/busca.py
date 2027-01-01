@@ -39,7 +39,7 @@ PROGRAMAS = {
 # lo que se hace, en vez de abrirse
 HACE = [
     ("apagar", "Apagar", "system-shutdown", [*APAGAR, "promptShutDown"], "apagar;apagar la pc;apagar equipo;turn off"), ("reiniciar", "Reiniciar", "system-reboot", [*APAGAR, "promptReboot"], "reiniciar;reiniciar la pc;restart"),
-    ("salir", "Cerrar sesión", "system-log-out", [*APAGAR, "promptLogout"], "cerrar sesion;salir;cambiar de usuario"), ("dormir", "Dormir", "system-suspend", ["/usr/bin/systemctl", "suspend"], "suspender;dormir;hibernar"), ("bloquear", "Bloquear", "system-lock-screen", ["/usr/bin/loginctl", "lock-session"], "bloquear;bloquear la pc"),
+    ("salir", "Cerrar sesión", "system-log-out", [*APAGAR, "promptLogout"], "cerrar sesion;salir;cambiar de usuario"), ("dormir", "Dormir", "system-suspend", ["/usr/bin/python3", "-I", "/usr/lib/onda/duerme.py", "ya"], "suspender;dormir;hibernar"), ("bloquear", "Bloquear", "system-lock-screen", ["/usr/bin/loginctl", "lock-session"], "bloquear;bloquear la pc"),
     ("captura", "Tomar una captura", "onda-camara", ["/usr/bin/onda", "captura", "elige"], "recortes;herramienta de recortes;captura;captura de pantalla;pantallazo;screenshot;snipping tool"), ("graba", "Grabar la pantalla", "onda-grabadora", ["/usr/bin/onda", "captura", "graba"], "grabar pantalla;grabar la pantalla;obs"),
     ("lee", "Copiar el texto de la pantalla", "onda-portapapeles", ["/usr/bin/onda", "portapapeles", "texto"], "copiar texto de imagen;ocr;extraer texto"), ("claro", "Cambiar entre claro y oscuro", "onda-ajustes", ["/usr/bin/python3", "-I", "/usr/lib/onda/busca.py", "aspecto"], "modo oscuro;modo claro;tema oscuro;dark mode"),
 ]
@@ -58,7 +58,6 @@ def cosas():
         if p["id"] == "ajustes:solo" and not os.path.isdir("/boot/efi/EFI/Microsoft"): continue
         r.append((p["id"], "Ajustes" if p["id"] == "ajustes:general" else p["dice"], p["icono"], p["de"], p["orden"], [llana(p["dice"])] + [llana(x) for x in viejos(p["id"]).split(";") if x], set(llana(p["busca"] + " " + p["sub"]).split()), ""))
     for i, dice, icono, orden, n in HACE:
-        if i == "dormir" and os.path.exists("/etc/systemd/sleep.conf.d/onda-no-duerme.conf"): continue   # en esta PC no despierta bien
         r.append((i, dice, icono, "Onda", orden, [llana(x) for x in n.split(";")], set(), ""))
     from gi.repository import Gio
     for d, n in PROGRAMAS.items():

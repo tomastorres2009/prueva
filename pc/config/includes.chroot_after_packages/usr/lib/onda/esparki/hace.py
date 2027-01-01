@@ -472,7 +472,7 @@ def grabapantalla(que="empieza"):
 
 def energia(que):
     if que == "bloquear": corre("loginctl", "lock-session"); return "Bloqueada"
-    if que == "suspender": suelta("systemctl", "suspend"); return "A dormir"
+    if que == "suspender": suelta("/usr/bin/python3", "-I", "/usr/lib/onda/duerme.py", "ya"); return "A dormir"
     llama("org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown", {"apagar": "logoutAndShutdown", "reiniciar": "logoutAndReboot", "salir": "logout"}[que]); return "Listo"
 
 

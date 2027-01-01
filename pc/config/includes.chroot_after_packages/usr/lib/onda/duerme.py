@@ -7,6 +7,7 @@ duerme.py enciende | apaga   al prender y al apagar: ¿la ultima vez se durmio y
 duerme.py sabido             este modelo se sabe que falla: arranca sin dormirse
 duerme.py prueba             se duerme 20 segundos para ver si vuelve (con permisos)
 duerme.py estado | normal    JSON; «normal» olvida todo y vuelve a dormir como siempre (con permisos)
+duerme.py ya [callado]       en la sesion: lo que hace cada boton de suspender. Si esta PC tiene apagado el dormir, lo dice y deja probarlo, o queda en reposo
 duerme.py cuenta             en la sesion: lo dice en la isla y ajusta la tapa
 
 Planes: nucleo = la proxima vez enciende con el otro nucleo; mira = se espera a ver si se repite; pantalla = ya no se duerme, solo se bloquea.
@@ -130,9 +131,35 @@ def cuenta():
         time.sleep(5)
 
 
+def reposo():
+    """Lo mas parecido a dormir sin dormirse: bloqueada y con la pantalla apagada. Vuelve al tocar cualquier tecla."""
+    corre("loginctl", "lock-session", espera=10); time.sleep(2.5); return corre("kscreen-doctor", "--dpms", "off", espera=15)[0]
+def avisa(tipo, t, x):
+    if corre("busctl", "--user", "call", "org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", "s", json.dumps({"tipo": tipo, "titulo": t, "texto": x}, ensure_ascii=False), espera=10)[0]: corre("notify-send", "-a", "Onda", t, x, espera=10)
+def ya(callado=False):
+    if not os.path.exists(TAPA):
+        if corre("systemctl", "suspend", espera=60)[0] == 0: return 0
+        if callado: return reposo()
+        avisa("cuidado", "No se pudo suspender", "Algo no la deja dormir. La dejo bloqueada"); time.sleep(2); return reposo()
+    if callado or ficha().get("fallos"): return reposo()       # ya fallo de verdad: no se insiste
+    q = {"titulo": "Suspender está apagado en tu PC", "tipo": "menu", "texto": "En este modelo la pantalla a veces no vuelve al despertar. Podemos probar si la tuya sí: se duerme y vuelve sola en unos 20 segundos.", "opciones": [
+        {"id": "reposo", "dice": "Dejarla en reposo", "abajo": "Se bloquea y apaga la pantalla. Todo sigue abierto"},
+        {"id": "prueba", "dice": "Probar a suspenderla", "abajo": "Guarda todo antes. Si queda negra más de un minuto, mantén el botón de encendido 10 segundos"}]}
+    try: o = json.loads(corre("onda-pregunta", json.dumps(q, ensure_ascii=False), espera=300)[1] or "{}").get("id")
+    except (ValueError, AttributeError): o = None
+    if o == "reposo": return reposo()
+    if o == "prueba":
+        t = corre("pkexec", YO, "prueba", espera=120)[1]
+        try: e = json.loads(t).get("error")
+        except (ValueError, AttributeError): e = "No se pudo probar"
+        if e: avisa("cuidado", "No se durmió", e); return 1
+    return 0
+
+
 def main(a):
     if a[:1] == ["antes"]: antes(*a[1:2])
     elif a in (["despues"], ["confirma"], ["enciende"], ["apaga"], ["cuenta"]): globals()[a[0]]()
+    elif a in (["ya"], ["ya", "callado"]): return ya(len(a) > 1)
     elif a == ["sabido"]: ficha() or pon(F, {"plan": "pantalla", "sabido": True, "fallos": 0}); tapa(True)
     elif a == ["prueba"]: return prueba()
     elif a == ["estado"]: d = ficha(); print(json.dumps({"plan": d.get("plan") or "", "fallos": d.get("fallos", 0), "sabido": bool(d.get("sabido")), "anduvo": bool(d.get("anduvo"))}, ensure_ascii=False))

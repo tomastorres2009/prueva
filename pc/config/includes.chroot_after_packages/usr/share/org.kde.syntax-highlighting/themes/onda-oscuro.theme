@@ -1,0 +1,177 @@
+{
+ "metadata": {
+  "copyright": [
+   "2027 Tomás Torres"
+  ],
+  "license": "SPDX-License-Identifier: MIT",
+  "name": "Onda oscuro",
+  "revision": 1
+ },
+ "editor-colors": {
+  "BackgroundColor": "#2a1634",
+  "CodeFolding": "#2a1634",
+  "IconBorder": "#2a1634",
+  "TemplateBackground": "#2a1634",
+  "BracketMatching": "#4a2c55",
+  "CurrentLine": "#4a2c55",
+  "IndentationLine": "#4a2c55",
+  "MarkBookmark": "#4a2c55",
+  "MarkBreakpointActive": "#4a2c55",
+  "MarkBreakpointDisabled": "#4a2c55",
+  "MarkBreakpointReached": "#4a2c55",
+  "MarkError": "#4a2c55",
+  "MarkExecution": "#4a2c55",
+  "MarkWarning": "#4a2c55",
+  "ModifiedLines": "#4a2c55",
+  "ReplaceHighlight": "#4a2c55",
+  "SavedLines": "#4a2c55",
+  "SearchHighlight": "#4a2c55",
+  "Separator": "#4a2c55",
+  "TabMarker": "#4a2c55",
+  "TemplateFocusedPlaceholder": "#4a2c55",
+  "TemplatePlaceholder": "#4a2c55",
+  "TemplateReadOnlyPlaceholder": "#4a2c55",
+  "TextSelection": "#4a2c55",
+  "WordWrapMarker": "#4a2c55",
+  "LineNumbers": "#b3a4bd",
+  "CurrentLineNumber": "#b3a4bd",
+  "SpellChecking": "#ff6b6b"
+ },
+ "text-styles": {
+  "Normal": {
+   "text-color": "#fdf6f2",
+   "selected-text-color": "#fdf6f2"
+  },
+  "Operator": {
+   "text-color": "#fdf6f2",
+   "selected-text-color": "#fdf6f2"
+  },
+  "Variable": {
+   "text-color": "#fdf6f2",
+   "selected-text-color": "#fdf6f2"
+  },
+  "Extension": {
+   "text-color": "#fdf6f2",
+   "selected-text-color": "#fdf6f2"
+  },
+  "Keyword": {
+   "text-color": "#ff8f7d",
+   "selected-text-color": "#ff8f7d"
+  },
+  "ControlFlow": {
+   "text-color": "#ff8f7d",
+   "selected-text-color": "#ff8f7d"
+  },
+  "Import": {
+   "text-color": "#ff8f7d",
+   "selected-text-color": "#ff8f7d"
+  },
+  "Function": {
+   "text-color": "#c9a6ff",
+   "selected-text-color": "#c9a6ff"
+  },
+  "BuiltIn": {
+   "text-color": "#c9a6ff",
+   "selected-text-color": "#c9a6ff"
+  },
+  "Attribute": {
+   "text-color": "#ffbd72",
+   "selected-text-color": "#ffbd72"
+  },
+  "Preprocessor": {
+   "text-color": "#ffbd72",
+   "selected-text-color": "#ffbd72"
+  },
+  "DataType": {
+   "text-color": "#7fd7c8",
+   "selected-text-color": "#7fd7c8"
+  },
+  "Annotation": {
+   "text-color": "#7fd7c8",
+   "selected-text-color": "#7fd7c8"
+  },
+  "DecVal": {
+   "text-color": "#8cc4ff",
+   "selected-text-color": "#8cc4ff"
+  },
+  "BaseN": {
+   "text-color": "#8cc4ff",
+   "selected-text-color": "#8cc4ff"
+  },
+  "Float": {
+   "text-color": "#8cc4ff",
+   "selected-text-color": "#8cc4ff"
+  },
+  "Constant": {
+   "text-color": "#8cc4ff",
+   "selected-text-color": "#8cc4ff"
+  },
+  "Char": {
+   "text-color": "#a8dc9a",
+   "selected-text-color": "#a8dc9a"
+  },
+  "SpecialChar": {
+   "text-color": "#a8dc9a",
+   "selected-text-color": "#a8dc9a"
+  },
+  "String": {
+   "text-color": "#a8dc9a",
+   "selected-text-color": "#a8dc9a"
+  },
+  "VerbatimString": {
+   "text-color": "#a8dc9a",
+   "selected-text-color": "#a8dc9a"
+  },
+  "SpecialString": {
+   "text-color": "#a8dc9a",
+   "selected-text-color": "#a8dc9a"
+  },
+  "Others": {
+   "text-color": "#a8dc9a",
+   "selected-text-color": "#a8dc9a"
+  },
+  "Other": {
+   "text-color": "#a8dc9a",
+   "selected-text-color": "#a8dc9a"
+  },
+  "Comment": {
+   "text-color": "#b3a4bd",
+   "selected-text-color": "#b3a4bd",
+   "italic": true
+  },
+  "Documentation": {
+   "text-color": "#b3a4bd",
+   "selected-text-color": "#b3a4bd",
+   "italic": true
+  },
+  "CommentVar": {
+   "text-color": "#b3a4bd",
+   "selected-text-color": "#b3a4bd",
+   "italic": true
+  },
+  "Information": {
+   "text-color": "#b3a4bd",
+   "selected-text-color": "#b3a4bd",
+   "italic": true
+  },
+  "Alert": {
+   "text-color": "#ff6b6b",
+   "selected-text-color": "#ff6b6b",
+   "underline": true
+  },
+  "Error": {
+   "text-color": "#ff6b6b",
+   "selected-text-color": "#ff6b6b",
+   "underline": true
+  },
+  "Warning": {
+   "text-color": "#ff6b6b",
+   "selected-text-color": "#ff6b6b",
+   "underline": true
+  },
+  "RegionMarker": {
+   "text-color": "#8cc4ff",
+   "selected-text-color": "#8cc4ff"
+  }
+ }
+}

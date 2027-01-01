@@ -32,13 +32,12 @@ Item {
     function entra() { if (!espera.running && !authenticator.graceLocked && clave.text !== "") { corto = esCorto(clave.text); authenticator.respond(clave.text) } }
     // PIN o patron: se comprueban en el sistema (pin.py), que tambien cuenta los errores. Aca solo se dibujan. La contraseña sirve siempre.
     readonly property bool pin: gustos.modo === "pin"; readonly property bool patron: gustos.modo === "patron"
-    property bool corto: false; property int errores: 0; property bool solo: true      // solo: entra al completar el PIN, sin tocar Enter
+    property bool corto: false; property int errores: 0; property bool solo: true; property bool conClave: false      // solo: entra al completar el PIN, sin tocar Enter
     function esCorto(t) { return pin && /^[0-9]{4,12}$/.test(t) || patron && /^p[0-8]{4,9}$/.test(t) }
     function fallo() { if (!corto) return "Esa no es la clave"; errores++; solo = false; const n = errores - 5, s = n < 0 ? 0 : Math.min(3600, 30 * Math.pow(2, n)); return (pin ? "Ese no es el PIN" : "Ese no es el patrón") + (s ? ". Espera " + (s < 60 ? s + " segundos" : Math.round(s / 60) + (s < 120 ? " minuto" : " minutos")) + " o usa tu contraseña" : "") }
-    function toca(d) { if (espera.running) return; reposo.restart(); if (d === "b") clave.text = clave.text.slice(0, -1); else if (d === "e") entra(); else clave.text += d }
 
     Timer { interval: 60000 - (Date.now() % 60000) + 40; running: true; repeat: true; triggeredOnStart: true; onTriggered: { ui.ahora = new Date(); interval = 60000 - (Date.now() % 60000) + 40 } }
-    Timer { id: reposo; interval: 12000; onTriggered: if (clave.text === "" && !ui.entrando) ui.activa = false }
+    Timer { id: reposo; interval: 12000; onTriggered: if (clave.text === "" && !ui.entrando) { ui.activa = false; ui.conClave = false } }
     Timer { id: quita; interval: 3500; onTriggered: root.notification = "" }
     Timer { id: espera; interval: 3000; onTriggered: { if (dibujo.item && ui.patron) dibujo.item.limpia(); root.clearPassword(); authenticator.startAuthenticating() } }
     Component.onCompleted: { aparece.start(); clave.forceActiveFocus() }
@@ -91,7 +90,9 @@ Item {
         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.ArrowCursor
         onClicked: ui.despierta()
 
-        Rectangle { anchors.fill: parent; color: "#0a0512"; opacity: ui.activa ? 0.42 : 0; Behavior on opacity { NumberAnimation { duration: 260 } } }
+        // Al pedir la clave el fondo se pone borroso, como en Windows: la misma copia de los vidrios, estirada
+        ShaderEffectSource { anchors.fill: parent; sourceItem: vidrio.sourceItem; smooth: true; visible: opacity > 0.01; opacity: ui.activa ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } }
+        Rectangle { anchors.fill: parent; color: "#0a0512"; opacity: ui.activa ? 0.34 : 0; Behavior on opacity { NumberAnimation { duration: 260 } } }
         Letra { id: fecha; opacity: ui.activa ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 200 } } x: 64; y: ui.height * 0.105; font.pixelSize: 25; text: ui.mayus(ui.ahora.toLocaleDateString(Qt.locale(), "dddd, d 'de' MMMM")) }
         Item { id: reloj; x: 58; opacity: ui.activa ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 200 } } anchors.top: fecha.bottom; anchors.topMargin: 6; width: hora.implicitWidth; height: hora.implicitHeight
             Text { id: hora; text: ui.ahora.toLocaleTimeString(Qt.locale(), gustoHora.h24 ? "HH:mm" : "h:mm ap").replace(/\s?[ap]\.?\s?m\.?/i, ""); font.family: "Onest"; font.weight: Font.DemiBold; font.pixelSize: Math.min(236, ui.height * 0.27); lineHeight: 0.92; color: "#fff"; visible: false; layer.enabled: true }
@@ -160,20 +161,21 @@ Item {
         Letra { opacity: ui.activa ? 0 : 1; Behavior on opacity { NumberAnimation { duration: 160 } } anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 46 } width: Math.min(implicitWidth, ui.width * 0.5); font.pixelSize: 16; text: root.notification || ui.mensaje }
 
         // Entrar: la foto en el centro y la clave debajo. Nunca se esconde del todo (solo se vuelve transparente) porque el teclado escribe directo en el campo.
-        Item { id: entrar; width: 340; height: co.height; anchors.horizontalCenter: parent.horizontalCenter; y: Math.round((ui.height - height) / 2 - (ui.pin || ui.patron ? 0 : ui.height * 0.03)) + (ui.activa ? 0 : 26); opacity: ui.activa ? 1 : 0
+        Item { id: entrar; width: 340; height: co.height; anchors.horizontalCenter: parent.horizontalCenter; y: Math.round((ui.height - height) / 2 - (ui.patron ? 0 : ui.height * 0.03)) + (ui.activa ? 0 : 26); opacity: ui.activa ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 220 } } Behavior on y { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
             Column { id: co; width: parent.width; spacing: Math.round(14 * ui.e)
-                Rectangle { id: cara; readonly property real lado: Math.round((ui.pin || ui.patron ? 112 : 168) * ui.e); width: lado; height: lado; radius: lado / 2; anchors.horizontalCenter: parent.horizontalCenter; color: "#f0432c"
+                Rectangle { id: cara; readonly property real lado: Math.round((ui.patron ? 112 : 190) * ui.e); width: lado; height: lado; radius: lado / 2; anchors.horizontalCenter: parent.horizontalCenter; color: "#f0432c"
                     Letra { anchors.centerIn: parent; text: kscreenlocker_userName.charAt(0).toUpperCase(); font.pixelSize: cara.lado * 0.42; font.weight: Font.DemiBold }
                     Image { anchors.fill: parent; sourceSize: Qt.size(340, 340); source: kscreenlocker_userImage !== "" ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/") : ""; fillMode: Image.PreserveAspectCrop; layer.enabled: true; layer.effect: MultiEffect { maskEnabled: true; maskSource: cm; maskThresholdMin: 0.5; maskSpreadAtMin: 1 } }
                     Rectangle { id: cm; anchors.fill: parent; radius: width / 2; visible: false; layer.enabled: true }
                     Rectangle { anchors.fill: parent; radius: width / 2; color: "transparent"; border.width: 2; border.color: "#b0ffffff" } }
-                Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: ui.mayus(kscreenlocker_userName); font.pixelSize: Math.round(30 * ui.e); font.weight: Font.DemiBold }
+                Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: ui.mayus(kscreenlocker_userName); font.pixelSize: Math.round(32 * ui.e); font.weight: Font.DemiBold }
+                Letra { width: parent.width; height: ui.entrando || ui.libre ? 0 : implicitHeight; opacity: ui.entrando || ui.libre ? 0 : 1; horizontalAlignment: Text.AlignHCenter; font.pixelSize: Math.round(18 * ui.e); text: ui.pin && !ui.conClave ? "Escribe tu PIN" : ui.patron && !ui.conClave ? "Dibuja tu patrón" : "Escribe tu contraseña" }
                 Item { width: parent.width; height: 50
                     // Mientras el escritorio termina de armarse
                     Row { anchors.centerIn: parent; spacing: 14; visible: ui.entrando
                         Shape { width: 24; height: 24; anchors.verticalCenter: parent.verticalCenter; preferredRendererType: Shape.CurveRenderer; ShapePath { strokeColor: "#ffffff"; strokeWidth: 2.6; fillColor: "transparent"; capStyle: ShapePath.RoundCap; PathAngleArc { centerX: 12; centerY: 12; radiusX: 10; radiusY: 10; startAngle: 0; sweepAngle: 250 } } RotationAnimation on rotation { running: ui.entrando; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
-                        Letra { text: "Bienvenido"; font.pixelSize: 19; anchors.verticalCenter: parent.verticalCenter } }
+                        Letra { text: sabe.item && sabe.item.recien ? "Bienvenido, " + ui.mayus(kscreenlocker_userName.split(" ")[0]) : "Bienvenido"; font.pixelSize: 21; anchors.verticalCenter: parent.verticalCenter } }
                     Vidrio { id: capsula; property real corre: 0; anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: corre; width: parent.width; height: 50; radio: 25; opacity: ui.entrando ? 0 : 1; enabled: !ui.entrando
                         SequentialAnimation { id: tiembla; loops: 2; NumberAnimation { target: capsula; property: "corre"; to: 12; duration: 55 } NumberAnimation { target: capsula; property: "corre"; to: -12; duration: 90 } NumberAnimation { target: capsula; property: "corre"; to: 0; duration: 55 } }
                         Letra { visible: ui.libre; anchors.centerIn: parent; text: "Entrar" }
@@ -184,29 +186,26 @@ Item {
                             color: "#ffffff"; font.family: "Onest"; font.pixelSize: 17; clip: true; enabled: !authenticator.graceLocked && !espera.running; cursorVisible: ui.activa && activeFocus
                             Accessible.role: Accessible.EditableText; Accessible.name: "Clave"; Accessible.passwordEdit: true
                             text: PasswordSync.password
-                            onTextChanged: if (text !== "") { if (!ui.activa) ui.despierta(); reposo.restart(); if (ui.pin && ui.solo && text.length === gustos.largo && /^[0-9]+$/.test(text)) Qt.callLater(ui.entra) }
+                            onTextChanged: if (text !== "") { if (!ui.activa) ui.despierta(); reposo.restart(); if (ui.pin && ui.solo && !ui.conClave && text.length === gustos.largo && /^[0-9]+$/.test(text)) Qt.callLater(ui.entra) }
                             onAccepted: ui.activa ? ui.entra() : ui.despierta()
                             Keys.onEscapePressed: { text = ""; ui.activa = false }
                             Keys.onPressed: e => { if (!ui.activa) ui.despierta(); e.accepted = false }
-                            Letra { visible: clave.text === ""; text: espera.running ? "Espera un momento…" : ui.pin ? "Tu PIN o contraseña" : ui.patron ? "O tu contraseña" : "Tu clave"; color: "#d0ffffff"; font.pixelSize: 16 }
+                            Letra { visible: clave.text === ""; text: espera.running ? "Espera un momento…" : ui.pin && !ui.conClave ? "PIN" : ui.patron && !ui.conClave ? "O tu contraseña" : "Contraseña"; color: "#d0ffffff"; font.pixelSize: 16 }
                         }
                         Binding { target: PasswordSync; property: "password"; value: clave.text }
                         Rectangle { id: boton; visible: !ui.libre; width: 36; height: 36; radius: 18; anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter } color: bm.pressed ? "#70ffffff" : bm.containsMouse ? "#45ffffff" : "#26ffffff"
                             Accessible.role: Accessible.Button; Accessible.name: "Entrar"
                             Trazo { anchors.centerIn: parent; tam: 19; dibujo: "M5 12h13M12 6l6 6-6 6" }
                             MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; enabled: ui.activa; onClicked: ui.entra() } } } }
-                Letra { width: parent.width; height: 20; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 14; text: [mayusculas.locked ? "Bloq Mayús está puesto" : "", root.notification].filter(t => t).join(" · ") }
-                // Teclas del PIN o puntos del patron
-                Vidrio { id: panel; visible: ui.pin || ui.patron; width: 300 * ui.e; height: (ui.pin ? 330 : 300) * ui.e; radio: 34 * ui.e; tinte: "#59140c22"; anchors.horizontalCenter: parent.horizontalCenter; opacity: ui.entrando ? 0 : 1; enabled: ui.activa && !ui.entrando && !espera.running
-                    Item { width: 300; height: ui.pin ? 330 : 300; scale: ui.e; transformOrigin: Item.TopLeft; Loader { id: dibujo; anchors.fill: parent; active: ui.pin || ui.patron; sourceComponent: ui.pin ? teclas : puntos } }
-                    Component { id: puntos; Item { property alias mal: pt.mal; function limpia() { pt.limpia() } Patron { id: pt; anchors.centerIn: parent; width: 264; height: 264; onEmpieza: reposo.restart(); onListo: c => { reposo.restart(); if (c.length < 5) { limpia(); ui.avisa("Une al menos 4 puntos") } else if (!espera.running && !authenticator.graceLocked) { ui.corto = true; authenticator.respond(c) } } } } }
-                    Component { id: teclas; Item { Grid { anchors.centerIn: parent; columns: 3; rowSpacing: 8; columnSpacing: 22
-                        Repeater { model: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "b", "0", "e"]
-                            Rectangle { id: tc; required property string modelData; width: 68; height: 68; radius: 34; color: tm.pressed ? "#70ffffff" : /[0-9]/.test(modelData) ? "#2bffffff" : "transparent"; scale: tm.pressed ? 0.92 : 1; Behavior on color { ColorAnimation { duration: 140 } } Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
-                                Accessible.role: Accessible.Button; Accessible.name: modelData === "b" ? "Borrar" : modelData === "e" ? "Entrar" : modelData
-                                Letra { visible: /[0-9]/.test(tc.modelData); anchors.centerIn: parent; text: tc.modelData; font.pixelSize: 27 }
-                                Trazo { visible: !/[0-9]/.test(tc.modelData); anchors.centerIn: parent; tam: 25; dibujo: tc.modelData === "b" ? "M9 6h11v12H9l-6-6zM12.500 9.500l5 5M17.500 9.500l-5 5" : "M5 12.500l4.500 4.500L19 7.500" }
-                                MouseArea { id: tm; anchors.fill: parent; onClicked: ui.toca(tc.modelData) } } } } } } } } }
+                Letra { width: 560; anchors.horizontalCenter: parent.horizontalCenter; height: 20; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 14; text: [mayusculas.locked ? "Bloq Mayús está puesto" : "", root.notification].filter(t => t).join(" · ") }
+                Item { visible: (ui.pin || ui.patron) && !ui.libre; width: parent.width; height: 34; opacity: ui.entrando ? 0 : 1; enabled: ui.activa && !ui.entrando
+                    Rectangle { anchors.centerIn: parent; width: ol.implicitWidth + 30; height: 34; radius: 17; color: "#ffffff"; opacity: oh.pressed ? 0.26 : oh.containsMouse ? 0.15 : 0; Behavior on opacity { NumberAnimation { duration: 120 } } }
+                    Letra { id: ol; anchors.centerIn: parent; font.pixelSize: 15; text: ui.conClave ? (ui.pin ? "Usar el PIN" : "Usar el patrón") : ui.pin ? "Olvidé mi PIN" : "Olvidé mi patrón" }
+                    MouseArea { id: oh; anchors.fill: parent; hoverEnabled: true; Accessible.role: Accessible.Button; Accessible.name: ol.text; Accessible.onPressAction: clicked(null); onClicked: { ui.conClave = !ui.conClave; clave.text = ""; reposo.restart(); clave.forceActiveFocus(); if (ui.conClave) ui.avisa("Entra con tu contraseña y cámbialo en Ajustes, Bloqueo y entrada") } } }
+                // Los puntos del patron. El PIN se escribe con el teclado del equipo
+                Vidrio { id: panel; visible: ui.patron && !ui.conClave; width: 300 * ui.e; height: 300 * ui.e; radio: 34 * ui.e; tinte: "#59140c22"; anchors.horizontalCenter: parent.horizontalCenter; opacity: ui.entrando ? 0 : 1; enabled: ui.activa && !ui.entrando && !espera.running
+                    Item { width: 300; height: 300; scale: ui.e; transformOrigin: Item.TopLeft; Loader { id: dibujo; anchors.fill: parent; active: ui.patron; sourceComponent: puntos } }
+                    Component { id: puntos; Item { property alias mal: pt.mal; function limpia() { pt.limpia() } Patron { id: pt; anchors.centerIn: parent; width: 264; height: 264; onEmpieza: reposo.restart(); onListo: c => { reposo.restart(); if (c.length < 5) { limpia(); ui.avisa("Une al menos 4 puntos") } else if (!espera.running && !authenticator.graceLocked) { ui.corto = true; authenticator.respond(c) } } } } } } } }
 
         // La esquina, como en Windows: sin colores, y apagar es un menu.
         Row { id: esquina; spacing: 6; anchors { right: parent.right; rightMargin: 28; bottom: parent.bottom; bottomMargin: 24 } opacity: ui.entrando ? 0 : ui.activa ? 1 : 0.85; enabled: !ui.entrando

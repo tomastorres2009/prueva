@@ -381,7 +381,7 @@ def espera_luego(que, minutos):
     while (q := fin - time.time()) > 0:
         if q <= 62 and not aviso: aviso = True; isla(QUE[que][0] + " en un minuto", "Guarda tu trabajo. Se cancela en Herramientas")
         time.sleep(min(q, 1 if aviso else 5))
-    os.unlink(LUEGO); corre("systemctl", QUE[que][1], espera=60)
+    os.unlink(LUEGO); corre("/usr/bin/python3", "-I", "/usr/lib/onda/duerme.py", "ya", "callado", espera=90) if que == "suspende" else corre("systemctl", QUE[que][1], espera=60)
 def luego(a):
     if a and a[0] == "nada": para(LUEGO)
     elif len(a) == 2 and a[0] in QUE:

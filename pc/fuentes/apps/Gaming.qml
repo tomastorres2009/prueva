@@ -38,7 +38,7 @@ Window {
         { dice: turbo ? "Apagar el turbo" : "Encender el turbo", sub: "Todo el rendimiento para el juego, sin avisos", glifo: "rayo", hace: () => ponTurbo() },
         { dice: "Barra de juego", sub: "Grabar, fotos y medidores", glifo: "camara", hace: () => { capa = ""; sis.llama("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Barra") } },
         { dice: "Ajustes de juego", sub: "FPS, controles y gráfica", glifo: "ajustes", hace: () => { capa = ""; sis.abre(["onda-ajustes", "rendimiento"]) } },
-        { dice: "Suspender la PC", sub: "Vuelves justo donde estabas", glifo: "luna", hace: () => { capa = ""; sis.corre("systemctl suspend") } },
+        { dice: "Suspender la PC", sub: "Vuelves justo donde estabas", glifo: "luna", hace: () => { capa = ""; sis.abre(["/usr/bin/python3", "-I", "/usr/lib/onda/duerme.py", "ya"]) } },
         { dice: "Volver al escritorio", sub: "", glifo: "casa", hace: () => v.close() } ]
     readonly property var letras: "ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789".split("").concat(["espacio", "borrar"])
     readonly property int porFila: 13

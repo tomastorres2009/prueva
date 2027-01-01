@@ -1,0 +1,177 @@
+{
+ "metadata": {
+  "copyright": [
+   "2027 Tomás Torres"
+  ],
+  "license": "SPDX-License-Identifier: MIT",
+  "name": "Onda claro",
+  "revision": 1
+ },
+ "editor-colors": {
+  "BackgroundColor": "#ffffff",
+  "CodeFolding": "#ffffff",
+  "IconBorder": "#ffffff",
+  "TemplateBackground": "#ffffff",
+  "BracketMatching": "#efe6f2",
+  "CurrentLine": "#efe6f2",
+  "IndentationLine": "#efe6f2",
+  "MarkBookmark": "#efe6f2",
+  "MarkBreakpointActive": "#efe6f2",
+  "MarkBreakpointDisabled": "#efe6f2",
+  "MarkBreakpointReached": "#efe6f2",
+  "MarkError": "#efe6f2",
+  "MarkExecution": "#efe6f2",
+  "MarkWarning": "#efe6f2",
+  "ModifiedLines": "#efe6f2",
+  "ReplaceHighlight": "#efe6f2",
+  "SavedLines": "#efe6f2",
+  "SearchHighlight": "#efe6f2",
+  "Separator": "#efe6f2",
+  "TabMarker": "#efe6f2",
+  "TemplateFocusedPlaceholder": "#efe6f2",
+  "TemplatePlaceholder": "#efe6f2",
+  "TemplateReadOnlyPlaceholder": "#efe6f2",
+  "TextSelection": "#efe6f2",
+  "WordWrapMarker": "#efe6f2",
+  "LineNumbers": "#75647f",
+  "CurrentLineNumber": "#75647f",
+  "SpellChecking": "#b3261e"
+ },
+ "text-styles": {
+  "Normal": {
+   "text-color": "#2a1634",
+   "selected-text-color": "#2a1634"
+  },
+  "Operator": {
+   "text-color": "#2a1634",
+   "selected-text-color": "#2a1634"
+  },
+  "Variable": {
+   "text-color": "#2a1634",
+   "selected-text-color": "#2a1634"
+  },
+  "Extension": {
+   "text-color": "#2a1634",
+   "selected-text-color": "#2a1634"
+  },
+  "Keyword": {
+   "text-color": "#b3261e",
+   "selected-text-color": "#b3261e"
+  },
+  "ControlFlow": {
+   "text-color": "#b3261e",
+   "selected-text-color": "#b3261e"
+  },
+  "Import": {
+   "text-color": "#b3261e",
+   "selected-text-color": "#b3261e"
+  },
+  "Function": {
+   "text-color": "#6b34b8",
+   "selected-text-color": "#6b34b8"
+  },
+  "BuiltIn": {
+   "text-color": "#6b34b8",
+   "selected-text-color": "#6b34b8"
+  },
+  "Attribute": {
+   "text-color": "#8f4a00",
+   "selected-text-color": "#8f4a00"
+  },
+  "Preprocessor": {
+   "text-color": "#8f4a00",
+   "selected-text-color": "#8f4a00"
+  },
+  "DataType": {
+   "text-color": "#00695c",
+   "selected-text-color": "#00695c"
+  },
+  "Annotation": {
+   "text-color": "#00695c",
+   "selected-text-color": "#00695c"
+  },
+  "DecVal": {
+   "text-color": "#0b57a4",
+   "selected-text-color": "#0b57a4"
+  },
+  "BaseN": {
+   "text-color": "#0b57a4",
+   "selected-text-color": "#0b57a4"
+  },
+  "Float": {
+   "text-color": "#0b57a4",
+   "selected-text-color": "#0b57a4"
+  },
+  "Constant": {
+   "text-color": "#0b57a4",
+   "selected-text-color": "#0b57a4"
+  },
+  "Char": {
+   "text-color": "#256b1f",
+   "selected-text-color": "#256b1f"
+  },
+  "SpecialChar": {
+   "text-color": "#256b1f",
+   "selected-text-color": "#256b1f"
+  },
+  "String": {
+   "text-color": "#256b1f",
+   "selected-text-color": "#256b1f"
+  },
+  "VerbatimString": {
+   "text-color": "#256b1f",
+   "selected-text-color": "#256b1f"
+  },
+  "SpecialString": {
+   "text-color": "#256b1f",
+   "selected-text-color": "#256b1f"
+  },
+  "Others": {
+   "text-color": "#256b1f",
+   "selected-text-color": "#256b1f"
+  },
+  "Other": {
+   "text-color": "#256b1f",
+   "selected-text-color": "#256b1f"
+  },
+  "Comment": {
+   "text-color": "#75647f",
+   "selected-text-color": "#75647f",
+   "italic": true
+  },
+  "Documentation": {
+   "text-color": "#75647f",
+   "selected-text-color": "#75647f",
+   "italic": true
+  },
+  "CommentVar": {
+   "text-color": "#75647f",
+   "selected-text-color": "#75647f",
+   "italic": true
+  },
+  "Information": {
+   "text-color": "#75647f",
+   "selected-text-color": "#75647f",
+   "italic": true
+  },
+  "Alert": {
+   "text-color": "#b3261e",
+   "selected-text-color": "#b3261e",
+   "underline": true
+  },
+  "Error": {
+   "text-color": "#b3261e",
+   "selected-text-color": "#b3261e",
+   "underline": true
+  },
+  "Warning": {
+   "text-color": "#b3261e",
+   "selected-text-color": "#b3261e",
+   "underline": true
+  },
+  "RegionMarker": {
+   "text-color": "#0b57a4",
+   "selected-text-color": "#0b57a4"
+  }
+ }
+}

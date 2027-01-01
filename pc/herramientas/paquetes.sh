@@ -8,8 +8,10 @@ traer vidrio taj-ny/kwin-effects-forceblur v1.3.6
 [ -e "$R/fx-vidrio/.onda" ] || { (cd "$R/fx-vidrio" && git apply "$D/fuentes/vidrio/onda-lente.patch"); touch "$R/fx-vidrio/.onda"; }
 traer esquinas matinlotfali/KDE-Rounded-Corners v0.7.2
 python3 "$D/herramientas/busca.py" "$D/config/includes.chroot_after_packages/usr/share/onda/busca.json"   # las paginas de cada app, para el buscador
-for p in isla apps dedos graba marco; do mkdir -p "$R/fx-$p"; cp "$D"/fuentes/$p/* "$R/fx-$p/"; done
-python3 "$D/config/includes.chroot_after_packages/usr/lib/onda/colores_claro.py" "$R/fx-apps"   # cada color, con su par claro
+# Se preparan aparte y solo pasan los archivos que cambiaron: asi no se compila todo otra vez por un detalle
+for p in isla apps dedos graba marco; do mkdir -p "$R/fx-$p" "$R/de-$p"; find "$R/de-$p" "$R/fx-$p" -maxdepth 1 -type f -newermt @0 | while read -r f; do case "$f" in "$R/de-"*) rm -f "$f";; *) [ -e "$D/fuentes/$p/${f##*/}" ] || rm -f "$f";; esac; done; cp "$D"/fuentes/$p/* "$R/de-$p/"; done
+python3 "$D/config/includes.chroot_after_packages/usr/lib/onda/colores_claro.py" "$R/de-apps"   # cada color, con su par claro
+for p in isla apps dedos graba marco; do for f in "$R/de-$p"/*; do cmp -s "$f" "$R/fx-$p/${f##*/}" || cp "$f" "$R/fx-$p/"; done; done
 mkdir -p "$R/apps"; cp "$D"/fuentes/apps/Glifo.qml "$D"/fuentes/apps/Esmerilado.qml "$R/apps/"   # la isla usa los mismos dibujos
 armar() { # nombre depende descripcion carpetas...
   n=$1; dep=$2; des=$3; shift 3; rm -rf "$R/deb-$n"; mkdir -p "$R/deb-$n/DEBIAN"

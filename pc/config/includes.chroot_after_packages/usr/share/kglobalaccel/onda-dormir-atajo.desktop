@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Suspender
+Exec=/usr/bin/python3 -I /usr/lib/onda/duerme.py ya
+X-KDE-Shortcuts=Sleep

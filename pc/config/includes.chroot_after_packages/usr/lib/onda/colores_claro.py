@@ -14,6 +14,7 @@ def claro(h, texto=False):
     if len(s) == 3: s = "".join(c * 2 for c in s)
     a, s = (int(s[:2], 16), s[2:]) if len(s) == 8 else (255, s)
     r, g, b = (int(s[i:i + 2], 16) / 255 for i in (0, 2, 4)); H, L, S = colorsys.rgb_to_hls(r, g, b)
+    if a == 0: return "#002a1634" if L > .9 else h       # nada es nada: con un minimo se veia un cuadro detras de los botones
     if a < 255:
         if L > .9:                                   # velo blanco: tarjetas, bordes, resaltes
             if a >= 0x66: return "#%02x2a1634" % min(255, round(a * .86))
