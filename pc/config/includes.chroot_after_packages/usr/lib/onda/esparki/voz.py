@@ -133,7 +133,7 @@ class Llamador:
     def __init__(self, oido, umbral=0.3):
         import numpy as np
         self.np = np; self.oido = oido; self.umbral = umbral; self.dicho = ""; self.v = Oido.detector(0.1, 30); self.ult = collections.deque(maxlen=self.VENTANA // 512 + 4)
-        self.quieto = 99.0; self.van = 0; self.nota = 0.0; self.frase = []
+        self.quieto = 99.0; self.van = 0; self.nota = 0.0; self.frase = []; self.tras = None; self.alto = 0.0
         try:
             import onnxruntime as ort
             o = ort.SessionOptions(); o.intra_op_num_threads = 1; o.inter_op_num_threads = 1; o.log_severity_level = 3; d = f"{MODELOS}/llamado"
@@ -143,7 +143,7 @@ class Llamador:
 
     def limpia(self):
         """Borron y cuenta nueva, para que lo de antes no la llame otra vez."""
-        self.ult.clear(); self.v.reset(); self.quieto = 99.0; self.van = 0; self.nota = 0.0; self.frase = []; self.dicho = ""
+        self.ult.clear(); self.v.reset(); self.quieto = 99.0; self.van = 0; self.nota = 0.0; self.frase = []; self.dicho = ""; self.tras = None; self.alto = 0.0
 
     def puntaje(self, x):
         """De 0 a 1, que tanto suena a «Oye Esparki» lo que termina ahora."""
@@ -163,17 +163,34 @@ class Llamador:
         hay = self.v.is_speech_detected(); self.quieto = 0 if hay else self.quieto + len(f) / RITMO
         if self.c is None: return self.a_la_antigua(f, hay)
         self.van += len(f)
+        if self.tras is not None:      # sono a su nombre: se oye un cuarto de segundo mas antes de creerlo, porque «oye, espera» empieza igual
+            self.tras.append(f)
+            if len(self.tras) < 8: return False
+            x = self.np.concatenate(self.ult)[-self.VENTANA:]; self.alto = max(self.alto, self.puntaje(x)) if len(x) == self.VENTANA else self.alto
+            if self.seguro(x, self.alto): return True
+            self.tras = None; self.nota = 0.0; self.van = -2560; return False
         if self.quieto > 0.45 or self.van < 1280: return False      # en silencio no hay nada que mirar
         self.van = 0; x = self.np.concatenate(self.ult)
         if len(x) < self.VENTANA: x = self.np.concatenate([self.np.zeros(self.VENTANA - len(x), self.np.float32), x])
         n = self.puntaje(x[-self.VENTANA:]); si = (n + self.nota) / 2 > self.umbral; self.nota = n
-        return si and self.seguro(x[-self.VENTANA:])
+        if si: self.tras = []; self.alto = n
+        return False
 
-    def seguro(self, x):
+    def seguro(self, x, n):
         """Segunda opinion, del oido grande: con musica o la tele de fondo el chiquito a veces se confunde. No tiene que escribir bien el nombre
-        (casi nunca puede), solo haber oido algo con su sonido: «Ella es Parky», «Es para qué», «oye, spaki»."""
-        t = self.oido.texto(x).lower().translate(str.maketrans("спбвткаиз", "spbvtkaiz")); self.nota = 0.0
-        return bool(re.search(r"[szx]\W{0,3}(?:e\W{0,2})?[pbvt]\W?[aeiouáéyr]", t)) and len(t) < 60
+        (casi nunca puede), solo haber oido algo con su sonido: «Ella es Parky», «oye, spaki». Con dudas se le pide que se parezca mas."""
+        from entiende import llama, plano
+        t = self.oido.texto(x); p = plano(t); q = p.translate(str.maketrans("спбвткаиз", "spbvtkaiz"))
+        # Si lo escribio en español corriente, es que se lo decian a otro: «oye, es para aquí», «oye, espera», «esparcí la arena»
+        if n < 0.97 and re.search(r"\b(?:es (?:par\w*|para|pati|patri\w*|por|paquit\w*|tarde|carlos)|esparc\w*|paquita|espera\w*|espana|espa[cn]\w*|especi\w*|esta\w*|este|esto\w*|martes|marq\w*|parce\w*|pati)\b", p) and not re.search(r"\b(?:es )?parq?[uk]?[iy]\b", p): return False
+        if llama(t) or n >= 0.985: return True
+        return bool(re.search(r"[szx] ?(?:e ?)?[pbvt] ?[aeiouyr]", q)) and len(t) < 60 and (n > 0.6 or self.parecido(q) > 0.55)
+
+    @staticmethod
+    def parecido(p):
+        import difflib
+        s = re.sub(r"[^a-z]", "", p.replace("qu", "k").replace("c", "k").replace("y", "i").replace("h", "").replace("ll", "i"))
+        return max(difflib.SequenceMatcher(None, s, x, False).ratio() for x in ("oiesparki", "eiesparki"))
 
     def a_la_antigua(self, f, hay):
         """Sin el oido chiquito (falta onnxruntime): con el grande, al terminar cada frase corta."""
@@ -189,7 +206,7 @@ class Llamador:
 
     def resto(self):
         """Lo ultimo que se oyo, por si la orden ya venia empezando."""
-        return list(self.ult)[-3:]
+        return list(self.ult)[-3 - len(self.tras or ()):]
 
 
 def suena(cual):

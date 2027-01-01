@@ -124,7 +124,7 @@ class Esparki(dbus.service.Object):
         except OSError: raise NoPude("No encontré el micrófono") from None
         finally: self.oyendo = False
         if self.corta.is_set(): return
-        if t is None and sigue: return      # no quiso decir nada mas: se despide callado
+        if t is None and (sigue or trozos): return      # no quiso decir nada mas: se despide callado
         if t is None:
             self.contesta("No te oí. Revisa el micrófono en Ajustes", False) if self.espera is None else self.confirma(False, True); return
         if trozos: t = re.sub(r"^\W*(?:(?:es)?par)?(?:ki|qui|quí|key|ky)\b\W*", "", t, flags=re.I)      # la cola de «Esparki», si alcanzo a entrar

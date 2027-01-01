@@ -16,7 +16,7 @@ Hoja {
     property string codq: ""; function codigos(q, d) { codq = q; sis.entrega("cod", ["/usr/bin/python3", "-I", "/usr/lib/onda/codigos.py", q], JSON.stringify(d || {})) }
     property bool llavero: false
     Connections { target: sis; function onLinea(id, t) { if (id !== "llavero") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.error) { if (h.abierta === "llavero") { h.bien = false; h.nota = r.error } } else { if (h.llavero && !r.cerrado) { h.bien = true; h.nota = "Listo: tus claves abren con tu contraseña de ahora"; h.abierta = "" } h.llavero = r.cerrado } } }
-    Timer { interval: 15000; repeat: true; running: h.visible && h.cod.si; onTriggered: h.codigos("estado"); sis.sigue("llavero", ["/usr/bin/python3", "-I", "/usr/lib/onda/cartera.py", "estado"]) }
+    Timer { interval: 15000; repeat: true; running: h.visible && h.cod.si; onTriggered: h.codigos("estado") }
     Connections { target: sis; function onLinea(id, t) { if (id !== "cod") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.error) { if (h.codq !== "estado") { h.bien = false; h.nota = r.error } } else { h.cod = r; if (r.nuevo) { h.nota = ""; qn.enfoca() } } } }
     property string dedo: ""; property bool leyendo: false; property int veces: 0
     Connections { target: sis
@@ -26,7 +26,7 @@ Hoja {
     function usuarioDe(n) { return ventana.plano(n).replace(/[^a-z0-9]+/g, "").replace(/^[0-9]+/, "").slice(0, 30) }
     // Cuenta largo y variedad; es una guia, no una traba.
     function fuerza(c) { if (c.length < 6) return 0; const t = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(r => r.test(c)).length; return c.length >= 14 || c.length >= 10 && t >= 3 ? 3 : c.length >= 8 && t >= 2 ? 2 : 1 }
-    Component.onCompleted: { lee(); codigos("estado") }
+    Component.onCompleted: { lee(); codigos("estado"); sis.sigue("llavero", ["/usr/bin/python3", "-I", "/usr/lib/onda/cartera.py", "estado"]) }
     Connections { target: sis
         function onLinea(id, t) {
             if (id !== "persona" && id !== "cambia") return
