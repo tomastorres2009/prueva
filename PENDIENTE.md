@@ -55,3 +55,9 @@ Barras de Ajustes (faltaba `reconfigureEffect`), Transparencia, menú con celula
 - Control de Claude (lo pidió a las 18:48: «que tú puedas controlar mi PC por completo»). La app oficial de Claude para Linux no trae control de pantalla; Onda se le conecta como herramienta MCP. `claude.py` (mcp, sirve, prende, apaga), `claude_raiz.py` (administrador), `org.onda.claude.policy`, `PClaude.qml`, estado «claude» de la isla, Ctrl + Alt + Esc, `onda claude`, voz. Prueba: `claude.py`.
 - Reglas que no se aflojan: apagado de fábrica; prenderlo pide la clave y deja una marca del administrador en /run; cada orden de administrador se pregunta con la orden a la vista y la clave (sin «keep»); con la clave a medio escribir o la pantalla bloqueada no mira ni toca; apagarlo mata lo que esté en marcha.
 - Falta ver con la cuenta de Tomás: que la app de Claude cargue la herramienta, y usarlo desde el celular (tareas en la nube enlazadas a la PC, con Claude abierto ahí; planes de pago).
+
+## 0.27 (1 ene 2027): hecha y probada
+Ajustes completo sin ventanas de KDE (y `puente.py` para lo que pidan otros programas), instalar con avance, Android que se explica, app Códigos, Esparki (oído propio, dictado en vivo, chat escrito, Frecuencia), logo hasta la entrada.
+Pruebas: esparki, codigos, entrada, actualiza, barrita y ajustes (cuatro partes).
+- Poner una carpeta en la barra reinicia el escritorio: systemd se rendía a la tercera y quedaba la pantalla vacía. Ahora lo hace una unidad aparte y `cuida.py` lo vuelve a prender.
+- Falta: ver Android en la ASUS, la app de Claude en su PC, quitar las particiones de la copia, otras ventanas ajenas (Kate, Okular, Discover, Calamares) y teclas de juegos del celular.
