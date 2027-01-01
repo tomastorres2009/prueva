@@ -5,6 +5,12 @@ import fcntl, os, struct, subprocess, sys, time
 FOTO = "/usr/share/grub/themes/onda/carga.png"; FB = "/dev/fb0"
 def medida(f):
     b = fcntl.ioctl(f, 0x4600, bytes(160)); w, h, vw, vh, dx, dy, bits = struct.unpack_from("7I", b); return w, h, dx, dy, bits, struct.unpack_from("I", b, 32)[0]
+def prende(f):
+    """Con el arranque callado la consola nunca llego a pintar y, al irse la pantalla de carga, no queda nadie mandando imagen: se la pide de nuevo."""
+    v = bytearray(fcntl.ioctl(f, 0x4600, bytes(160))); struct.pack_into("I", v, 84, 128)
+    for orden, dato in ((0x4601, bytes(v)), (0x4611, 0)):
+        try: fcntl.ioctl(f, orden, dato)
+        except OSError as e: dice("prende", hex(orden), e)
 def paso(f): return struct.unpack_from("I", fcntl.ioctl(f, 0x4602, bytes(80)), 48)[0]      # cuantos bytes ocupa cada renglon de verdad
 def prepara(w, h, rojo):
     from PIL import Image
@@ -34,6 +40,7 @@ def main():
                     if modo == 1 and corre("kwin_wayland", "Xorg", "X"): dice("el escritorio tomo", vt); return
                     if vt != visto: dice(vt, "modo", modo, "pantalla", m); t.write(b"\033[?25l\033[2J"); visto = vt; otra = 3
                 if otra:
+                    if otra > 1: prende(f)
                     l = paso(f); n = m[0] * 4
                     for y in range(m[1]): f.seek((y + m[3]) * l + m[2] * 4); f.write(hecho[1][y * n:(y + 1) * n])
                     otra -= 1
