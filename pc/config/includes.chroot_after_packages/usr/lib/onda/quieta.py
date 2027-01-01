@@ -11,6 +11,12 @@ def prepara(w, h, rojo):
     i = Image.open(FOTO).convert("RGB"); k = max(w / i.width, h / i.height)      # llena la pantalla sin deformar el logo
     i = i.resize((round(i.width * k), round(i.height * k)), Image.LANCZOS) if k != 1 else i; x, y = (i.width - w) // 2, (i.height - h) // 2; i = i.crop((x, y, x + w, y + h)).convert("RGBA")
     return i.tobytes("raw", "BGRA" if rojo == 16 else "RGBA")
+def cargando():
+    for p in os.listdir("/proc"):
+        try:
+            if p.isdigit() and open(f"/proc/{p}/comm").read().strip() == "plymouthd": return True
+        except OSError: pass
+    return False
 def main():
     fin = time.monotonic() + 45; hecho = None; visto = None; otra = 0
     while time.monotonic() < fin:
@@ -19,12 +25,12 @@ def main():
                 m = medida(f)
                 if m[4] != 32 or not m[0]: return
                 if hecho is None or hecho[0] != m: hecho = (m, prepara(m[0], m[1], m[5]))
-                if os.path.exists("/run/plymouth/pid") and os.path.exists(f"/proc/{open('/run/plymouth/pid').read().strip()}"): time.sleep(.03); continue      # todavia esta la de carga
+                if visto is None and cargando(): time.sleep(.06); continue      # todavia esta la de carga
                 if visto is None and subprocess.run(["systemctl", "-q", "is-active", "emergency.target", "rescue.target"]).returncode == 0: return      # hay algo que leer en la consola
                 with open("/sys/class/tty/tty0/active") as t: vt = t.read().strip()
                 with open("/dev/" + vt, "wb", buffering=0) as t:
                     modo = struct.unpack("i", fcntl.ioctl(t, 0x4B3B, bytes(4)))[0]
-                    if modo == 1: return      # el escritorio ya la tomo
+                    if modo == 1 and visto is not None: return      # el escritorio ya la tomo
                     if vt != visto: t.write(b"\033[?25l\033[2J"); visto = vt; otra = 3
                 if otra:
                     l = paso(f); n = m[0] * 4
