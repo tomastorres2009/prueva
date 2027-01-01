@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes
+Exec=/usr/bin/python3 -I /usr/lib/onda/puente.py %u
+Icon=preferences-system
+NoDisplay=true
+MimeType=x-scheme-handler/systemsettings;

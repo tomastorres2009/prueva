@@ -1,0 +1,3 @@
+#!/bin/sh
+# Los ajustes estan en Ajustes de Onda. El de verdad sigue en /usr/bin/kcmshell6
+ONDA_PUENTE=kcmshell6 exec /usr/bin/python3 -I /usr/lib/onda/puente.py "$@"

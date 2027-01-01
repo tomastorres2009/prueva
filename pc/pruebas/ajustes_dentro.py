@@ -6,7 +6,7 @@ warnings.simplefilter("ignore"); sys.path.insert(0, "/usr/lib/onda/esparki"); sy
 from manos import Atspi, E, R, nombre, recorre, seguro
 from recado import Variante, pide
 PELIGRO = re.compile(r"reinici|apagar la pc|apagar$|suspend|dormir$|borrar|quitar|cerrar sesi|dejar nuevos|format|actualizar|instalar|desinstal|olvid|desconect|restaurar|volver a|windows$|cifrar|limpiar|vaciar|prueba$|probar$|cancelar|guardar|trae|grabar|enviar|mandar|bloquear ahora|crear|detener|medir|analiz|buscar|revisar|cambiar foto|arregl|no (me )?|nube|claude|invitad", re.I)
-NO_TOCA = re.compile(r"^(wifi|bluetooth|modo avi|entrar sin contrase|zona|encendida|ver esta pc|que claude|permitir que claude|control de claude|bloquear lo que intente|usar.*nvidia|solo )|celular|invitad|administrador|cifr", re.I)      # cortan la prueba, o dependen de aparatos que aca no hay
+NO_TOCA = re.compile(r"^(wifi|bluetooth|modo avi|entrar sin contrase|zona|encendida|ver esta pc|que claude|permitir que claude|control de claude|bloquear lo que intente|usar.*nvidia|solo |durante)|celular|invitad|administrador|cifr", re.I)      # cortan la prueba, o dependen de aparatos que aca no hay
 AJENAS = re.compile(r"kcmshell|systemsettings|kinfocenter|discover|kwalletmanager|org\.kde\.(?!plasmashell|krunner)", re.I)
 try: pide("org.a11y.Bus", "/org/a11y/bus", "org.freedesktop.DBus.Properties", "Set", "org.a11y.Status", "IsEnabled", Variante(True))
 except Exception: pass
@@ -83,7 +83,7 @@ def prueba(p):
             time.sleep(1.2); h1 = huella()
         if h1 == h0 and ventanas() == v0: r["raro"].append(f"«{clave}»: no se vio que hiciera nada")
         else: r["bien"] += 1
-        if ventanas() != v0: subprocess.run("pkill chrome; pkill soffice; for a in $(ps -eo comm | grep -oE '^onda-[a-z]+' | sort -u | grep -vE 'onda-(ajustes|isla)'); do pkill $a; done", shell=True); time.sleep(1.5)
+        if ventanas() != v0: subprocess.run("pkill chrome; pkill soffice; pkill -f claude-desktop; for a in $(ps -eo comm | grep -oE '^onda-[a-z]+' | sort -u | grep -vE 'onda-(ajustes|isla)'); do pkill $a; done", shell=True); time.sleep(1.5)
     return r
 
 

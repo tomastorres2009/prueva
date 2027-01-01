@@ -1,6 +1,6 @@
 """La app Códigos de punta a punta, y la ventana de instalar."""
 from pasos import *
-va, fin = cuenta(); m = Maquina(disco("codigos"), f"{AQUI}/onda.iso", "codigos"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(40); m.sh("pkill onda-bienvenida"); al_dia(m); m.sh("/usr/lib/onda/asienta.sh 2>&1 | tail -3", 200); P = mano(m); P("systemctl --user restart plasma-plasmashell"); time.sleep(20)
+va, fin = cuenta(); m = Maquina(disco("codigos"), f"{AQUI}/onda.iso", "codigos"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(40); m.sh("pkill onda-bienvenida"); al_dia(m); m.sh("/usr/lib/onda/asienta.sh 2>&1 | tail -3", 200); m.sh("cd /tmp; F=$(curl -s http://10.0.2.2:8124/ | grep -o 'onda-vidrio_[0-9.]*_amd64.deb' | sort -V | tail -1); curl -fsS http://10.0.2.2:8124/$F -o $F && dpkg -i $F | tail -1; systemctl stop sddm; for i in $(seq 40); do pgrep -u 1000 >/dev/null || break; sleep .5; done; systemctl start sddm", 120); time.sleep(15); m.hasta("pgrep -x plasmashell", "escritorio otra vez", 200); time.sleep(40); m.sh("pkill onda-bienvenida"); P = mano(m)
 P("kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; qdbus6 org.freedesktop.ScreenSaver /ScreenSaver configure"); m.sh("systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target 2>&1 | tail -1; loginctl unlock-sessions")
 # --- Códigos, de punta a punta ---
 C = "python3 -I /usr/lib/onda/codigos.py"; clave = "live"

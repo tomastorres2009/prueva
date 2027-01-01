@@ -2,6 +2,7 @@
 application/vnd.debian.binary-package=onda-instala.desktop
 application/x-deb=onda-instala.desktop
 x-scheme-handler/http=google-chrome.desktop
+x-scheme-handler/systemsettings=onda-puente.desktop
 x-scheme-handler/https=google-chrome.desktop
 text/html=google-chrome.desktop
 application/pdf=org.kde.okular.desktop
