@@ -3,9 +3,11 @@ import QtQuick.Layouts
 Hoja { id: h
     property var d: JSON.parse(sis.sabido("PMando.d") || "null") || ({ si: false, hay: false, puede: true, l: [], teclas: [] }); onDChanged: sis.anota("PMando.d", JSON.stringify(d)); property string error: ""
     property int van: 0      // una respuesta vieja que llega tarde no pisa a la nueva
-    function manda(a) { const n = ++van; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py"].concat(a), t => { if (n !== h.van) return; try { const r = JSON.parse(t); h.error = r.error || ""; if (!r.error) h.d = r } catch (e) { } }) } Component.onCompleted: { manda(["estado"]); if (ve) sis.sigue("mando", ["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py", "prueba"]) }
+    function manda(a) { const n = ++van; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py"].concat(a), t => { if (n !== h.van) return; try { const r = JSON.parse(t); h.error = r.error || ""; if (r.error && h.antes) h.d = h.antes; if (!r.error && JSON.stringify(r) !== JSON.stringify(h.d)) h.d = r } catch (e) { } }) }   // si viene lo mismo no se rehacen las filas: se cerraba la lista que uno acababa de abrir
+    property var antes: null
+    function pon(id, v) { h.antes = h.d; h.d = Object.assign({}, h.d, { l: h.d.l.map(x => x.id === id ? Object.assign({}, x, { tecla: v }) : x) }); manda(["pon", id, v]) } Component.onCompleted: { manda(["estado"]); if (ve) sis.sigue("mando", ["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py", "prueba"]) }
     readonly property var teclas: d.teclas.map(x => ({ id: x, dice: x }))
-    component Botones: Tarjeta { id: b; property var l: []; Repeater { model: b.l; FilaMenu { required property var modelData; required property int index; linea: index > 0; dice: modelData.dice; opciones: h.teclas; elegida: modelData.tecla; onElige: v => h.manda(["pon", modelData.id, v]) } } }
+    component Botones: Tarjeta { id: b; property var l: []; Repeater { model: b.l; FilaMenu { required property var modelData; required property int index; linea: index > 0; dice: modelData.dice; opciones: h.teclas; elegida: modelData.tecla; onElige: v => { const k = modelData.id; Qt.callLater(h.pon, k, v) } } } }
     property var v: ({ nada: true, b: [], e: [0, 0, 0, 0], g: [0, 0] })
     Connections { target: sis; function onLinea(id, t) { if (id !== "mando") return; try { h.v = Object.assign({ b: [], e: [0, 0, 0, 0], g: [0, 0] }, JSON.parse(t)) } catch (e) { } } }
     readonly property bool ve: ventana.active; onVeChanged: ve ? sis.sigue("mando", ["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py", "prueba"]) : sis.para("mando"); Component.onDestruction: sis.para("mando")
