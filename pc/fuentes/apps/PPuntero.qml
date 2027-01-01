@@ -34,7 +34,7 @@ Hoja { id: h
         Tarjeta { titulo: "Ratón"
             Fila { visible: !h.d.raton; linea: false; dice: "No hay un ratón conectado"; abajo: "Conéctalo y vuelve a entrar aquí" }
             Fila { visible: !!h.d.raton; linea: false; dice: "Velocidad"; Deslizador { dice: "Velocidad del ratón"; valor: (h.d.velocidad + 1) / 2; onSuelta: v => h.pon("velocidad", (v * 2 - 1).toFixed(2)) } }
-            FilaSi { visible: !!h.d.raton; dice: "Velocidad pareja"; abajo: "Sin aceleración: mejor para apuntar en juegos"; puesto: h.d.pareja; onCambia: v => h.pon("pareja", v) }
+            FilaSi { visible: !!h.d.raton && !!h.d.plana; dice: "Velocidad pareja"; abajo: "Sin aceleración: mejor para apuntar en juegos"; puesto: h.d.pareja; onCambia: v => h.pon("pareja", v) }
             Fila { visible: !!h.d.raton; dice: "Cuánto baja la rueda"; Deslizador { dice: "Velocidad de la rueda"; valor: (h.d.rueda - 0.25) / 3; onSuelta: v => h.pon("rueda", (0.25 + v * 3).toFixed(2)) } }
             FilaSi { visible: !!h.d.raton; dice: "Rueda al revés"; abajo: "Como en el celular"; puesto: h.d.natural; onCambia: v => h.pon("natural", v) }
             FilaSi { visible: !!h.d.raton; dice: "Cambiar los botones"; abajo: "Para usarlo con la izquierda"; puesto: h.d.zurdo; onCambia: v => h.pon("zurdo", v) }

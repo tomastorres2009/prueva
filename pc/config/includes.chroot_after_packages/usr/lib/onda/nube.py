@@ -6,7 +6,7 @@ C = os.path.expanduser("~"); B = C + "/Nube"; F = C + "/.config/rclone/rclone.co
 class Mal(Exception): pass
 def lee():
     c = configparser.ConfigParser(interpolation=None); c.read(F); return [{"id": s, "nombre": N[c[s]["type"]], "tipo": c[s]["type"], "carpeta": f"{B}/{N[c[s]['type']]}{s.removeprefix('onda-' + c[s]['type'])}", "listo": bool(c[s].get("token"))} for s in c.sections() if s.startswith("onda-") and c[s].get("type") in N]
-def estado(): return {"puede": os.path.exists("/usr/bin/rclone"), "l": [{**x, "abierta": os.path.ismount(x["carpeta"])} for x in lee()]}
+def estado(): return {"puede": os.path.exists("/usr/bin/rclone"), "l": [{**x, "abierta": os.path.ismount(x["carpeta"])} for x in lee() if x["listo"]]}      # sin terminar de entrar todavia no es tuya
 def abre(i):
     x = next((x for x in lee() if x["id"] == i), None)
     if not x: raise Mal("Esa nube ya no está conectada")

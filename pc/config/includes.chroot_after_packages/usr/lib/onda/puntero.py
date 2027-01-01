@@ -134,7 +134,7 @@ def estado():
     try: tam = int(kde("kcminputrc", ["Mouse"], "cursorSize", "24"))
     except ValueError: tam = 24
     return {**lee(), "tam": tam, "propio": tema.startswith("Onda"), "agita": kde("kwinrc", ["Plugins"], "shakecursorEnabled", "true") == "true", "esconde": kde("kwinrc", ["Plugins"], "hidecursorEnabled", "false") == "true",
-            "raton": str(a.get("name", "")), **{k: (float(a.get(p, 1)) if k in ("velocidad", "rueda") else bool(a.get(p, False))) for k, p in PROP.items()}, "doble": int(kde("kdeglobals", ["KDE"], "DoubleClickInterval", "400") or 400)}
+            "raton": str(a.get("name", "")), "plana": bool(a.get("supportsPointerAccelerationProfileFlat", False)), **{k: (float(a.get(p, 1)) if k in ("velocidad", "rueda") else bool(a.get(p, False))) for k, p in PROP.items()}, "doble": int(kde("kdeglobals", ["KDE"], "DoubleClickInterval", "400") or 400)}
 
 
 def pon(k, v):
