@@ -115,8 +115,12 @@ def reloj(r):
 def main(a):
     if a == ["pam"]:      # passwd y parientes. El sistema (root, sin nadie detras) pasa: es quien arregla la PC
         if os.getuid() == 0 and os.environ.get("PAM_RUSER", "root") in ("", "root"): return 0
+        # passwd corre como el sistema, y el servicio mira quien llama: hay que volver a ser la persona antes de preguntar
+        u = os.getuid(); hay = True
+        if os.geteuid() == 0: hay = os.path.exists(f"/var/lib/onda/codigos/{u}.json"); os.setresuid(u, u, u)
+        if not hay: return 0
         r = pide({"que": "cod_puede"})
-        if r.get("ok") is False: print(NO); return 1
+        if r.get("ok") is not True: print(NO if "error" not in r else r["error"]); return 1
         return 0
     if a == ["aviso"]:
         r = pide({"que": "cod_estado"})
