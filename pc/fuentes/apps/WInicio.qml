@@ -33,6 +33,8 @@ Item { id: h
                 FilaSi { linea: false; dice: "Apps para ARM"; abajo: "Baja 15 MB. La mayoría de los juegos lo piden"; enabled: h.libre; puesto: !!h.d.arm; onCambia: v => app.raiz(["arm", v ? "si" : "no"], v ? "Preparando lo de ARM" : "Quitando lo de ARM") }
                 FilaSi { dice: "Google Play"; abajo: "Baja cerca de 1 GB desde Waydroid"; enabled: h.libre; puesto: !!h.d.google; onCambia: v => app.raiz(["google", v ? "si" : "no"], v ? "Preparando Google Play" : "Volviendo al Android sin Google") }
                 Fila { visible: !!h.d.google; dice: app.codigo ? "Copiar el número y registrar" : "Registrar este equipo en Google"; abajo: app.codigo || "Google lo pide una vez para dejarte entrar"; flecha: true; onToque: { if (!app.codigo) { app.raiz(["codigo"], "Buscando el número"); return } sis.ponTexto(app.codigo); Qt.openUrlExternally("https://www.google.com/android/uncertified") } } },
+            Tarjeta { visible: !h.d.a_medias; titulo: "Si no abre o se queda cargando"
+                Fila { linea: false; dice: "Arreglar Android"; abajo: "Lo apaga y repara lo que le falte. No borra tus apps"; Boton { dice: "Arreglar"; enabled: h.libre; onToque: app.raiz(["arregla"], "Arreglando Android") } } },
             Tarjeta { titulo: "Antes de jugar"
                 Fila { linea: false; dice: "Gráfica que usa Android"; valor: h.d.nvidia ? "NVIDIA" : h.d.grafica || "Ninguna" }
                 Letra { Layout.fillWidth: true; Layout.bottomMargin: 12; wrapMode: Text.WordWrap; font.pixelSize: 14; text: "Free Fire y otros juegos con antitrampas pueden cerrarse o bloquear la cuenta fuera de un celular. No entres con tu cuenta principal." } } ] }

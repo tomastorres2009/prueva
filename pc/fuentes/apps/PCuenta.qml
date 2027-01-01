@@ -13,9 +13,9 @@ Hoja {
     property string dicho: ""
     // Con la proteccion con codigos puesta, cambiar la contraseña pide un codigo y una hora
     property var cod: ({ si: false, fase: "", falta: 0 }); readonly property bool frena: cod.si && cod.fase !== "listo"
-    function codigos(q, d) { sis.entrega("cod", ["/usr/bin/python3", "-I", "/usr/lib/onda/codigos.py", q], JSON.stringify(d || {})) }
+    property string codq: ""; function codigos(q, d) { codq = q; sis.entrega("cod", ["/usr/bin/python3", "-I", "/usr/lib/onda/codigos.py", q], JSON.stringify(d || {})) }
     Timer { interval: 15000; repeat: true; running: h.visible && h.cod.si; onTriggered: h.codigos("estado") }
-    Connections { target: sis; function onLinea(id, t) { if (id !== "cod") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.error) { h.bien = false; h.nota = r.error } else { h.cod = r; if (r.nuevo) { h.nota = ""; qn.enfoca() } } } }
+    Connections { target: sis; function onLinea(id, t) { if (id !== "cod") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.error) { if (h.codq !== "estado") { h.bien = false; h.nota = r.error } } else { h.cod = r; if (r.nuevo) { h.nota = ""; qn.enfoca() } } } }
     property string dedo: ""; property bool leyendo: false; property int veces: 0
     Connections { target: sis
         function onLinea(id, t) { if (id !== "huella") return; if (/enroll-stage-passed/.test(t)) { h.veces++; h.dedo = "Bien. Levántalo y ponlo otra vez (" + h.veces + ")" } else if (/enroll-completed/.test(t)) h.dedo = "Listo, ya puedes entrar con ese dedo"; else if (/retry|swipe|centered|remove/.test(t)) h.dedo = "No se leyó bien. Prueba otra vez"; else if (/enroll-(failed|data-full|duplicate|disconnected|unknown)/.test(t)) h.dedo = /duplicate/.test(t) ? "Ese dedo ya está guardado" : "No se pudo guardar" }

@@ -2,5 +2,5 @@
 Type=Application
 Name=ChatGPT
 Exec=google-chrome-stable --app=https://chatgpt.com
-Icon=chatgpt
+Icon=onda-chat-ia
 Categories=Network;
