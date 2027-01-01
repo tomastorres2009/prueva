@@ -38,7 +38,7 @@ G = {
  'foto':'<path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5M16 9h.01"/>','caja':'<path d="M4 8h16v12H4zM3 4h18v4H3zM10 12h4"/>',
  'papelera':'<path d="M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14M10.500 11v6M13.500 11v6"/>','equipo':'<path d="M4 5h16v11H4zM2 20h20"/>',
  'atras':'<path d="M15 5l-7 7 7 7"/>','adelante':'<path d="M9 5l7 7-7 7"/>','x':'<path d="M6 6l12 12M18 6L6 18"/>',
- 'mini':'<path d="M5 18h14"/>','maxi':'<path d="M6 6h12v12H6z"/>','mas':'<path d="M12 5v14M5 12h14"/>','si':'<path d="M5 12.500l4.500 4.500L19 7"/>',
+ 'menos':'<path d="M5 12h14"/>','mini':'<path d="M5 18h14"/>','maxi':'<path d="M6 6h12v12H6z"/>','mas':'<path d="M12 5v14M5 12h14"/>','si':'<path d="M5 12.500l4.500 4.500L19 7"/>',
  'gota':'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>','isla':'<path d="M7 8h10a4 4 0 0 1 0 8H7a4 4 0 0 1 0-8zM8 12h4M16 12h.01"/>',
  'pantalla':'<path d="M3 4h18v12H3zM8 20h8M12 16v4"/>','vuelta':'<path d="M20 12a8 8 0 1 1-2.500-5.800M20 3v5h-5"/>',
  'apps':'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>','persona':'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-10 16-10 16 0"/>',
@@ -64,13 +64,13 @@ def loseta(g, c):
       '<rect x="3" y="3" width="58" height="58" rx="17" fill="url(#a)"/><rect x="3.700" y="3.700" width="56.600" height="56.600" rx="16.300" fill="none" stroke="url(#b)" stroke-width="1.400"/>'
       f'<g transform="translate(16.400 16.400) scale(1.300)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{G[g]}</g></svg>')
 T = {  # nombres con que cada programa pide su icono
- 'chat #e2402c':'onda', 'tienda #1787a8':'plasmadiscover org.kde.discover system-software-install software-store',
+ 'chat #e2402c':'onda', 'tienda #1787a8':'onda-tienda plasmadiscover org.kde.discover system-software-install software-store',
  'carpeta #d08a16':'system-file-manager org.kde.dolphin onda-archivos', 'term #37323f':'utilities-terminal org.kde.konsole konsole',
  'ajustes #77738a':'preferences-system systemsettings org.kde.systemsettings', 'juego #8a2850':'applications-games lutris net.lutris.Lutris',
- 'nota #a58320':'onda-notas kate org.kde.kate kwrite org.kde.kwrite accessories-text-editor', 'libro #8a6234':'okular org.kde.okular',
+ 'nota #a58320':'onda-notas', 'letra #2f73c4':'onda-textos kate org.kde.kate kwrite org.kde.kwrite accessories-text-editor', 'libro #8a6234':'okular org.kde.okular',
  'musica #c23a58':'elisa org.kde.elisa', 'monitor #2b8570':'utilities-system-monitor org.kde.plasma-systemmonitor ksysguardd',
  'mic #d9432f':'onda-grabadora', 'solnube #2f86c4':'onda-clima', 'fecha #c23a58':'onda-calendario', 'alarma #d08a16':'onda-alarmas', 'calc #4a5fa8':'onda-calculadora accessories-calculator org.kde.kcalc kcalc', 'foto #3f77a6':'gwenview org.kde.gwenview',
- 'caja #8f5a2a':'ark org.kde.ark', 'camara #50505e':'spectacle org.kde.spectacle', 'candado #7a5cc0':'onda-claves', 'hoja2 #c23a58':'onda-estudio', 'libro #5a4fc4':'onda-ia', 'celular #2f9a55':'onda-android', 'camara #3d4a63':'onda-camara', 'lapiz #d9432f':'onda-pdf', 'video #7a55c0':'onda-video', 'globo #1f8a66':'onda-traductor', 'pincel #ad3f78':'kolourpaint org.kde.kolourpaint',
+ 'caja #8f5a2a':'ark org.kde.ark', 'camara #50505e':'spectacle org.kde.spectacle', 'candado #7a5cc0':'onda-claves', 'hoja2 #c23a58':'onda-estudio', 'libro #5a4fc4':'onda-ia', 'celular #2f9a55':'onda-android', 'camara #3d4a63':'onda-camara', 'hoja #d9432f':'onda-pdf', 'video #7a55c0':'onda-video', 'globo #1f8a66':'onda-traductor', 'pincel #ad3f78':'kolourpaint org.kde.kolourpaint',
  'llave #c9661a':'onda-herramientas', 'vent #1787a8':'onda-centro', 'pegar #6b45a8':'onda-portapapeles klipper', 'equipo #2370a0':'onda-revisar', 'escudo #1f8a66':'onda-defensa', 'estrella #7a4bb0':'onda-bienvenida', 'papelera #5b5068':'user-trash user-trash-full',
 }
 ESFERA = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="a" cx=".36" cy=".26" r=".85"><stop offset="0" stop-color="#ffc9b4"/><stop offset=".28" stop-color="#ff7a5c"/><stop offset=".66" stop-color="#c8372a"/><stop offset="1" stop-color="#5a1f52"/></radialGradient>'

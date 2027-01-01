@@ -48,8 +48,8 @@ def nuevo(t, n):
     for o in T[t][5]:
         if subprocess.run(o, cwd=d, capture_output=True, timeout=120).returncode: raise Mal("La carpeta quedó, pero no pude armar el entorno")
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=d, capture_output=True)
-    e = next((x for x in ("code", "kate") if shutil.which(x)), "")
-    if e: subprocess.Popen([e, d], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    e = ["code", d] if shutil.which("code") else ["onda-archivos", d]
+    if e: subprocess.Popen(e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     return {"carpeta": d, "corre": c}
 def main(a):
     if a == ["tipos"]:

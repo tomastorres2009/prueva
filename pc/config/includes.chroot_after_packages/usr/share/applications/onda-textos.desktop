@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Textos
+Comment=Escribe y abre archivos de texto y código
+Exec=onda-textos %F
+Icon=onda-textos
+Categories=Utility;TextEditor;
+MimeType=text/plain;text/markdown;text/x-log;text/csv;text/x-python;text/x-python3;text/x-script.python;text/x-shellscript;application/x-shellscript;text/css;text/javascript;application/javascript;application/json;application/xml;text/xml;application/x-yaml;application/yaml;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-java;text/x-sql;application/sql;application/toml;text/x-ini;text/x-makefile;text/x-patch;text/x-diff;application/x-desktop;text/x-typst;text/x-tex;text/rust;text/x-go;text/x-lua;application/x-php;text/x-qml;application/x-subrip;text/vtt;
+Keywords=bloc de notas;notepad;editor;texto;txt;kate;codigo;escribir;
+SingleMainWindow=true
+Actions=nuevo;
+
+[Desktop Action nuevo]
+Name=Texto nuevo
+Exec=onda-textos nuevo

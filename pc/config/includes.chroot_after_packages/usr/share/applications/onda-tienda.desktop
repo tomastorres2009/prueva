@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tienda
+Comment=Busca e instala programas
+Exec=onda-tienda %u
+Icon=onda-tienda
+Categories=System;PackageManager;
+MimeType=x-scheme-handler/appstream;application/vnd.flatpak.ref;
+Keywords=instalar;programas;aplicaciones;descargar;flathub;discover;microsoft store;app store;juegos;
+SingleMainWindow=true

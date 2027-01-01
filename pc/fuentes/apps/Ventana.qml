@@ -128,6 +128,7 @@ Window {
             width: modelData[1] === 1 ? ventana.width - 28 : g; height: modelData[2] === 1 ? ventana.height - 28 : g
             cursorShape: modelData[2] === 1 ? Qt.SizeHorCursor : modelData[1] === 1 ? Qt.SizeVerCursor : modelData[1] === modelData[2] ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
             onPressed: ventana.startSystemResize(modelData[0]) } }
-    Shortcut { sequences: [StandardKey.Close, StandardKey.Quit]; onActivated: ventana.close() }
+    property bool pestanas: false      // con pestañas, Ctrl + W cierra la pestaña
+    Shortcut { sequences: ventana.pestanas ? [StandardKey.Quit] : [StandardKey.Close, StandardKey.Quit]; onActivated: ventana.close() }
     Shortcut { enabled: ventana.buscador !== ""; sequence: StandardKey.Find; onActivated: busca.forceActiveFocus() }
 }

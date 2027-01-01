@@ -500,7 +500,7 @@ def notepad(a):
     if not os.path.exists(r):
         if not seguro(f"No existe {r}. ¿Lo creo?"): return
         open(r, "x").close()
-    lanza("kate", r)
+    lanza("onda-textos", r)
 def start(a):
     """start PROGRAMA | ARCHIVO | PÁGINA|Abre lo que sea"""
     a = [x for i, x in enumerate(a) if not re.fullmatch(r"/[A-Za-z]+", x) and not (i == 0 and x == "" and len(a) > 1)]

@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=Firmar PDF
-Comment=Firma y llena un PDF sin imprimirlo
-Exec=onda-pdf %f
+Name=PDF
+Comment=Lee, imprime, firma y llena tus PDF
+Exec=onda-pdf %F
 Icon=onda-pdf
-Categories=Office;Utility;
-Keywords=firma;firmar;pdf;contrato;formulario;llenar;
-MimeType=application/pdf;
+Categories=Office;Viewer;
+MimeType=application/pdf;application/x-pdf;
+Keywords=pdf;leer;lector;documento;firma;firmar;contrato;formulario;llenar;imprimir;okular;acrobat;
 SingleMainWindow=true

@@ -127,7 +127,7 @@ def pregunta(que, d):
             raise NoPude(f"{a['nombre']} ya está instalada. Di «abre {a['nombre']}»")
         t = en_tienda(d["app"])
         if not t:
-            suelta("plasma-discover", "--search", d["app"])
+            suelta("onda-tienda", "busca:" + d["app"])
             raise NoPude(f"No estoy seguro de cuál es {d['app']}. Te abrí la tienda para que la elijas")
         d["id"], d["nombre"] = t
         return f"¿Instalo {t[1]}?"
@@ -307,7 +307,7 @@ def buscar(que, sitio="google"):
     if sitio == "archivos":
         suelta("onda-archivos", "busca", que); return f"Buscando {que} en tus archivos"
     if sitio == "tienda":
-        suelta("plasma-discover", "--search", que); return f"Buscando {que} en la tienda"
+        suelta("onda-tienda", "busca:" + que); return f"Buscando {que} en la tienda"
     abre_web(BUSCAR.get(sitio, BUSCAR["google"]) + urllib.parse.quote(que)); return f"Buscando {que}" + ("" if sitio == "google" else f" en {sitio.capitalize()}")
 
 

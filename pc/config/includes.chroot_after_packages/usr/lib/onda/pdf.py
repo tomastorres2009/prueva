@@ -4,9 +4,10 @@
 pdf.py mira RUTA                JSON: paginas con su tamano, y los campos si es un formulario
 pdf.py pagina RUTA N ANCHO      hace la foto de esa pagina y dice donde quedo
 pdf.py guarda RUTA              por la entrada, JSON {cosas: [{pag, x, y, an, al, que: firma|texto|fecha|visto, t, firma}], campos: {nombre: valor}}  (medidas de 0 a 1)
+pdf.py texto TITULO             por la entrada, un texto: lo pone en hojas listas para imprimir
 pdf.py firma                    por la entrada, JSON {trazos: [[[x, y], ...], ...], an, al, tinta}: guarda tu firma    | sinfirma
 """
-import hashlib, json, os, subprocess, sys, tempfile, time
+import hashlib, json, os, re, subprocess, sys, tempfile, time
 class Mal(Exception): pass
 MIO = os.path.expanduser("~/.local/share/onda/firma.json"); PASO = (os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()) + "/onda-pdf"
 def lector(r):
@@ -90,7 +91,24 @@ def guarda(r, d):
             os.replace(s + ".parte", s)
         except OSError: raise Mal("No pude guardar en esa carpeta") from None
     return {"ruta": s}
+def texto(titulo, t):
+    """Hojas carta con el texto, partido entre renglones y con el numero de pagina al pie."""
+    import gi; gi.require_version("Pango", "1.0"); gi.require_version("PangoCairo", "1.0")
+    from gi.repository import Pango, PangoCairo
+    import cairo
+    os.makedirs(PASO, mode=0o700, exist_ok=True); s = f"{PASO}/" + (re.sub(r'[/\\0]', "", titulo).removesuffix(".txt").strip()[:60] or "Texto") + ".pdf"; an, al, m = 612, 792, 54
+    f = cairo.PDFSurface(s, an, al); f.set_metadata(cairo.PDFMetadata.TITLE, titulo); c = cairo.Context(f); l = PangoCairo.create_layout(c)
+    l.set_font_description(Pango.FontDescription("JetBrains Mono, monospace 9")); l.set_width((an - 2 * m) * Pango.SCALE); l.set_wrap(Pango.WrapMode.WORD_CHAR); l.set_text(t.replace("\0", "")[:2000000] or " ", -1)
+    def pie(n): c.select_font_face("Onest"); c.set_font_size(8); c.set_source_rgb(.45, .45, .45); c.move_to(m, al - 28); c.show_text(titulo[:90]); x = str(n); c.move_to(an - m - c.text_extents(x).width, al - 28); c.show_text(x); c.set_source_rgb(0, 0, 0)
+    y, n = m, 1; it = l.get_iter(); pie(n)
+    while True:
+        r = it.get_line_readonly(); h = it.get_line_extents()[1].height / Pango.SCALE
+        if y + h > al - m: c.show_page(); n += 1; y = m; pie(n)
+        c.move_to(m, y + (it.get_baseline() - it.get_line_extents()[1].y) / Pango.SCALE); PangoCairo.show_layout_line(c, r); y += h
+        if not it.next_line(): break
+    f.finish(); return {"ruta": s, "hojas": n}
 def main(a):
+    if len(a) == 2 and a[0] == "texto": return texto(a[1], sys.stdin.read())
     if a == ["firma"]: return ponfirma(json.loads(sys.stdin.read()))
     if a == ["sinfirma"]: os.path.exists(MIO) and os.unlink(MIO); return {"firma": None}
     if len(a) > 1 and not os.path.isfile(a[1]): raise Mal("Ese archivo ya no está")

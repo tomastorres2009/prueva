@@ -11,6 +11,7 @@
 #include <QDBusPendingCallWatcher>
 #include <QDBusReply>
 #include <QDBusVariant>
+#include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -65,6 +66,7 @@ public:
             p->deleteLater();
         });
         connect(p, &QProcess::errorOccurred, p, [p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) p->deleteLater(); });
+        p->setProperty("corto", true);
         p->start(u"/bin/sh"_s, {u"-c"_s, orden});
     }
     // Un programa con sus datos por separado: sirve para rutas y textos de la persona, porque no pasa por la consola.
@@ -76,6 +78,7 @@ public:
             p->deleteLater();
         });
         connect(p, &QProcess::errorOccurred, p, [p](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) p->deleteLater(); });
+        p->setProperty("corto", true);
         p->setStandardInputFile(QProcess::nullDevice());
         p->start(que.first(), que.mid(1));
     }
@@ -209,7 +212,18 @@ public:
     Q_INVOKABLE void entrega(const QString &id, const QStringList &que, const QString &dato)
     {
         sigue(id, que);
-        if (auto *p = largos.value(id)) { p->write(dato.toUtf8()); p->closeWriteChannel(); }
+        if (auto *p = largos.value(id)) { p->setProperty("corto", true); p->write(dato.toUtf8()); p->closeWriteChannel(); }
+    }
+    // Al cerrar la ventana: lo que estaba guardando un cambio termina (Qt lo mataria a la mitad y el cambio se perdia).
+    void termina()
+    {
+        QDeadlineTimer hasta(8000);
+        const auto l = findChildren<QProcess *>();
+        for (auto *p : l) {
+            if (p->state() == QProcess::NotRunning || !p->property("corto").toBool()) continue;
+            while (p->bytesToWrite() > 0 && !hasta.hasExpired() && p->waitForBytesWritten(int(hasta.remainingTime()))) { }
+            p->waitForFinished(int(hasta.remainingTime()));
+        }
     }
     Q_INVOKABLE void para(const QString &id) { if (auto *p = largos.take(id)) { p->terminate(); } }
     Q_INVOKABLE void senal(const QString &ruta, const QString &inter, const QString &nombre, const QVariantList &args = {}) const
@@ -337,13 +351,18 @@ int main(int argc, char **argv)
     }
     if (!servicio.isEmpty()) bus.registerObject(u"/org/onda/Ajustes"_s, &puerta, QDBusConnection::ExportAllSlots | QDBusConnection::ExportScriptableSignals);
     QQuickWindow::setDefaultAlphaBuffer(true);
+    auto *sis = new Sistema(&app);
     QQmlApplicationEngine e;
     e.addImageProvider(u"icono"_s, new Iconos);
-    e.rootContext()->setContextProperty(u"sis"_s, new Sistema(&app));
+    e.rootContext()->setContextProperty(u"sis"_s, sis);
     e.rootContext()->setContextProperty(u"mpris"_s, new Mpris(&app));
     e.rootContext()->setContextProperty(u"puerta"_s, &puerta);
     e.rootContext()->setContextProperty(u"paginaInicial"_s, pagina);
     e.load(QUrl(QStringLiteral("qrc:/" APP_RAIZ)));
-    return e.rootObjects().isEmpty() ? 1 : app.exec();
+    if (e.rootObjects().isEmpty()) return 1;
+    const int r = app.exec();
+    if (!servicio.isEmpty()) bus.unregisterService(servicio);      // si la abren otra vez mientras termina, nace una nueva
+    sis->termina();
+    return r;
 }
 #include "main.moc"

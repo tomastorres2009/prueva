@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 Ventana { id: app
-    nombre: encargo ? encargo.titulo || (encargo.modo === "guardar" ? "Guardar como" : encargo.modo === "carpeta" ? "Elegir una carpeta" : encargo.varios ? "Elegir archivos" : "Elegir un archivo") : "Archivos"; alLado: "Archivos"; prefijo: "A"; buscador: ""; hojaFija: "ACentro.qml"; cabeza: encargo ? titular : pestanas
+    nombre: encargo ? encargo.titulo || (encargo.modo === "guardar" ? "Guardar como" : encargo.modo === "carpeta" ? "Elegir una carpeta" : encargo.varios ? "Elegir archivos" : "Elegir un archivo") : "Archivos"; alLado: "Archivos"; pestanas: true; prefijo: "A"; buscador: ""; hojaFija: "ACentro.qml"; cabeza: encargo ? titular : pestanas
     Component { id: pestanas; APestanas {} } Component { id: titular; Item { Letra { width: parent.width; anchors.verticalCenter: parent.verticalCenter; text: app.nombre; font.pixelSize: 21; font.weight: Font.DemiBold } } }
     // --- cuando otra app pide un archivo (onda-elegir): la misma ventana, con lo suyo abajo y una respuesta al cerrar
     // {modo: abrir|guardar|carpeta, varios, titulo, boton, carpeta, nombre, sufijo, filtros: [{dice, tipos: ["*.png"]}], filtro, padre}
@@ -132,7 +132,7 @@ Ventana { id: app
         else if (id === "achica") menuEn(quien, x, y, [["1920", "Para la pantalla, 1920"], ["1280", "Para mandar, 1280"], ["800", "Pequeña, 800"], ["mitad", "La mitad"]].map(z => ({ id: z[0], dice: z[1] })), z => { avisa("Cambiando el tamaño"); quita.stop(); sis.ejecuta(py2.concat(["mide", z], r), t => { const q = json(t.trim().split("\n").pop(), {}); if (q.error) avisa(q.error, true); else avisa(q.hecho.length > 1 ? "Listas, al lado de las originales" : "Lista: «" + base(q.hecho[0]) + "»"); if (q.hecho && q.hecho.length) elige = q.hecho; vuelta++ }) })
         else if (id === "nombres") dialogo.nombre("Un nombre para las " + v.length + " cosas", "", "Cambiar", n => obra(["nombres", n].concat(r), "Cambiando los nombres", "Quedaron numeradas: «" + n + " 1», «" + n + " 2»…"))
         else if (id === "pilas") obra(["ordena", ruta], "Juntando", null)
-        else if (id === "firma") sis.abre(["onda-pdf", f.r])
+        else if (id === "firma") sis.abre(["onda-pdf", f.r, "firma"])
         else if (id === "edita") sis.abre(["onda-video", r.join("\n")])
         else if (id === "resume") sis.abre(["onda-portapapeles", "piensa:resume\n" + f.r])
         else if (id === "preguntale") dialogo.nombre("¿Qué quieres saber?", "", "Preguntar", q => sis.abre(["onda-portapapeles", "piensa:pregunta\n" + q + "\n" + f.r]))
