@@ -99,7 +99,7 @@ class Oido:
         """Una frase, transcrita mientras se dice: cada rato se repasa entera en otro hilo y mientras(texto) recibe como va.
         Asi al callar ya esta casi lista. Devuelve None si nadie hablo en «espera» segundos y "" si no se entendio."""
         import numpy as np
-        v = self.detector(0.1, 30); previo = collections.deque(antes, maxlen=16); partes = []; en = False; quieto = pasado = 0.0
+        v = self.detector(0.1, 30); previo = collections.deque(antes, maxlen=max(16, len(antes))); partes = []; en = False; quieto = pasado = 0.0
         largo = voz_hasta = 0; hecho = [0, ""]; hilo = None; otra = 0
         def repasa(x, hasta):
             t = self.texto(x); hecho[:] = [hasta, t]
@@ -120,7 +120,7 @@ class Oido:
             if (hilo is None or not hilo.is_alive()) and hecho[0] < voz_hasta and (largo - otra > RITMO * 0.45 or quieto >= 0.16):
                 otra = largo; hilo = threading.Thread(target=repasa, args=(np.concatenate(partes), voz_hasta), daemon=True); hilo.start()
             if quieto >= pausa or largo > tope * RITMO and (quieto >= 0.25 or largo > tope * 1.4 * RITMO): break
-        self.ultimas = partes[-16:]      # por si lo que sigue ya empezaba
+        self.ultimas = partes      # por si lo que sigue ya empezaba
         if not en: return None
         if hilo: hilo.join()
         return hecho[1] if hecho[0] >= voz_hasta else self.texto(np.concatenate(partes))
@@ -204,6 +204,18 @@ class Llamador:
         t = self.oido.texto(x)
         if llama(t): self.dicho = t; return True
         return False
+
+    def entero(self):
+        """Todo lo de antes, con el llamado incluido: a veces el oido grande entiende mejor la orden si la oye desde el principio."""
+        return list(self.ult)[:-3 - len(self.tras or ())]
+
+    @classmethod
+    def sin_nombre(cls, t):
+        """Quita del comienzo las palabras que mas suenan a «Oye Esparki», escritas como sea."""
+        from entiende import llama, plano, sin_llamada
+        if llama(t): return sin_llamada(t)
+        pal = t.split(); mejor = max(range(1, min(5, len(pal)) + 1), key=lambda k: cls.parecido(plano(" ".join(pal[:k]))), default=0)
+        return " ".join(pal[mejor:]) if mejor and cls.parecido(plano(" ".join(pal[:mejor]))) >= 0.5 else t
 
     def resto(self):
         """Lo ultimo que se oyo, por si la orden ya venia empezando."""

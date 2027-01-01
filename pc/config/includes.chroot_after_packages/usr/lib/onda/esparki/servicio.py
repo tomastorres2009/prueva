@@ -9,8 +9,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.append(
 import dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
 from gi.repository import GLib
+import numpy as np
 import dictado, hace, modelos, rutinas, voz
-from entiende import debajo, entiende, llama, plano, sin_llamada
+from entiende import corrige, debajo, entiende, llama, plano, sin_llamada
 from hace import NoPude
 
 NOMBRE, RUTA = "org.onda.Esparki", "/org/onda/Esparki"
@@ -97,7 +98,7 @@ class Esparki(dbus.service.Object):
                 if que == "oye": self.hablado, self.escrita = True, False; self.oye(dato)
                 elif que == "llamada":
                     self.hablado, self.escrita = True, False
-                    try: self.oye("Dime", trozos=dato[0], antes=dato[1])
+                    try: self.oye("Dime", trozos=dato[0], antes=dato[1], entero=dato[3])
                     finally: dato[2].set()
                 elif que == "dicta": self.escrita = False; self.dicta()
                 elif que == "texto":
@@ -113,7 +114,7 @@ class Esparki(dbus.service.Object):
                 while self.cola.empty() and self.fase != "nada" and time.monotonic() < fin: time.sleep(0.05)
                 if self.cola.empty() and self.fase != "pregunta": self.pon("nada"); self.oculto = False
 
-    def oye(self, saludo="", sigue=False, trozos=None, antes=()):
+    def oye(self, saludo="", sigue=False, trozos=None, antes=(), entero=()):
         """Escucha una frase y la atiende; lo que va entendiendo se ve en la isla. Se rinde a los ocho segundos de silencio."""
         if not voz.hay(): raise NoPude("Falta la voz en esta instalación. Puedes escribirme en mi app")
         self.boca.calla(); self.corta.clear(); self.oyendo = True; self.pon("oye", saludo)
@@ -124,8 +125,12 @@ class Esparki(dbus.service.Object):
             t = self.oido.una(mic, antes=antes, espera=30 if self.espera else 5 if sigue else 8, mientras=ve)   # una confirmacion se espera con calma
             if trozos and t is not None:
                 limpia = lambda t: re.sub(r"^\W*(?:(?:es)?par)?(?:ki|qui|quí|key|ky)\b\W*", "", t, flags=re.I)      # la cola de «Esparki», si alcanzo a entrar
-                t = limpia(t)
-                if len(re.sub(r"\W", "", t)) < 3: t = self.oido.una(mic, antes=self.oido.ultimas, espera=6, mientras=ve)      # eso era solo el llamado: la orden viene despues
+                if len(re.sub(r"\W", "", limpia(t))) < 3: t = self.oido.una(mic, antes=self.oido.ultimas[-60:], espera=6, mientras=ve)      # eso era solo el llamado: la orden viene despues, o ya empezaba
+                t = limpia(t) if t else t
+                t = corrige(t) if t else t
+                if t and entero and not entiende(t):      # pegada al llamado se pierde la primera palabra: se prueba oyendola completa
+                    u = voz.Llamador.sin_nombre(self.oido.texto(np.concatenate([*entero, *self.oido.ultimas]))); u = corrige(u)
+                    if entiende(u) or len(u) > len(t) + 3: t = u
         except OSError: raise NoPude("No encontré el micrófono") from None
         finally: self.oyendo = False
         if self.corta.is_set(): return
@@ -256,7 +261,7 @@ class Esparki(dbus.service.Object):
                     if lla.oye(f): mio = True; break
                 if mio and lla.dicho: self.pon("piensa"); self.cola.put(("texto", {"texto": lla.dicho, "voz": True, "habla": True, "chat": False}) if sin_llamada(lla.dicho) else ("oye", "Dime"))
                 elif mio:      # el mismo microfono sigue abierto: la orden puede venir pegada al llamado
-                    self.corta.clear(); self.pon("oye", "Dime"); voz.suena("bell"); hecho = threading.Event(); self.cola.put(("llamada", (tr, lla.resto(), hecho))); hecho.wait(60)
+                    self.corta.clear(); self.pon("oye", "Dime"); voz.suena("bell"); hecho = threading.Event(); self.cola.put(("llamada", (tr, lla.resto(), hecho, lla.entero()))); hecho.wait(60)
             except Exception as e:
                 print("atento:", repr(e), flush=True); self.pon_espera(False); time.sleep(1.5)
             finally:

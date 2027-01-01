@@ -49,6 +49,13 @@ def sin_llamada(t):
     return p
 
 
+# Lo que el oido confunde al empezar una orden, porque la primera letra viene pegada a «Esparki». Solo para lo hablado.
+CORRIGE = [(r"^\W*(?:con|on|un|don|por) m[uú]sica\b", "Pon música"), (r"^\W*(?:y )?qu[eé] \w{0,3}ora (es|son)\b", r"Qué hora \1"), (r"^\W*(?:y |va |pa)?[ao][pb]re\b", "Abre"), (r"^\W*(?:y |t|k|qui)?ube (?=el|la|a)", "Sube "), (r"^\W*(?:y |va)?[jg]a (?=el|la)", "Baja "), (r"\b(brillo|volumen) (?:da|va|ha) (?=\d)", r"\1 a ")]
+def corrige(t):
+    for a, b in CORRIGE: t = re.sub(a, b, t, flags=re.I)
+    return t
+
+
 def llama(t):
     return bool(re.match(LLAMADA, nombre(plano(t))))
 
