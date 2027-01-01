@@ -27,8 +27,8 @@ Hoja {
     izquierda: Tarjeta { titulo: "Cómo actualizar"
         FilaSi { dice: "Actualizar las apps solas"; abajo: "Se instalan al reiniciar"; archivo: "PlasmaDiscoverUpdates"; grupo: "Global"; clave: "UseUnattendedUpdates" }
         Fila { dice: "Cada cuánto buscar"; flecha: true; onToque: ventana.abreKde("kcm_updates") }
-        Fila { dice: "Drivers y núcleo"; flecha: true; onToque: sis.abre(["onda-bienvenida", "nucleo"]) } }
+        Fila { dice: "Drivers y núcleo"; flecha: true; onToque: ventana.irA("b-nucleo") } }
     derecha: Tarjeta { titulo: "Si algo falla"
-        Fila { dice: "Volver a como estaba"; abajo: "Antes de actualizar se guarda un punto"; flecha: true; onToque: sis.abre(["onda-defensa", "volver"]) }
-        Fila { dice: "Novedades y reportar un error"; flecha: true; onToque: sis.abre(["onda-bienvenida", "proyecto"]) } }
+        Fila { dice: "Volver a como estaba"; abajo: "Antes de actualizar se guarda un punto"; flecha: true; onToque: ventana.irA("d-volver") }
+        Fila { dice: "Novedades y reportar un error"; flecha: true; onToque: ventana.irA("b-proyecto") } }
 }

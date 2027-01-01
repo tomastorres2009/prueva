@@ -75,6 +75,6 @@ Hoja {
         Tarjeta { titulo: "Protección"
             Fila { dice: "Cifrado del disco"; valor: h.cifrado }
             Fila { dice: "Cortafuegos"; valor: h.muro ? "Activado" : "Apagado" }
-            Fila { dice: "Antivirus y cortafuegos"; valor: "Defensa"; flecha: true; onToque: sis.abre(["onda-defensa"]) } }
+            Fila { dice: "Antivirus y cortafuegos"; valor: "Defensa"; flecha: true; onToque: ventana.irA("d-inicio") } }
     ]
 }

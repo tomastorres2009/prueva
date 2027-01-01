@@ -11,10 +11,10 @@ Hoja { id: h
             Fila { dice: "Disco cifrado"; abajo: h.d.cif > 0 ? "" : "Se elige al instalar Onda"; valor: h.d.cif > 0 ? "Activado" : "Sin cifrar" } },
         Tarjeta { titulo: "Entrar a la PC"
             Fila { dice: "Contraseña"; flecha: true; onToque: app.abreKde("kcm_users") }
-            Fila { dice: "Bloqueo automático"; flecha: true; onToque: sis.abre(["onda-ajustes", "bloqueo"]) } }
+            Fila { dice: "Bloqueo automático"; flecha: true; onToque: ventana.irA("bloqueo") } }
     ]
     derecha: Tarjeta { titulo: "Sistema"
         Fila { dice: "Parches de seguridad"; abajo: "Se instalan solos, enchufada"; valor: "Automáticos" }
         Fila { dice: "Apps en su propia caja"; abajo: "AppArmor limita lo que cada una puede tocar"; valor: h.d.aa === "Y" ? "Activado" : "Desactivado" }
-        Fila { dice: "Drivers y firmware"; flecha: true; onToque: sis.abre(["onda-bienvenida", "nucleo"]) } }
+        Fila { dice: "Drivers y firmware"; flecha: true; onToque: ventana.irA("b-nucleo") } }
 }

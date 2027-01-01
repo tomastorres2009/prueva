@@ -19,5 +19,5 @@ Hoja { id: h
                 Letra { Layout.fillWidth: true; Layout.margins: 14; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; font.pixelSize: 14; text: "Léelo con la cámara del celular, copia el texto y mándalo. No lleva tu nombre, tus redes ni tus archivos." } } } ]
     izquierda: Tarjeta { visible: !!h.d; titulo: h.malos.length ? "Primero lo que falta" : "Partes"; Repeater { model: h.d ? h.d.l.slice().sort((a, b) => a.bien - b.bien).slice(0, h.corte) : []; Parte { required property var modelData; required property int index; linea: index > 0; p: modelData } } }
     derecha: [ Tarjeta { visible: !!h.d; titulo: "Y lo demás"; Repeater { model: h.d ? h.d.l.slice().sort((a, b) => a.bien - b.bien).slice(h.corte) : []; Parte { required property var modelData; required property int index; linea: index > 0; p: modelData } } },
-        Tarjeta { visible: h.malos.length > 0; titulo: "Para arreglarlo"; Fila { linea: false; dice: "Drivers y núcleo"; flecha: true; onToque: app.pagina = "nucleo" } Fila { dice: "Red y Bluetooth"; flecha: true; onToque: sis.abre(["onda-ajustes", "red"]) } } ]
+        Tarjeta { visible: h.malos.length > 0; titulo: "Para arreglarlo"; Fila { linea: false; dice: "Drivers y núcleo"; flecha: true; onToque: app.vaA("nucleo") } Fila { dice: "Red y Bluetooth"; flecha: true; onToque: ventana.irA("red") } } ]
 }

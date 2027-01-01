@@ -13,5 +13,5 @@ Hoja { id: h
             Repeater { model: h.d.mios; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre; Row { spacing: 6; Boton { dice: "Carpeta"; onToque: sis.abre(["onda-archivos", modelData.ruta]) } Boton { dice: "Abrir"; fuerte: true; onToque: sis.abre(["code", modelData.ruta]) } } } }
             Fila { visible: h.d.mios.length === 0; linea: false; dice: "Aún no tienes"; abajo: "Quedan en tu carpeta Proyectos" } },
         Tarjeta { titulo: "Ya viene listo"
-            Fila { linea: false; dice: "VS Code, Git y GitHub"; valor: "Instalados" } Fila { dice: "Python, C++ y Java"; valor: "Instalados" } Fila { dice: "Docker y PostgreSQL"; valor: "Instalados" } Fila { dice: "Modo programar"; abajo: "Aspecto y apps para escribir código"; flecha: true; onToque: sis.abre(["onda-ajustes", "modos"]) } } ]
+            Fila { linea: false; dice: "VS Code, Git y GitHub"; valor: "Instalados" } Fila { dice: "Python, C++ y Java"; valor: "Instalados" } Fila { dice: "Docker y PostgreSQL"; valor: "Instalados" } Fila { dice: "Modo programar"; abajo: "Aspecto y apps para escribir código"; flecha: true; onToque: ventana.irA("modos") } } ]
 }

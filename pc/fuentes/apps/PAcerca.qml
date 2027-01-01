@@ -24,7 +24,7 @@ Hoja {
             Fila { dice: "Núcleo"; valor: h.d.nuc || "" }
             Fila { dice: "Usuario"; valor: "Usuario y contraseña"; flecha: true; onToque: ventana.pagina = "cuenta" } },
         Tarjeta { titulo: "Ayuda"
-            Fila { dice: "Novedades y reportar un error"; flecha: true; onToque: sis.abre(["onda-bienvenida", "proyecto"]) }
+            Fila { dice: "Novedades y reportar un error"; flecha: true; onToque: ventana.irA("b-proyecto") }
             Fila { dice: "Ajustes avanzados de KDE"; flecha: true; onToque: sis.abre(["systemsettings"]) } }
     ]
 }

@@ -13,13 +13,13 @@ Hoja { id: h
         Column { anchors { left: im.right; leftMargin: 20; right: ir.left; rightMargin: 14; verticalCenter: parent.verticalCenter } spacing: 3
             Letra { width: parent.width; text: h.malos.length ? "Tu PC está casi lista" : "Tu PC está lista"; font.pixelSize: 25; font.weight: Font.DemiBold }
             Letra { width: parent.width; text: h.p.modelo || "Los drivers y los códecs ya vienen puestos"; font.pixelSize: 14; opacity: 0.94 } }
-        Boton { id: ir; anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter } dice: "Preparar mis juegos"; fuerte: true; onToque: app.pagina = "juegos" } }
+        Boton { id: ir; anchors { right: parent.right; rightMargin: 22; verticalCenter: parent.verticalCenter } dice: "Preparar mis juegos"; fuerte: true; onToque: app.vaA("juegos") } }
     izquierda: Tarjeta { titulo: "Reconocí tu equipo"
         Listo { dice: "Gráfica"; valor: h.p.nvidia ? (h.p.driver ? "NVIDIA, driver " + h.p.driver : "NVIDIA sin driver activo") : h.p.gpu.split("|")[0] || "Básica"; bien: !h.p.nvidia || h.p.driver !== "" }
         Listo { dice: "Wifi"; valor: h.p.wifi ? "Funcionando" : "No encontré antena"; bien: h.p.wifi }
         Listo { dice: "Bluetooth"; valor: h.p.bt ? "Funcionando" : "No encontré antena"; bien: h.p.bt }
         Listo { dice: "Núcleo"; valor: h.p.nucleo.split("+")[0] }
-        Fila { dice: h.malos.length ? "Por revisar: " + h.malos.slice(0, 3).map(x => x.dice.toLowerCase()).join(", ") : "Todas las partes"; valor: h.malos.length ? "" : "Mi equipo"; flecha: true; onToque: app.pagina = "equipo" } }
+        Fila { dice: h.malos.length ? "Por revisar: " + h.malos.slice(0, 3).map(x => x.dice.toLowerCase()).join(", ") : "Todas las partes"; valor: h.malos.length ? "" : "Mi equipo"; flecha: true; onToque: app.vaA("equipo") } }
     derecha: Tarjeta { titulo: "Ya viene puesto"
         Listo { dice: "Video y música"; valor: "Todos los formatos comunes"; bien: h.p.codecs }
         Listo { dice: "Juegos de Windows"; valor: "Steam, Lutris y Wine"; bien: h.p.juegos32 }

@@ -30,7 +30,7 @@ Hoja {
             Fila { id: li; property var r: null; property bool anda: false; function va(a) { anda = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/limpia.py"].concat(a), t => { li.anda = false; try { li.r = Object.assign({}, li.r || {}, JSON.parse(t)) } catch (e) { } }) } Component.onCompleted: va(["mira"])
                 dice: "Limpieza rápida"; abajo: !r ? "Mirando" : r.hecho ? "Listo, liberé " + h.gb(r.total) : r.total > 5e6 ? h.gb(r.total) + " que ya no sirven" : "Todo limpio"; Boton { dice: li.anda && li.r ? "Un momento" : "Limpiar"; enabled: !li.anda && !!li.r && !li.r.hecho && li.r.total > 5e6; onToque: li.va(["ahora"]) } }
             FilaSi { dice: "Limpiar cada mes"; abajo: "Solo cosas que se vuelven a crear, y la papelera de hace un mes"; puesto: !!li.r && li.r.cada === true; onCambia: v => li.va(["cada", v ? "si" : "no"]) }
-            Fila { dice: "Quitar lo que no uses"; valor: "Limpieza"; flecha: true; onToque: sis.abre(["onda-bienvenida", "limpieza"]) }
+            Fila { dice: "Quitar lo que no uses"; valor: "Limpieza"; flecha: true; onToque: ventana.irA("b-limpieza") }
             Fila { dice: "Quedarme solo con Onda"; valor: "Borrar Windows"; flecha: true; onToque: ventana.pagina = "solo" }
             Fila { dice: "Carpeta por carpeta, y repetidos"; flecha: true; onToque: sis.abre(["onda-archivos", "espacio"]) } },
         Tarjeta { visible: h.discos.length > 0; titulo: "Otros discos"

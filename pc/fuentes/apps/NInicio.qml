@@ -55,11 +55,11 @@ Item { id: h
                 Fila { dice: "Red"; valor: app.red.wifi ? app.red.wifi.nombre : app.red.cable ? "Por cable" : "Sin conexión" }
                 Fila { visible: !!app.red.wifi; dice: "Banda"; valor: app.red.wifi ? app.red.wifi.red : "" }
                 Fila { visible: !!app.red.wifi; dice: "Compartir con código QR"; Boton { dice: "Mostrar"; onToque: sis.sigue("qr", app.motor.concat(["qr", "mia"])) } }
-                Fila { dice: "Arreglar la conexión"; abajo: "Busca qué falla y lo repara"; flecha: true; onToque: sis.abre(["onda-herramientas", "arregla:internet"]) }
-                Fila { dice: "Cambiar de red"; flecha: true; onToque: sis.abre(["onda-ajustes", "red"]) } }
+                Fila { dice: "Arreglar la conexión"; abajo: "Busca qué falla y lo repara"; flecha: true; onToque: ventana.irA("z-arregla:internet") }
+                Fila { dice: "Cambiar de red"; flecha: true; onToque: ventana.irA("red") } }
             Letra { visible: app.nota !== ""; Layout.fillWidth: true; wrapMode: Text.Wrap; text: app.nota; font.pixelSize: 14 } } } }
     // El codigo del wifi, por encima de todo.
-    Rectangle { parent: app.contentItem; visible: !!app.codigo; anchors.fill: parent; radius: 24; color: "#b3180a22"; MouseArea { anchors.fill: parent; onClicked: app.codigo = null }
+    Rectangle { parent: ventana.contentItem; visible: !!app.codigo; anchors.fill: parent; radius: 24; color: "#b3180a22"; MouseArea { anchors.fill: parent; onClicked: app.codigo = null }
         Column { anchors.centerIn: parent; spacing: 16
             CodigoQr { width: 300; height: 300; anchors.horizontalCenter: parent.horizontalCenter; filas: app.codigo ? app.codigo.qr : []; dice: "Código QR del wifi" }
             Letra { anchors.horizontalCenter: parent.horizontalCenter; text: app.codigo ? app.codigo.nombre : ""; font.pixelSize: 20; font.weight: Font.DemiBold }

@@ -1,7 +1,5 @@
 import QtQuick
-Ventana { id: app
-    nombre: "Internet"; prefijo: "N"; buscador: ""; lado: false; acento: "#e2503a"; secciones: []
-    width: 1120; height: 640
+Modulo { id: app; letra: "N"
     readonly property var motor: ["/usr/bin/python3", "-I", "/usr/lib/onda/internet.py"]
     property var red: ({ interfaz: "", wifi: null, cable: false, zona: { puesta: false, equipos: 0, nombre: "", clave: "", puede: false } })
     property var gasto: ({ mes: null, tope: 0, ultima: null })
@@ -12,11 +10,9 @@ Ventana { id: app
     function mide() { if (midiendo) return; medida = {}; midiendo = true; nota = ""; sis.sigue("mide", motor.concat(["mide"])) }
     function zona(si) { cambiando = true; nota = ""; sis.sigue("zona", motor.concat(["zona", si ? "si" : "no"])) }
     function tam(b) { const u = ["B", "KB", "MB", "GB", "TB"]; let i = 0; while (b >= 1000 && i < 4) { b /= 1000; i++ } return (i && b < 100 ? b.toFixed(1).replace(".", ",").replace(",0", "") : Math.round(b)) + " " + u[i] }
-    // Mientras la ventana no se ve, no se mide nada.
-    readonly property bool seVe: visibility !== Window.Minimized && visible
+    // Mientras no se ve, no se mide nada.
     onSeVeChanged: seVe ? sis.sigue("vivo", motor.concat(["vivo"])) : sis.para("vivo")
-    Component.onCompleted: { sis.sigue("vivo", motor.concat(["vivo"])); leeGasto() }
-    onClosing: ["vivo", "mide"].forEach(x => sis.para(x))
+    Component.onCompleted: leeGasto()
     Timer { interval: 60000; repeat: true; running: app.active; onTriggered: app.leeGasto() }
     Connections { target: sis
         function onLinea(id, t) { let d; try { d = JSON.parse(t) } catch (e) { return }

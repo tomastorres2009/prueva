@@ -31,6 +31,6 @@ Item { id: h
                 Fila { dice: "Repetidos"; abajo: h.rep === null ? "Buscando…" : h.rep.length ? h.rep.reduce((a, x) => a + x.rutas.length - 1, 0) + " de más, " + app.mide(h.sumaRep) : "No tienes"; Boton { visible: h.rep !== null && h.rep.length > 0; dice: "Revisar"; onToque: h.revisa("rep") } }
                 Fila { dice: "Descargas viejas"; abajo: h.vie === null ? "Buscando…" : h.vie.length ? "Más de 3 meses, " + app.mide(h.sumaVie) : "No tienes"; Boton { visible: h.vie !== null && h.vie.length > 0; dice: "Revisar"; onToque: h.revisa("vie") } }
                 Fila { dice: "Papelera"; abajo: h.basura > 20000 ? app.mide(h.basura) : "Vacía"; Boton { visible: h.basura > 20000; dice: "Vaciar"; onToque: app.vacia() } }
-                Fila { dice: "Apps y programas"; valor: "Limpieza"; flecha: true; onToque: sis.abre(["onda-bienvenida", "limpieza"]) } } } }
+                Fila { dice: "Apps y programas"; valor: "Limpieza"; flecha: true; onToque: sis.abre(["onda-ajustes", "b-limpieza"]) } } } }
     function nombre(x) { return ({ ".local": "Datos de tus apps", ".cache": "Archivos temporales", ".var": "Apps de la Tienda", ".config": "Ajustes de tus apps" })[x.n] || app.titulo(x.ruta) }
 }

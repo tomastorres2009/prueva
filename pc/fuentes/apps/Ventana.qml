@@ -17,7 +17,15 @@ Window {
     property bool tapa: false                    // algo ocupa toda la ventana: lo de abajo se va
     property string inicio: ""                   // a donde lleva «Volver»; ahi no se muestra
     property string pagina: inicio
-    onPaginaChanged: { menu.cierra(); enlazar.cierra() }
+    property string venia: ""; property var historia: []     // por donde se paso, para «Volver»
+    onPaginaChanged: { menu.cierra(); enlazar.cierra(); if (!volviendo && venia !== pagina) historia = historia.concat([venia]).slice(-30); volviendo = false; venia = pagina; const s = secciones.find(x => x.id === pagina); if (s && s.mod) partes.usa(s.mod) }
+    property bool volviendo: false
+    function vuelve() { const a = historia.length ? historia[historia.length - 1] : actual && actual.en || inicio; historia = historia.slice(0, -1); if (a === pagina) return; volviendo = true; pagina = a }
+    // «pagina» o «pagina:dato». Si esa pagina es de otra ventana de Onda, abre aquella.
+    readonly property var deBienvenida: ["b-inicio", "b-juegos", "b-corre", "b-apps", "b-vienes", "b-programar"]
+    function irA(p) { const i = p.indexOf(":"), dato = i < 0 ? "" : p.slice(i + 1); let id = i < 0 ? p : p.slice(0, i)
+        if (id && !secciones.some(s => s.id === id)) { const corta = id.replace(/^[a-z]-/, ""), larga = ["k-", "d-", "z-", "b-", "n-"].map(x => x + id).find(x => secciones.some(s => s.id === x)); if (secciones.some(s => s.id === corta)) id = corta; else if (larga) id = larga; else { if (/^[a-z]-/.test(id)) sis.abre([deBienvenida.indexOf(id) >= 0 ? "onda-bienvenida" : "onda-ajustes", p]); return false } }
+        pagina = id; if (dato) { const s = secciones.find(x => x.id === id); if (s && s.mod) partes.dale(s.mod, dato) } return true }
     property var secciones: []
     property string nombre: "Ajustes"; property string alLado: nombre
     property string prefijo: "P"                 // los archivos de pagina se llaman prefijo + Pagina.qml
@@ -42,9 +50,9 @@ Window {
 
     title: nombre; visible: true; color: "transparent"; flags: Qt.Window | Qt.FramelessWindowHint
     width: Math.min(1220, Screen.desktopAvailableWidth - 60); height: Math.min(672, Screen.desktopAvailableHeight - 90); minimumWidth: 580; minimumHeight: 340
-    Component.onCompleted: { if (secciones.some(s => s.id === paginaInicial)) pagina = paginaInicial; entrada.start(); sis.atentos() }
+    Component.onCompleted: { if (paginaInicial && secciones.length) irA(paginaInicial); entrada.start(); sis.atentos() }
     Connections { target: sis; function onGusto() { transp = Number(sis.lee("ondarc", "Vidrio", "transparencia", 50)); vidrio = String(sis.lee("kwinrc", "Plugins", "forceblurEnabled", true)) === "true"; curva = Number(sis.lee("kwinrc", "Round-Corners", "Size", 24)); leeColor() } }
-    Connections { target: puerta; function onPide(p) { if (ventana.secciones.some(s => s.id === p)) ventana.pagina = p; ventana.raise(); ventana.requestActivate() } }
+    Connections { target: puerta; function onPide(p) { if (p && ventana.secciones.length) ventana.irA(p); ventana.raise(); ventana.requestActivate() } }
 
     Rectangle {
         id: marco
@@ -67,16 +75,17 @@ Window {
                     Letra { visible: !busca.text; x: 41; anchors.verticalCenter: parent.verticalCenter; text: ventana.buscador; font.pixelSize: 14; opacity: 0.94 } }
                 ListView { id: lista; anchors { left: parent.left; right: parent.right; top: ventana.angosta ? parent.top : caja.bottom; bottom: parent.bottom; margins: 10; topMargin: 8 } clip: true; boundsBehavior: Flickable.StopAtBounds
                     readonly property var palabras: ventana.plano(busca.text).split(" ").filter(x => x)
-                    // Las que viven dentro de otra (en) solo salen al buscar.
-                    model: ventana.secciones.filter(s => (palabras.length || !s.en) && palabras.every(p => ventana.plano(s.dice + " " + s.sub + " " + s.busca).indexOf(p) >= 0))
+                    // Las que viven dentro de otra (en) salen al buscar, y debajo de la suya cuando se esta ahi.
+                    readonly property var rama: { const r = []; let s = ventana.actual; while (s) { r.push(s.id); s = s.en ? ventana.secciones.find(x => x.id === s.en) : null } return r }
+                    model: ventana.secciones.filter(s => (palabras.length || !s.en || rama.indexOf(s.en) >= 0) && palabras.every(p => ventana.plano(s.dice + " " + s.sub + " " + s.busca).indexOf(p) >= 0))
                     delegate: Rectangle { id: fila
-                        required property var modelData; readonly property bool esta: ventana.pagina === modelData.id || !!ventana.actual && ventana.actual.en === modelData.id
-                        width: lista.width; height: ventana.altoFila; radius: 12; color: esta ? "#59ffffff" : z.containsMouse ? "#1fffffff" : "transparent"; border.width: esta ? 1 : 0; border.color: "#73ffffff"
+                        required property var modelData; readonly property bool esta: ventana.pagina === modelData.id; readonly property bool hija: !!modelData.en && !lista.palabras.length
+                        x: hija && !ventana.angosta ? 16 : 0; width: lista.width - x; height: ventana.altoFila; radius: 12; color: esta ? "#59ffffff" : z.containsMouse ? "#1fffffff" : "transparent"; border.width: esta ? 1 : 0; border.color: "#73ffffff"
                         Behavior on color { ColorAnimation { duration: 150 } }
                         Accessible.role: Accessible.PageTab; Accessible.name: modelData.dice; Accessible.selected: esta; Accessible.onPressAction: ventana.vaA(modelData.id)
                         activeFocusOnTab: true; Keys.onReturnPressed: ventana.vaA(modelData.id); Keys.onSpacePressed: ventana.vaA(modelData.id)
                         Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.width: 2; border.color: "#c0ffffff"; visible: fila.activeFocus || cae.containsDrag }
-                        Loseta { x: Math.min(9, (parent.width - width) / 2); glifo: fila.modelData.glifo; tono: fila.modelData.tono; anchors.verticalCenter: parent.verticalCenter; scale: z.pressed ? 0.88 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } } }
+                        Loseta { x: Math.min(9, (parent.width - width) / 2); lado: fila.hija ? 23 : 27; glifo: fila.modelData.glifo; tono: fila.modelData.tono; anchors.verticalCenter: parent.verticalCenter; scale: z.pressed ? 0.88 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.3 } } }
                         Letra { visible: !ventana.angosta; x: 47; width: parent.width - 56; text: fila.modelData.dice; anchors.verticalCenter: parent.verticalCenter }
                         MouseArea { id: z; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => ventana.vaA(fila.modelData.id, m.button === Qt.MiddleButton) }
                         Glifo { visible: !!fila.modelData.expulsa && !ventana.angosta; nombre: "expulsar"; tam: 16; anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } MouseArea { anchors.fill: parent; anchors.margins: -8; onClicked: fila.modelData.expulsa() } }
@@ -87,15 +96,23 @@ Window {
             ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.leftMargin: ventana.lado ? 16 : 24; Layout.rightMargin: ventana.lado ? 18 : 24; Layout.topMargin: 14; spacing: 14
                 RowLayout { Layout.fillWidth: true; Layout.preferredHeight: 36; spacing: 10
-                    Botoncito { visible: !ventana.cabeza && ventana.pagina !== ventana.inicio; glifo: "atras"; dice: "Volver"; onToque: ventana.pagina = ventana.actual && ventana.actual.en || ventana.inicio }
+                    Botoncito { visible: !ventana.cabeza && ventana.pagina !== ventana.inicio; glifo: "atras"; dice: "Volver"; onToque: ventana.vuelve() }
                     Loader { visible: !!ventana.cabeza; Layout.fillWidth: true; Layout.preferredHeight: 36; sourceComponent: ventana.cabeza }
                     Letra { visible: !ventana.cabeza; Layout.fillWidth: true; text: ventana.actual ? ventana.actual.dice : ventana.nombre; font.pixelSize: 26; font.weight: Font.DemiBold }
                     Item { Layout.preferredWidth: botones.width - (ventana.lado ? 18 : 24) } }   // el lugar de los botones de la ventana
-                Loader { id: hoja; Layout.fillWidth: true; Layout.fillHeight: true
-                    source: ventana.hojaFija ? ventana.hojaFija : ventana.pagina === "" ? ventana.prefijo + "Inicio.qml" : ventana.prefijo + ventana.pagina.charAt(0).toUpperCase() + ventana.pagina.slice(1) + ".qml"
-                    onLoaded: cambioHoja.restart()
-                    transform: Translate { id: corre }
-                    ParallelAnimation { id: cambioHoja; NumberAnimation { target: hoja; property: "opacity"; from: 0; to: 1; duration: 200 } NumberAnimation { target: corre; property: "y"; from: 16; to: 0; duration: 280; easing.type: Easing.OutCubic } } }
+                Item { Layout.fillWidth: true; Layout.fillHeight: true
+                    Loader { id: hoja; anchors.fill: parent; readonly property bool deParte: !!ventana.actual && !!ventana.actual.mod
+                        source: ventana.hojaFija ? ventana.hojaFija : deParte ? "" : ventana.pagina === "" ? ventana.prefijo + "Inicio.qml" : ventana.prefijo + ventana.pagina.charAt(0).toUpperCase() + ventana.pagina.slice(1) + ".qml"
+                        onLoaded: cambioHoja.restart()
+                        transform: Translate { id: corre }
+                        ParallelAnimation { id: cambioHoja; NumberAnimation { target: hoja; property: "opacity"; from: 0; to: 1; duration: 200 } NumberAnimation { target: corre; property: "y"; from: 16; to: 0; duration: 280; easing.type: Easing.OutCubic } } }
+                    // Las partes con estado propio se quedan cargadas despues del primer uso.
+                    Repeater { id: partes; model: ListModel { id: usadas }
+                        property var guardado: ({})
+                        function usa(c) { for (let i = 0; i < usadas.count; i++) if (usadas.get(i).clase === c) return; usadas.append({ clase: c }) }
+                        function dale(c, dato) { for (let i = 0; i < count; i++) { const l = itemAt(i); if (l && l.clase === c && l.item) { l.item.pedido(dato); return } } guardado[c] = dato }
+                        Loader { id: pa; required property string clase; readonly property bool es: !!ventana.actual && ventana.actual.mod === clase; anchors.fill: parent; visible: es; source: "Mod" + clase + ".qml"
+                            onLoaded: { item.hoja = Qt.binding(() => pa.es ? ventana.actual.id.slice(2) : ""); if (partes.guardado[clase]) { item.pedido(partes.guardado[clase]); delete partes.guardado[clase] } } } } }
             }
         }
         Mandos { id: botones; de: ventana; anchors { top: parent.top; right: parent.right; margins: 1 }
