@@ -120,6 +120,7 @@ class Oido:
             if (hilo is None or not hilo.is_alive()) and hecho[0] < voz_hasta and (largo - otra > RITMO * 0.45 or quieto >= 0.16):
                 otra = largo; hilo = threading.Thread(target=repasa, args=(np.concatenate(partes), voz_hasta), daemon=True); hilo.start()
             if quieto >= pausa or largo > tope * RITMO and (quieto >= 0.25 or largo > tope * 1.4 * RITMO): break
+        self.ultimas = partes[-16:]      # por si lo que sigue ya empezaba
         if not en: return None
         if hilo: hilo.join()
         return hecho[1] if hecho[0] >= voz_hasta else self.texto(np.concatenate(partes))

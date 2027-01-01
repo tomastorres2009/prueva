@@ -68,7 +68,8 @@ def corre(oido, trozos, corta, muestra, alerta):
             continue
         t = acomoda(t)
         if t[:1] in tuple(",;:?!…") and hecho and hecho[-1].endswith("."): dedos("Borra", 1); hecho[-1] = hecho[-1][:-1]      # el punto lo habia puesto el oido
-        t = junta(t) if t else ""
+        if t[:1] == "." and hecho and hecho[-1][-1:] in tuple(".?!…:\n"): t = t[1:]      # ya tenia su punto
+        t = junta(t) if t.strip(" ") else ""
         r = dedos("Escribe", t, True)
         if not t: continue
         if r == "pega": pegar[0] = True; r = pegado(t)

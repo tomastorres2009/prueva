@@ -125,7 +125,7 @@ class Esparki(dbus.service.Object):
             if trozos and t is not None:
                 limpia = lambda t: re.sub(r"^\W*(?:(?:es)?par)?(?:ki|qui|quí|key|ky)\b\W*", "", t, flags=re.I)      # la cola de «Esparki», si alcanzo a entrar
                 t = limpia(t)
-                if len(re.sub(r"\W", "", t)) < 3: t = self.oido.una(mic, espera=6, mientras=ve)      # eso era solo el llamado: la orden viene despues
+                if len(re.sub(r"\W", "", t)) < 3: t = self.oido.una(mic, antes=self.oido.ultimas, espera=6, mientras=ve)      # eso era solo el llamado: la orden viene despues
         except OSError: raise NoPude("No encontré el micrófono") from None
         finally: self.oyendo = False
         if self.corta.is_set(): return
