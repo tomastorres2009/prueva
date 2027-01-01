@@ -3,6 +3,7 @@
 // Los deslizamientos de cuatro dedos tambien pasan por aqui: KWin les tenia puesta su vista de escritorios y se abrian las dos cosas.
 // Y Alt + 64 en el teclado numerico escribe una @, como en Windows.
 // Y mantiene la pantalla de Android pegada dentro del telefono que dibuja onda-celular (Android no deja que nadie le ponga marco).
+// Y escribe lo que se le dicta a Esparki en la casilla donde esta el cursor, igual que un teclado de celular: por aqui no hay que buscarla.
 // Tambien cuenta donde esta cada ventana, para que el recuadro de las capturas se pegue a la que se señala.
 #include <core/output.h>
 #include <input.h>
@@ -11,6 +12,8 @@
 #include <keyboard_input.h>
 #include <plugin.h>
 #include <wayland/seat.h>
+#include <wayland/textinput_v1.h>
+#include <wayland/textinput_v2.h>
 #include <wayland/textinput_v3.h>
 #include <wayland_server.h>
 #include <window.h>
@@ -29,6 +32,7 @@
 #include <QProcess>
 #include <QSet>
 #include <QTimer>
+#include <algorithm>
 #include <cmath>
 #include <memory>
 using namespace Qt::StringLiterals;
@@ -105,7 +109,56 @@ public:
         tragadas.insert(k);
         return true;
     }
+    // «bien», «clave» (es una contraseña: eso lo escribe la persona), «pega» (la app no recibe texto asi) o «nada».
+    // Sin «firme» el texto queda subrayado y se reemplaza con el siguiente: se ve mientras se habla.
+    QString escribe(QString t, bool firme)
+    {
+        t.removeIf([](QChar c) { return c.category() == QChar::Other_Control && c != u'\n' && c != u'\t'; });
+        if (const QString no = prohibido(); !no.isEmpty()) return no;
+        auto *s = KWin::waylandServer()->seat(); const auto fin = quint32(t.toUtf8().size());
+        const auto secreta = [](auto *c) { return c->contentPurpose() == KWin::TextInputContentPurpose::Password || c->contentPurpose() == KWin::TextInputContentPurpose::Pin || (c->contentHints() & KWin::TextInputContentHint::HiddenText); };
+        if (auto *c = s->textInputV3(); c && c->isEnabled()) {
+            if (secreta(c)) return u"clave"_s;
+            if (firme) { c->sendPreEditString(QString(), 0, 0); c->commitString(t); } else c->sendPreEditString(t, fin, fin);
+            c->done(); return u"bien"_s;
+        }
+        const auto viejo = [&](auto *c) {
+            if (!c || !c->isEnabled()) return QString();
+            if (secreta(c)) return u"clave"_s;
+            if (firme) { c->preEdit(QString(), QString()); c->commitString(t); } else { c->setPreEditCursor(qint32(fin)); c->preEdit(t, t); }
+            return u"bien"_s;
+        };
+        if (const QString r = viejo(s->textInputV2()); !r.isEmpty()) return r;
+        if (const QString r = viejo(s->textInputV1()); !r.isEmpty()) return r;
+        return u"pega"_s;
+    }
+    QString borra(int n)
+    {
+        if (const QString no = prohibido(); !no.isEmpty()) return no;
+        propio = true;
+        for (n = std::clamp(n, 0, 2000); n > 0; --n) { mio.toca(14, true); mio.toca(14, false); }
+        propio = false; return u"bien"_s;
+    }
+    // Lo copiado, en las apps que no reciben texto de otra forma
+    QString pega()
+    {
+        if (const QString no = prohibido(); !no.isEmpty()) return no;
+        const QString c = KWin::workspace()->activeWindow()->resourceClass();
+        const bool negra = c.contains(u"term"_s, Qt::CaseInsensitive) || c.contains(u"konsole"_s) || c == u"kitty"_s || c == u"Alacritty"_s;
+        propio = true; mio.toca(29, true); if (negra) mio.toca(42, true);
+        mio.toca(47, true); mio.toca(47, false);
+        if (negra) mio.toca(42, false);
+        mio.toca(29, false); propio = false;
+        return u"bien"_s;
+    }
 private:
+    static QString prohibido()
+    {
+        auto *v = KWin::workspace() ? KWin::workspace()->activeWindow() : nullptr;
+        if (KWin::waylandServer()->isScreenLocked()) return u"clave"_s;
+        if (!v) return u"nada"_s;
+        return v->resourceClass().contains(u"polkit"_s, Qt::CaseInsensitive) || v->resourceClass().contains(u"pinentry"_s, Qt::CaseInsensitive) ? u"clave"_s : QString();
+    }
     static QChar signo(const QString &n)
     {
         // 850: la de las teclas Alt en español. Del 1 al 31 son los dibujitos de siempre.
@@ -237,6 +290,9 @@ public Q_SLOTS:
     Q_SCRIPTABLE bool CelularHueco(const QString &d) { const auto l = d.split(u','); if (!tel || l.size() != 4) return false; tel->hueco(QRectF(l[0].toDouble(), l[1].toDouble(), l[2].toDouble(), l[3].toDouble())); return tel->hay(); }
     Q_SCRIPTABLE void CelularEntera() { if (tel) tel->entera(); }
     Q_SCRIPTABLE void CelularTecla(int k) { if (tel && (k == 158 || k == 172)) tel->tecla(quint32(k)); }
+    Q_SCRIPTABLE QString Escribe(const QString &t, bool firme) { return filtro ? filtro->escribe(t.left(4000), firme) : u"nada"_s; }
+    Q_SCRIPTABLE QString Borra(int n) { return filtro ? filtro->borra(n) : u"nada"_s; }
+    Q_SCRIPTABLE QString Pega() { return filtro ? filtro->pega() : u"nada"_s; }
     // La escala de verdad de la pantalla que tiene ese punto: con 105 %, Qt solo sabe decir 2
     Q_SCRIPTABLE double Escala(int x, int y) const { auto *e = KWin::workspace(); auto *o = e ? e->outputAt(QPointF(x, y)) : nullptr; return o ? o->scale() : 0; }
     // De la de adelante a la de atras: [{x, y, w, h, t}]

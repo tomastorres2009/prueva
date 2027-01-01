@@ -125,7 +125,7 @@ def orden(a, d, c):
                 l = c.equipos()
                 if not any(x.get("fingerprint") == d["equipo"] for x in l): c.olvida(); raise Cerrada("Esta PC se quitó de tu cuenta. Entra otra vez si quieres")
                 r["equipos"] = [{"id": d["equipo"] if x.get("fingerprint") == d["equipo"] else str(x["id"]), "nombre": str(x.get("nombre") or x.get("descripcion") or "Dispositivo")[:80], "modelo": str(x.get("descripcion") or "")[:80] if x.get("nombre") else ""} for x in l]
-            except Cerrada as e: r["entro"] = False; r["aviso"] = str(e)
+            except Cerrada as e: d.pop("perfil", None); r["entro"] = False; r["aviso"] = str(e)
             except Falla as e: r["aviso"] = str(e)
         return cierra(r)
     if a == ["entra"]:

@@ -3,11 +3,12 @@
 Las claves viven en la billetera de KDE, nunca en un archivo. Lo que responde el modelo se trata como texto
 desconfiable: solo sirve si pide acciones de la lista de hace.FORMA, y las delicadas igual preguntan.
 """
-import datetime, json, urllib.error, urllib.request
+import datetime, json, os, re, sys, urllib.error, urllib.request
 from hace import FORMA, NoPude, esquema
 from recado import I64, Fallo, pide
 
 LUGARES = {
+    "frecuencia": {"nombre": "Frecuencia", "base": "", "claves": ""},
     "claude": {"nombre": "Claude", "base": "https://api.anthropic.com/v1", "claves": "https://platform.claude.com/settings/keys"},
     "openai": {"nombre": "ChatGPT", "base": "https://api.openai.com/v1", "claves": "https://platform.openai.com/api-keys"},
     "gemini": {"nombre": "Gemini", "base": "https://generativelanguage.googleapis.com/v1beta/openai", "claves": "https://aistudio.google.com/apikey"},
@@ -117,8 +118,54 @@ def saca_json(t):
     return {"decir": t.strip(), "acciones": []}
 
 
+# --- Frecuencia: el Esparki de la cuenta. No hay clave ni ajuste: con la sesion abierta esta, y al cerrarla deja de estar.
+EN_LA_PC = """Ahora no estás dentro de la app Frecuencia: estás en la computadora de la persona, que usa Onda, y te oyen en voz alta. Contesta en español cercano, de una a tres frases, sin listas, sin enlaces ni formato.
+La persona entró con su cuenta de Frecuencia%s. Las acciones de la lista son de la PC y sí puedes pedirlas, con la etiqueta <accion> al final y los argumentos tal como se llaman ahí (los que terminan en ? son opcionales).
+Valores: interruptor.que = wifi, bluetooth, avion, luz nocturna, no molestar; modo.cual = power-saver, balanced, performance; buscar.sitio = google, imagenes, youtube, maps, wikipedia, archivos; carpeta.cual = descargas, documentos, imagenes, videos, musica; energia.que = bloquear, suspender, apagar, reiniciar; volumen y brillo: a (0 a 100) o mas (sube o baja).
+No digas que hiciste algo si no pusiste la acción."""
+def _cuenta():
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    import conector, cuenta; return conector, cuenta
+def con_frecuencia():
+    """Si entro con su cuenta en Ajustes. Mira la ficha, no el llavero: esto se pregunta a cada rato y el llavero cerrado abriria una ventana."""
+    try:
+        with open(os.path.expanduser("~/.config/onda-cuenta.json")) as f: return bool((json.load(f).get("perfil") or {}).get("usuario"))
+    except (OSError, ValueError, AttributeError): return False
+def de_frecuencia(charla):
+    import fcntl
+    con, q = _cuenta(); d = q.lee(); n = re.sub(r"[^\w .'-]", "", str((d.get("perfil") or {}).get("nombre") or ""))[:40]
+    with open((os.environ.get("XDG_RUNTIME_DIR") or "/tmp") + "/onda-cuenta.turno", "w") as turno:      # el pase se renueva una sola vez: dos a la vez cerrarian la sesion
+        fcntl.flock(turno, fcntl.LOCK_EX); c = con.Conector(q.sesion())
+        try:
+            if not c.s.get("acceso"): raise con.Cerrada("Tu sesión de Frecuencia se cerró. Entra otra vez en Ajustes")
+            c._fresca()
+        except con.Cerrada as e: d.pop("perfil", None); q.deja(d); raise NoPude(str(e)) from None
+        except con.Falla as e: raise NoPude(str(e)) from None
+        finally:
+            if c.cambio: q.pon_sesion(c.s)
+    limpia = []
+    for m in charla[-10:]:
+        t = m["content"]
+        if m["role"] == "assistant":
+            try: x = json.loads(t); t = x.get("decir") or "Hecho"
+            except ValueError: pass
+        limpia.append({"role": m["role"], "content": t[:1500]})
+    try: r = c.esparki({"mensajes": limpia, "pregunta": limpia[-1]["content"], "modo": "soporte", "contexto": EN_LA_PC % (f" y se llama {n}" if n else ""), "acciones": [{"nombre": k, "argumentos": list(v)} for k, v in FORMA.items()]})
+    except con.NoConectada: raise NoPude("Esta Onda no se conecta con Frecuencia") from None
+    except con.Falla as e: raise NoPude(str(e)) from None
+    except ImportError: raise NoPude("A esta PC le falta una pieza para hablar con Frecuencia") from None
+    t = str(r.get("respuesta") or ""); ac = []
+    for m in re.finditer(r"<accion>\s*(\{.*?\})\s*</accion>", t, re.S):
+        try: a = json.loads(m[1])
+        except ValueError: continue
+        k = a.get("nombre") or a.get("accion"); v = a.get("argumentos") if isinstance(a.get("argumentos"), dict) else {}
+        if isinstance(k, str): ac.append((k, {**v, "accion": k}))
+    t = re.sub(r"<accion>.*?(</accion>|$)", "", t, flags=re.S); t = re.sub(r"[*_`#]+|\[([^\]]*)\]\([^)]*\)", r"\1", t); return " ".join(t.split())[:1200], ac[:4]
+
+
 def piensa(lugar, modelo, charla):
     """charla: [{'role': 'user'|'assistant', 'content': texto}]. Devuelve (frase, [(que, datos)]) sin revisar."""
+    if lugar == "frecuencia": return de_frecuencia(charla)
     k = clave(lugar)
     if not k and lugar != "ollama":
         raise NoPude(f"Falta tu clave de {LUGARES[lugar]['nombre']}. Ponla en mi app")

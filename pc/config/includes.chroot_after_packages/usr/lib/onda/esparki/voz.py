@@ -1,5 +1,5 @@
 """Oido y voz de Esparki, todo dentro de la PC: el audio no sale a internet ni se guarda en disco."""
-import array, os, re, select, subprocess, sys, threading, time
+import array, collections, os, queue, re, subprocess, sys, threading, time
 sys.path.insert(0, "/usr/lib/onda/voz")
 MODELOS = "/usr/share/onda/voz"
 RITMO = 16000
@@ -18,6 +18,13 @@ def hilos():
     return max(1, min(4, (os.cpu_count() or 2) // 2))
 
 
+def libre():
+    """Gigas de memoria que quedan."""
+    try:
+        with open("/proc/meminfo") as f: return next(int(l.split()[1]) for l in f if l.startswith("MemAvailable")) / 1048576
+    except (OSError, StopIteration): return 0
+
+
 class Oido:
     def __init__(self):
         self.escribe = None; self.candado = threading.Lock(); self.usado = 0
@@ -34,13 +41,14 @@ class Oido:
         with self.candado: self._modelo()
 
     def descansa(self, segundos=600):
-        """Suelta la memoria del modelo si hace rato que nadie habla."""
+        """Suelta la memoria del modelo si hace rato que nadie habla y a la PC le hace falta."""
         with self.candado:
-            if self.escribe is not None and time.monotonic() - self.usado > segundos: self.escribe = None
+            if self.escribe is not None and time.monotonic() - self.usado > segundos and libre() < 2.5: self.escribe = None
 
     def texto(self, muestras):
         with self.candado:
-            r = self._modelo(); s = r.create_stream(); s.accept_waveform(RITMO, [0.0] * 4800 + list(muestras) + [0.0] * 6400); r.decode_stream(s)
+            import numpy as np
+            r = self._modelo(); s = r.create_stream(); s.accept_waveform(RITMO, np.concatenate([np.zeros(4800, np.float32), np.asarray(muestras, np.float32), np.zeros(6400, np.float32)])); r.decode_stream(s)
             t = re.sub(r"\[.*?\]|\(.*?\)|♪", "", s.result.text).strip()
         return t if re.search(r"\w", t) else ""
 
@@ -51,31 +59,137 @@ class Oido:
         c.silero_vad.min_silence_duration = silencio; c.silero_vad.min_speech_duration = 0.2; c.silero_vad.max_speech_duration = tope; c.sample_rate = RITMO; c.num_threads = 1
         return sherpa_onnx.VoiceActivityDetector(c, buffer_size_in_seconds=30)
 
+    def trozos(self, corta, nivel=None, fuente=None):
+        """El microfono de a 32 ms, con el volumen ya emparejado. Lo lee un hilo aparte: aunque aqui se este pensando, no se pierde nada."""
+        import numpy as np
+        p = subprocess.Popen(fuente or ["parec", "--format=s16le", f"--rate={RITMO}", "--channels=1", "--latency-msec=32", "--client-name=Esparki"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        q = queue.Queue()
+        def lee():
+            try:
+                while len(b := p.stdout.read(1024)) == 1024: q.put(b)
+            except (OSError, ValueError): pass
+            q.put(None)
+        threading.Thread(target=lee, daemon=True).start(); pico = 0.03
+        try:
+            while not corta():
+                try: b = q.get(timeout=0.25)
+                except queue.Empty: continue   # sin señal: se vuelve a mirar si hay que parar
+                if b is None: break
+                f = np.frombuffer(b, np.int16).astype(np.float32) / 32768
+                # Muchos microfonos de notebook llegan muy bajitos: se sube hasta 12 veces, segun lo mas fuerte de los ultimos segundos.
+                # Baja rapido: un golpe en la mesa no puede dejarla sorda un rato.
+                pico = max(0.03, pico * 0.992, float(np.abs(f).max())); f = f * min(12.0, max(1.0, 0.35 / pico))
+                if nivel: nivel(min(1.0, float(np.sqrt(np.mean(f * f))) * 9))
+                yield f
+        finally:
+            p.kill(); p.wait()
+
     def frases(self, corta, nivel=None, silencio=0.7, tope=12, fuente=None):
         """Va entregando cada frase oida (muestras). Termina cuando corta() es verdad."""
         v = self.detector(silencio, tope)
-        p = subprocess.Popen(fuente or ["parec", "--format=s16le", f"--rate={RITMO}", "--channels=1", "--latency-msec=50", "--client-name=Esparki"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        resto = b""; pico = 0.03
-        try:
-            while not corta():
-                if not select.select([p.stdout], [], [], 0.25)[0]: continue   # sin señal: se vuelve a mirar si hay que parar
-                b = os.read(p.stdout.fileno(), 1024 - len(resto))
-                if not b: break
-                resto += b
-                if len(resto) < 1024: continue
-                b, resto = resto, b""
-                a = array.array("h", b); f = [x / 32768 for x in a]
-                # Muchos microfonos de notebook llegan muy bajitos: se sube hasta 12 veces, segun lo mas fuerte de los ultimos segundos
-                pico = max(pico * 0.997, max(map(abs, f))); g = min(12.0, max(1.0, 0.35 / max(pico, 0.004))); f = [x * g for x in f] if g > 1 else f
-                if nivel: nivel(min(1.0, (sum(x * x for x in f) / len(f)) ** 0.5 * 9))
-                v.accept_waveform(f)
-                while not v.empty():
-                    m = list(v.front.samples); v.pop(); yield m
-            v.flush()
-            while not v.empty() and not corta():
+        for f in self.trozos(corta, nivel, fuente):
+            v.accept_waveform(f)
+            while not v.empty():
                 m = list(v.front.samples); v.pop(); yield m
-        finally:
-            p.kill(); p.wait()
+        v.flush()
+        while not v.empty() and not corta():
+            m = list(v.front.samples); v.pop(); yield m
+
+    def una(self, trozos, pausa=0.6, tope=15, espera=8, mientras=None, antes=()):
+        """Una frase, transcrita mientras se dice: cada rato se repasa entera en otro hilo y mientras(texto) recibe como va.
+        Asi al callar ya esta casi lista. Devuelve None si nadie hablo en «espera» segundos y "" si no se entendio."""
+        import numpy as np
+        v = self.detector(0.1, 30); previo = collections.deque(antes, maxlen=16); partes = []; en = False; quieto = pasado = 0.0
+        largo = voz_hasta = 0; hecho = [0, ""]; hilo = None; otra = 0
+        def repasa(x, hasta):
+            t = self.texto(x); hecho[:] = [hasta, t]
+            if mientras and t: mientras(t)
+        for f in trozos:
+            d = len(f) / RITMO; v.accept_waveform(f)
+            while not v.empty(): v.pop()
+            hay = v.is_speech_detected()
+            if not en:
+                previo.append(f); pasado += d
+                if hay: en = True; partes = list(previo); largo = voz_hasta = sum(map(len, partes))
+                elif pasado > espera: return None
+                continue
+            partes.append(f); largo += len(f)
+            if hay: voz_hasta = largo; quieto = 0
+            else: quieto += d
+            # Otro repaso cuando hay algo nuevo que oir, y siempre en cuanto hace una pausa: ese suele ser el definitivo
+            if (hilo is None or not hilo.is_alive()) and hecho[0] < voz_hasta and (largo - otra > RITMO * 0.45 or quieto >= 0.16):
+                otra = largo; hilo = threading.Thread(target=repasa, args=(np.concatenate(partes), voz_hasta), daemon=True); hilo.start()
+            if quieto >= pausa or largo > tope * RITMO and (quieto >= 0.25 or largo > tope * 1.4 * RITMO): break
+        if not en: return None
+        if hilo: hilo.join()
+        return hecho[1] if hecho[0] >= voz_hasta else self.texto(np.concatenate(partes))
+
+
+class Llamador:
+    """Espera a que digan «Oye Esparki». Es un oido chiquito hecho solo para eso: no escribe ni entiende lo demas, y casi no gasta.
+    Oye los sonidos y no las letras, porque al oido grande el nombre le sale escrito de mil formas."""
+    VENTANA = 32480   # casi dos segundos, que es lo que mira cada vez
+
+    def __init__(self, oido, umbral=0.5):
+        import numpy as np
+        self.np = np; self.oido = oido; self.umbral = umbral; self.dicho = ""; self.v = Oido.detector(0.1, 30); self.ult = collections.deque(maxlen=self.VENTANA // 512 + 4)
+        self.quieto = 99.0; self.van = 0; self.nota = 0.0; self.frase = []
+        try:
+            import onnxruntime as ort
+            o = ort.SessionOptions(); o.intra_op_num_threads = 1; o.inter_op_num_threads = 1; o.log_severity_level = 3; d = f"{MODELOS}/llamado"
+            self.mel, self.ras = (ort.InferenceSession(f"{d}/{x}.onnx", o, providers=["CPUExecutionProvider"]) for x in ("mel", "rasgos")); self.c = dict(np.load(f"{d}/cabeza.npz"))
+        except Exception as e:
+            print("llamador: sin el oido chiquito:", repr(e)[:120], flush=True); self.c = None; time.sleep(0.01)
+
+    def limpia(self):
+        """Borron y cuenta nueva, para que lo de antes no la llame otra vez."""
+        self.ult.clear(); self.v.reset(); self.quieto = 99.0; self.van = 0; self.nota = 0.0; self.frase = []; self.dicho = ""
+
+    def puntaje(self, x):
+        """De 0 a 1, que tanto suena a «Oye Esparki» lo que termina ahora."""
+        np = self.np; c = self.c
+        m = self.mel.run(None, {self.mel.get_inputs()[0].name: (x * 32767).astype(np.float32)[None]})[0].reshape(-1, 32)[-196:] / 10 + 2
+        r = self.ras.run(None, {self.ras.get_inputs()[0].name: np.stack([m[i:i + 76] for i in range(0, 121, 8)])[..., None].astype(np.float32)})[0].reshape(16, 96)
+        h = ((r - c["med"]) / c["des"]).T
+        for w, b, d in (("a_weight", "a_bias", 1), ("b_weight", "b_bias", 2)):
+            k = c[w]; n = h.shape[1] - 2 * d; h = np.maximum(sum(k[:, :, j] @ h[:, j * d:j * d + n] for j in range(3)) + c[b][:, None], 0)
+        h = np.maximum(c["d_weight"] @ h.reshape(-1) + c["d_bias"], 0)
+        return float(1 / (1 + np.exp(-(c["e_weight"] @ h + c["e_bias"])[0])))
+
+    def oye(self, f):
+        """Un trozo de microfono. Devuelve True cuando la acaban de llamar."""
+        self.ult.append(f); self.v.accept_waveform(f)
+        while not self.v.empty(): self.v.pop()
+        hay = self.v.is_speech_detected(); self.quieto = 0 if hay else self.quieto + len(f) / RITMO
+        if self.c is None: return self.a_la_antigua(f, hay)
+        self.van += len(f)
+        if self.quieto > 0.45 or self.van < 1280: return False      # en silencio no hay nada que mirar
+        self.van = 0; x = self.np.concatenate(self.ult)
+        if len(x) < self.VENTANA: x = self.np.concatenate([self.np.zeros(self.VENTANA - len(x), self.np.float32), x])
+        n = self.puntaje(x[-self.VENTANA:]); si = (n + self.nota) / 2 > self.umbral; self.nota = n
+        return si
+
+    def a_la_antigua(self, f, hay):
+        """Sin el oido chiquito (falta onnxruntime): con el grande, al terminar cada frase corta."""
+        from entiende import llama
+        if hay and not self.frase: self.frase = list(self.ult)[-16:]
+        elif self.frase: self.frase.append(f)
+        if not self.frase or self.quieto < 0.5: return False
+        x, self.frase = self.np.concatenate(self.frase), []
+        if len(x) > RITMO * 8: return False
+        t = self.oido.texto(x)
+        if llama(t): self.dicho = t; return True
+        return False
+
+    def resto(self):
+        """Lo ultimo que se oyo, por si la orden ya venia empezando."""
+        return list(self.ult)[-3:]
+
+
+def suena(cual):
+    """Un sonido corto de Onda, bajito y sin esperar a que termine."""
+    try: subprocess.Popen(["pw-play", "--volume", "0.5", f"/usr/share/sounds/Onda/stereo/{cual}.oga"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError: pass
 
 
 PASO = 0.065   # el servicio deja pasar uno cada 60 ms

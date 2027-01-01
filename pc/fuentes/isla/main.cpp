@@ -527,7 +527,8 @@ private Q_SLOTS:
     void llego(const QString &json)
     {
         const QJsonObject o = QJsonDocument::fromJson(json.toUtf8()).object();
-        fase = o.value(u"fase"_s).toString(u"nada"_s);
+        // Lo que se escribe en su chat se contesta alli: la isla no se mete
+        fase = o.value(u"chat"_s).toBool() ? u"nada"_s : o.value(u"fase"_s).toString(u"nada"_s);
         espera = o.value(u"espera"_s).toBool();
         if (fase != "nada"_L1) texto = o.value(u"texto"_s).toString();
         Q_EMIT cambio();

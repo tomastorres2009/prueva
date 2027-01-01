@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.append(
 import dbus, dbus.service
 from dbus.mainloop.glib import DBusGMainLoop, threads_init
 from gi.repository import GLib
-import hace, modelos, rutinas, voz
+import dictado, hace, modelos, rutinas, voz
 from entiende import debajo, entiende, llama, plano, sin_llamada
 from hace import NoPude
 
@@ -42,13 +42,15 @@ class Esparki(dbus.service.Object):
         super().__init__(dbus.service.BusName(NOMBRE, bus, do_not_queue=True), RUTA)
         self.op = {**DEFECTO, **lee(CONF, {})}
         self.charla = []                       # lo que se le manda al modelo
-        self.vista = lee(f"{GUARDA}/charla.json", [])[-60:]
+        self.vista = lee(f"{GUARDA}/charla.json", [])[-200:]
+        self.hablado = False; self.escrita = False   # si se contesta con la voz; si se esta charlando por escrito en su app
+        self.atenta = False; self.tanda = 0
         self.pendientes = lee(f"{GUARDA}/recordatorios.json", [])
         self.oculto = False; self.permiso = 0   # por debajo; hasta cuando vale «te autorizo a todo»
         self.espera = None                     # accion delicada sin confirmar: [(que, datos)]
         self.oido, self.boca = voz.Oido(), voz.Boca(); self.boca.nivel = self.nivel
         self.corta = threading.Event(); self.oyendo = False
-        self.fase = "nada"; self.t_fase = 0; self.ultimo_nivel = 0
+        self.ultimo = ""; self.fase = "nada"; self.t_fase = 0; self.ultimo_nivel = 0
         self.cola = queue.Queue()              # un solo hilo hace las cosas, en orden
         threading.Thread(target=self.trabaja, daemon=True).start()
         threading.Thread(target=self.atento, daemon=True).start()
@@ -65,13 +67,12 @@ class Esparki(dbus.service.Object):
     def pon(self, fase, texto=""):
         self.fase = fase; self.t_fase = time.monotonic()
         if self.oculto and fase not in ("pregunta", "oye", "nada"): return   # por debajo solo aparece si necesita permiso
-        GLib.idle_add(self.Cambio, json.dumps({"fase": fase, "texto": texto, "espera": self.espera}, ensure_ascii=False))
+        GLib.idle_add(self.Cambio, json.dumps({"fase": fase, "texto": texto, "espera": self.atenta, "chat": self.escrita}, ensure_ascii=False))
 
-    espera = False
     def pon_espera(self, si):
         """La isla muestra la esfera apagada solo mientras de verdad oye por si la llaman: quien mira sabe si el microfono esta en uso."""
-        if si != self.espera:
-            self.espera = si; GLib.idle_add(self.Cambio, json.dumps({"fase": "nada" if self.oculto else self.fase, "texto": "", "espera": si}))
+        if si != self.atenta:
+            self.atenta = si; GLib.idle_add(self.Cambio, json.dumps({"fase": "nada" if self.oculto else self.fase, "texto": "", "espera": si, "chat": self.escrita}))
 
     def nivel(self, n):
         t = time.monotonic()
@@ -79,7 +80,7 @@ class Esparki(dbus.service.Object):
 
     def anota(self, quien, texto):
         m = {"quien": quien, "texto": texto, "hora": int(time.time())}
-        self.vista = (self.vista + [m])[-60:]; guarda(f"{GUARDA}/charla.json", self.vista)
+        self.vista = (self.vista + [m])[-200:]; guarda(f"{GUARDA}/charla.json", self.vista)
         GLib.idle_add(self.Mensaje, json.dumps(m, ensure_ascii=False))
 
     def alerta(self, tipo, titulo, texto=""):
@@ -93,31 +94,39 @@ class Esparki(dbus.service.Object):
         while True:
             que, dato = self.cola.get()
             try:
-                self.oye(dato) if que == "oye" else (self.procesa(dato["texto"], dato["voz"]), dato["voz"] and self.y_mas()) if que == "texto" else self.confirma(dato["si"], dato["voz"])
+                if que == "oye": self.hablado, self.escrita = True, False; self.oye(dato)
+                elif que == "llamada":
+                    self.hablado, self.escrita = True, False
+                    try: self.oye("Dime", trozos=dato[0], antes=dato[1])
+                    finally: dato[2].set()
+                elif que == "dicta": self.escrita = False; self.dicta()
+                elif que == "texto":
+                    self.hablado, self.escrita = dato["habla"], dato["chat"]; self.procesa(dato["texto"], dato["voz"])
+                    if dato["voz"]: self.y_mas()
+                else: self.confirma(dato["si"], dato["voz"])
             except NoPude as e:
                 self.contesta(str(e), False)
             except Exception as e:
                 print("trabaja:", repr(e), flush=True); self.contesta("Algo me falló haciendo eso", False)
             if self.cola.empty() and self.fase != "pregunta":
-                time.sleep(1.6 if self.fase == "habla" else 0)
+                fin = time.monotonic() + (1.6 if self.fase == "habla" else min(9, 2.5 + len(self.ultimo) / 15) if self.fase == "dice" and not self.escrita else 0)
+                while self.cola.empty() and self.fase != "nada" and time.monotonic() < fin: time.sleep(0.05)
                 if self.cola.empty() and self.fase != "pregunta": self.pon("nada"); self.oculto = False
 
-    def oye(self, saludo="", sigue=False):
-        """Escucha una frase y la atiende. Se rinde a los ocho segundos de silencio."""
+    def oye(self, saludo="", sigue=False, trozos=None, antes=()):
+        """Escucha una frase y la atiende; lo que va entendiendo se ve en la isla. Se rinde a los ocho segundos de silencio."""
         if not voz.hay(): raise NoPude("Falta la voz en esta instalación. Puedes escribirme en mi app")
         self.boca.calla(); self.corta.clear(); self.oyendo = True; self.pon("oye", saludo)
         threading.Thread(target=self.oido.calienta, daemon=True).start()   # el modelo se carga mientras se habla
-        tope = time.monotonic() + (30 if self.espera else 5 if sigue else 8); m = None   # una confirmacion se espera con calma
         try:
-            for m in self.oido.frases(lambda: self.corta.is_set() or time.monotonic() > tope, self.nivel): break
+            t = self.oido.una(trozos or self.oido.trozos(self.corta.is_set, self.nivel), antes=antes, espera=30 if self.espera else 5 if sigue else 8,   # una confirmacion se espera con calma
+                              mientras=lambda t: self.oyendo and self.fase == "oye" and self.pon("oye", t))
         except OSError: raise NoPude("No encontré el micrófono") from None
         finally: self.oyendo = False
         if self.corta.is_set(): return
-        if not m and sigue: return      # no quiso decir nada mas: se despide callado
-        if not m:
+        if t is None and sigue: return      # no quiso decir nada mas: se despide callado
+        if t is None:
             self.contesta("No te oí. Revisa el micrófono en Ajustes", False) if self.espera is None else self.confirma(False, True); return
-        self.pon("piensa", "")
-        t = self.oido.texto(m)
         if not t:
             if not sigue: self.contesta("No te entendí, ¿me lo repites?", True)
             return
@@ -125,12 +134,21 @@ class Esparki(dbus.service.Object):
         self.procesa(t, True)
         self.y_mas()
 
+    def dicta(self):
+        """Escribe lo que se hable en la casilla donde esta el cursor, hasta que se apague, se calle un rato o diga «para de escribir»."""
+        if not voz.hay(): raise NoPude("Falta la voz en esta instalación")
+        self.boca.calla(); self.corta.clear(); self.oyendo = True; self.pon("dicta", "Habla, yo escribo")
+        threading.Thread(target=self.oido.calienta, daemon=True).start()
+        try: dictado.corre(self.oido, self.oido.trozos(self.corta.is_set, self.nivel), self.corta.is_set, lambda t: self.fase == "dicta" and self.pon("dicta", t), self.alerta)
+        except OSError: self.alerta("cuidado", "No encontré el micrófono", "Revísalo en Ajustes, Sonido")
+        finally: self.oyendo = False; self.pon("nada")
+
     def y_mas(self):
         """Charla seguida: tras contestar deja el oido abierto unos segundos, sin que haya que volver a llamarla."""
         if self.op["seguida"] and self.op["habla"] and self.espera is None and not self.oculto and not self.corta.is_set() and self.cola.empty() and self.fase in ("habla", "listo"): self.oye("¿Algo más?", True)
 
     def procesa(self, t, con_voz=False):
-        t = t.strip()[:2000]; self.anota("tu", t); self.pon("piensa", t); p = sin_llamada(t)
+        t = t.strip()[:2000]; self.tanda += 1; yo = self.tanda; self.anota("tu", t); self.pon("piensa", "" if self.escrita else t); p = sin_llamada(t)
         if re.search(TODO, p) or self.espera is not None and re.search(SI_TODO, p) and not entiende(t):
             self.permiso = time.monotonic() + RATO
             if self.espera is not None: return self.confirma(True, con_voz)
@@ -153,15 +171,21 @@ class Esparki(dbus.service.Object):
             if acciones: return self.ejecuta(acciones, "", con_voz)
         acciones, dice = entiende(t), ""
         if not acciones and p:
-            if not self.op["lugar"] or not self.op["modelo"]:
+            lugar, modelo = self.op["lugar"], self.op["modelo"]
+            if (not lugar or not modelo) and modelos.con_frecuencia(): lugar, modelo = "frecuencia", "esparki"      # quien entro con su cuenta ya tiene con quien conversar
+            if not lugar or not modelo:
                 self.espera = [("buscar", {"que": sin_llamada(t) and re.sub(r"^\W*(?:oye\W+)?(?:esparki|sparky)\W+", "", t, flags=re.I), "sitio": "google"})]
                 return self.pregunta("Eso no lo sé hacer solo. ¿Lo busco en Google?", con_voz)
             self.charla = (self.charla + [{"role": "user", "content": t}])[-16:]
             while self.charla and self.charla[0]["role"] != "user": self.charla.pop(0)
             try:
-                dice, acciones = modelos.piensa(self.op["lugar"], self.op["modelo"], self.charla)
+                dice, acciones = modelos.piensa(lugar, modelo, self.charla)
             except NoPude:
-                self.charla.pop(); raise
+                self.charla.pop()
+                if yo != self.tanda: return
+                raise
+            if yo != self.tanda:      # la persona le dijo que parara mientras pensaba
+                self.charla.pop(); return
             self.charla.append({"role": "assistant", "content": json.dumps({"decir": dice, "acciones": [{"accion": q, **{k: v for k, v in d.items() if k != "accion"}} for q, d in acciones]}, ensure_ascii=False)})
         self.ejecuta(acciones, dice, con_voz)
 
@@ -190,8 +214,8 @@ class Esparki(dbus.service.Object):
 
     def pregunta(self, q, con_voz):
         self.anota("esparki", q); self.pon("pregunta", q)
-        if con_voz or self.oculto:   # por debajo no hay ventana que mirar: se pregunta y se responde hablando
-            self.habla(q); self.cola.put(("oye", q))
+        if con_voz or self.oculto and not self.escrita:   # por debajo no hay ventana que mirar: se pregunta y se responde hablando
+            self.hablado = True; self.habla(q); self.cola.put(("oye", q))
 
     def confirma(self, si, con_voz=False):
         e, self.espera = self.espera, None
@@ -203,30 +227,37 @@ class Esparki(dbus.service.Object):
         self.anota("esparki", t)
         if self.oculto:
             self.alerta("bien", "Esparki terminó" if len(t) > 70 else t, t if len(t) > 70 else ""); return
+        self.ultimo = t
+        if not self.hablado or not self.op["habla"]: self.pon("dice", t); return      # a lo escrito se contesta escrito
         self.pon("habla", t); self.habla(t)
         if repite: self.cola.put(("oye", ""))
 
     def habla(self, t):
-        if not self.op["habla"] or not voz.hay(): return time.sleep(min(6, 1.2 + len(t) / 22))
+        if not self.op["habla"] or not voz.hay(): return
         try: self.boca.dice(t, self.op["ritmo"])
         except OSError as e: print("boca:", e, flush=True)
 
     # --- «Oye Esparki»: espera apagada en la isla, atiende y vuelve a esperar. Se apaga en su app, Voz ---
     def atento(self):
+        if voz.libre() > 3.5 and voz.hay(): self.oido.calienta()      # con memoria de sobra, el oido queda listo desde que se entra
         while True:
             if not self.op["llamado"] or not voz.hay() or self.fase != "nada":
                 if not self.op["llamado"]: self.pon_espera(False)
-                self.oido.descansa(); time.sleep(1); continue
-            self.pon_espera(True)
+                self.oido.descansa(); time.sleep(0.2 if self.op["llamado"] else 1); continue
+            self.pon_espera(True); mio = False; tr = None; t0 = time.monotonic()
             try:
-                for m in self.oido.frases(lambda: not self.op["llamado"] or self.fase != "nada", silencio=0.5, tope=7):
-                    if len(m) > voz.RITMO * 7: continue
-                    t = self.oido.texto(m)
-                    if llama(t):
-                        self.pon("piensa"); self.cola.put(("texto", {"texto": t, "voz": True}) if sin_llamada(t) else ("oye", "Dime")); break
+                lla = self.lla = getattr(self, "lla", None) or voz.Llamador(self.oido); lla.limpia(); tr = self.oido.trozos(lambda: self.corta.is_set() if mio else not self.op["llamado"] or self.fase != "nada", lambda n: mio and self.nivel(n))
+                for f in tr:
+                    if lla.oye(f): mio = True; break
+                if mio and lla.dicho: self.pon("piensa"); self.cola.put(("texto", {"texto": lla.dicho, "voz": True, "habla": True, "chat": False}) if sin_llamada(lla.dicho) else ("oye", "Dime"))
+                elif mio:      # el mismo microfono sigue abierto: la orden puede venir pegada al llamado
+                    self.corta.clear(); self.pon("oye", "Dime"); voz.suena("bell"); hecho = threading.Event(); self.cola.put(("llamada", (tr, lla.resto(), hecho))); hecho.wait(60)
             except Exception as e:
-                print("atento:", repr(e), flush=True); self.pon_espera(False)
-            time.sleep(1.5)
+                print("atento:", repr(e), flush=True); self.pon_espera(False); time.sleep(1.5)
+            finally:
+                try: tr and tr.close()      # suelta el microfono
+                except ValueError: pass
+            if not mio and self.fase == "nada" and time.monotonic() - t0 < 2: time.sleep(3)      # sin microfono: no insistir a cada rato
 
     # --- tiempo ---
     def temporizador(self, min):
@@ -248,26 +279,87 @@ class Esparki(dbus.service.Object):
     @dbus.service.method(NOMBRE)
     def Escucha(self):
         """El atajo: empieza a oir; si ya oye o habla, se calla."""
-        if self.oyendo or self.fase in ("oye", "habla", "pregunta"):
+        if self.oyendo or self.fase in ("oye", "habla", "pregunta", "dice", "dicta"):
             self.corta.set(); self.boca.calla(); self.espera = None; self.pon("nada")
         elif self.fase == "nada":
             self.pon("oye"); self.cola.put(("oye", ""))
 
+    def manda(self, t, habla=False, chat=False):
+        self.boca.calla()
+        if self.oyendo: self.corta.set()
+        self.cola.put(("texto", {"texto": str(t), "voz": False, "habla": habla, "chat": chat}))
+
     @dbus.service.method(NOMBRE, in_signature="s")
     def Texto(self, t):
-        self.boca.calla(); self.cola.put(("texto", {"texto": str(t), "voz": False}))
+        """Lo que se le escribe desde el buscador o la consola: contesta escrito, en la isla."""
+        self.manda(t)
+
+    @dbus.service.method(NOMBRE, in_signature="s")
+    def Rutina(self, t): self.manda(t, habla=True)
+
+    @dbus.service.method(NOMBRE, in_signature="s")
+    def Escribe(self, t):
+        """Lo que se le escribe en su chat: la respuesta se queda en el chat."""
+        self.manda(t, chat=True)
+
+    @dbus.service.method(NOMBRE, out_signature="b")
+    def Dicta(self):
+        """Prende y apaga el dictado. Devuelve si quedo prendido."""
+        if self.fase == "dicta": self.corta.set(); return False
+        self.boca.calla()
+        if self.oyendo: self.corta.set()
+        self.fase = "dicta"; self.cola.put(("dicta", None)); return True
+
+    @dbus.service.method(NOMBRE)
+    def Para(self):
+        """Deja de pensar lo que se le pidio."""
+        self.tanda += 1; self.boca.calla(); self.corta.set()
+        if self.fase in ("piensa", "dice", "habla"): self.pon("nada")
+
+    @dbus.service.method(NOMBRE, in_signature="s")
+    def Lee(self, t):
+        """Lee en voz alta un mensaje del chat; con vacio se calla."""
+        self.boca.calla()
+        if str(t) and voz.hay(): threading.Thread(target=self.boca.dice, args=(str(t)[:4000], self.op["ritmo"]), daemon=True).start()
 
     @dbus.service.method(NOMBRE, in_signature="b")
     def Confirma(self, si):
         self.corta.set(); self.boca.calla(); self.cola.put(("si", {"si": bool(si), "voz": False}))
 
+    # Las conversaciones de antes quedan guardadas en su carpeta, solo para la persona
+    def aparta(self):
+        """Guarda la conversacion que esta abierta entre las de antes."""
+        dicho = next((m["texto"] for m in self.vista if m["quien"] == "tu"), "")
+        if dicho:
+            l = lee(f"{GUARDA}/charlas.json", []); l = [x for x in l if x["id"] != self.vista[0]["hora"]]
+            guarda(f"{GUARDA}/charlas.json", [{"id": self.vista[0]["hora"], "titulo": dicho[:60], "hora": self.vista[-1]["hora"], "l": self.vista}, *l][:60])
+
+    def abre(self, l):
+        self.tanda += 1; self.vista = l; guarda(f"{GUARDA}/charla.json", l)
+        self.charla = [{"role": "user" if m["quien"] == "tu" else "assistant", "content": m["texto"]} for m in l][-16:]
+
+    @dbus.service.method(NOMBRE)
+    def Nueva(self): self.aparta(); self.abre([])
+
+    @dbus.service.method(NOMBRE, out_signature="s")
+    def Charlas(self): return json.dumps([{k: x[k] for k in ("id", "titulo", "hora")} for x in lee(f"{GUARDA}/charlas.json", [])], ensure_ascii=False)
+
+    @dbus.service.method(NOMBRE, in_signature="s")
+    def Retoma(self, i):
+        x = next((x for x in lee(f"{GUARDA}/charlas.json", []) if x["id"] == int(i)), None)
+        if x:
+            self.aparta(); guarda(f"{GUARDA}/charlas.json", [y for y in lee(f"{GUARDA}/charlas.json", []) if y["id"] != int(i)]); self.abre(x["l"])
+
+    @dbus.service.method(NOMBRE, in_signature="s")
+    def Borra(self, i): guarda(f"{GUARDA}/charlas.json", [x for x in lee(f"{GUARDA}/charlas.json", []) if x["id"] != int(i)])
+
     @dbus.service.method(NOMBRE)
     def Olvida(self):
-        self.charla = []; self.vista = []; guarda(f"{GUARDA}/charla.json", [])
+        self.abre([]); guarda(f"{GUARDA}/charlas.json", [])
 
     @dbus.service.method(NOMBRE, out_signature="s")
     def Estado(self):
-        return json.dumps({**self.op, "fase": self.fase, "espera": self.espera, "voz": voz.hay(), "charla": self.vista, "recordatorios": self.pendientes, "lugares": [{"id": k, "nombre": v["nombre"], "claves": v["claves"]} for k, v in modelos.LUGARES.items()]}, ensure_ascii=False)
+        return json.dumps({**self.op, "fase": self.fase, "espera": self.atenta, "frecuencia": modelos.con_frecuencia(), "voz": voz.hay(), "charla": self.vista, "recordatorios": self.pendientes, "lugares": [{"id": k, "nombre": v["nombre"], "claves": v["claves"]} for k, v in modelos.LUGARES.items()]}, ensure_ascii=False)
 
     @dbus.service.method(NOMBRE, in_signature="ss", out_signature="s")
     def Opcion(self, k, v):

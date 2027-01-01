@@ -5,6 +5,7 @@ Hoja { id: h
     Connections { target: sis; function onLinea(id, t) { if (id !== "voz") return; let r = {}; try { r = JSON.parse(t) } catch (e) { } if (r.va !== undefined) h.va = r.va; if (r.error) h.error = r.error; if (r.l) h.v = r } function onTermino(id, c) { if (id === "voz") h.baja = "" } }
     izquierda: [ Tarjeta { titulo: "Cómo la llamas"
         Fila { dice: "Atajo"; valor: "Windows + Espacio" }
+        Fila { dice: "Dictar en cualquier parte"; valor: "Windows + Mayús + H" }
         FilaSi { dice: "Decir «Oye Esparki»"; abajo: "El micrófono queda atento. Nada sale de tu PC"; puesto: app.estado.llamado; onCambia: v => app.opcion("llamado", v) } },
       Tarjeta { titulo: "Su voz"
         Repeater { model: h.v.l; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre; abajo: h.baja === modelData.id ? "Bajando " + Math.round(h.va * 100) + " %" : modelData.dice
@@ -13,7 +14,7 @@ Hoja { id: h
       Tarjeta { titulo: "Cómo responde"
         FilaSi { dice: "Trabajar por debajo"; abajo: "Solo aparece si necesita permiso"; puesto: app.estado.debajo === true; onCambia: v => app.opcion("debajo", v) }
         FilaSi { dice: "Charla seguida"; abajo: "Tras responder te sigue oyendo unos segundos"; puesto: app.estado.seguida !== false; enabled: app.estado.habla; onCambia: v => app.opcion("seguida", v) }
-        FilaSi { dice: "Responder hablando"; puesto: app.estado.habla; onCambia: v => app.opcion("habla", v) }
+        FilaSi { dice: "Responder hablando"; abajo: "Cuando le hablas. A lo escrito contesta escrito"; puesto: app.estado.habla; onCambia: v => app.opcion("habla", v) }
         Fila { dice: "Velocidad"; Deslizador { dice: "Velocidad"; width: 170; valor: (app.estado.ritmo - 0.7) / 0.8; onSuelta: v => app.opcion("ritmo", Math.round((0.7 + v * 0.8) * 20) / 20) } } } ]
     derecha: [ Tarjeta { titulo: "Privacidad"
         Fila { dice: "Tu voz"; valor: app.estado.voz ? "Se entiende en tu PC" : "Voz sin instalar" }

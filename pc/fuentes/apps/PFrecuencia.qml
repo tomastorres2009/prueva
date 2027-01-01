@@ -40,6 +40,8 @@ Hoja { id: h
             Fila { dice: "Última vez"; valor: h.hace_(h.d.ultima) }
             Fila { dice: "Guardar los de esta PC"; Boton { dice: h.yendo === "sube" ? "Guardando…" : "Guardar"; enabled: !h.yendo; onToque: h.hace("sube", ["sube"], "Guardados en tu cuenta") } }
             Fila { dice: "Traer los de mi cuenta"; Boton { dice: h.yendo === "baja" ? "Trayendo…" : "Traer"; enabled: !h.yendo; onToque: h.hace("baja", ["baja"], "Listo: así se ve tu Onda") } } },
+        Tarjeta { titulo: "Esparki"
+            Fila { linea: false; dice: h.d.entro ? "Conectado a tu cuenta" : "Sin conectar"; abajo: h.d.entro ? "Conversa con el Esparki de Frecuencia. Al cerrar sesión se desconecta" : "Se conecta solo cuando entres con tu cuenta"; flecha: true; onToque: sis.abre(["onda-esparki", "modelos"]) } },
         Tarjeta { titulo: "Llevar en un archivo"
             Fila { dice: "Guardar mis ajustes"; abajo: "Para otra PC, o antes de reinstalar"; Boton { dice: "Guardar"; enabled: !h.yendo; onToque: guarda.open() } }
             Fila { dice: "Traer de un archivo"; Boton { dice: "Elegir"; enabled: !h.yendo; onToque: trae.open() } } },

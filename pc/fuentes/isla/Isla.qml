@@ -18,7 +18,7 @@ Item {
     readonly property real k: abierta ? 1 : gustos.escala      // tamaño elegido en Ajustes; abierta mide siempre igual
     readonly property bool conRepisa: repisa.llega || repisa.sale || repisaAbierta
     property bool repisaAbierta: false
-    readonly property string estado: hablando ? (esparki.fase === "piensa" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : mensaje ? "mensaje" : tomada ? "captura" : une ? "enlace" : larguea ? "larga" : clau.usa ? "claude" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : graba ? "graba" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
+    readonly property string estado: hablando ? (esparki.fase === "piensa" || esparki.fase === "dicta" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : mensaje ? "mensaje" : tomada ? "captura" : une ? "enlace" : larguea ? "larga" : clau.usa ? "claude" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : graba ? "graba" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
 
     readonly property bool hablando: esparki.fase !== "nada"
     onHablandoChanged: if (hablando) abierta = false
@@ -199,7 +199,7 @@ Item {
         readonly property var medidas: ({ quieta: [gustos.reposo === "fecha" ? 156 : gustos.reposo === "hora" ? 124 : 62, 38], musica: [288, 40], tiempo: [128, 38], enlace: [Math.min(430, 158 + Math.max(unT.implicitWidth, unX.implicitWidth)), 68], aviso: [Math.min(320, avisoT.implicitWidth + 60), 40], abierta: [440, panel.implicitHeight + 32],
             captura: [430, 84], larga: [340, 52], claude: [Math.min(430, 108 + Math.max(kT.implicitWidth, kX.implicitWidth)), 56], graba: [grabacion.fase === "graba" || grabacion.fase === "pausa" ? 138 : 196, 38],
             mensaje: [430, raiz.escribiendo ? Math.min(meX.implicitHeight, 72) + 104 : 64],
-            alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], subtitulos: [subs.nota ? suT.implicitWidth + 60 : subs.ancha ? 700 : 400, Math.max(42, suT.height + 22)], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
+            alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [esparki.fase === "dicta" ? 400 : Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], subtitulos: [subs.nota ? suT.implicitWidth + 60 : subs.ancha ? 700 : 400, Math.max(42, suT.height + 22)], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
         y: raiz.abierta ? 8 : 12
         readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos", "captura", "larga", "claude"].indexOf(raiz.estado) >= 0
@@ -364,9 +364,9 @@ Item {
         }
         Capa {
             de: "piensa"
-            Esfera { id: piE; x: 9; lado: 28; ligera: true; ola: raiz.estado === "piensa" ? "piensa" : ""; anchors.verticalCenter: parent.verticalCenter }
-            Letra { id: piT; anchors { left: piE.right; leftMargin: 11; right: parent.right; rightMargin: 46; verticalCenter: parent.verticalCenter } text: esparki.texto || "Pensando" }
-            Onda { anchors { right: parent.right; rightMargin: 17; verticalCenter: parent.verticalCenter } alto: 16; viva: raiz.estado === "piensa" }
+            Esfera { id: piE; x: 9; lado: 28; ligera: true; ola: raiz.estado !== "piensa" ? "" : esparki.fase === "dicta" ? "oye" : "piensa"; voz: piO.voz; anchors.verticalCenter: parent.verticalCenter }
+            Letra { id: piT; anchors { left: piE.right; leftMargin: 11; right: parent.right; rightMargin: 46; verticalCenter: parent.verticalCenter } elide: esparki.fase === "dicta" ? Text.ElideLeft : Text.ElideRight; text: esparki.texto || "Pensando" }
+            Onda { id: piO; property real voz: 0; anchors { right: parent.right; rightMargin: 17; verticalCenter: parent.verticalCenter } alto: 16; viva: raiz.estado === "piensa" && (esparki.fase !== "dicta" || voz > 0.12); Connections { target: esparki; function onNivel(n) { piO.voz = n } } }
         }
         // --- Esparki: oye, contesta o pide permiso ---
         Item {

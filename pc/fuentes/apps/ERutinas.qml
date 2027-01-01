@@ -10,7 +10,7 @@ Hoja { id: h
     arriba: Letra { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 14; color: h.error ? "#ffd0c8" : "#ffffff"; text: h.error || "Dices una frase y Esparki hace varias cosas seguidas. Cada paso es algo que ya le dirías. También «escribe…» y «toca…», para repetir tareas en cualquier programa." }
     izquierda: [ Tarjeta { titulo: "Tus rutinas"
             Repeater { model: h.l; Fila { required property var modelData; required property int index; linea: index > 0; dice: modelData.nombre; abajo: h.cuando(modelData) + ". " + modelData.pasos.length + (modelData.pasos.length === 1 ? " paso" : " pasos")
-                Row { spacing: 6; Boton { dice: "Probar"; onToque: { app.pagina = ""; app.dile("Texto", [modelData.nombre]) } } Boton { dice: "Cambiar"; onToque: { h.error = ""; h.ed = JSON.parse(JSON.stringify(modelData)) } } } } }
+                Row { spacing: 6; Boton { dice: "Probar"; onToque: { app.pagina = ""; app.dile("Escribe", [modelData.nombre]) } } Boton { dice: "Cambiar"; onToque: { h.error = ""; h.ed = JSON.parse(JSON.stringify(modelData)) } } } } }
             Fila { linea: h.l.length > 0; dice: "Rutina nueva"; flecha: true; onToque: { h.error = ""; h.ed = { nombre: "", pasos: ["", ""], hora: "", dias: [] } } } } ]
     derecha: Tarjeta { visible: !!h.ed; titulo: h.ed && h.ed.id ? "Cambiar" : "Nueva"
         Campo { id: cn; Layout.fillWidth: true; Layout.topMargin: 4; pista: "Lo que vas a decir"; property string de: h.ed ? h.ed.nombre : ""; onDeChanged: if (text !== de) text = de; onTextChanged: if (h.ed && text !== h.ed.nombre) h.cambia({ nombre: text }) }

@@ -49,7 +49,7 @@ def main(a):
     if len(a) == 2 and a[0] == "corre":
         r = next((x for x in lista() if x["id"] == a[1]), None)
         if not r: raise Mal("Esa rutina ya no está")
-        subprocess.run(["gdbus", "call", "--session", "-d", "org.onda.Esparki", "-o", "/org/onda/Esparki", "-m", "org.onda.Esparki.Texto", r["nombre"]], capture_output=True, timeout=20); return {"si": True}
+        subprocess.run(["gdbus", "call", "--session", "-d", "org.onda.Esparki", "-o", "/org/onda/Esparki", "-m", "org.onda.Esparki.Rutina", r["nombre"]], capture_output=True, timeout=20); return {"si": True}
     if len(a) == 2 and a[0] == "tecla":
         r = next((x for x in lista() if str(x.get("tecla") or 0) == a[1] != "0"), None)
         if r: return main(["corre", r["id"]])
