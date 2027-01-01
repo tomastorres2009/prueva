@@ -1,7 +1,14 @@
 """Que Claude vea y maneje la PC: apagado no puede nada, prenderlo pide la clave, ve, toca, escribe y ordena; lo de administrador lo acepta la persona, y pararlo corta todo."""
 from pasos import *
 import base64, json, re, shlex
-CLAVE = "mareazul72"; va, fin = cuenta(); m = Maquina(disco("claude"), f"{AQUI}/onda.iso", "claude"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(50); m.sh("pkill onda-bienvenida"); al_dia(m); time.sleep(6)
+CLAVE = "mareazul72"; va, fin = cuenta(); m = Maquina(disco("claude"), f"{AQUI}/onda.iso", "claude"); m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "escritorio", 300); time.sleep(50); m.sh("pkill onda-bienvenida"); al_dia(m)
+if os.environ.get("ARREGLOS") == "si":      # el atajo nuevo se anota al entrar, como despues de actualizar y reiniciar
+    m.sh("loginctl terminate-user onda; sleep 4; systemctl restart sddm", 60)
+    for _ in range(3):
+        time.sleep(40)
+        if m.sh("pgrep -x plasmashell", 15, True): break
+        m.sh("systemctl restart sddm", 40)
+    time.sleep(45); m.sh("pkill onda-bienvenida")
 # la sesion de prueba deja hacer todo sin clave: aca se pone como en una PC instalada
 m.sh(f"echo onda:{CLAVE} | chpasswd; ls /etc/polkit-1/rules.d /usr/share/polkit-1/rules.d /var/lib/polkit-1 2>/dev/null; grep -lis live /etc/polkit-1/rules.d/* /usr/share/polkit-1/rules.d/*; rm -f /etc/polkit-1/rules.d/*live* /usr/share/polkit-1/rules.d/*live*; id onda; systemctl restart polkit; ls -l /usr/lib/onda/claude*.py")
 m.trae_a("pruebas/claude_dentro.py", "/tmp/dentro.py"); P = mano(m)
@@ -25,7 +32,7 @@ va("una orden que engaña a la vista no pasa", "NO La orden tiene" in C("adminis
 suelto(dentro("administrador", {"orden": "id -u > /root/hecho; echo listo-raiz", "motivo": "probar"})); time.sleep(6); m.foto("pide-administrador"); r = C("pantalla"); va("mientras se escribe la clave no mira", "NO La persona está escribiendo su clave" in r); va("ni toca", "NO La persona está" in C("teclado", {"texto": "a"})); m.sh("ls /root/hecho 2>&1"); m.escribe(CLAVE); m.tecla("ret"); va("con la clave lo hace", llega("listo-raiz") and m.sh("cat /root/hecho", calla=True).strip().endswith("0"))
 suelto(dentro("administrador", {"orden": "touch /root/no", "motivo": "probar"})); time.sleep(6); m.foto("pregunta-otra-vez"); m.tecla("esc"); va("si dice que no, no se hace", llega("NO La persona no dio el permiso") and "si" not in m.sh("[ -e /root/no ] && echo si", calla=True).split())
 m.sh("loginctl lock-sessions"); time.sleep(5); va("bloqueada no mira", "NO La pantalla está bloqueada" in C("pantalla")); m.sh("loginctl unlock-sessions"); time.sleep(4)
-m.abre("onda-ajustes", "claude"); time.sleep(8); m.foto("ajustes"); m.sh("pkill -x onda-ajustes")
+d = P("onda claude", calla=True); va("el diario dice lo que paso", "Aceptaste y se hizo como administrador: id -u" in d or "No se hizo" in d); P("cat ~/.local/state/onda/claude.jsonl"); m.abre("onda-ajustes", "claude"); time.sleep(8); m.foto("ajustes"); m.sh("pkill -x onda-ajustes")
 suelto(dentro("orden", {"orden": "sleep 987", "tope": 1000})); time.sleep(4); va("la orden larga anda", "si" in m.sh("pgrep -f '^sleep 987' && echo si", calla=True)); m.tecla("ctrl", "alt", "esc"); time.sleep(6); m.foto("parado")
 va("Ctrl + Alt + Esc lo para y corta la orden", "nada" in m.sh("pgrep -f '^sleep 987' || [ -e /run/onda-claude/1000 ] || [ -e /run/user/1000/onda-claude.sock ] || echo nada", calla=True)); va("y ya no puede", "NO El control" in C("pantalla"))
 P("onda claude; onda claude olvida; cat ~/.config/Claude/claude_desktop_config.json"); c = P("cat ~/.config/Claude/claude_desktop_config.json", calla=True); va("al desconectar queda lo de antes", '"otro"' in c and "claude.py" not in c)

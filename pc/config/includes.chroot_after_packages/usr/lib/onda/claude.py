@@ -183,8 +183,8 @@ class Manos:
     def abre(self, d):
         import hace
         q = str(d["que"]).strip(); suelta = hace.suelta
-        # cada programa en su propio lugar: apagar el control no cierra lo que se abrio
-        hace.suelta = lambda *o: subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--", *o], stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
+        # cada programa en su propio lugar: apagar el control no cierra lo que se abrio. ExitType: gtk-launch termina enseguida y el programa tiene que seguir
+        hace.suelta = lambda *o: subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "-p", "ExitType=cgroup", "--", *o], stdin=subprocess.DEVNULL, capture_output=True, timeout=20)
         try:
             r = os.path.expanduser(q)
             if re.match(r"https?://", q): hace.suelta("xdg-open", q); return {"dice": f"Abriendo {q[:120]}"}
@@ -210,7 +210,7 @@ class Manos:
 
 def cuenta_de(q, d):
     """Como queda en el diario y en la isla. Lo que escribe no se guarda: puede ser privado."""
-    return {"foto": lambda: "Miró la pantalla", "raton": lambda: {"mover": "Movió el puntero", "rueda": "Bajó o subió la página", "arrastrar": "Arrastró algo"}.get(d.get("accion"), "Hizo clic"), "teclado": lambda: f"Escribió {len(str(d['texto']))} letras" if d.get("texto") else f"Apretó {str(d.get('teclas', ''))[:30]}", "ventanas": lambda: {"lista": "Miró qué ventanas hay", "frente": "Trajo una ventana", "cierra": "Cerró una ventana"}.get(d.get("accion", "lista"), "Acomodó una ventana"), "abre": lambda: f"Abrió {str(d.get('que', ''))[:80]}", "orden": lambda: f"Corrió: {str(d.get('orden', ''))[:140]}", "administrador": lambda: f"Como administrador: {str(d.get('orden', ''))[:130]}"}[q]()
+    return {"foto": lambda: "Miró la pantalla", "raton": lambda: {"mover": "Movió el puntero", "rueda": "Bajó o subió la página", "arrastrar": "Arrastró algo"}.get(d.get("accion"), "Hizo clic"), "teclado": lambda: f"Escribió {len(str(d['texto']))} letra" + "s" * (len(str(d["texto"])) > 1) if d.get("texto") else f"Apretó {str(d.get('teclas', ''))[:30]}", "ventanas": lambda: {"lista": "Miró qué ventanas hay", "frente": "Trajo una ventana", "cierra": "Cerró una ventana"}.get(d.get("accion", "lista"), "Acomodó una ventana"), "abre": lambda: f"Abrió {str(d.get('que', ''))[:80]}", "orden": lambda: f"Corrió: {str(d.get('orden', ''))[:140]}", "administrador": lambda: f"Pidió como administrador: {str(d.get('orden', ''))[:130]}"}[q]()
 def anota(t):
     os.makedirs(os.path.dirname(DIARIO), mode=0o700, exist_ok=True)
     try:
@@ -229,6 +229,7 @@ def sirve():
     if os.path.exists(PUERTA): os.unlink(PUERTA)
     s = socket.socket(socket.AF_UNIX); v = os.umask(0o177); s.bind(PUERTA); os.umask(v); s.listen(8); candado = threading.Lock(); b = GLib.MainLoop()
     def atiende(c):
+        t = ""
         with c:
             try:
                 c.settimeout(10); r = b""
@@ -242,9 +243,17 @@ def sirve():
                 elif not hasta(): raise Mal(APAGADO)
                 else:
                     t = cuenta_de(q, d); threading.Thread(target=isla, kwargs={"si": True, "usa": True, "t": t}, daemon=True).start()
-                    with candado: anota(t)
+                    antes = q in ("orden", "administrador")      # estas quedan escritas desde que empiezan, por si se cortan
+                    if antes:
+                        with candado: anota(t)
                     z = getattr(m, q)(d)
-            except (Mal, ventanal.Mal) as e: z = {"error": str(e)}
+                    if q == "administrador": t = t.replace("Pidió", "Aceptaste y se hizo", 1)
+                    if q != "orden":
+                        with candado: anota(t)
+            except (Mal, ventanal.Mal) as e:
+                z = {"error": str(e)}
+                if t:
+                    with candado: anota("No se hizo: " + t)
             except (KeyError, ValueError, TypeError) as e: z = {"error": f"Falta un dato o está mal: {e}"[:160]}
             except Exception as e: print(type(e).__name__, e, file=sys.stderr, flush=True); z = {"error": "Algo falló en la PC"}      # una cosa rara no apaga las manos
             try: c.sendall(json.dumps(z).encode() + b"\n")
