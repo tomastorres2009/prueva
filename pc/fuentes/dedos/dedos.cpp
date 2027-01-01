@@ -111,7 +111,19 @@ public:
     }
     // «bien», «clave» (es una contraseña: eso lo escribe la persona), «pega» (la app no recibe texto asi) o «nada».
     // Sin «firme» el texto queda subrayado y se reemplaza con el siguiente: se ve mientras se habla.
-    QString escribe(QString t, bool firme)
+    // El renglon nuevo va con Mayús + Entrar: en los chats, Entrar solo manda el mensaje.
+    QString escribe(const QString &todo, bool firme)
+    {
+        if (!firme || !todo.contains(u'\n')) return trozo(todo, firme);
+        QString r = u"bien"_s; const auto partes = todo.split(u'\n');
+        for (int i = 0; i < partes.size(); ++i) {
+            if (i) { propio = true; mio.toca(42, true); mio.toca(28, true); mio.toca(28, false); mio.toca(42, false); propio = false; }
+            if (i == 0 || !partes[i].isEmpty()) r = trozo(partes[i], true);
+            if (r != u"bien"_s) return r;
+        }
+        return r;
+    }
+    QString trozo(QString t, bool firme)
     {
         t.removeIf([](QChar c) { return c.category() == QChar::Other_Control && c != u'\n' && c != u'\t'; });
         if (const QString no = prohibido(); !no.isEmpty()) return no;

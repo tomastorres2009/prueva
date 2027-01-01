@@ -72,7 +72,7 @@ def corre(oido, trozos, corta, muestra, alerta):
         t = junta(t) if t.strip(" ") else ""
         r = dedos("Escribe", t, True)
         if not t: continue
-        if r == "pega": pegar[0] = True; r = pegado(t)
+        if r == "pega": pegar[0] = True; r = pegado(t)      # pegado, el renglon nuevo va dentro del texto
         if r == "clave": fin = ("Las contraseñas las escribes tú", ""); break
         hecho.append(t)
         if r != "bien": _copia("".join(hecho)); fin = ("Toca primero dónde escribir", "Lo que dijiste quedó copiado: pégalo con Ctrl + V"); break

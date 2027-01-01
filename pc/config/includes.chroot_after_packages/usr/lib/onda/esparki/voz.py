@@ -168,7 +168,9 @@ class Llamador:
             self.tras.append(f)
             if len(self.tras) < 8: return False
             x = self.np.concatenate(self.ult)[-self.VENTANA:]; self.alto = max(self.alto, self.puntaje(x)) if len(x) == self.VENTANA else self.alto
-            if self.seguro(x, self.alto): return True
+            si = self.seguro(x, self.alto)
+            if os.environ.get("ONDA_PRUEBA"): print(f"llamado {self.alto:.2f} {si} {self.oido.texto(x)!r}", flush=True)      # solo en las pruebas: lo que se oye no se anota
+            if si: return True
             self.tras = None; self.nota = 0.0; self.van = -2560; return False
         if self.quieto > 0.45 or self.van < 1280: return False      # en silencio no hay nada que mirar
         self.van = 0; x = self.np.concatenate(self.ult)

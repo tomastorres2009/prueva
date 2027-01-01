@@ -10,7 +10,7 @@ import sys, wave, array; sys.path[:0] = ["/usr/lib/onda/esparki", "/usr/lib/onda
 for n, x in {"llama": "Oye Esparki", "orden": "Oye Esparki, abre la calculadora", "hora": "¿Qué hora es?", "nada": "Oye, es parte de la tarea de mañana y hay que entregarla temprano", "uno": "Hola, estoy probando el dictado de mi computador", "dos": "y parece que escribe muy rápido todo lo que digo", "tres": "punto y aparte", "cuatro": "esta es la segunda línea"}.items():
     a = t.generate(x, sid=0, speed=1.0); w = wave.open(f"/tmp/v-{n}.wav", "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(a.sample_rate); w.writeframes(array.array("h", (int(max(-1, min(1, s)) * 14000) for s in a.samples)).tobytes())
 '''
-P("cat > /tmp/haz.py <<'X'\n" + HAZ + "\nX\npython3 /tmp/haz.py; ls /tmp/v-*.wav | wc -l", 120); P("pkill -f esparki/servicio.py; sleep 1; systemd-run --user --quiet --unit=esp /usr/bin/python3 -I /usr/lib/onda/esparki/servicio.py"); time.sleep(20)
+P("cat > /tmp/haz.py <<'X'\n" + HAZ + "\nX\npython3 /tmp/haz.py; ls /tmp/v-*.wav | wc -l", 120); P("pkill -f esparki/servicio.py; sleep 1; systemd-run --user --quiet --unit=esp -E ONDA_PRUEBA=1 /usr/bin/python3 -I /usr/lib/onda/esparki/servicio.py"); time.sleep(20)
 E = "gdbus call --session -d org.onda.Esparki -o /org/onda/Esparki -m org.onda.Esparki."
 def di(*n): P("; ".join(f"paplay -d mic /tmp/v-{x}.wav" if isinstance(x, str) else f"sleep {x}" for x in n), 60)
 def estado(): r = P(E + "Estado", calla=True); i, j = r.find("{"), r.rfind("}"); return js.loads(r[i:j + 1].replace("\\'", "'")) if i >= 0 and r.count("{") == r.count("}") else {"r": r}
@@ -24,4 +24,4 @@ m.tecla("ctrl", "a"); m.tecla("ctrl", "c"); time.sleep(1); r = P("wl-paste"); pr
 m.abre("google-chrome-stable", "--no-first-run", "about:blank"); time.sleep(14); m.tecla("ctrl", "l"); P(E + "Dicta"); time.sleep(1); di("uno"); time.sleep(5); m.foto("dictado-en-chrome"); P("python3 -I /usr/lib/onda/lector.py calla"); time.sleep(1); m.tecla("ctrl", "a"); m.tecla("ctrl", "c"); time.sleep(1); va("dicta en Chrome", "dictado" in P("wl-paste").lower()); m.sh("pkill chrome")
 # --- el chat ---
 m.abre("onda-esparki"); time.sleep(6); m.escribe("cuanto es 12 por 12"); m.tecla("ret"); t = time.time(); time.sleep(1.2); r = P("pactl list short sink-inputs; true"); m.foto("chat"); va("el chat contesta sin hablar", "144" in dijo() and not re.search(r"^\d+\t", r, re.M)); m.sh("pkill onda-esparki")
-m.sh("journalctl _UID=1000 --no-pager | grep -E 'atento|trabaja|llamador|boca:|Traceback|Error' | tail -12 | cut -c1-300; ps -o rss,pcpu,args -C python3 | grep servicio"); fin()
+m.sh("journalctl _UID=1000 --no-pager | grep -E 'llamado |atento|trabaja|llamador|boca:|Traceback|Error' | tail -40 | cut -c1-200; ps -o rss,pcpu,args -C python3 | grep servicio"); fin()
