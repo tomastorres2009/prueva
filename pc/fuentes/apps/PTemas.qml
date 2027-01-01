@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja { id: h
-    property var d: ({ puesto: "", temas: [] }); property string yendo: ""; property string nota: ""; property string borra: ""
+    property var d: JSON.parse(sis.sabido("PTemas.d") || "null") || ({ puesto: "", temas: [] }); onDChanged: sis.anota("PTemas.d", JSON.stringify(d)); property string yendo: ""; property string nota: ""; property string borra: ""
     readonly property string py: "/usr/lib/onda/temas.py"
     function lee() { sis.sigue("temas", ["/usr/bin/python3", "-I", py, "lista"]) }
     function hace(que, x) { nota = ""; borra = ""; yendo = x; sis.sigue("tema", ["/usr/bin/python3", "-I", py, que, x]) }

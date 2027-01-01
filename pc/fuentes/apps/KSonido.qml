@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 Flickable { id: h; contentHeight: co.implicitHeight + 16; clip: true; boundsBehavior: Flickable.StopAtBounds
-    property var s: ({ si: false, perfil: "auto", eq: [0, 0, 0, 0, 0, 0], ancho: 0, izq: 1, der: 1, ruido: false }); property string nota: ""; property bool lista: false; property bool ocupado: false; property bool otra: false; readonly property var perfiles: ({ auto: [[2, 1, -1, 0, 1.5, 2], .3], musica: [[3, 1, 0, 1, 2, 3], .25], cine: [[4, 2, -1, 2, 2, 1], .5], juegos: [[2, 0, -1, 2, 4, 3], .55], voz: [[-5, -2, 1, 4, 3, -1], 0] })
+    property var s: JSON.parse(sis.sabido("KSonido.s") || "null") || ({ si: false, perfil: "auto", eq: [0, 0, 0, 0, 0, 0], ancho: 0, izq: 1, der: 1, ruido: false }); onSChanged: sis.anota("KSonido.s", JSON.stringify(s)); property string nota: ""; property bool lista: false; property bool ocupado: false; property bool otra: false; readonly property var perfiles: ({ auto: [[2, 1, -1, 0, 1.5, 2], .3], musica: [[3, 1, 0, 1, 2, 3], .25], cine: [[4, 2, -1, 2, 2, 1], .5], juegos: [[2, 0, -1, 2, 4, 3], .55], voz: [[-5, -2, 1, 4, 3, -1], 0] })
     function lee(t) { const r = app.json(t, null); if (!r) return; nota = r.error || ""; if (r.eq && !otra) s = r } function pon(d) { s = Object.assign({}, s, d); espera.restart() }
     Timer { id: espera; interval: 160; onTriggered: { if (h.ocupado) { h.otra = true; return } h.ocupado = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/sonido.py", "pon", JSON.stringify(h.s)], t => { h.ocupado = false; if (h.otra) { h.otra = false; espera.restart() } else h.lee(t) }) } }
     Component.onCompleted: sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/sonido.py", "mira"], t => { h.lee(t); h.lista = true })

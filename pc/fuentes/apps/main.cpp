@@ -145,6 +145,10 @@ public:
     {
         return !nombre.contains(u'/') && QFile::remove(QDir::homePath() + u"/.config/autostart/"_s + nombre);
     }
+    // Lo ultimo que se supo de cada pagina, mientras la ventana siga abierta: al volver a entrar los interruptores salen como estan, sin brincar
+    QHash<QString, QString> sabidos;
+    Q_INVOKABLE QString sabido(const QString &k) const { return sabidos.value(k); }
+    Q_INVOKABLE void anota(const QString &k, const QString &v) { sabidos.insert(k, v); }
     // Guion de Plasma: para el fondo y la barra. Devuelve lo que imprima el guion.
     Q_INVOKABLE void plasma(const QString &guion, const QJSValue &listo = {})
     {

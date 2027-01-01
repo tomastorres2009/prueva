@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja { id: h
-    property var d: ({ temas: { iconos: [], punteros: [], sonidos: [] }, reglas: [] }); property var progs: []; property var letras: []; property string prog: ""; property string error: ""; property string nota: ""
+    property var d: JSON.parse(sis.sabido("PEstilo.d") || "null") || ({ temas: { iconos: [], punteros: [], sonidos: [] }, reglas: [] }); onDChanged: sis.anota("PEstilo.d", JSON.stringify(d)); property var progs: []; property var letras: []; property string prog: ""; property string error: ""; property string nota: ""
     function manda(a, listo) { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/estilo.py"].concat(a), t => { let r = {}; try { r = JSON.parse(t) } catch (e) { r = { error: "No me respondió" } } h.error = r.error || ""; if (listo) listo(r); else if (!r.error) h.d = r }) }
     Component.onCompleted: { manda(["estado"]); manda(["programas"], r => h.progs = Array.isArray(r) ? r : []); manda(["letras"], r => h.letras = Array.isArray(r) ? r : []) }
     function nombreDe(p) { const x = progs.find(q => q.id === p); return x ? x.dice : p }

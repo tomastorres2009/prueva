@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja { id: h
-    property var d: ({ puede: true, l: [] }); property string anda: ""; property string error: ""
+    property var d: JSON.parse(sis.sabido("PNube.d") || "null") || ({ puede: true, l: [] }); onDChanged: sis.anota("PNube.d", JSON.stringify(d)); property string anda: ""; property string error: ""
     function manda(a, dice) { anda = dice || ""; error = ""; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/nube.py"].concat(a), t => { anda = ""; let r = {}; try { r = JSON.parse(t.trim().split("\n").pop()) } catch (e) { r = { error: "Esa parte de Onda no contestó" } } if (r.error) { error = r.error; if (a[0] !== "estado") manda(["estado"]) } else d = r }) }
     Component.onCompleted: manda(["estado"])
     izquierda: Tarjeta { titulo: "Tus nubes"

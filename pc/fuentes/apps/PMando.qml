@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja { id: h
-    property var d: ({ si: false, hay: false, puede: true, l: [], teclas: [] }); property string error: ""
+    property var d: JSON.parse(sis.sabido("PMando.d") || "null") || ({ si: false, hay: false, puede: true, l: [], teclas: [] }); onDChanged: sis.anota("PMando.d", JSON.stringify(d)); property string error: ""
     function manda(a) { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py"].concat(a), t => { try { const r = JSON.parse(t); h.error = r.error || ""; if (!r.error) h.d = r } catch (e) { } }) } Component.onCompleted: { manda(["estado"]); if (ve) sis.sigue("mando", ["/usr/bin/python3", "-I", "/usr/lib/onda/mandoteclas.py", "prueba"]) }
     readonly property var teclas: d.teclas.map(x => ({ id: x, dice: x }))
     component Botones: Tarjeta { id: b; property var l: []; Repeater { model: b.l; FilaMenu { required property var modelData; required property int index; linea: index > 0; dice: modelData.dice; opciones: h.teclas; elegida: modelData.tecla; onElige: v => h.manda(["pon", modelData.id, v]) } } }

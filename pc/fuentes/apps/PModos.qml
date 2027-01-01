@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 Hoja { id: h
-    property var d: ({ modo: "dia", modos: [] }); property string yendo: ""; property string nota: ""; property bool nuevo: false
+    property var d: JSON.parse(sis.sabido("PModos.d") || "null") || ({ modo: "dia", modos: [] }); onDChanged: sis.anota("PModos.d", JSON.stringify(d)); property string yendo: ""; property string nota: ""; property bool nuevo: false
     readonly property var fotos: ({ dia: "Onda-Atardecer/contents/images/2560x1440.jpg", gaming: "Onda-Neon/contents/images/1920x1080.jpg", programar: "Onda-Aurora/contents/images/2560x1440.jpg", infraestructura: "Onda-Lago/contents/images/2560x1440.jpg", seguridad: "Onda-Aurora/contents/images/2560x1440.jpg" })
     readonly property var actual: d.modos.find(m => m.id === d.modo) || ({ nombre: "" })
     function lee() { sis.sigue("modos", ["/usr/bin/python3", "-I", "/usr/lib/onda/modos.py", "lista"]) }

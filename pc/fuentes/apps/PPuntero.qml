@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 // El puntero y el raton, en una sola pagina. Lo dibuja puntero.py.
 Hoja { id: h
-    property var d: ({ forma: "onda", lleno: "onda", borde: "#ffffff", tam: 24, agita: true, esconde: false, velocidad: 0, rueda: 1, natural: false, zurdo: false, pareja: false, doble: 400, raton: "" }); property bool yendo: false; property string error: ""; property var cola: null
+    property var d: JSON.parse(sis.sabido("PPuntero.d") || "null") || ({ forma: "onda", lleno: "onda", borde: "#ffffff", tam: 24, agita: true, esconde: false, velocidad: 0, rueda: 1, natural: false, zurdo: false, pareja: false, doble: 400, raton: "" }); onDChanged: sis.anota("PPuntero.d", JSON.stringify(d)); property bool yendo: false; property string error: ""; property var cola: null
     function pon(...a) { const n = Object.assign({}, d); for (let i = 0; i < a.length; i += 2) n[a[i]] = a[i + 1]; d = n; if (yendo) { cola = (cola || []).concat(a); return } va(a) }
     function va(a) { yendo = true; error = ""; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/puntero.py", "pon"].concat(a.map(x => x === true ? "si" : x === false ? "no" : String(x))), t => { yendo = false; let r = {}; try { r = JSON.parse(t) } catch (e) { r = { error: "No me respondió" } } if (cola) { const c = cola; cola = null; va(c); return } if (r.error) error = r.error; else d = r }) }
     function lee() { sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/puntero.py", "estado"], t => { try { h.d = JSON.parse(t) } catch (e) { } }) }

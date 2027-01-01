@@ -48,7 +48,7 @@ Hoja {
             Letra { anchors.centerIn: parent; visible: !h.foto(mu.cual); text: "Tu video"; font.pixelSize: 14 }
             MouseArea { id: mm; anchors.fill: parent; onClicked: ventana.despliega(mu, h.fondos.concat([{ id: "+video", dice: "Elegir mi video…" }, { id: "+foto", dice: "Elegir una foto…" }]), mu.cual, u => h.pon(mu.donde, u)) } }
         Letra { Layout.fillWidth: true; text: mu.dice; font.pixelSize: 14 } }
-    property var asp: ({ claro: false, solo: false, de: "06:30", a: "18:00", fondo: "no", color: false }); property bool cambia: false
+    property var asp: JSON.parse(sis.sabido("PApariencia.asp") || "null") || ({ claro: false, solo: false, de: "06:30", a: "18:00", fondo: "no", color: false }); onAspChanged: sis.anota("PApariencia.asp", JSON.stringify(asp)); property bool cambia: false
     // Se ve al tocar; si al final no se pudo, vuelve solo.
     function aspecto(a) { const antes = asp, n = Object.assign({}, asp); if (a[0] === "color" || a[0] === "solo") n[a[0]] = a[1] === "si"; else if (a[0] === "fondo") n.fondo = a[1]; else if (a[0] === "horas") { n.de = a[1]; n.a = a[2] } asp = n
         cambia = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/aspecto.py"].concat(a), t => { cambia = false; try { h.asp = JSON.parse(t) } catch (e) { h.asp = antes } ventana.leeColor() }) }

@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 // Tu cuenta de Frecuencia en la PC. Hasta que el servidor se conecte (/etc/onda/cuenta.json) dice que falta, y lo demas funciona igual.
 Hoja { id: h
-    property var d: ({ conectada: false, entro: false, gustos: {}, perfil: {}, equipos: [], ultima: 0, nombre: "", modelo: "" }); property string nota: ""; property bool bien: false; property string yendo: ""; property var faltan: []; property string segura: ""
+    property var d: JSON.parse(sis.sabido("PFrecuencia.d") || "null") || ({ conectada: false, entro: false, gustos: {}, perfil: {}, equipos: [], ultima: 0, nombre: "", modelo: "" }); onDChanged: sis.anota("PFrecuencia.d", JSON.stringify(d)); property string nota: ""; property bool bien: false; property string yendo: ""; property var faltan: []; property string segura: ""
     readonly property var py: ["/usr/bin/python3", "-I", "/usr/lib/onda/cuenta.py"]
     function lee() { sis.sigue("cta", py.concat(["mira"])) }
     property string dicho: ""
