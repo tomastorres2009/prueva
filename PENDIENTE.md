@@ -46,7 +46,12 @@ Barras de Ajustes (faltaba `reconfigureEffect`), Transparencia, menú con celula
 
 ## 31 dic 2026, tarde
 - 0.23 publicada (PIN y patrón, menú de encendido nítido, logo al cargar, bienvenida). `plymouth quit --retain-splash` cuelga a SDDM en X11: no volver a ponerlo.
-- 0.24 lista en `onda`, prueba final 53049569418 sin malos; falta que Tomás la publique. Viene de `onda24` (probar.yml tiene el campo `rama`): celular Android (`Celular.qml`, `dedos.cpp` clase Telefono, `android.py celular`), Encendido (`encendido.py`), Puntero y ratón (`puntero.py`), atajos de Windows 11 (`atajos.py`, versión 3).
+- 0.24 publicada a las 18:18 (53054404032), firma y archivos verificados. Viene de `onda24` (probar.yml tiene el campo `rama`): celular Android (`Celular.qml`, `dedos.cpp` clase Telefono, `android.py celular`), Encendido (`encendido.py`), Puntero y ratón (`puntero.py`), atajos de Windows 11 (`atajos.py`, versión 3).
 - El emulador de Google queda descartado: su licencia (3.1) solo permite usarlo para desarrollar apps.
 - Android con NVIDIA: waydroid-nvidia v0.3.0 (MIT, sirve con controlador 595 y módulo abierto; la RTX 2050 es Ampere). Tomás dijo que sí a un botón («Si agrega el boton»): lo prende él con su clave, viene apagado, piezas fijadas por huella, prueba la gráfica y vuelve atrás solo. Nada automático. `android_raiz.py nvidia si|no|otra`. Probado en la nube el caso sin NVIDIA, el rechazo y la vuelta atrás (53048520501); que ande en una NVIDIA de verdad solo se puede ver en su PC.
 - Entrar con PIN también al encender: hace falta una pantalla de entrada propia de Onda (hoy es la de KDE).
+
+## 31 dic 2026, noche: 0.25 en la rama `onda25`
+- Control de Claude (lo pidió a las 18:48: «que tú puedas controlar mi PC por completo»). La app oficial de Claude para Linux no trae control de pantalla; Onda se le conecta como herramienta MCP. `claude.py` (mcp, sirve, prende, apaga), `claude_raiz.py` (administrador), `org.onda.claude.policy`, `PClaude.qml`, estado «claude» de la isla, Ctrl + Alt + Esc, `onda claude`, voz. Prueba: `claude.py`.
+- Reglas que no se aflojan: apagado de fábrica; prenderlo pide la clave y deja una marca del administrador en /run; cada orden de administrador se pregunta con la orden a la vista y la clave (sin «keep»); con la clave a medio escribir o la pantalla bloqueada no mira ni toca; apagarlo mata lo que esté en marcha.
+- Falta ver con la cuenta de Tomás: que la app de Claude cargue la herramienta, y usarlo desde el celular (tareas en la nube enlazadas a la PC, con Claude abierto ahí; planes de pago).

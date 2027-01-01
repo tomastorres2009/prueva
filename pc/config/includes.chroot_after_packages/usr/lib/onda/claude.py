@@ -146,7 +146,10 @@ class Manos:
         return {"ok": True}
     def teclado(self, d):
         self.quieto()
-        if d.get("texto"): self.v.escribe(self.p, self.t, "".join(c for c in str(d["texto"])[:8000] if c in "\n\t" or c.isprintable()))
+        if d.get("texto"):
+            x = "".join(c for c in str(d["texto"])[:8000] if c in "\n\t" or c.isprintable()); y = x.rstrip("\n")
+            if y: self.v.escribe(self.p, self.t, y)
+            for _ in range(min(20, len(x) - len(y))): self.v.aprieta(self.p, self.t, ["Enter"]); time.sleep(.03)      # con tildes el texto se pega, y un Enter pegado en la terminal no corre nada
         if d.get("teclas"):
             l = [OTRO.get(k.strip().lower(), k.strip().upper() if re.fullmatch(r"\s*[fF]\d{1,2}\s*", k) else k.strip()) for k in re.split(r"\+(?=.)", str(d["teclas"]))[:5]]
             if m := [k for k in l if k not in self.v.TECLAS and len(k) != 1]: raise Mal(f"No conozco la tecla {m[0]}")
