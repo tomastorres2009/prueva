@@ -134,18 +134,25 @@ def _(m, f): return [("anclar", {"app": m[2], "donde": _donde(m[1])})]
 def _(m, f): return [("desanclar", {"app": m[1], "donde": _donde(m[2])})]
 
 # --- pantalla, sonido y conexiones ---
+def cuanto(t, paso, signo):
+    """«baja el brillo a 40» lo deja en 40; «bájalo 10» le quita 10; «un poco» es un poco."""
+    m = re.search(r"\b(?:a|al|hasta|en)\s+(?:el |la |un |lo )?(\S+(?: y \S+)?)(?: por ciento)?$", t); n = numero(m[1]) if m else None
+    if n is not None: return {"a": max(0, min(100, n))}
+    if re.search(r"\bun poc\w+|\bun poquit\w+|\bpoquit\w+", t): return {"mas": signo * max(5, paso // 2)}
+    if re.search(r"\b(?:mucho|harto|bastante)\b", t): return {"mas": signo * 30}
+    return {"mas": signo * (numero(t) or paso)}
 @regla(r"\b(?:volumen|sonido|musica)\b.*\b(?:a|al|en)\b\s+(?:el\s+)?(.+)$")
 def _(m, f):
     n = numero(m[1])
     if n is not None: return [("volumen", {"a": min(100, n)})]
 @regla(r"^(?:sube|subele|subir|aumenta|mas)\b.*\b(?:volumen|sonido|musica|audio)?$|^mas (?:fuerte|duro)$")
 def _(m, f):
-    if "brillo" in m[0]: return [("brillo", {"mas": numero(m[0]) or 15})]
-    if re.search(r"volumen|sonido|musica|audio|subele|fuerte|duro", m[0]): return [("volumen", {"mas": numero(m[0]) or 10})]
+    if "brillo" in m[0]: return [("brillo", cuanto(m[0], 15, 1))]
+    if re.search(r"volumen|sonido|musica|audio|subele|fuerte|duro", m[0]): return [("volumen", cuanto(m[0], 10, 1))]
 @regla(r"^(?:baja|bajale|bajar|disminuye|menos)\b.*\b(?:volumen|sonido|musica|audio)?$|^mas (?:bajo|suave|pasito)$")
 def _(m, f):
-    if "brillo" in m[0]: return [("brillo", {"mas": -(numero(m[0]) or 15)})]
-    if re.search(r"volumen|sonido|musica|audio|bajale|bajo|suave|pasito", m[0]): return [("volumen", {"mas": -(numero(m[0]) or 10)})]
+    if "brillo" in m[0]: return [("brillo", cuanto(m[0], 15, -1))]
+    if re.search(r"volumen|sonido|musica|audio|bajale|bajo|suave|pasito", m[0]): return [("volumen", cuanto(m[0], 10, -1))]
 @regla(r"^(?:silencia|silencio|mutea|mudo|quita el (?:sonido|volumen)|callate)$|^silencia (?:la pc|todo|el sonido)")
 def _(m, f): return [("calla", {})] if m[0] == "callate" else [("volumen", {"mudo": True})]
 @regla(r"^(?:activa|pon|devuelve|vuelve a poner|prende) el (?:sonido|audio|volumen)$")
