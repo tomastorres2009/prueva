@@ -300,18 +300,6 @@
 "sub": "Tú, tu clave y otras personas"
 },
 {
-"id": "ajustes:bloqueo",
-"orden": [
-"onda-ajustes",
-"bloqueo"
-],
-"dice": "Bloqueo y entrada",
-"de": "Ajustes",
-"icono": "onda-ajustes",
-"busca": "clave contraseña pin patron bloquear entrar camara microfono",
-"sub": "PIN, patrón, qué se ve"
-},
-{
 "id": "ajustes:familia",
 "orden": [
 "onda-ajustes",
@@ -334,6 +322,18 @@
 "icono": "onda-ajustes",
 "busca": "sincronizar cuenta entrar sesion nube equipos dispositivos exportar importar respaldo ajustes",
 "sub": "Tus ajustes en cada PC"
+},
+{
+"id": "ajustes:bloqueo",
+"orden": [
+"onda-ajustes",
+"bloqueo"
+],
+"dice": "Bloqueo y entrada",
+"de": "Ajustes",
+"icono": "onda-ajustes",
+"busca": "clave contraseña pin patron bloquear entrar camara microfono",
+"sub": "PIN, patrón, qué se ve"
 },
 {
 "id": "ajustes:d-inicio",
