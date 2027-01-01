@@ -180,6 +180,12 @@ def luz(nivel, modo, tono, vel, guarda=True):
     if hay(d + "/kbd_rgb_mode"): pon(d + "/kbd_rgb_mode", f"0 {MODOS[modo]} {r} {g} {b} {VEL[vel]}")
     elif hay(d + "/multi_intensity"): pon(d + "/multi_intensity", f"{r} {g} {b}")
     pon(d + "/brightness", min(int(nivel), mx))
+def perfil(q):
+    """Silencioso, equilibrado o turbo, directo en la placa: solo lo que ella misma dice que sabe hacer."""
+    p = "/sys/firmware/acpi/platform_profile"; hay_ = lee(p + "_choices").split()
+    v = next((x for x in {"power-saver": ("quiet", "low-power", "cool"), "balanced": ("balanced",), "performance": ("performance", "balanced-performance")}.get(q, ()) if x in hay_), None)
+    if not v: raise Mal("Esta PC no tiene ese modo")
+    pon(p, v)
 def anota(**k):
     d = {**guardado(), **k}; os.makedirs(os.path.dirname(GUARDA), exist_ok=True)
     with open(GUARDA + ".n", "w") as f: json.dump(d, f)
@@ -211,6 +217,7 @@ def main(a):
         elif len(a) == 2 and a[0] == "pantalla": interruptor("panel_overdrive", a[1])
         elif len(a) == 2 and a[0] == "sonido": interruptor("boot_sound", a[1])
         elif len(a) == 2 and a[0] == "grafica": grafica_quiero(a[1])
+        elif len(a) == 2 and a[0] == "perfil": perfil(a[1])
         elif a == ["vatios", "normal"]: vatios_normal()
         elif len(a) == 3 and a[0] == "vatios": vatio(a[1], a[2])
         elif a == ["alapagar"]: alapagar()

@@ -33,7 +33,7 @@ Hoja {
                     Boton { dice: "Cancelar"; onToque: h.empieza("") }
                     Boton { dice: h.yendoP ? "Guardando…" : h.poniendo === "nada" ? "Volver a la contraseña" : "Guardar"; fuerte: true; enabled: h.sirveP; onToque: h.guardaPin() } } }
             Letra { visible: h.notaP !== ""; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; color: h.bienP ? "#a8efb8" : "#ffb4a8"; text: h.notaP; Accessible.role: Accessible.AlertMessage }
-            Letra { visible: h.modo !== "" && h.notaP === "" && !h.poniendo; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Tu contraseña sigue sirviendo, y es la que se pide al encender la PC. A los 5 errores hay que esperar cada vez más." }
+            Letra { visible: h.modo !== "" && h.notaP === "" && !h.poniendo; Layout.fillWidth: true; Layout.bottomMargin: 8; wrapMode: Text.Wrap; font.pixelSize: 14; font.weight: Font.Normal; opacity: 0.94; text: "Tu contraseña también sigue sirviendo. A los 5 errores hay que esperar cada vez más." }
             Fila { dice: "Contraseña"; valor: "Usuario y contraseña"; flecha: true; onToque: ventana.pagina = "cuenta" }
             FilaMenu { id: solo; dice: "Bloquear sola"; property bool auto: String(sis.lee("kscreenlockerrc", "Daemon", "Autolock", true)) === "true"
                 opciones: [{ id: "1", dice: "Al minuto" }, { id: "5", dice: "A los 5 minutos" }, { id: "10", dice: "A los 10 minutos" }, { id: "30", dice: "A los 30 minutos" }, { id: "0", dice: "Nunca" }]

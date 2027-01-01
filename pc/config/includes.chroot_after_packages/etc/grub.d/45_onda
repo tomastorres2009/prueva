@@ -2,3 +2,11 @@
 # Al final, con el menu ya escrito: si todas las entradas tienen su imagen, se usa el tema de letras suaves.
 m=/boot/grub/grub.cfg.new
 [ ! -s "$m" ] || timeout 30 /usr/bin/python3 -I /usr/lib/onda/grub/letras.py elige "$m" 2>/dev/null || true
+# Encendido directo: el logo queda puesto desde ya. Si la vez pasada no llego al escritorio, el menu sale solo, con las salidas de rescate a la vista.
+cat <<'EOF'
+if [ "${onda_intentos}" = "2" -o "${onda_intentos}" = "3" ]; then
+	set timeout_style=menu
+	set timeout=6
+fi
+if [ "${timeout_style}" = "hidden" -a -n "${onda_carga}" ]; then background_image -m stretch "${onda_carga}"; clear; fi
+EOF

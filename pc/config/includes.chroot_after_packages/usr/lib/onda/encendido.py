@@ -3,6 +3,8 @@
 
 encendido.py estado | letras          (JSON)
 encendido.py pon                      recibe {"logo": "#rrggbb", "fondo": "ciruela|negro|logo", "texto": "...", "letra": "Onest", "color": "#rrggbb", "tam": 34}; pide permiso
+encendido.py menu si|no               que el menu de encendido salga siempre, o solo con Esc; pide permiso
+encendido.py windows                  reinicia directo en Windows, sin pasar por el menu (asi BitLocker no se extraña)
 encendido.py defecto | rehace         como de fabrica | vuelve a dibujar lo elegido (lo llama cada actualizacion)
 """
 import hashlib, json, os, re, subprocess, sys, unicodedata
@@ -127,8 +129,31 @@ def mete():
     with open(m, "w") as f: f.write(h)
 
 
+def menu():
+    try:
+        with open("/etc/onda/menu") as f: return f.read().strip() == "si"
+    except OSError: return False
+def windows():
+    """El numero de Windows en la lista de la placa."""
+    try: t = subprocess.run(["efibootmgr"], capture_output=True, text=True, timeout=15).stdout
+    except (OSError, subprocess.TimeoutExpired): return ""
+    m = re.search(r"^Boot([0-9A-F]{4})\*?\s+Windows Boot Manager", t, re.M | re.I); return m[1] if m else ""
+
+
 def main(a):
-    if a == ["estado"]: return {**lee(), "fabrica": FABRICA, "propio": os.path.exists(CFG)}
+    if a == ["estado"]: return {**lee(), "fabrica": FABRICA, "propio": os.path.exists(CFG), "menu": menu(), "windows": bool(windows())}
+    if a in (["menu", "si"], ["menu", "no"]):
+        if os.geteuid(): r = subprocess.run(["pkexec", "/usr/lib/onda/encendido.py", *a]); sys.exit(0 if r.returncode in (0, 1) else (print(json.dumps({"error": "No se cambió: faltó autorizarlo con la clave"}, ensure_ascii=False)) or 1))
+        os.makedirs("/etc/onda", exist_ok=True)
+        with open("/etc/onda/menu", "w") as f: f.write(a[1] + "\n")
+        if subprocess.run(["update-grub"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=300).returncode: raise Mal("No se pudo cambiar el menú")
+        return {"menu": menu()}
+    if a == ["windows"]:
+        if os.geteuid(): sys.exit(subprocess.run(["pkexec", "/usr/lib/onda/encendido.py", "windows"]).returncode)
+        n = windows()
+        if not n: raise Mal("No encontré Windows en esta PC")
+        if subprocess.run(["efibootmgr", "-q", "-n", n], timeout=20).returncode: raise Mal("La placa no aceptó el cambio")
+        subprocess.run(["systemctl", "reboot"]); return {"listo": True}
     if a == ["letras"]: return sorted(familias(), key=str.lower)
     if a == ["rehace"]:
         if os.path.exists(CFG): dibuja(lee())

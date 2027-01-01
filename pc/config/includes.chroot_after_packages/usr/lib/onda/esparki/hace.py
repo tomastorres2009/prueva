@@ -196,9 +196,7 @@ def interruptor(que, si):
     elif que == "avion":
         n = "off" if si else "on"; corre("nmcli", "radio", "all", n); corre("bluetoothctl", "power", n)
     elif que == "luz nocturna":
-        corre("kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "Active", "--type", "bool", str(si).lower())
-        if si: corre("kwriteconfig6", "--file", "kwinrc", "--group", "NightColor", "--key", "Mode", "Constant")
-        llama("org.kde.KWin", "/KWin", "org.kde.KWin", "reconfigure")
+        _pieza("noche.py", "si" if si else "no")
     elif que == "no molestar":
         t = datetime.datetime.now() + datetime.timedelta(days=365 if si else -1)
         corre("kwriteconfig6", "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", t.strftime("%Y,%-m,%-d,%-H,%-M,%-S"))
@@ -222,8 +220,7 @@ def estilo(cual):
 
 
 def modo(cual):
-    if corre("powerprofilesctl", "set", cual).returncode:
-        raise NoPude("Esta PC no tiene ese modo")
+    _pieza("potencia.py", "pon", cual)      # dice por que, si la PC no lo acepta
     return {"power-saver": "Modo silencio", "balanced": "Modo equilibrado", "performance": "Modo turbo"}[cual]
 
 

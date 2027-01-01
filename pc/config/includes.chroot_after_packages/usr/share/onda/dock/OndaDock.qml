@@ -20,6 +20,8 @@ Item { id: dock
     readonly property bool sirve: Qt.platform.pluginName !== "xcb" && !quieto && !tareas.vertical && fila.rows <= 1
     readonly property real cuanto: sirve && c.ondaCrece ? Math.max(0, Math.min(1.2, c.ondaCuanto / 100)) : 0
     property int menus: 0; property int saltos: 0
+    // Al abrir una app la fila se corre para hacerle lugar: la capa la sigue cuadro a cuadro. Antes solo miraba al empezar, y el icono quedaba a un lado y su recuadro al otro.
+    FrameAnimation { running: dock.hace; onTriggered: capa.ubica() }
     readonly property bool sobre: cuanto > 0 && rh.hovered && rh.px > -6 && rh.px < fila.width + 6 && !tareas.dragSource && !tareas.groupDialog && !menus
     readonly property bool conVista: !!tareas.toolTipAreaItem && tareas.toolTipAreaItem.toolTipOpen
     property real fuerza: sobre && limpia ? 1 : 0; Behavior on fuerza { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }

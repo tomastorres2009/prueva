@@ -179,7 +179,7 @@ def entra(clase, titulo):
     if e.get("id") != clase: subprocess.Popen(["/usr/bin/python3", "-I", "/usr/lib/onda/ia.py", "suelta"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)   # la memoria de la grafica es para el juego
     if e.get("id") != clase: e = {"id": clase, "nombre": titulo.strip()[:60] or clase, "antes": e.get("antes") or modo_puesto()}
     e["fuera"] = 0; escribe(ESTE, e); q = ficha(MODOS).get(clase)
-    if q in PERFILES and q != modo_puesto(): corre("powerprofilesctl", "set", q); dice("bien", {"power-saver": "Silencioso", "balanced": "Equilibrado", "performance": "Turbo"}[q] + " para este juego", e["nombre"])
+    if q in PERFILES and q != modo_puesto(): corre("/usr/bin/python3", "-I", "/usr/lib/onda/potencia.py", "pon", q); dice("bien", {"power-saver": "Silencioso", "balanced": "Equilibrado", "performance": "Turbo"}[q] + " para este juego", e["nombre"])
 def sale():
     e = ficha(ESTE)
     if not e: return
@@ -187,14 +187,14 @@ def sale():
     t = e["fuera"] = time.time(); escribe(ESTE, e); time.sleep(30); e = ficha(ESTE)
     if e.get("fuera") != t: return
     os.unlink(ESTE)
-    if ficha(MODOS).get(e["id"]) in PERFILES and e.get("antes") in PERFILES and not os.path.exists(ANTES): corre("powerprofilesctl", "set", e["antes"])
+    if ficha(MODOS).get(e["id"]) in PERFILES and e.get("antes") in PERFILES and not os.path.exists(ANTES): corre("/usr/bin/python3", "-I", "/usr/lib/onda/potencia.py", "pon", e["antes"])
 def perfil(q):
     e = ficha(ESTE); m = ficha(MODOS)
     if not e: return dice("info", "Abre un juego primero")
     if q == "normal": m.pop(e["id"], None); q = e.get("antes")
     elif q in PERFILES: m[e["id"]] = q
     escribe(MODOS, m)
-    if q in PERFILES: corre("powerprofilesctl", "set", q)
+    if q in PERFILES: corre("/usr/bin/python3", "-I", "/usr/lib/onda/potencia.py", "pon", q)
 
 
 # --- acelerar: guarda como estaba todo y al soltar lo devuelve ---
@@ -205,13 +205,13 @@ def acelera(si):
     if si and not os.path.exists(ANTES):
         antes = {"modo": corre("powerprofilesctl", "get").stdout.strip(), "silencio": cfg("plasmanotifyrc", "DoNotDisturb", "Until"), "baloo": "Indexing" in corre("balooctl6", "status").stdout or "running" in corre("balooctl6", "status").stdout}
         with open(ANTES, "w") as f: json.dump(antes, f)
-        corre("powerprofilesctl", "set", "performance"); corre("balooctl6", "suspend")
+        corre("/usr/bin/python3", "-I", "/usr/lib/onda/potencia.py", "pon", "performance"); corre("balooctl6", "suspend")
         t = datetime.datetime.now() + datetime.timedelta(hours=8); corre("kwriteconfig6", "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", t.strftime("%Y,%-m,%-d,%-H,%-M,%-S"))
         libre = int(re.search(r"MemAvailable:\s+(\d+)", lee("/proc/meminfo"))[1]) / 1048576
         dice("bien", "Listo para jugar", f"Modo turbo, avisos callados, {libre:.1f} GB libres".replace(".", ","))
     elif not si and os.path.exists(ANTES):
         with open(ANTES) as f: antes = json.load(f)
-        os.unlink(ANTES); corre("powerprofilesctl", "set", antes["modo"] or "balanced"); corre("balooctl6", "resume")
+        os.unlink(ANTES); corre("/usr/bin/python3", "-I", "/usr/lib/onda/potencia.py", "pon", antes["modo"] or "balanced"); corre("balooctl6", "resume")
         corre("kwriteconfig6", "--notify", "--file", "plasmanotifyrc", "--group", "DoNotDisturb", "--key", "Until", antes["silencio"] or "2000,1,1,0,0,0")
         dice("info", "Todo volvió a como estaba")
 

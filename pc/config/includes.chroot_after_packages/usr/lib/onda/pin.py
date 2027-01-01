@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Desbloquear con PIN o patron. La contraseña siempre sirve igual, y es la que se pide al encender.
+"""Entrar con PIN o patron, tambien al encender. La contraseña siempre sirve igual.
 
 pin.py servicio          lo corre el sistema (onda-pin.socket): el unico que ve las claves guardadas y el que cuenta los intentos
 pin.py pam               lo llama la pantalla de bloqueo con lo que se escribio
@@ -29,6 +29,16 @@ def facil(tipo, c):
     p = [(int(b) - int(a)) % 10 for a, b in zip(c, c[1:])]; return len(set(c)) == 1 or set(p) in ({1}, {9})
 
 
+# El llavero (claves de Chrome, del wifi) se abre con la contraseña. Para que el PIN tambien lo abra, su llave se guarda tapada con el PIN: sin el, no sirve de nada.
+def tapa(c, sal): return hashlib.scrypt(c.encode(), salt=sal, n=2 ** 16, r=8, p=1, maxmem=2 ** 27, dklen=56)
+def guarda_llave(uid, clave, c):
+    try:
+        with open(pwd.getpwuid(uid).pw_dir + "/.local/share/kwalletd/kdewallet.salt", "rb") as f: s = f.read(200)
+    except (OSError, KeyError): return {}
+    k = hashlib.pbkdf2_hmac("sha512", clave.encode(), s, 50000, 56); sal = secrets.token_bytes(16); return {"llave": bytes(a ^ b for a, b in zip(k, tapa(c, sal))).hex(), "llave_sal": sal.hex()}
+def abre_llave(d, c): return bytes(a ^ b for a, b in zip(bytes.fromhex(d["llave"]), tapa(c, bytes.fromhex(d["llave_sal"])))).hex() if d.get("llave") else ""
+
+
 def contrasena(uid, c):
     """La contraseña de siempre, comprobada por el sistema."""
     try: u = pwd.getpwuid(uid).pw_name
@@ -38,7 +48,11 @@ def contrasena(uid, c):
 
 
 def atiende(uid, p, ahora=time.time):
-    q = p.get("que"); d = lee(uid)
+    q = p.get("que")
+    if uid == 0 and q == "prueba":      # la pantalla de entrada (SDDM) pregunta como administrador, por la persona que va a entrar
+        try: uid = pwd.getpwnam(str(p.get("de", ""))).pw_uid
+        except KeyError: return {"ok": False, "nada": True}
+    d = lee(uid)
     if q == "estado": return {"tipo": d.get("tipo", ""), "largo": d.get("largo", 0), "espera": max(0, round(d.get("hasta", 0) - ahora()))}
     if q == "prueba":
         if not d: return {"ok": False, "nada": True}
@@ -47,7 +61,7 @@ def atiende(uid, p, ahora=time.time):
         if (e := d.get("hasta", 0) - ahora()) > 0: return {"ok": False, "espera": round(e)}
         # El error se anota antes de mirar: cortar la luz justo ahi no regala intentos.
         n = d.get("fallos", 0) + 1; d["fallos"] = n; d["hasta"] = ahora() + min(3600, 30 * 2 ** (n - LIBRES)) if n >= LIBRES else 0; guarda(uid, d)
-        if hmac.compare_digest(molida(c, bytes.fromhex(d["sal"])), d["huella"]): d["fallos"] = 0; d["hasta"] = 0; guarda(uid, d); return {"ok": True}
+        if hmac.compare_digest(molida(c, bytes.fromhex(d["sal"])), d["huella"]): d["fallos"] = 0; d["hasta"] = 0; guarda(uid, d); return {"ok": True, "llave": abre_llave(d, c)}
         return {"ok": False, "espera": round(max(0, d["hasta"] - ahora()))}
     if q in ("pon", "quita"):
         # Quien se sienta en una sesion abierta no puede cambiarlo sin saber la contraseña.
@@ -65,7 +79,7 @@ def atiende(uid, p, ahora=time.time):
         tipo, c = p.get("tipo"), str(p.get("clave", ""))
         if tipo not in FORMA or not FORMA[tipo].fullmatch(c): return {"error": "El PIN va de 4 a 12 números" if tipo == "pin" else "Une al menos 4 puntos"}
         if facil(tipo, c): return {"error": "Ese PIN lo adivina cualquiera. Prueba otro"}
-        sal = secrets.token_bytes(16); guarda(uid, {"de": pwd.getpwuid(uid).pw_name, "tipo": tipo, "largo": len(c) if tipo == "pin" else 0, "sal": sal.hex(), "huella": molida(c, sal), "fallos": 0, "hasta": 0}); return {"tipo": tipo, "largo": len(c) if tipo == "pin" else 0}
+        sal = secrets.token_bytes(16); guarda(uid, {**guarda_llave(uid, str(p.get("contrasena", "")), c), "de": pwd.getpwuid(uid).pw_name, "tipo": tipo, "largo": len(c) if tipo == "pin" else 0, "sal": sal.hex(), "huella": molida(c, sal), "fallos": 0, "hasta": 0}); return {"tipo": tipo, "largo": len(c) if tipo == "pin" else 0}
     return {"error": "No entendí"}
 
 
@@ -109,7 +123,11 @@ def anota(r):
 
 def main(a):
     if a == ["servicio"]: servicio(); return 0
-    if a == ["pam"]: c = sys.stdin.buffer.read(600).rstrip(b"\0\n").decode("utf-8", "replace"); return 0 if pide({"que": "prueba", "clave": c}).get("ok") is True else 1
+    if a == ["pam"]:
+        c = sys.stdin.buffer.read(600).rstrip(b"\0\n").decode("utf-8", "replace")
+        r = pide({"que": "prueba", "clave": c, "de": os.environ.get("PAM_USER", "")}); bien = r.get("ok") is True
+        if bien and r.get("llave") and os.getuid(): subprocess.run(["/usr/bin/python3", "-I", "/usr/lib/onda/cartera.py", "llave"], input=r["llave"].encode(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        return 0 if bien else 1
     if a == ["estado"]: r = pide({"que": "estado"})
     elif a == ["quita"] or len(a) == 2 and a[0] == "pon" and a[1] in FORMA:
         try: d = json.loads(sys.stdin.read(4096))

@@ -93,7 +93,7 @@ def lee():
         with open(F) as f: d = json.load(f); return {**NACE, **{k: d[k] for k in NACE if k in d}}
     except (OSError, ValueError): return dict(NACE)
 def kde(f, g, k, d=""): return corre("kreadconfig6", "--file", f, *[x for y in g for x in ("--group", y)], "--key", k, "--default", d)
-def ponkde(f, g, k, v): corre("kwriteconfig6", "--file", f, *[x for y in g for x in ("--group", y)], "--key", k, v)
+def ponkde(f, g, k, v): corre("kwriteconfig6", "--notify", "--file", f, *[x for y in g for x in ("--group", y)], "--key", k, v)
 def rgb(h): return tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))
 
 
@@ -106,6 +106,9 @@ def aplica(d):
         t = f"Onda-mio-{d['forma']}-{d['lleno'].strip('#')}-{d['borde'].strip('#')}".lower().replace("onda-mio", "Onda-mio")
         if not os.path.exists(f"{MIOS}/{t}/index.theme"): dibuja(f"{MIOS}/{t}/cursors")
     corre("plasma-apply-cursortheme", t, "--size", str(d["tam"])); ponkde("kcminputrc", ["Mouse"], "cursorTheme", t); ponkde("kcminputrc", ["Mouse"], "cursorSize", str(d["tam"]))
+    # Recien ahora, con todo escrito, se le avisa a la pantalla y a las apps abiertas (5: cambio el puntero). Antes el aviso salia primero, y el tamaño y el color nuevos se veian al reiniciar.
+    corre("dbus-send", "--session", "--type=signal", "/KGlobalSettings", "org.kde.KGlobalSettings.notifyChange", "int32:5", "int32:0")
+    corre("dbus-update-activation-environment", "--systemd", f"XCURSOR_THEME={t}", f"XCURSOR_SIZE={d['tam']}")
     for x in glob.glob(MIOS + "/Onda-mio-*"):
         if os.path.basename(x) != t: shutil.rmtree(x, ignore_errors=True)
     os.makedirs(os.path.dirname(F), exist_ok=True)

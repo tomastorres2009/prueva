@@ -325,6 +325,7 @@ public Q_SLOTS:
     Q_SCRIPTABLE void Subtitulo(const QString &json) { Q_EMIT subtitulo(json.left(4000)); }
     // Claude maneja la PC: {"si":prendido,"usa":ahora mismo,"t":"que hace"}. Lo cuenta claude.py cada pocos segundos; si calla, la isla lo da por apagado.
     Q_SCRIPTABLE void Claude(const QString &json) { const QJsonObject o = QJsonDocument::fromJson(json.left(2000).toUtf8()).object(); Q_EMIT claude(o.value(u"si"_s).toBool(), o.value(u"usa"_s).toBool(), o.value(u"t"_s).toString().left(60)); }
+    Q_SCRIPTABLE void Windows() { QProcess::startDetached(u"/usr/bin/python3"_s, {u"-I"_s, u"/usr/lib/onda/encendido.py"_s, u"windows"_s}); }      // desde la pantalla de la clave, que no puede abrir programas
     Q_SCRIPTABLE void Barra() { Q_EMIT barra(); }
     Q_SCRIPTABLE void Mira() { Q_EMIT mira(); }
     Q_SCRIPTABLE void Tiempo(double minutos) { if (minutos > 0 && minutos <= 1440) Q_EMIT tiempo(minutos); }

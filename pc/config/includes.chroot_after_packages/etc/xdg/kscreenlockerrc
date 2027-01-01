@@ -1,4 +1,5 @@
 [Daemon]
+LockOnStart=true
 Timeout=5
 
 [Greeter]

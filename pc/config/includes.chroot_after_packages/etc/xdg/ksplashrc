@@ -1,0 +1,4 @@
+# Al encender, la sesion se arma detras de la pantalla de la clave: ahi no hace falta otro logo
+[KSplash]
+Engine=none
+Theme=None

@@ -10,4 +10,13 @@
     <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/onda/encendido.py</annotate>
   </action>
+  <!-- Reiniciar ya lo puede hacer cualquiera que este frente a la PC; esto solo elige que arranque Windows -->
+  <action id="org.onda.encendido.windows">
+    <description>Restart into Windows</description>
+    <description xml:lang="es">Reiniciar en Windows</description>
+    <message>Restart into Windows</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/onda/encendido.py</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">windows</annotate>
+  </action>
 </policyconfig>

@@ -1,0 +1,3 @@
+# Empezar limpio: nada de ventanas de la vez pasada
+[General]
+loginMode=emptySession

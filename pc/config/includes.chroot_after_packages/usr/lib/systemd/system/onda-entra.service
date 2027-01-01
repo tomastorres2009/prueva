@@ -1,0 +1,11 @@
+[Unit]
+Description=Prepara la entrada de Onda
+ConditionPathExists=!/run/live
+After=local-fs.target onda-basico.service
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/onda/entra.sh
+TimeoutStartSec=8
+[Install]
+WantedBy=display-manager.service

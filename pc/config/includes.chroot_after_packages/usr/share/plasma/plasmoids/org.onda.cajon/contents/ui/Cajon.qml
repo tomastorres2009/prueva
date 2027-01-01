@@ -1,4 +1,5 @@
 import QtQuick
+import QtCore
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as P5
@@ -171,7 +172,8 @@ FocusScope {
     MouseArea { visible: apagado.visible; anchors.fill: parent; z: 10; acceptedButtons: Qt.AllButtons; onPressed: apagado.visible = false }
     Rectangle { id: apagado; property int cual: -1; visible: false; z: 11; width: 214; height: ac.implicitHeight + 14; radius: 18; color: "transparent"; transformOrigin: Item.TopRight
         x: arriba.x + arriba.width - width; y: arriba.y + arriba.height + 8
-        readonly property var cosas: [{ g: "candado", d: "Bloquear", o: "loginctl lock-session" }, { g: "luna", d: "Suspender", o: "systemctl suspend" }, { g: "salir", d: "Cerrar sesión", o: "qdbus6 org.kde.Shutdown /Shutdown logout" }, { g: "reinicia", d: "Reiniciar", o: "qdbus6 org.kde.Shutdown /Shutdown logoutAndReboot" }, { g: "apagar", d: "Apagar", o: "qdbus6 org.kde.Shutdown /Shutdown logoutAndShutdown" }]
+        readonly property var cosas: [{ g: "candado", d: "Bloquear", o: "loginctl lock-session" }, { g: "luna", d: "Suspender", o: "systemctl suspend" }, { g: "salir", d: "Cerrar sesión", o: "qdbus6 org.kde.Shutdown /Shutdown logout" }, { g: "reinicia", d: "Reiniciar", o: "qdbus6 org.kde.Shutdown /Shutdown logoutAndReboot" }, { g: "apagar", d: "Apagar", o: "qdbus6 org.kde.Shutdown /Shutdown logoutAndShutdown" }].concat(equipo.windows ? [{ g: "reinicia", d: "Reiniciar en Windows", o: "/usr/bin/python3 -I /usr/lib/onda/encendido.py windows" }] : [])
+        Settings { id: equipo; location: "file:///run/onda/equipo.ini"; property bool windows: false }
         function sale() { cual = -1; visible = !visible; if (visible) entraA.restart(); campo.forceActiveFocus() }
         function haz(i) { if (i < 0) return; visible = false; caja.cierra(); orden.connectSource(cosas[i].o) }
         function tecla(e) { if (e.key === Qt.Key_Down) cual = (cual + 1) % cosas.length; else if (e.key === Qt.Key_Up) cual = (cual + cosas.length - (cual < 0 ? 0 : 1)) % cosas.length; else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) haz(cual); else visible = false; e.accepted = true }

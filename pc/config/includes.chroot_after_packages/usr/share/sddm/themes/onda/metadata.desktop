@@ -1,0 +1,12 @@
+[SddmGreeterTheme]
+Name=Onda
+Description=La entrada de Onda
+Author=Onda
+License=GPL
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=onda
+Theme-API=2.0
+QtVersion=6

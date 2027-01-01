@@ -14,7 +14,7 @@ Item { id: w
     Grid { id: g; x: 10; y: 50; width: parent.width - 20; columns: 3; rowSpacing: 12
         Uno { glifo: "wifi"; dice: "Wifi"; puesto: ra.wirelessEnabled; onToque: ma.enableWireless(!puesto) }
         Uno { glifo: "bt"; dice: "Bluetooth"; puesto: w.bt; onToque: { const si = !w.bt; BluezQt.Manager.bluetoothBlocked = !si; BluezQt.Manager.adapters.forEach(a => a.powered = si) } }
-        Uno { glifo: "luna"; dice: "Luz cálida"; puesto: no.running; onToque: o.corre("kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant; kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature 4000; kwriteconfig6 --file kwinrc --group NightColor --key Active " + !puesto + "; qdbus6 org.kde.KWin /KWin reconfigure") }
-        Uno { glifo: "rayo"; dice: "Turbo"; puesto: pe.activeProfile === "performance"; onToque: pe.setProfile(puesto ? "balanced" : "performance") }
+        Uno { glifo: "luna"; dice: "Luz cálida"; puesto: no.running; onToque: o.corre("/usr/bin/python3 -I /usr/lib/onda/noche.py " + (puesto ? "no" : "si")) }
+        Uno { glifo: "rayo"; dice: "Turbo"; puesto: pe.activeProfile === "performance"; onToque: o.corre("/usr/bin/python3 -I /usr/lib/onda/potencia.py pon " + (puesto ? "balanced" : "performance")) }
         Uno { glifo: "campana"; dice: "No molestar"; puesto: w.callado; onToque: { const d = new Date(); d.setFullYear(d.getFullYear() + (w.callado ? -1 : 1)); av.notificationsInhibitedUntil = d; av.save() } }
         Uno { glifo: "candado"; dice: "Bloquear"; onToque: o.corre("loginctl lock-session") } } }

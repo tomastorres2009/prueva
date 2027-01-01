@@ -55,10 +55,7 @@ PlasmoidItem {
         BluezQt.Manager.bluetoothBlocked = !si
         BluezQt.Manager.adapters.forEach(a => a.powered = si)
     }
-    function cambiaNoche() {
-        const si = !noche.running
-        orden.corre("kwriteconfig6 --file kwinrc --group NightColor --key Mode Constant; kwriteconfig6 --file kwinrc --group NightColor --key NightTemperature 4000; kwriteconfig6 --file kwinrc --group NightColor --key Active " + si + "; qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure")
-    }
+    function cambiaNoche() { orden.corre("/usr/bin/python3 -I /usr/lib/onda/noche.py " + (noche.running ? "no" : "si")) }
     function cambiaAvisos() {
         const d = new Date(); if (callado) d.setFullYear(d.getFullYear() - 1); else d.setFullYear(d.getFullYear() + 1)
         avisos.notificationsInhibitedUntil = d; avisos.save()
@@ -119,7 +116,7 @@ PlasmoidItem {
                         Loseta { turno: 3; ver: col.ver; glifo: "camara"; dice: "Capturar"; onToque: { raiz.cierra(); orden.corre("sleep 0.5; spectacle") } onMas: toque() } } }
             }
             Tarjeta { turno: 4; ver: col.ver; visible: !!perfil.profiles && perfil.profiles.length > 1; Layout.fillWidth: true; Layout.preferredHeight: 52
-                Modos { anchors { fill: parent; margins: 6 } modos: perfil.profiles || []; activo: perfil.activeProfile || ""; onToque: m => perfil.setProfile(m) } }
+                Modos { anchors { fill: parent; margins: 6 } modos: perfil.profiles || []; activo: perfil.activeProfile || ""; onToque: m => { if (/^[a-z-]+$/.test(m)) orden.corre("/usr/bin/python3 -I /usr/lib/onda/potencia.py pon " + m) } } }
             Tarjeta { turno: 5; ver: col.ver; Layout.fillWidth: true; Layout.preferredHeight: 84
                 Letra { x: 15; y: 11; text: "Sonido"; font.weight: Font.DemiBold; font.pixelSize: 14 }
                 Letra { anchors { right: parent.right; rightMargin: 15; left: parent.left; leftMargin: 90 } y: 12; horizontalAlignment: Text.AlignRight; opacity: 0.94; text: raiz.salida ? raiz.salida.description : "Sin parlantes" }
