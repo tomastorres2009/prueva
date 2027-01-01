@@ -25,7 +25,7 @@ void Mpris::pon(const QVariantMap &nuevo)
         new MprisRaiz(this);
         new MprisToca(this);
         bus.registerObject(u"/org/mpris/MediaPlayer2"_s, this, QDBusConnection::ExportAdaptors);
-        bus.registerService(u"org.mpris.MediaPlayer2.onda_musica"_s);
+        bus.registerService((u"org.mpris.MediaPlayer2."_s + QCoreApplication::applicationName().replace(u'-', u'_')));
     }
     const auto *t = findChild<MprisToca *>();
     auto s = QDBusMessage::createSignal(u"/org/mpris/MediaPlayer2"_s, u"org.freedesktop.DBus.Properties"_s, u"PropertiesChanged"_s);

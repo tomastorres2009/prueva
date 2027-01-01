@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Reproductor
+Comment=Mira tus videos y películas
+Exec=onda-reproductor %F
+Icon=onda-reproductor
+Categories=AudioVideo;Video;Player;
+Keywords=video;pelicula;ver;reproducir;subtitulos;vlc;haruna;mkv;mp4;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/avi;video/mpeg;video/mp2t;video/x-ms-wmv;video/x-flv;video/ogg;video/3gpp;video/x-m4v;video/vnd.avi;
+SingleMainWindow=true

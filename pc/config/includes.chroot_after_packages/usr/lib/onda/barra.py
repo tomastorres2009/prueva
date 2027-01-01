@@ -67,7 +67,7 @@ def clima(si):
             orden = plasma(BASE + "if (P) { var w = P.addWidget('org.onda.clima'); print(P.id + ' ' + [w.id].concat(P.widgets().map(function(x) { return x.id }).filter(function(x) { return x !== w.id })).join(';')) }").split()
             if len(orden) == 2: acomoda(*orden)
     return estado()
-VIEJAS = {"org.kde.discover": "onda-tienda", "org.kde.kate": "onda-textos", "org.kde.okular": "onda-pdf"}
+VIEJAS = {"org.kde.discover": "onda-tienda", "org.kde.kate": "onda-textos", "org.kde.okular": "onda-pdf", "org.kde.haruna": "onda-reproductor"}
 def al_dia():
     """Las apps de KDE que Onda reemplazo: lo que estaba fijado en la barra pasa a la nueva, en el mismo lugar."""
     try: plasma(f"var V = {json.dumps(VIEJAS)}; panels().forEach(function(p) {{ p.widgets('org.kde.plasma.icontasks').forEach(function(t) {{ t.currentConfigGroup = ['General']; var l = String(t.readConfig('launchers', '')).split(',').filter(function(x) {{ return x }}), n = l.map(function(x) {{ var m = x.match(/^applications:(.+)\\.desktop$/); return m && V[m[1]] ? 'applications:' + V[m[1]] + '.desktop' : x }}).filter(function(x, i, a) {{ return a.indexOf(x) === i }}); if (n.join() !== l.join()) {{ t.writeConfig('launchers', n); t.reloadConfig() }} }}) }})")

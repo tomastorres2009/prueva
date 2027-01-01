@@ -4,7 +4,7 @@ import os, re
 DE, A = "/usr/share/applications", "/usr/local/share/applications"
 NOMBRES = {
     "org.kde.konsole": "Terminal", "org.kde.spectacle": "Capturas",
-    "org.kde.haruna": "Video", 
+    
     
     "org.kde.ark": "Comprimidos", "org.kde.kdeconnect.app": "Mi celular", "org.kde.partitionmanager": "Discos",
     "com.microsoft.VSCode": "VS Code", "steam": "Steam", "libreoffice-writer": "Writer", "libreoffice-calc": "Calc", "libreoffice-impress": "Impress",
@@ -12,7 +12,7 @@ NOMBRES = {
 }
 # Repetidas: la misma tarea ya tiene su lugar en Onda. Siguen instaladas y abren desde alli.
 # Las de KDE que Onda reemplazo: quien las tenga fijadas, o el programa que las llame, abre la nuestra
-CAMBIAN = {"org.kde.kate": ("Textos", "onda-textos", "%F"), "org.kde.kwrite": ("Textos", "onda-textos", "%F"), "org.kde.discover": ("Tienda", "onda-tienda", "%U")}
+CAMBIAN = {"org.kde.kate": ("Textos", "onda-textos", "%F"), "org.kde.kwrite": ("Textos", "onda-textos", "%F"), "org.kde.discover": ("Tienda", "onda-tienda", "%U"), "org.kde.haruna": ("Reproductor", "onda-reproductor", "%F")}
 OCULTAS = ["systemsettings", "org.kde.okular", "org.kde.dolphin", "org.kde.plasma-systemmonitor", "org.kde.kinfocenter", "btop", "htop", "org.kde.khelpcenter", "konqbrowser", "org.kde.konqueror", "org.kde.kfind", "kvantummanager", "org.kde.kwalletmanager", "org.kde.filelight",
     "libreoffice-startcenter", "libreoffice-draw", "libreoffice-math", "org.kde.drkonqi.coredump.gui", "org.rncbc.qsynth", "winetricks", "org.kde.kdeconnect.sms", "org.kde.kdeconnect.nonplasma", "onda-revisar",
     "debian-reference-common", "debian-uxterm", "debian-xterm", "vim", "org.kde.plasma-welcome", "org.kde.kmenuedit", "Waydroid", "waydroid.market", "waydroid.app.install"]

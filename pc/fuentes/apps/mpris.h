@@ -1,6 +1,6 @@
 // Lo que suena en Musica, contado al resto del sistema (MPRIS): la isla, el bloqueo, las teclas del teclado y los audifonos.
 #pragma once
-#include <QCoreApplication>
+#include <QGuiApplication>
 #include <QDBusAbstractAdaptor>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -35,7 +35,7 @@ public:
     explicit MprisRaiz(Mpris *p) : QDBusAbstractAdaptor(p), m(p) {}
     bool si() const { return true; }
     bool no() const { return false; }
-    QString nombre() const { return QStringLiteral("Música"); }
+    QString nombre() const { return QGuiApplication::applicationDisplayName(); }
     QString app() const { return QCoreApplication::applicationName(); }
     QStringList nada() const { return {}; }
 public Q_SLOTS:

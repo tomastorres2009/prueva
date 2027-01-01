@@ -3,9 +3,9 @@ import QtQuick.Window
 // Minimizar, agrandar y cerrar, donde estan en Windows: anchos, pegados a la esquina y con la equis roja. Son los mismos dibujos del marco (fuentes/marco).
 Row { id: q; property var de; signal agranda()
     readonly property bool llena: de.visibility === Window.Maximized || de.visibility === Window.FullScreen
-    property real esquina: llena ? 0 : 23; property color tinta: "#ffffff"; height: 36
+    readonly property bool sobre: mi.encima || ma.encima || ce.encima; property real esquina: llena ? 0 : 23; property color tinta: "#ffffff"; height: 36
     component Mando: Rectangle { id: b; property string dice; property bool cierra: false; signal toque()
-        readonly property bool viva: cierra && (m.containsMouse || m.pressed); readonly property color raya: viva ? "white" : q.tinta; default property alias dibujo: d.data
+        readonly property bool encima: m.containsMouse; readonly property bool viva: cierra && (m.containsMouse || m.pressed); readonly property color raya: viva ? "white" : q.tinta; default property alias dibujo: d.data
         width: 46; height: q.height; topRightRadius: cierra ? q.esquina : 0; color: cierra ? (m.pressed ? "#ffb3271b" : m.containsMouse ? "#ffc42b1c" : "#00c42b1c") : m.pressed ? "#45ffffff" : m.containsMouse ? "#2affffff" : "#00ffffff"
         Behavior on color { ColorAnimation { duration: 110 } }
         activeFocusOnTab: true; Keys.onReturnPressed: toque(); Keys.onSpacePressed: toque()

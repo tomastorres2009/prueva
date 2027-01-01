@@ -232,6 +232,20 @@ public:
         m.setArguments(args);
         QDBusConnection::sessionBus().send(m);
     }
+    // Mientras se ve un video la pantalla no se apaga ni se bloquea. Con el texto vacio vuelve a lo normal; si la app se cae, el sistema lo suelta solo.
+    Q_INVOKABLE void despierto(const QString &porque)
+    {
+        quiere = !porque.isEmpty();
+        auto pide = [](const QString &met, const QVariantList &a) { auto m = QDBusMessage::createMethodCall(u"org.freedesktop.ScreenSaver"_s, u"/ScreenSaver"_s, u"org.freedesktop.ScreenSaver"_s, met); m.setArguments(a); return m; };
+        if (!quiere) { if (galleta) { QDBusConnection::sessionBus().send(pide(u"UnInhibit"_s, {galleta})); galleta = 0; } return; }
+        if (galleta || pidiendo) return;
+        pidiendo = true;
+        auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(pide(u"Inhibit"_s, {QCoreApplication::applicationName(), porque}), 8000), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [this](QDBusPendingCallWatcher *w) {
+            pidiendo = false; if (!w->isError()) galleta = w->reply().arguments().value(0).toUInt();
+            w->deleteLater(); if (!quiere) despierto({});       // la pausa llego antes que la respuesta
+        });
+    }
     Q_INVOKABLE void kwin() { llama(u"org.kde.KWin"_s, u"/KWin"_s, u"org.kde.KWin"_s, u"reconfigure"_s); }
     // «reconfigure» solo prende y apaga efectos: para que uno lea sus valores nuevos hay que pedirselo por su nombre.
     Q_INVOKABLE void afina(const QString &n) { llama(u"org.kde.KWin"_s, u"/Effects"_s, u"org.kde.kwin.Effects"_s, u"reconfigureEffect"_s, {n}); }
@@ -290,6 +304,7 @@ private:
         });
     }
     QHash<QString, QProcess *> largos;
+    uint galleta = 0; bool quiere = false, pidiendo = false;      // el permiso para que la pantalla no se apague
     QFileSystemWatcher *ojo = nullptr;
     static KConfigGroup camino(KConfig &c, const QString &g)
     {
@@ -331,13 +346,15 @@ public:
 int main(int argc, char **argv)
 {
     QGuiApplication app(argc, argv);
-    // El modo de juego es siempre oscuro, aunque el sistema este en claro
-    if (QLatin1StringView(APP_ID) == "onda-gaming"_L1) QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
+    // El modo de juego y el reproductor son siempre oscuros, aunque el sistema este en claro
+    if (QLatin1StringView(APP_ID) == "onda-gaming"_L1 || QLatin1StringView(APP_ID) == "onda-reproductor"_L1) QGuiApplication::styleHints()->setColorScheme(Qt::ColorScheme::Dark);
     app.setApplicationName(QStringLiteral(APP_ID));
     app.setApplicationDisplayName(QStringLiteral(APP_NOMBRE));
     app.setDesktopFileName(QStringLiteral(APP_ID));
     app.setWindowIcon(QIcon::fromTheme(QStringLiteral(APP_ICONO)));
-    const QString pagina = app.arguments().mid(1).join(u'\n');   // Compartir recibe varios archivos
+    QStringList pedido = app.arguments().mid(1);
+    for (QString &x : pedido) if (!x.startsWith(u'/') && x.contains(u'.') && QFileInfo(x).isFile()) x = QFileInfo(x).absoluteFilePath();    // desde la terminal: la ventana abierta esta en otra carpeta
+    const QString pagina = pedido.join(u'\n');   // Compartir recibe varios archivos
     auto bus = QDBusConnection::sessionBus();
     Puerta puerta;
     const QString servicio = QStringLiteral(APP_SERVICIO);
