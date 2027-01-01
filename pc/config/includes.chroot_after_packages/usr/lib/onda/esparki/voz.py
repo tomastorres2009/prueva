@@ -25,6 +25,21 @@ def libre():
     except (OSError, StopIteration): return 0
 
 
+def justa():
+    """PC de poca memoria (menos de 12 GB): los modelos se cargan al llamarla y se sueltan al rato. Asi quedan 800 MB para lo demas."""
+    try:
+        with open("/proc/meminfo") as f: return next(int(l.split()[1]) for l in f if l.startswith("MemTotal")) < 12 * 1048576
+    except (OSError, StopIteration): return True
+
+
+def devuelve():
+    """Lo soltado vuelve al sistema de verdad; sin esto Python se lo queda guardado."""
+    import ctypes, gc
+    gc.collect()
+    try: ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError): pass
+
+
 class Oido:
     def __init__(self):
         self.escribe = None; self.candado = threading.Lock(); self.usado = 0
@@ -40,10 +55,22 @@ class Oido:
     def calienta(self):
         with self.candado: self._modelo()
 
-    def descansa(self, segundos=600):
+    def a_mano(self):
+        """Deja los archivos del modelo en la memoria de paso del sistema (que los demas le quitan cuando quieran): despues carga en segundo y medio."""
+        try:
+            for n in ("encoder", "decoder", "joiner"):
+                f = os.open(f"{MODELOS}/oido/{n}.int8.onnx", os.O_RDONLY)
+                try: os.posix_fadvise(f, 0, 0, os.POSIX_FADV_WILLNEED)
+                finally: os.close(f)
+        except OSError: pass
+
+    def descansa(self):
         """Suelta la memoria del modelo si hace rato que nadie habla y a la PC le hace falta."""
-        with self.candado:
-            if self.escribe is not None and time.monotonic() - self.usado > segundos and libre() < 2.5: self.escribe = None
+        if self.escribe is None or time.monotonic() - self.usado < (300 if justa() else 600) or not justa() and libre() > 2.5: return
+        if not self.candado.acquire(blocking=False): return      # alguien lo esta usando
+        try: self.escribe = None
+        finally: self.candado.release()
+        devuelve()
 
     def texto(self, muestras):
         with self.candado:
@@ -133,6 +160,7 @@ class Llamador:
 
     def __init__(self, oido, umbral=0.3):
         import numpy as np
+        self.pronto = None      # se llama si el modelo grande aun no carga pero ya casi no hay duda: la isla sale enseguida
         self.np = np; self.oido = oido; self.umbral = umbral; self.dicho = ""; self.v = Oido.detector(0.1, 30); self.ult = collections.deque(maxlen=self.VENTANA // 512 + 4)
         self.quieto = 99.0; self.van = 0; self.nota = 0.0; self.frase = []; self.tras = None; self.alto = 0.0
         try:
@@ -168,6 +196,7 @@ class Llamador:
             self.tras.append(f)
             if len(self.tras) < 8: return False
             x = self.np.concatenate(self.ult)[-self.VENTANA:]; self.alto = max(self.alto, self.puntaje(x)) if len(x) == self.VENTANA else self.alto
+            if self.oido.escribe is None and self.alto > 0.9 and self.pronto: self.pronto()
             si = self.seguro(x, self.alto)
             if os.environ.get("ONDA_PRUEBA"): print(f"llamado {self.alto:.2f} {si} {self.oido.texto(x)!r}", flush=True)      # solo en las pruebas: lo que se oye no se anota
             if si: return True
@@ -176,7 +205,9 @@ class Llamador:
         self.van = 0; x = self.np.concatenate(self.ult)
         if len(x) < self.VENTANA: x = self.np.concatenate([self.np.zeros(self.VENTANA - len(x), self.np.float32), x])
         n = self.puntaje(x[-self.VENTANA:]); si = (n + self.nota) / 2 > self.umbral; self.nota = n
-        if si: self.tras = []; self.alto = n
+        if si:
+            self.tras = []; self.alto = n
+            if self.oido.escribe is None: threading.Thread(target=self.oido.calienta, daemon=True).start()
         return False
 
     def seguro(self, x, n):
@@ -242,7 +273,7 @@ def sobre(muestras, ritmo):
 
 class Boca:
     def __init__(self):
-        self.tts = None; self.proceso = None; self.candado = threading.Lock(); self.turno = 0; self.nivel = None   # recibe de 0 a 1 que tan fuerte suena, mientras suena
+        self.tts = None; self.usada = 0; self.proceso = None; self.candado = threading.Lock(); self.turno = 0; self.nivel = None   # recibe de 0 a 1 que tan fuerte suena, mientras suena
 
     def prepara(self):
         if self.tts is None:
@@ -251,7 +282,13 @@ class Boca:
             if q != "onda" and os.path.exists(x := os.path.expanduser(f"~/.local/share/onda/voces/{q}")): d = x
             onnx = next(f for f in sorted(os.listdir(d)) if f.endswith(".onnx"))
             self.tts = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(vits=sherpa_onnx.OfflineTtsVitsModelConfig(model=f"{d}/{onnx}", tokens=f"{d}/tokens.txt", data_dir=f"{e}/espeak-ng-data"), num_threads=hilos())))
-        return self.tts
+        self.usada = time.monotonic(); return self.tts
+
+    def descansa(self):
+        if self.tts is None or not justa() or time.monotonic() - self.usada < 300 or not self.candado.acquire(blocking=False): return
+        try: self.tts = None
+        finally: self.candado.release()
+        devuelve()
 
     def dice(self, texto, ritmo=1.0):
         """Habla frase por frase para empezar pronto. Bloquea hasta terminar; calla() la corta."""

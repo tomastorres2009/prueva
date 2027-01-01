@@ -61,3 +61,7 @@ for r in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do ufw allow proto tcp from $r
 # Al conectar una memoria avisa la isla: el cuadro de discos de KDE sigue en la bandeja, pero no se abre solo encima de todo
 D=/usr/share/plasma/plasmoids/org.kde.plasma.devicenotifier/contents/config/main.xml
 [ ! -f $D ] || sed -i '/name="popupOnNewDevice"/,/<\/entry>/s/<default>true/<default>false/' $D
+# El antivirus duerme hasta que haya algo que revisar. Con este renglon, cada lista nueva de virus lo despertaba para nada (1 GB de memoria).
+[ ! -f /etc/clamav/freshclam.conf ] || sed -i 's/^NotifyClamd/# Onda: &/' /etc/clamav/freshclam.conf
+# Al entrar no prende lo que casi nadie usa: cuida.py llama al del celular si hay uno enlazado, y al de accesibilidad si esta puesto. Juntos eran 160 MB.
+for u in org.kde.xwaylandvideobridge org.kde.kdeconnect.daemon kaccess; do systemctl --global mask "app-$u@autostart.service" >/dev/null 2>&1 || true; done

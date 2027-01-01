@@ -66,6 +66,20 @@ def prende_plasma(n):
     return True
 
 
+def a_pedido():
+    """Lo que ya no prende solo al entrar (asienta.sh): cada cosa, solo si esta persona la usa."""
+    c = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+    try: celular = any(re.fullmatch(r"[0-9a-f_-]{16,}", x) for x in os.listdir(f"{c}/kdeconnect"))      # una carpeta por celular enlazado
+    except OSError: celular = False
+    if celular:
+        try: pide("org.kde.kdeconnect", "/modules/kdeconnect", "org.freedesktop.DBus.Peer", "Ping", espera=25)      # con nombrarlo, el bus lo prende
+        except Fallo as e: print("celular:", repr(e), flush=True)
+    try: ayudas = re.search(r"(?m)^(StickyKeys|SlowKeys|BounceKeys|MouseKeys|VisibleBell|ArtsBell|Gestures|Enabled)=true", open(f"{c}/kaccessrc").read())
+    except OSError: ayudas = None
+    if ayudas: subprocess.Popen(["systemd-run", "--user", "--quiet", "--collect", "--unit=onda-ayudas", "kaccess"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return False
+
+
 def sin_dock():
     guion = "panels().forEach(function(p) { p.widgets('org.kde.plasma.icontasks').forEach(function(t) { t.currentConfigGroup = ['General']; ['ondaCrece', 'ondaRebota', 'showToolTips'].forEach(function(k) { t.writeConfig(k, false) }); t.reloadConfig() }) })"
     try: pide("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", guion, espera=20)
@@ -135,6 +149,6 @@ if __name__ == "__main__":
     GLib.timeout_add_seconds(int(os.environ.get("ONDA_CUIDA", "30")), revisa)
     sistema = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
     sistema.signal_subscribe("org.freedesktop.UPower", "org.freedesktop.DBus.Properties", "PropertiesChanged", "/org/freedesktop/UPower", None, Gio.DBusSignalFlags.NONE, enchufe)
-    GLib.timeout_add_seconds(15, lambda: enchufe() and False)
+    GLib.timeout_add_seconds(15, lambda: enchufe() and False); GLib.timeout_add_seconds(8, a_pedido)
     GLib.timeout_add_seconds(240, lambda: disco() and False); GLib.timeout_add_seconds(10800, disco)
     GLib.MainLoop().run()

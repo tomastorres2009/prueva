@@ -477,7 +477,9 @@ def _(m, f): return [("ayuda", {})]
 
 # El oido a veces cambia el final del verbo («cierrad», «recuerdan»): se busca el mas parecido.
 # El nombre de la aplicacion a secas: por voz la primera palabra se pierde a veces («la calculadora»).
-@regla(r"^(?:(?:la|el|los|mis?) )?(calculadora|chrome|whatsapp|spotify|steam|archivos|ajustes|tienda|camara|terminal|visual studio code|vs code|youtube|netflix|frecuencia)$")
+@regla(r"^(?:musica|(?:con|un poco de|algo de) musica)$")
+def _(m, f): return entiende("pon musica")
+@regla(r"^(?:de |a )?(?:(?:la|el|los|mis?) )?(calculadora|chrome|whatsapp|spotify|steam|archivos|ajustes|tienda|camara|terminal|visual studio code|vs code|youtube|netflix|frecuencia)$")
 def _(m, f): return entiende("abre " + m[1])
 
 VERBOS = ["divide", "reparte", "acomoda", "vacia", "achica", "encoge", "añade", "agrega", "fija", "ancla", "abre", "abreme", "cierra", "cierrame", "sube", "subele", "baja", "bajale", "pon", "ponme", "busca", "buscame", "instala", "instalame", "desinstala", "prende", "apaga", "enciende", "activa", "desactiva", "bloquea", "toma", "recuerdame", "avisame", "reproduce", "pausa", "analiza", "escanea", "anota", "apunta", "quita", "muestrame", "maximiza", "minimiza", "silencia", "reinicia", "suspende", "actualiza", "vacia", "cambia", "siguiente", "anterior", "modo", "brillo", "volumen"]

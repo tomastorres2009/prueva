@@ -253,20 +253,29 @@ class Esparki(dbus.service.Object):
         except OSError as e: print("boca:", e, flush=True)
 
     # --- «Oye Esparki»: espera apagada en la isla, atiende y vuelve a esperar. Se apaga en su app, Voz ---
+    def descansan(self): self.oido.descansa(); self.boca.descansa()
     def atento(self):
-        if voz.libre() > 3.5 and voz.hay(): self.oido.calienta()      # con memoria de sobra, el oido queda listo desde que se entra
+        if voz.hay():
+            if not voz.justa() and voz.libre() > 3.5: self.oido.calienta()      # con memoria de sobra, el oido queda listo desde que se entra
+            else: time.sleep(25); self.oido.a_mano()      # primero que termine de encender lo demas
         while True:
             if not self.op["llamado"] or not voz.hay() or self.fase != "nada":
                 if not self.op["llamado"]: self.pon_espera(False)
-                self.oido.descansa(); time.sleep(0.2 if self.op["llamado"] else 1); continue
-            self.pon_espera(True); mio = False; tr = None; t0 = time.monotonic()
+                self.descansan(); time.sleep(0.2 if self.op["llamado"] else 1); continue
+            self.pon_espera(True); mio = False; casi = [False]; van = 0; tr = None; t0 = time.monotonic()
             try:
-                lla = self.lla = getattr(self, "lla", None) or voz.Llamador(self.oido); lla.limpia(); tr = self.oido.trozos(lambda: self.corta.is_set() if mio else not self.op["llamado"] or self.fase != "nada", lambda n: mio and self.nivel(n))
+                lla = self.lla = getattr(self, "lla", None) or voz.Llamador(self.oido); lla.limpia()
+                def pronto(): casi[0] = True; self.corta.clear(); self.pon("oye", "Dime"); voz.suena("bell")
+                lla.pronto = pronto; tr = self.oido.trozos(lambda: self.corta.is_set() if mio or casi[0] else not self.op["llamado"] or self.fase != "nada", lambda n: mio and self.nivel(n))
                 for f in tr:
                     if lla.oye(f): mio = True; break
+                    if casi[0]: casi[0] = False; self.pon("nada"); lla.limpia()      # no era con ella
+                    van += 1
+                    if van % 300 == 0: self.descansan()
                 if mio and lla.dicho: self.pon("piensa"); self.cola.put(("texto", {"texto": lla.dicho, "voz": True, "habla": True, "chat": False}) if sin_llamada(lla.dicho) else ("oye", "Dime"))
                 elif mio:      # el mismo microfono sigue abierto: la orden puede venir pegada al llamado
-                    self.corta.clear(); self.pon("oye", "Dime"); voz.suena("bell"); hecho = threading.Event(); self.cola.put(("llamada", (tr, lla.resto(), hecho, lla.entero()))); hecho.wait(60)
+                    if not casi[0]: self.corta.clear(); self.pon("oye", "Dime"); voz.suena("bell")
+                    hecho = threading.Event(); self.cola.put(("llamada", (tr, lla.resto(), hecho, lla.entero()))); hecho.wait(60)
             except Exception as e:
                 print("atento:", repr(e), flush=True); self.pon_espera(False); time.sleep(1.5)
             finally:

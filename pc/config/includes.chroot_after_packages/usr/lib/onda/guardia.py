@@ -192,10 +192,10 @@ class Guardia(dbus.service.Object):
     def despierto(self): return sistema("systemctl", "is-active", "--quiet", "clamav-daemon.service").returncode == 0
 
     def duerme(self):
-        """Seis minutos sin trabajo y el motor devuelve su memoria."""
+        """Dos minutos y medio sin trabajo y el motor devuelve su memoria, que es 1 GB."""
         if self.op["siempre"] or not self.despierto(): self.uso = 0; return
         if not self.uso or sistema("pgrep", "-f", "clamdscan|/usr/lib/onda/analiza.py").returncode == 0: self.uso = time.time(); return
-        if time.time() - self.uso > 360: self.uso = 0; sistema("systemctl", "stop", "clamav-daemon.service", espera=90)
+        if time.time() - self.uso > 150: self.uso = 0; sistema("systemctl", "stop", "clamav-daemon.service", espera=90)
 
     def ronda(self):
         """Una vuelta por minuto: que haya firmas, que el motor ande y que la vigilancia siga viva."""
