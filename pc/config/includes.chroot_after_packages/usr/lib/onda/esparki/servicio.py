@@ -119,15 +119,19 @@ class Esparki(dbus.service.Object):
         self.boca.calla(); self.corta.clear(); self.oyendo = True; self.pon("oye", saludo)
         threading.Thread(target=self.oido.calienta, daemon=True).start()   # el modelo se carga mientras se habla
         try:
-            t = self.oido.una(trozos or self.oido.trozos(self.corta.is_set, self.nivel), antes=antes, espera=30 if self.espera else 5 if sigue else 8,   # una confirmacion se espera con calma
-                              mientras=lambda t: self.oyendo and self.fase == "oye" and self.pon("oye", t))
+            mic = trozos or self.oido.trozos(self.corta.is_set, self.nivel)
+            ve = lambda t: self.oyendo and self.fase == "oye" and len(t) > 3 and self.pon("oye", t)
+            t = self.oido.una(mic, antes=antes, espera=30 if self.espera else 5 if sigue else 8, mientras=ve)   # una confirmacion se espera con calma
+            if trozos and t is not None:
+                limpia = lambda t: re.sub(r"^\W*(?:(?:es)?par)?(?:ki|qui|quí|key|ky)\b\W*", "", t, flags=re.I)      # la cola de «Esparki», si alcanzo a entrar
+                t = limpia(t)
+                if len(re.sub(r"\W", "", t)) < 3: t = self.oido.una(mic, espera=6, mientras=ve)      # eso era solo el llamado: la orden viene despues
         except OSError: raise NoPude("No encontré el micrófono") from None
         finally: self.oyendo = False
         if self.corta.is_set(): return
         if t is None and (sigue or trozos): return      # no quiso decir nada mas: se despide callado
         if t is None:
             self.contesta("No te oí. Revisa el micrófono en Ajustes", False) if self.espera is None else self.confirma(False, True); return
-        if trozos: t = re.sub(r"^\W*(?:(?:es)?par)?(?:ki|qui|quí|key|ky)\b\W*", "", t, flags=re.I)      # la cola de «Esparki», si alcanzo a entrar
         if not t:
             if not sigue: self.contesta("No te entendí, ¿me lo repites?", True)
             return
