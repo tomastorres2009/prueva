@@ -1,0 +1,9 @@
+El oído que espera «Oye Esparki».
+
+mel.onnx y rasgos.onnx: «speech_embedding» de Google (Apache 2.0), convertido a ONNX por el proyecto openWakeWord de David Scripka (Apache 2.0).
+cabeza.npz: entrenada por Onda. Aprendió con voces sintéticas de Piper, Coqui y MMS, y con grabaciones de
+  - Crowdsourced high-quality Colombian Spanish speech (OpenSLR 72, Google, CC BY-SA 4.0)
+  - LibriSpeech dev-clean (OpenSLR 12, CC BY 4.0)
+  - MUSAN (OpenSLR 17, música y ruidos de dominio público o CC BY)
+  - Room Impulse Response and Noise Database (OpenSLR 28, Apache 2.0)
+Ninguna grabación viaja con Onda. Lo que oye este programa no se guarda ni sale de la PC.

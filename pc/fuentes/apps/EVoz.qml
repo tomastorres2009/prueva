@@ -23,6 +23,7 @@ Hoja { id: h
         Fila { dice: "Borrar la conversación"; flecha: true; onToque: app.dile("Olvida", [], () => app.refresca(true)) } },
       Tarjeta { titulo: "Con qué está hecho"
         Fila { dice: "Oído"; valor: "NVIDIA Parakeet, CC BY 4.0" }
+        Fila { dice: "Su nombre"; valor: "Google Speech Embedding, Apache 2.0" }
         Fila { dice: "Voz"; valor: "Piper" }
         Fila { dice: "Motor"; valor: "sherpa-onnx" } } ]
 }

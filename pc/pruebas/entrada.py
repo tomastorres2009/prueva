@@ -22,7 +22,7 @@ def reinicia():
     m.sh("sync"); m.apaga()
 # --- encender
 peor = enciende(40); time.sleep(6); va("la sesion nace bloqueada", cerrada()); m.foto("portada"); va("el escritorio ya esta armado detras", m.sh("pgrep -x onda-isla; pgrep -x plasmashell", calla=True).count("\n") >= 1); va("poco negro al encender", peor <= 4)
-m.sh("cat /run/onda/entra.conf; systemctl status onda-quieta --no-pager | tail -5; ls -l /dev/fb0 /run/plymouth; cat /sys/class/graphics/fb0/name; journalctl -b --no-pager | grep -iE 'sddm|ksld|kscreenlocker' | cut -c1-200 | tail -25; systemctl --failed --no-legend")
+m.sh("cat /run/onda/entra.conf; journalctl -b -u onda-quieta --no-pager | tail -12; ls -l /dev/fb0 /run/plymouth; cat /sys/class/graphics/fb0/name; journalctl -b --no-pager | grep -iE 'sddm|ksld|kscreenlocker' | cut -c1-200 | tail -25; systemctl --failed --no-legend")
 va("una clave mala no entra", not entra("otracosa9", 4)); time.sleep(4); m.escribe("mareazul72"); time.sleep(.5); m.foto("foto-y-clave"); m.tecla("ret"); m.pelicula("despues-de-la-clave", 8, .3); va("con la clave entra", not cerrada()); m.sh("pkill onda-bienvenida"); time.sleep(3)
 LL = "gdbus call --session -d org.kde.kwalletd6 -o /modules/kwalletd6 -m org.kde.KWallet.isOpen kdewallet; ls -la ~/.local/share/kwalletd"
 va("el llavero se abre con la misma clave", "(true,)" in P(LL))

@@ -130,7 +130,7 @@ class Llamador:
     Oye los sonidos y no las letras, porque al oido grande el nombre le sale escrito de mil formas."""
     VENTANA = 32480   # casi dos segundos, que es lo que mira cada vez
 
-    def __init__(self, oido, umbral=0.5):
+    def __init__(self, oido, umbral=0.3):
         import numpy as np
         self.np = np; self.oido = oido; self.umbral = umbral; self.dicho = ""; self.v = Oido.detector(0.1, 30); self.ult = collections.deque(maxlen=self.VENTANA // 512 + 4)
         self.quieto = 99.0; self.van = 0; self.nota = 0.0; self.frase = []
@@ -167,7 +167,13 @@ class Llamador:
         self.van = 0; x = self.np.concatenate(self.ult)
         if len(x) < self.VENTANA: x = self.np.concatenate([self.np.zeros(self.VENTANA - len(x), self.np.float32), x])
         n = self.puntaje(x[-self.VENTANA:]); si = (n + self.nota) / 2 > self.umbral; self.nota = n
-        return si
+        return si and self.seguro(x[-self.VENTANA:])
+
+    def seguro(self, x):
+        """Segunda opinion, del oido grande: con musica o la tele de fondo el chiquito a veces se confunde. No tiene que escribir bien el nombre
+        (casi nunca puede), solo haber oido algo con su sonido: «Ella es Parky», «Es para qué», «oye, spaki»."""
+        t = self.oido.texto(x).lower().translate(str.maketrans("спбвткаиз", "spbvtkaiz")); self.nota = 0.0
+        return bool(re.search(r"[szx]\W{0,3}(?:e\W{0,2})?[pbvt]\W?[aeiouáéyr]", t)) and len(t) < 60
 
     def a_la_antigua(self, f, hay):
         """Sin el oido chiquito (falta onnxruntime): con el grande, al terminar cada frase corta."""
