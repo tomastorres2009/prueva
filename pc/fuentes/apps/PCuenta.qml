@@ -14,7 +14,9 @@ Hoja {
     // Con la proteccion con codigos puesta, cambiar la contraseña pide un codigo y una hora
     property var cod: ({ si: false, fase: "", falta: 0 }); readonly property bool frena: cod.si && cod.fase !== "listo"
     property string codq: ""; function codigos(q, d) { codq = q; sis.entrega("cod", ["/usr/bin/python3", "-I", "/usr/lib/onda/codigos.py", q], JSON.stringify(d || {})) }
-    Timer { interval: 15000; repeat: true; running: h.visible && h.cod.si; onTriggered: h.codigos("estado") }
+    property bool llavero: false
+    Connections { target: sis; function onLinea(id, t) { if (id !== "llavero") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.error) { if (h.abierta === "llavero") { h.bien = false; h.nota = r.error } } else { if (h.llavero && !r.cerrado) { h.bien = true; h.nota = "Listo: tus claves abren con tu contraseña de ahora"; h.abierta = "" } h.llavero = r.cerrado } } }
+    Timer { interval: 15000; repeat: true; running: h.visible && h.cod.si; onTriggered: h.codigos("estado"); sis.sigue("llavero", ["/usr/bin/python3", "-I", "/usr/lib/onda/cartera.py", "estado"]) }
     Connections { target: sis; function onLinea(id, t) { if (id !== "cod") return; let r; try { r = JSON.parse(t) } catch (e) { return } if (r.error) { if (h.codq !== "estado") { h.bien = false; h.nota = r.error } } else { h.cod = r; if (r.nuevo) { h.nota = ""; qn.enfoca() } } } }
     property string dedo: ""; property bool leyendo: false; property int veces: 0
     Connections { target: sis
@@ -83,6 +85,12 @@ Hoja {
             FilaSi { dice: "Entrar sin contraseña al encender"; abajo: "Cualquiera que prenda la PC entra a lo tuyo"; puesto: h.yo.solo; onCambia: v => { h.dicho = v ? "Listo: la PC entra sola al encender" : "Listo: la PC pide la contraseña al encender"; h.nota = ""; h.yendo = "entrar"; sis.sigue("entrar", ["pkexec", "/usr/lib/onda/raiz.py", "entrar", v ? h.yo.usuario : "-"]) } }
             Fila { visible: h.yo.huella; dice: "Huella"; abajo: h.dedo; Boton { dice: h.leyendo ? "Cancelar" : "Agregar"; onToque: { if (h.leyendo) { sis.para("huella"); h.leyendo = false; h.dedo = ""; return } h.leyendo = true; h.veces = 0; h.dedo = "Pon el índice derecho en el lector"; sis.sigue("huella", ["fprintd-enroll", "-f", "right-index-finger"]) } } }
             Fila { dice: "Protección con códigos"; abajo: "Un código y una hora de espera para cambiarla"; valor: h.cod.si ? "Puesta" : "Sin poner"; flecha: true; onToque: sis.abre(["onda-codigos"]) }
+            Fila { visible: h.llavero; dice: "Tus claves guardadas están cerradas"; abajo: "Abren con una contraseña que tenías antes"; Boton { dice: h.abierta === "llavero" ? "Cancelar" : "Arreglar"; onToque: { h.nota = ""; h.abierta = h.abierta === "llavero" ? "" : "llavero"; if (h.abierta) lv.enfoca() } } }
+            Pliegue { abierto: h.llavero && h.abierta === "llavero"
+            ColumnLayout { Layout.fillWidth: true; Layout.topMargin: 6; spacing: 0
+                Escribe { id: lv; pista: "La contraseña de antes"; onAcepta: la.enfoca() }
+                Escribe { id: la; pista: "La de ahora"; onAcepta: lb.toque() }
+                Boton { id: lb; Layout.bottomMargin: 10; dice: "Abrirlas con la de ahora"; fuerte: true; enabled: lv.text !== "" && la.text !== ""; onToque: { sis.entrega("llavero", ["/usr/bin/python3", "-I", "/usr/lib/onda/cartera.py", "junta"], JSON.stringify({ vieja: lv.text, actual: la.text })); lv.text = ""; la.text = "" } } } }
             Fila { dice: "Claves guardadas"; abajo: "Las del wifi y las de tus apps"; flecha: true; onToque: sis.abre(["onda-claves"]) }
             Fila { dice: "Al bloquear la PC"; valor: "Bloqueo y entrada"; flecha: true; onToque: ventana.pagina = "bloqueo" } }
     ]

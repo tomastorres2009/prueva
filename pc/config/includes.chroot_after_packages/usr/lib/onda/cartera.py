@@ -41,8 +41,25 @@ def muda(vieja, nueva):
     k = suya(D, vieja.encode()); sal = os.urandom(16); m = _tapa(nueva.encode(), sal)
     with open(os.open(f"{D}/onda-llave.n", os.O_CREAT | os.O_TRUNC | os.O_WRONLY, 0o600), "w") as f: json.dump({"sal": sal.hex(), "llave": bytes(a ^ b for a, b in zip(k, m)).hex(), "sello": hmac.new(m[56:], k, "sha256").hexdigest()}, f)
     os.replace(f"{D}/onda-llave.n", f"{D}/onda-llave.json")
+def cerrado():
+    """Si el llavero existe pero la contraseña de hoy no lo abrio (se habia cambiado antes de que Onda supiera pasarle la nueva)."""
+    import dbus
+    return os.path.exists(f"{D}/kdewallet.kwl") and not dbus.Interface(dbus.SessionBus().get_object("org.kde.kwalletd6", "/modules/kwalletd6"), "org.kde.KWallet").isOpen("kdewallet", signature="s")
+def junta(vieja, actual):
+    u = __import__("pwd").getpwuid(os.getuid()).pw_name
+    if subprocess.run(["/usr/sbin/unix_chkpwd", u, "nonull"], input=actual.encode() + b"\0", capture_output=True, timeout=20).returncode: return {"error": "La contraseña de ahora no es esa"}
+    abre(suya(D, vieja.encode()))
+    for _ in range(10):
+        if not cerrado(): muda(vieja, actual); return {"cerrado": False}
+        time.sleep(.3)
+    return {"error": "Con esa contraseña anterior no abre"}
 if __name__ == "__main__":
-    if sys.argv[1:] in (["clave"], ["llave"]):      # las llama PAM al desbloquear; nunca estorban
+    if sys.argv[1:] in (["estado"], ["junta"]):
+        try:
+            d = json.loads(sys.stdin.read(4096)) if sys.argv[1] == "junta" else {}
+            print(json.dumps({"cerrado": cerrado()} if sys.argv[1] == "estado" else junta(str(d.get("vieja", "")), str(d.get("actual", ""))), ensure_ascii=False))
+        except Exception as e: print(json.dumps({"error": "El llavero no contestó"}, ensure_ascii=False)); print(repr(e), file=sys.stderr)
+    elif sys.argv[1:] in (["clave"], ["llave"]):      # las llama PAM al desbloquear; nunca estorban
         try:
             t = sys.stdin.buffer.read(600).rstrip(b"\0\n"); D = (os.path.expanduser("~" + os.environ.get("PAM_USER", "")) if not os.environ.get("HOME") else os.path.expanduser("~")) + "/.local/share/kwalletd"
             if sys.argv[1] == "llave": abre(bytes.fromhex(t.decode()))
