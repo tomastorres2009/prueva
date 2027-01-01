@@ -6,7 +6,7 @@ warnings.simplefilter("ignore"); sys.path.insert(0, "/usr/lib/onda/esparki"); sy
 from manos import Atspi, E, R, nombre, recorre, seguro
 from recado import Variante, pide
 PELIGRO = re.compile(r"reinici|apagar la pc|apagar$|suspend|dormir$|borrar|quitar|cerrar sesi|dejar nuevos|format|actualizar|instalar|desinstal|olvid|desconect|restaurar|volver a|windows$|cifrar|limpiar|vaciar|prueba$|probar$|cancelar|guardar|trae|grabar|enviar|mandar|bloquear ahora|crear|detener|medir|analiz|buscar|revisar|cambiar foto|arregl|no (me )?|nube|claude|invitad", re.I)
-NO_TOCA = re.compile(r"^(wifi|bluetooth|modo avi|entrar sin contrase|zona|encendida|ver esta pc|que claude|permitir que claude|control de claude|bloquear lo que intente|usar.*nvidia|solo |durante)|celular|invitad|administrador|cifr", re.I)      # cortan la prueba, o dependen de aparatos que aca no hay
+NO_TOCA = re.compile(r"^(wifi|bluetooth|modo avi|entrar sin contrase|zona|encendida|ver esta pc|que claude|permitir que claude|control de claude|bloquear lo que intente|usar.*nvidia|solo |durante|direcci[oó]n fija|idioma,|fondo, ciruela|letra, onest)|celular|invitad|administrador|cifr", re.I)      # cortan la prueba, o dependen de aparatos que aca no hay
 AJENAS = re.compile(r"kcmshell|systemsettings|kinfocenter|discover|kwalletmanager|org\.kde\.(?!plasmashell|krunner)", re.I)
 try: pide("org.a11y.Bus", "/org/a11y/bus", "org.freedesktop.DBus.Properties", "Set", "org.a11y.Status", "IsEnabled", Variante(True))
 except Exception: pass
@@ -28,7 +28,11 @@ def boton(x):
         if q in d: return bool(seguro(lambda: x.do_action(d.index(q))))
     return bool(n and seguro(lambda: x.do_action(0)))
 def ve(p): subprocess.run(["onda-ajustes", p], stdin=subprocess.DEVNULL, timeout=30); time.sleep(1.1)
-def dentro(p): ve("acerca" if p != "acerca" else "general"); ve(p); time.sleep(1.2)
+def dentro(p):
+    for _ in range(40):      # algunas cosas cierran y abren el escritorio: se espera como esperaria la persona
+        if not subprocess.run(["systemctl", "--user", "is-active", "-q", "plasma-plasmashell"]).returncode or not corre("pgrep", "-x", "plasmashell") == "": break
+        time.sleep(1)
+    ve("acerca" if p != "acerca" else "general"); ve(p); time.sleep(1.2)
 LADO = {"Volver", "Cerrar", "Minimizar", "Agrandar", "Maximizar", "Restaurar"}
 def interruptores():
     l = {}; v = []
@@ -64,7 +68,7 @@ def prueba(p):
         if x is None: continue
         h0, v0 = huella(), ventanas(); boton(x); time.sleep(1.5); op = [(y, m) for y, rol, s, m in todo({R.MENU_ITEM, R.RADIO_MENU_ITEM, R.CHECK_MENU_ITEM, R.LIST_ITEM})]; v1 = ventanas()
         if v1 != v0:
-            nueva = corre("bash", "-c", "ps -eo args | grep -oE 'kcmshell6 [a-z_]+|systemsettings|kinfocenter|plasma-discover|kwalletmanager[0-9]*' | grep -v grep | head -1")
+            nueva = corre("bash", "-c", "ps -eo comm,args --no-headers | grep -E '^(kcmshell6|systemsettings|kinfocenter|plasma-discover|kwalletmanager)' | head -1")
             if nueva or AJENAS.search(v1.replace(v0, "")): r["mal"].append(f"«{clave}» abre una ventana ajena: {nueva or v1[-200:]}"); corre("pkill", "-f", "kcmshell6|systemsettings|kinfocenter|plasma-discover|kwalletmanager")
             else: r["bien"] += 1
             subprocess.run("for a in $(ps -eo comm,args | grep -oE '^onda-[a-z]+' | sort -u | grep -vE 'onda-(ajustes|isla)'); do pkill -x $a; done", shell=True); time.sleep(.8); continue

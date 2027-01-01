@@ -81,6 +81,9 @@ def color_de(u):
 
 
 def cielo_y_color(d):
+    try: _cielo_y_color(d)
+    except modos.NoContesta: pass      # el escritorio esta volviendo: el reloj lo intenta otra vez
+def _cielo_y_color(d):
     n = {}
     if d["fondo"] != "no" and d.get("puesto") != (c := cielo(d["fondo"])): n["fondo"] = CIELOS[c]; d["puesto"] = c; guarda(d)
     if n: modos.aplica(n, {})

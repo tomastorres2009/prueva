@@ -34,13 +34,12 @@ def todas(si):
     return estado()
 def acomoda(panel, ids):
     """Plasma lee el orden de la barra solo al empezar, y al cerrar guarda el que tenia: se cambia con el escritorio cerrado. Las ventanas ni se enteran."""
-    s = "plasma-plasmashell.service"
-    def u(x): return subprocess.run(["systemctl", "--user", x, s], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60).returncode == 0
-    if not u("is-active"): return
+    if subprocess.run(["systemctl", "--user", "is-active", "-q", "plasma-plasmashell.service"]).returncode: return
     time.sleep(1)
-    try:
-        u("stop"); subprocess.run(["kwriteconfig6", "--file", "plasma-org.kde.plasma.desktop-appletsrc", "--group", "Containments", "--group", panel, "--group", "General", "--key", "AppletOrder", ids], timeout=20)
-    finally: u("start")
+    # Lo hace el sistema y no este programa: si Ajustes se cierra a la mitad, el escritorio igual vuelve. De a uno por vez.
+    guion = 'exec 9>"$XDG_RUNTIME_DIR/onda-barra.llave"; flock 9; touch "$XDG_RUNTIME_DIR/onda-barra.llave"; S=plasma-plasmashell.service; timeout 50 systemctl --user stop $S; timeout 20 kwriteconfig6 --file plasma-org.kde.plasma.desktop-appletsrc --group Containments --group "$1" --group General --key AppletOrder "$2"; systemctl --user reset-failed $S; systemctl --user start $S'
+    try: subprocess.run(["systemd-run", "--user", "--quiet", "--collect", "--wait", "--expand-environment=no", "/bin/sh", "-c", guion, "barra", panel, ids], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    except subprocess.TimeoutExpired: pass
     for _ in range(25):
         time.sleep(1)
         try:

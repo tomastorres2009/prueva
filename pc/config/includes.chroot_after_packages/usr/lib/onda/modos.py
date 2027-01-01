@@ -6,7 +6,7 @@ modos.py lista | cual | pon ID | vuelve | guarda NOMBRE | borra ID          (tod
 La primera vez que se sale del modo Dia a dia se guarda como estaba cada cosa. Un modo solo dice lo que cambia;
 lo demas sale de ahi. Lo que la persona ajuste estando en un modo queda como parte de ese modo.
 """
-import datetime, fcntl, json, os, re, subprocess, sys
+import datetime, fcntl, json, os, re, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "esparki"))
 import juego
@@ -44,6 +44,11 @@ def pon(f, g, k, v): corre("kwriteconfig6", "--notify", "--file", f, *sum((["--g
 
 
 def plasma(guion):
+    for _ in range(50):      # si el escritorio se esta cerrando y volviendo (barra.py), se espera
+        try:
+            if pide("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "NameHasOwner", "org.kde.plasmashell"): break
+        except Fallo: break
+        time.sleep(.5)
     try: return str(pide("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript", guion, espera=30) or "").strip()
     except Fallo as e: print(e, file=sys.stderr); raise NoContesta from None
 

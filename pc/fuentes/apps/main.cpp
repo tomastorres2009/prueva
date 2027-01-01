@@ -5,6 +5,7 @@
 #include <KWindowSystem>
 #include <QClipboard>
 #include <QDBusConnection>
+#include <QDBusConnectionInterface>
 #include <QDBusInterface>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
@@ -28,6 +29,7 @@
 #include <QStorageInfo>
 #include <QStyleHints>
 #include <QThreadPool>
+#include <QTimer>
 #include <QUrl>
 #include <sys/xattr.h>
 
@@ -146,7 +148,23 @@ public:
     // Guion de Plasma: para el fondo y la barra. Devuelve lo que imprima el guion.
     Q_INVOKABLE void plasma(const QString &guion, const QJSValue &listo = {})
     {
-        llama(u"org.kde.plasmashell"_s, u"/PlasmaShell"_s, u"org.kde.PlasmaShell"_s, u"evaluateScript"_s, {guion}, listo);
+        alEscritorio(guion, listo, 30);
+    }
+    // Al poner una carpeta en la barra el escritorio se cierra y vuelve: lo que se toque mientras tanto espera, no se pierde.
+    void alEscritorio(const QString &guion, const QJSValue &listo, int veces)
+    {
+        auto m = QDBusMessage::createMethodCall(u"org.kde.plasmashell"_s, u"/PlasmaShell"_s, u"org.kde.PlasmaShell"_s, u"evaluateScript"_s);
+        m.setArguments({guion});
+        auto *w = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(m, 8000), this);
+        connect(w, &QDBusPendingCallWatcher::finished, this, [this, guion, listo, veces](QDBusPendingCallWatcher *w) mutable {
+            w->deleteLater();
+            const auto e = w->error().type();
+            if (w->isError() && veces > 0 && (e == QDBusError::ServiceUnknown || e == QDBusError::UnknownObject || (e == QDBusError::NoReply && !QDBusConnection::sessionBus().interface()->isServiceRegistered(u"org.kde.plasmashell"_s)))) {
+                QTimer::singleShot(800, this, [this, guion, listo, veces] { alEscritorio(guion, listo, veces - 1); });
+                return;
+            }
+            if (listo.isCallable()) listo.call({w->isError() ? QString() : w->reply().arguments().value(0).toString()});
+        });
     }
     Q_INVOKABLE void llama(const QString &serv, const QString &ruta, const QString &inter, const QString &met, const QVariantList &args = {}, const QJSValue &listo = {})
     {

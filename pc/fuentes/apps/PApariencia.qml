@@ -49,7 +49,9 @@ Hoja {
             MouseArea { id: mm; anchors.fill: parent; onClicked: ventana.despliega(mu, h.fondos.concat([{ id: "+video", dice: "Elegir mi video…" }, { id: "+foto", dice: "Elegir una foto…" }]), mu.cual, u => h.pon(mu.donde, u)) } }
         Letra { Layout.fillWidth: true; text: mu.dice; font.pixelSize: 14 } }
     property var asp: ({ claro: false, solo: false, de: "06:30", a: "18:00", fondo: "no", color: false }); property bool cambia: false
-    function aspecto(a) { cambia = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/aspecto.py"].concat(a), t => { cambia = false; try { h.asp = JSON.parse(t) } catch (e) { } ventana.leeColor() }) }
+    // Se ve al tocar; si al final no se pudo, vuelve solo.
+    function aspecto(a) { const antes = asp, n = Object.assign({}, asp); if (a[0] === "color" || a[0] === "solo") n[a[0]] = a[1] === "si"; else if (a[0] === "fondo") n.fondo = a[1]; else if (a[0] === "horas") { n.de = a[1]; n.a = a[2] } asp = n
+        cambia = true; sis.ejecuta(["/usr/bin/python3", "-I", "/usr/lib/onda/aspecto.py"].concat(a), t => { cambia = false; try { h.asp = JSON.parse(t) } catch (e) { h.asp = antes } ventana.leeColor() }) }
     readonly property var horas: Array.from({ length: 48 }, (x, i) => { const t = String(Math.floor(i / 2)).padStart(2, "0") + (i % 2 ? ":30" : ":00"); return { id: t, dice: t } })
     izquierda: [
         Tarjeta { titulo: "Claro u oscuro"

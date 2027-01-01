@@ -44,10 +44,26 @@ def kwin(bus, nombre, dueno):
 escritorio = {"visto": False, "caidas": []}
 def plasma(bus, nombre, dueno):
     """El mismo cuidado con el escritorio: lo que Onda le agrega a la barra es lo primero que se apaga."""
-    if escritorio["visto"]:
+    try: aposta = time.time() - os.stat(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "onda-barra.llave")).st_mtime < 120      # lo cerro barra.py para acomodar algo: no es una caida
+    except OSError: aposta = False
+    if escritorio["visto"] and not aposta:
         c = escritorio["caidas"] = [t for t in escritorio["caidas"] if time.monotonic() - t < RATO] + [time.monotonic()]
         if len(c) >= 2: c.clear(); GLib.timeout_add_seconds(12, lambda: sin_dock() and False)
     escritorio["visto"] = True
+
+
+def falta_plasma(bus=None, nombre=None):
+    """Nunca una pantalla sin escritorio: systemd se rinde si se cae varias veces seguidas, y aqui se vuelve a prender."""
+    if not escritorio["visto"] or escritorio.get("mira"): return
+    escritorio["mira"] = True; GLib.timeout_add_seconds(15, prende_plasma, [0])
+def prende_plasma(n):
+    def hay(u): return subprocess.run(["systemctl", "--user", "is-active", "-q", u], timeout=20).returncode == 0
+    n[0] += 1; u = "plasma-plasmashell.service"
+    try:
+        if hay(u) or not hay("graphical-session.target") or n[0] > 8: escritorio["mira"] = False; return False      # volvio solo, o se esta cerrando la sesion
+        subprocess.run(["systemctl", "--user", "reset-failed", u], timeout=20); subprocess.run(["systemctl", "--user", "start", "--no-block", u], timeout=20)
+    except subprocess.TimeoutExpired: pass
+    return True
 
 
 def sin_dock():
@@ -115,7 +131,7 @@ def lee_todos(d, que, clase, empieza):
 
 if __name__ == "__main__":
     Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.KWin", Gio.BusNameWatcherFlags.NONE, kwin, None)
-    Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.plasmashell", Gio.BusNameWatcherFlags.NONE, plasma, None)
+    Gio.bus_watch_name(Gio.BusType.SESSION, "org.kde.plasmashell", Gio.BusNameWatcherFlags.NONE, plasma, falta_plasma)
     GLib.timeout_add_seconds(int(os.environ.get("ONDA_CUIDA", "30")), revisa)
     sistema = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
     sistema.signal_subscribe("org.freedesktop.UPower", "org.freedesktop.DBus.Properties", "PropertiesChanged", "/org/freedesktop/UPower", None, Gio.DBusSignalFlags.NONE, enchufe)
