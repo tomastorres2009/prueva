@@ -103,8 +103,9 @@ nvidia-anterior)
   # Solo para el nucleo estable: con el nuevo no compila, y un nucleo que falla deja a medias todo el paquete
   mkdir -p /etc/dkms; echo 'BUILD_EXCLUSIVE_KERNEL="^6\.12\."' > /etc/dkms/nvidia-current.conf
   # shellcheck disable=SC2086
-  echo "fase: Armando el controlador, tarda unos minutos"; apt install --allow-downgrades $P >>"$L" 2>&1; r=$?
+  echo "fase: Armando el controlador, tarda unos minutos"; apt install --allow-downgrades $P >>"$L" 2>&1
   case "$(modinfo -k "$k" -F version nvidia-current 2>/dev/null)" in 550.*) r=0;; *) r=1;; esac      # Debian lo llama asi
+  dpkg-query -W -f '${Status}' nvidia-driver 2>/dev/null | grep -q 'ok installed' || r=1
   # A medias no se deja: en cada encendido lo volveria a armar antes de mostrar la entrada, y eso son minutos en negro
   [ $r -eq 0 ] || { apt purge nvidia-kernel-dkms nvidia-kernel-support nvidia-driver >>"$L" 2>&1; rm -f /etc/dkms/nvidia-current.conf; deshaz; falla "No se pudo armar. Sigues con el controlador libre, que ya funciona"; }
   printf 'options nvidia-drm modeset=1 fbdev=1\noptions nvidia-current-drm modeset=1 fbdev=1\n' > /etc/modprobe.d/onda-nvidia.conf; /usr/lib/onda/nucleo.sh usa estable >/dev/null 2>&1; update-initramfs -u -k "$k" >>"$L" 2>&1
