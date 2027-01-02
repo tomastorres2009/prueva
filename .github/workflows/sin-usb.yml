@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       armado: { description: "De qué armado sale la ISO", default: "51698255224" }
+      rama: { description: "De qué rama salen el programa y la prueba", default: "onda" }
 permissions: { contents: read, actions: read }
 jobs:
   windows:
@@ -13,7 +14,7 @@ jobs:
     steps:
       - run: git config --global core.protectNTFS false   # hay nombres de Linux que Windows no acepta; esa carpeta ni se saca
       - uses: actions/checkout@v4
-        with: { ref: onda, sparse-checkout: windows }
+        with: { ref: "${{ inputs.rama }}", sparse-checkout: windows }
       - name: Compilar
         shell: pwsh
         run: |
@@ -67,7 +68,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-        with: { ref: onda, sparse-checkout: pc/pruebas }
+        with: { ref: "${{ inputs.rama }}", sparse-checkout: pc/pruebas }
       - uses: actions/download-artifact@v4
         with: { name: disco-sin-usb, path: d }
       - name: Preparar
