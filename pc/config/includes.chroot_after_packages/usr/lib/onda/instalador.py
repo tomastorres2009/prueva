@@ -235,7 +235,7 @@ class Obra:
             c = T + "/crypto_keyfile.bin"
             with open(os.open(c, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as g: g.write(os.urandom(2048))
             hace("No pude guardar la llave del disco", "cryptsetup", "luksAddKey", "--key-file=-", o.raiz, c, dato=p["clave"])
-            o.escribe("/etc/crypttab", f"{o.luks} UUID={o.uuid} /crypto_keyfile.bin luks,keyscript=/bin/cat\n"); o.escribe("/etc/cryptsetup-initramfs/conf-hook", "KEYFILE_PATTERN=\"/crypto_keyfile.bin\"\n"); o.escribe("/etc/initramfs-tools/conf.d/initramfs-permissions", "UMASK=0077\n")
+            o.escribe("/etc/crypttab", f"{o.luks} UUID={o.uuid} /crypto_keyfile.bin luks,initramfs\n"); o.escribe("/etc/cryptsetup-initramfs/conf-hook", "KEYFILE_PATTERN=\"/crypto_keyfile.bin\"\n"); o.escribe("/etc/initramfs-tools/conf.d/initramfs-permissions", "UMASK=0077\n")
             g = lee(T + "/etc/default/grub"); g = re.sub(r"^GRUB_ENABLE_CRYPTODISK=.*\n", "", g, flags=re.M).rstrip("\n") + "\nGRUB_ENABLE_CRYPTODISK=y\n"; o.escribe("/etc/default/grub", g)
         pc = p["pc"]; o.escribe("/etc/hostname", pc + "\n"); o.escribe("/etc/hosts", f"127.0.0.1\tlocalhost\n127.0.1.1\t{pc}\n\n::1\tlocalhost ip6-localhost ip6-loopback\nff02::1\tip6-allnodes\nff02::2\tip6-allrouters\n")
         for r in ("/etc/machine-id", "/var/lib/dbus/machine-id"):
@@ -265,6 +265,9 @@ class Obra:
         q = [x.split()[1] for x in corre("chroot", T, "dpkg-query", "-W", "-f", "${db:Status-Status} ${Package}\\n", "live-*", "calamares", "calamares-settings-debian")[1].splitlines() if x.startswith("installed ")]
         if q: o.dentro("No pude quitar las piezas del instalador", "apt-get", "-y", "--no-download", "purge", *q, espera=900)
         va(86, "Armando el arranque"); o.dentro("No pude armar el arranque", "update-initramfs", "-u", "-k", "all", espera=1500)
+        if o.luks:      # sin la llave adentro, la PC pediria algo que nadie sabe contestar: mejor decirlo ahora
+            for i in sorted(x for x in os.listdir(T + "/boot") if x.startswith("initrd.img-")):
+                if "cryptroot/keyfiles/" not in corre("chroot", T, "lsinitramfs", "/boot/" + i, espera=300)[1]: raise Mal("El disco cifrado no quedaría bien para encender")
         va(93, "Poniendo el menú de encendido")
         if EFI:
             o.dentro("No pude poner el arranque", "grub-install", "--target=x86_64-efi", "--efi-directory=/boot/efi", "--bootloader-id=Onda", "--recheck")

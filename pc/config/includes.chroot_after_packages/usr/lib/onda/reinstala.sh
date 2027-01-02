@@ -81,6 +81,8 @@ va() {
     if [ -e "$V/$x" ] || [ -L "$V/$x" ]; then mkdir -p "$T/$(dirname "$x")"; cp -a "$V/$x" "$T/$(dirname "$x")/" 2>>"$REG"; fi; done
   for x in "$V"/var/lib/dkms/mok.*; do [ -e "$x" ] && { mkdir -p "$T/var/lib/dkms"; cp -a "$x" "$T/var/lib/dkms/"; }; done
   x=$(grep -s '^GRUB_ENABLE_CRYPTODISK=' "$V/etc/default/grub") && ! grep -q '^GRUB_ENABLE_CRYPTODISK=' "$T/etc/default/grub" && echo "$x" >>"$T/etc/default/grub"
+  # Discos cifrados por el instalador de antes: su llave entraba al arranque con una pieza que ya no viene; ahora entra por el camino normal
+  if [ -e "$T/crypto_keyfile.bin" ] && [ -e "$T/etc/crypttab" ]; then sed -i 's#,keyscript=/bin/cat#,initramfs#' "$T/etc/crypttab"; printf 'KEYFILE_PATTERN="/crypto_keyfile.bin"\n' >"$T/etc/cryptsetup-initramfs/conf-hook"; printf 'UMASK=0077\n' >"$T/etc/initramfs-tools/conf.d/initramfs-permissions"; fi
   x=$(grep -so 'cryptdevice=[^ "]*' "$V/etc/default/grub" | head -1); [ -n "$x" ] && sed -i "s#^GRUB_CMDLINE_LINUX=\"#&$x #" "$T/etc/default/grub"
   # Las demas apps no se pueden pasar: queda la lista
   chroot "$T" dpkg-query --admindir=/.onda-antes/var/lib/dpkg -W -f '${db:Status-Status} ${Package}\n' 2>/dev/null | sed -n 's/^installed //p' | sort -u >/tmp/onda-antes; chroot "$T" dpkg-query -W -f '${Package}\n' | sort -u >/tmp/onda-ahora

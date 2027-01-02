@@ -91,7 +91,7 @@ Window { id: v
         Item { id: cuerpo; x: 330; y: 56; width: parent.width - x - 36; height: parent.height - y - 24
             // ---------- 1. donde
             ColumnLayout { visible: v.estado === "elige" && v.paso === 0; anchors { left: parent.left; right: parent.right; top: parent.top } spacing: 12
-                Letra { text: "¿Dónde va Onda?"; font.pixelSize: 28; font.weight: Font.Bold; font.letterSpacing: -0.4 }
+                Letra { text: "¿Dónde va Onda?"; font.pixelSize: 28; Accessible.role: Accessible.StaticText; Accessible.name: text; font.weight: Font.Bold; font.letterSpacing: -0.4 }
                 Letra { visible: !v.disco; Layout.fillWidth: true; wrapMode: Text.Wrap; text: "No encontré ningún disco en esta PC, aparte de la USB. Si tiene uno, puede que la placa lo esconda: en la BIOS, busca «VMD» o «RST» y apágalo." }
                 Flow { visible: v.d.discos.length > 1; Layout.fillWidth: true; spacing: 8
                     Repeater { model: v.d.discos; Rectangle { id: ch; required property var modelData; required property int index; width: ct.implicitWidth + 30; height: 36; radius: 12; color: v.cualDisco === index ? "#59ffffff" : "#1fffffff"; border.width: 1; border.color: v.cualDisco === index ? "#b0ffffff" : "#33ffffff"
@@ -119,7 +119,7 @@ Window { id: v
                 component Dato: ColumnLayout { property string dice; spacing: 5; Layout.fillWidth: true; Layout.preferredWidth: 10; Letra { text: parent.dice; font.pixelSize: 14; opacity: 0.92 } }
                 component Lista: Rectangle { id: li; property var l: []; property string es; signal elige(string id); Layout.fillWidth: true; implicitHeight: 44; radius: 22; color: lm.containsMouse ? "#33ffffff" : "#24ffffff"; border.width: 1; border.color: activeFocus ? "#b0ffffff" : "#40ffffff"; activeFocusOnTab: true; Keys.onSpacePressed: ab(); Accessible.role: Accessible.ComboBox; Accessible.name: lt.text; Accessible.onPressAction: ab()
                     function ab() { v.despliega(li, li.l, li.es, id => li.elige(id)) } Letra { id: lt; x: 18; width: parent.width - 54; anchors.verticalCenter: parent.verticalCenter; text: (li.l.find(x => x.id === li.es) || { dice: "" }).dice } Glifo { nombre: "atras"; rotation: -90; tam: 15; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } } MouseArea { id: lm; anchors.fill: parent; hoverEnabled: true; onClicked: li.ab() } }
-                Letra { text: "Tu cuenta"; font.pixelSize: 28; font.weight: Font.Bold; font.letterSpacing: -0.4 }
+                Letra { text: "Tu cuenta"; font.pixelSize: 28; Accessible.role: Accessible.StaticText; Accessible.name: text; font.weight: Font.Bold; font.letterSpacing: -0.4 }
                 RowLayout { spacing: 16
                     Dato { dice: "Tu nombre"; Campo { id: nom; Layout.fillWidth: true; pista: "Como quieres que te salude"; onTextChanged: if (!cu.aMano) { usu.text = cu.limpio(text.trim().split(/\s+/)[0] || ""); pc.text = usu.text ? "pc-de-" + usu.text : "" } } }
                     Dato { dice: "Usuario"; Campo { id: usu; Layout.fillWidth: true; pista: "tomas"; onActivoChanged: if (activo) cu.aMano = true } } }
@@ -135,11 +135,11 @@ Window { id: v
                     Glifo { x: 18; nombre: "candado"; tam: 22; anchors.verticalCenter: parent.verticalCenter }
                     Column { x: 56; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130; spacing: 2; Letra { text: "Cifrar el disco"; font.weight: Font.DemiBold } Letra { width: parent.width; text: "Si te roban la PC, nadie lee tus archivos. Pide la clave antes de encender"; font.pixelSize: 13; opacity: 0.88 } }
                     Interruptor { dice: "Cifrar el disco"; puesto: v.cifra; onToque: si => v.cifra = si; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } } }
-                Letra { Layout.fillWidth: true; visible: text !== ""; text: ["", "nombre", "clave"].indexOf(cu.falla) >= 0 ? (v.cifra ? "Sin esa clave no hay forma de recuperar los archivos. Anótala en un lugar seguro" : "") : cu.falla; wrapMode: Text.Wrap; font.pixelSize: 14; color: ["", "nombre", "clave"].indexOf(cu.falla) >= 0 ? "#ffdf9a" : "#ffb4a8" } }
+                Letra { Layout.fillWidth: true; visible: text !== ""; Accessible.role: Accessible.StaticText; Accessible.name: text; text: ["", "nombre", "clave"].indexOf(cu.falla) >= 0 ? (v.cifra ? "Sin esa clave no hay forma de recuperar los archivos. Anótala en un lugar seguro" : "") : cu.falla; wrapMode: Text.Wrap; font.pixelSize: 14; color: ["", "nombre", "clave"].indexOf(cu.falla) >= 0 ? "#ffdf9a" : "#ffb4a8" } }
 
             // ---------- 3. revisar
             ColumnLayout { visible: v.estado === "elige" && v.paso === 2; anchors { left: parent.left; right: parent.right; top: parent.top } spacing: 13
-                Letra { text: v.deNuevo ? "Poner Onda de nuevo" : "Así va a quedar"; font.pixelSize: 28; font.weight: Font.Bold; font.letterSpacing: -0.4 }
+                Letra { text: v.deNuevo ? "Poner Onda de nuevo" : "Así va a quedar"; font.pixelSize: 28; Accessible.role: Accessible.StaticText; Accessible.name: text; font.weight: Font.Bold; font.letterSpacing: -0.4 }
                 Reparto { visible: !!v.disco; partes: v.despues() }
                 Tarjeta { Layout.fillWidth: true
                     Fila { linea: false; dice: "Disco"; valor: v.disco ? v.disco.nombre + ", " + v.gb(v.disco.bytes) : "" }
@@ -157,7 +157,7 @@ Window { id: v
 
             // ---------- 4. instalando
             ColumnLayout { visible: v.estado === "anda"; anchors { left: parent.left; right: parent.right; top: parent.top } spacing: 18
-                Letra { text: "Instalando Onda"; font.pixelSize: 28; font.weight: Font.Bold; font.letterSpacing: -0.4 }
+                Letra { text: "Instalando Onda"; font.pixelSize: 28; Accessible.role: Accessible.StaticText; Accessible.name: text; font.weight: Font.Bold; font.letterSpacing: -0.4 }
                 Avance { paso: v.frase; va: v.por / 100 }
                 Letra { text: v.falta; font.pixelSize: 14; opacity: 0.9; Layout.topMargin: -8 }
                 Rectangle { id: lam; Layout.fillWidth: true; Layout.preferredHeight: 330; radius: 20; color: "#17ffffff"; border.width: 1; border.color: "#33ffffff"; property int n: 0
@@ -171,10 +171,10 @@ Window { id: v
             // ---------- listo, o no se pudo
             Column { visible: v.estado === "fin"; anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; verticalCenterOffset: -20 } spacing: 18
                 Tilde { anchors.horizontalCenter: parent.horizontalCenter; lado: 84; puesto: v.estado === "fin" }
-                Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Onda está lista"; font.pixelSize: 32; font.weight: Font.Bold; font.letterSpacing: -0.5 }
+                Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "Onda está lista"; font.pixelSize: 32; Accessible.role: Accessible.StaticText; Accessible.name: text; font.weight: Font.Bold; font.letterSpacing: -0.5 }
                 Letra { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap; lineHeight: 1.2; text: (v.deNuevo ? "Tus archivos siguen en su lugar." + (v.apps ? " Estas apps no volvieron, las encuentras en la Tienda: " + v.apps : "") : "Reinicia y saca la USB cuando se apague la pantalla." + (v.disco && v.disco.windows && v.modo === "lado" ? " Al encender eliges entre Onda y Windows." : "")) } }
             ColumnLayout { visible: v.estado === "mal"; anchors { left: parent.left; right: parent.right; top: parent.top } spacing: 14
-                Tilde { lado: 60; mal: true; puesto: v.estado === "mal" } Letra { text: "No se pudo instalar"; font.pixelSize: 28; font.weight: Font.Bold; font.letterSpacing: -0.4 }
+                Tilde { lado: 60; mal: true; puesto: v.estado === "mal" } Letra { text: "No se pudo instalar"; font.pixelSize: 28; Accessible.role: Accessible.StaticText; Accessible.name: text; font.weight: Font.Bold; font.letterSpacing: -0.4 }
                 Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; text: v.error; font.pixelSize: 16; color: "#ffb4a8" } Letra { Layout.fillWidth: true; wrapMode: Text.Wrap; lineHeight: 1.15; text: v.igual ? "El disco quedó como estaba. Puedes intentar otra vez." : v.deNuevo ? "Tus archivos están bien." : "Lo que elegiste borrar ya se borró, pero puedes intentar otra vez." }
                 Boton { dice: v.verDetalle ? "Ocultar los detalles" : "Ver los detalles"; visible: v.detalle !== ""; onToque: v.verDetalle = !v.verDetalle }
                 Rectangle { visible: v.verDetalle; Layout.fillWidth: true; Layout.preferredHeight: 210; radius: 14; color: "#40000000"; clip: true; Flickable { anchors.fill: parent; anchors.margins: 14; contentHeight: det.implicitHeight; contentY: Math.max(0, det.implicitHeight - height); Text { id: det; width: parent.width; wrapMode: Text.WrapAnywhere; color: "#f0e6ea"; font.family: "monospace"; font.pixelSize: 12; text: v.detalle } } } }
@@ -193,7 +193,7 @@ Window { id: v
         if (deNuevo) { sis.sigue("pone", ["sudo", "-n", otra, "va", deNuevo]); return }
         const t = teclado.split("|"); sis.entrega("pone", motor.concat(["va"]), JSON.stringify({ modo: modo, disco: disco.ruta, parte: parte, huella: disco.huella, nombre: nom.text.trim(), usuario: usu.text, clave: c1.text, pc: pc.text, cifra: cifra, teclado: { disp: t[0], var: t[1] || "" }, zona: zona })) }
     function avanza(n, f) { if (n > por) por = n; if (f) frase = f; const s = (Date.now() - empezo) / 1000, q = por > 12 ? s * (100 - por) / por : 0; falta = por < 12 ? "Tarda entre 10 y 20 minutos" : q > 90 ? "Faltan unos " + Math.round(q / 60) + " minutos" : "Falta poco" }
-    function acaba(bien) { sis.despierto(""); estado = bien ? "fin" : "mal"; if (!v.active) v.raise(); sis.llama("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", [JSON.stringify(bien ? { tipo: "bien", titulo: "Onda está lista", texto: "Ya puedes reiniciar" } : { tipo: "peligro", titulo: "No se pudo instalar", texto: error })]) }
+    function acaba(bien) { sis.despierto(""); estado = bien ? "fin" : "mal"; if (v.visibility === Window.Minimized) { v.hide(); v.show() } v.raise(); sis.llama("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Alerta", [JSON.stringify(bien ? { tipo: "bien", titulo: "Onda está lista", texto: "Ya puedes reiniciar" } : { tipo: "peligro", titulo: "No se pudo instalar", texto: error })]) }
     Connections { target: sis
         function onLinea(id, t) { if (id !== "pone" || v.estado !== "anda") return
             if (v.deNuevo) { const m = t.match(/^(\S+)\s*(.*)$/); if (!m) return; if (m[1] === "MAL") { v.error = m[2]; v.igual = false; v.acaba(false) } else if (/^\d+$/.test(m[1])) { v.avanza(Number(m[1]), m[2]); if (m[1] === "100") v.acaba(true) } else if (m[1] === "APPS") v.apps = m[2].split(/\s+/).join(", "); return }
