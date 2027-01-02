@@ -12,7 +12,7 @@ def ruta(b): return bytes(b).rstrip(b"\0").decode(errors="surrogateescape") if b
 def uri(r): return "file://" + urllib.parse.quote(os.fsencode(r))
 NOMBRE = {"image/*": "Fotos", "video/*": "Videos", "audio/*": "Música", "text/plain": "Texto"}
 TITULOS = {"file upload": "Elegir un archivo", "open": "Abrir", "open file": "Abrir un archivo", "open files": "Abrir archivos", "save": "Guardar", "save as": "Guardar como", "save file": "Guardar archivo", "save image": "Guardar imagen", "save image as": "Guardar imagen", "select file": "Elegir un archivo",
-           "select a file": "Elegir un archivo", "select files": "Elegir archivos", "choose file": "Elegir un archivo", "choose files": "Elegir archivos", "select folder": "Elegir una carpeta", "select a folder": "Elegir una carpeta", "open folder": "Abrir una carpeta", "choose folder": "Elegir una carpeta", "export": "Exportar", "import": "Importar", "save page": "Guardar página", "page save": "Guardar página"}
+           "select a file": "Elegir un archivo", "select files": "Elegir archivos", "choose file": "Elegir un archivo", "choose files": "Elegir archivos", "select folder": "Elegir una carpeta", "select a folder": "Elegir una carpeta", "open folder": "Abrir una carpeta", "choose folder": "Elegir una carpeta", "export": "Exportar", "import": "Importar", "save page": "Guardar página", "page save": "Guardar página", "all files": "", "todos los archivos": ""}
 def rotulo(t):
     """El titulo que manda el programa, sin su apellido («- Mozilla Firefox») y en español si es de los de siempre."""
     t = str(t).strip()

@@ -5,7 +5,7 @@ esta = lambda: m.sh("pgrep -f '[o]nda-elegir' | head -1", 15, True).strip() != "
 def sale(t=25):
     a = time.time()
     while time.time() - a < t:
-        if esta(): time.sleep(2.5); return True
+        if esta(): time.sleep(7); return True
         time.sleep(1)
     return False
 def escribe_y_acepta(n): m.escribe(n); time.sleep(1); m.tecla("ret"); time.sleep(4)
@@ -15,7 +15,7 @@ P("echo '<input type=file id=f autofocus style=\"font-size:60px;margin:200px\" o
 ventanas = lambda: m.sh("runuser -u onda -- env XDG_RUNTIME_DIR=/run/user/1000 onda-ventanas 2>/dev/null; true", 15, True)
 m.abre("firefox-esr", "--headless"); time.sleep(20); m.sh("pkill -f firefox; pkill -f onda/portal.py"); time.sleep(3)
 for n, orden in (("firefox", ("firefox-esr", "--new-window")), ("chrome", ("google-chrome-stable", "--no-first-run"))):
-    m.abre(*orden, f"file://{H}/s.html"); time.sleep(28); m.foto(f"{n}-pagina"); m.clic(*((644, 372) if n == "firefox" else (1006, 372))); ok = sale(); m.foto(f"{n}-abrir"); va(f"{n} abre con la ventana de Onda", ok)
+    m.abre(*orden, f"file://{H}/s.html"); time.sleep(28); m.foto(f"{n}-pagina"); m.clic(*((644, 372) if n == "firefox" else (1006, 372))); ok = sale(); print(m.sh("pgrep -af '[o]nda-elegir' | grep -o 'padre.\\{60\\}'", 15, True)); m.foto(f"{n}-abrir"); va(f"{n} abre con la ventana de Onda", ok)
     if ok: escribe_y_acepta("carta"); m.foto(f"{n}-elegido"); va(f"{n}: la ventana se cerro al elegir", not esta())
     m.tecla("ctrl", "s"); ok = sale(12); m.foto(f"{n}-guardar"); va(f"{n} guarda con la ventana de Onda", ok)
     if ok: m.tecla("ret"); time.sleep(5); print(m.sh(f"ls -la {H} {H}/Descargas {H}/Documentos | grep -i html"))
@@ -23,7 +23,7 @@ for n, orden in (("firefox", ("firefox-esr", "--new-window")), ("chrome", ("goog
 m.abre("libreoffice", "--writer", "--nologo"); time.sleep(40); m.tecla("esc"); m.escribe("Prueba de Onda"); m.tecla("ctrl", "g"); ok = sale(); m.foto("libreoffice-guardar"); va("LibreOffice guarda con la ventana de Onda", ok)
 if ok: m.tecla("ctrl", "a"); m.escribe("informe"); m.tecla("ret"); time.sleep(7); m.foto("libreoffice-guardado"); va("y el documento quedo", "informe.odt" in m.sh(f"find {H} -name 'informe*'"))
 m.tecla("ctrl", "o"); ok = sale(); m.foto("libreoffice-abrir"); va("LibreOffice abre con la ventana de Onda", ok); m.tecla("esc"); time.sleep(2); m.sh("pkill soffice; true"); time.sleep(3)
-m.abre("kate", "-b"); time.sleep(8); m.tecla("ctrl", "o"); va("Kate abre con la ventana de Onda", sale()); escribe_y_acepta("carta"); m.foto("kate-abierto"); m.sh("pkill kate")
+m.abre("kate", "-b"); time.sleep(16); m.tecla("ctrl", "o"); va("Kate abre con la ventana de Onda", sale()); escribe_y_acepta("carta"); m.foto("kate-abierto"); m.sh("pkill kate")
 open("/tmp/g.py", "w").write("""import gi; gi.require_version('Gtk','3.0'); from gi.repository import Gtk
 d = Gtk.FileChooserNative.new('Abrir', None, Gtk.FileChooserAction.OPEN, None, None); r = d.run(); open('/tmp/gtk.txt', 'w').write(str(d.get_filename()))
 """); import base64

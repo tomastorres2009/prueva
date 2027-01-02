@@ -133,7 +133,14 @@ public:
     // Lo que contesta una ventana que se abrio para preguntar: sale por la salida normal del programa
     Q_INVOKABLE void responde(const QString &t) const { QFile f; if (f.open(stdout, QIODevice::WriteOnly)) { f.write(t.toUtf8() + '\n'); f.flush(); } }
     // Queda pegada encima de la ventana que la pidio, aunque sea de otro programa
-    Q_INVOKABLE void encimaDe(QQuickWindow *w, const QString &quien) const { if (w && !quien.isEmpty()) KWindowSystem::setMainWindow(w, quien); }
+    Q_INVOKABLE void encimaDe(QQuickWindow *w, const QString &quien) const
+    {   // Los programas mandan «wayland:…» o «x11:hexadecimal»; KWindowSystem quiere el de Wayland pelado
+        if (!w || quien.isEmpty()) return;
+        QString id = quien; bool sirve = true;
+        if (id.startsWith(u"wayland:")) { id = id.mid(8); sirve = KWindowSystem::isPlatformWayland(); }
+        else if (id.startsWith(u"x11:")) { const auto n = id.mid(4).toULongLong(&sirve, 16); if (sirve && KWindowSystem::isPlatformX11()) if (QWindow *p = QWindow::fromWinId(WId(n))) { p->setParent(nullptr); w->setTransientParent(p); } return; }
+        if (sirve && !id.isEmpty()) { w->create(); KWindowSystem::setMainWindow(w, id); }
+    }
     Q_INVOKABLE bool existe(const QString &ruta) const { return QFile::exists(ruta); }
     Q_INVOKABLE QString programa(const QString &n) const { return QStandardPaths::findExecutable(n); }
     Q_INVOKABLE QString lugarDePaso(const QString &n) const { return QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation) + u'/' + n; }   // en memoria, solo de esta persona
