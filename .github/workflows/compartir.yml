@@ -1,0 +1,25 @@
+# Pone la ISO de Onda para que cualquiera la descargue. Solo corre cuando el dueño toca «Run workflow».
+name: Compartir la descarga de Onda
+on:
+  workflow_dispatch:
+    inputs:
+      armado: { description: "Número del armado de la ISO ya probada", required: true }
+      publico: { description: "Escribe SI para que la vea todo el mundo. Si no, queda en borrador", default: "no" }
+permissions: { contents: write, actions: read }
+jobs:
+  compartir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { GH_TOKEN: "${{ github.token }}", ARMADO: "${{ inputs.armado }}", PUBLICO: "${{ inputs.publico }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: onda, sparse-checkout: "pc/herramientas\npc/pruebas" }
+      - run: |
+          case "$ARMADO" in *[!0-9]*|"") echo "::error::Falta el número del armado"; exit 1;; esac
+          gh run download "$ARMADO" --repo "$GITHUB_REPOSITORY" --pattern '*iso*' --dir b; I=$(ls b/*/*.iso); (cd "$(dirname "$I")" && sha256sum -c ./*.sha256)
+          # Lo que su dueño no deja repartir no puede ir adentro
+          sudo apt-get install -y -qq xorriso squashfs-tools >/dev/null; L=$(xorriso -osirrox on -indev "$I" -find /live -name '*.squashfs' -exec echo -- 2>/dev/null | tr -d "'" | head -1); xorriso -osirrox on -indev "$I" -extract "$L" f.squashfs 2>/dev/null
+          unsquashfs -ll f.squashfs > lista; for x in opt/google/chrome usr/share/code/ usr/lib/claude-desktop; do ! grep -q "squashfs-root/$x" lista || { echo "::error::Trae $x, que no se puede repartir"; exit 1; }; done; grep -q squashfs-root/usr/share/doc/nvidia-driver/copyright lista || { echo "::error::Falta el acuerdo de NVIDIA"; exit 1; }; rm f.squashfs
+          python3 pc/herramientas/pedazos.py "$I" sale; V=$(basename "$I" .iso); V=${V#onda-}; B=--draft; [ "$PUBLICO" != SI ] || B=
+          printf 'Onda %s para instalar. Baja todos los pedazos en una misma carpeta y ábrelos con «Preparar Onda».\n\nOnda es gratis y viene sin garantía. Está basada en Debian 13 y KDE Plasma; el código de Onda está en https://github.com/%s/tree/onda y el de los paquetes de Debian en https://sources.debian.org. El controlador de NVIDIA va sin cambios, con su propio acuerdo, en /usr/share/doc/nvidia-driver/copyright.\n' "$V" "$GITHUB_REPOSITORY" > nota
+          gh release create "onda-iso-$V" --repo "$GITHUB_REPOSITORY" --target onda --title "Descargar Onda $V" --notes-file nota --latest=false $B sale/*.zip
