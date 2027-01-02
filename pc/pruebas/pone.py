@@ -28,7 +28,7 @@ if "lado" in CASOS:
     # un plan viejo no toca nada
     _, u = pone(m, modo="lado", huella="otra"); va("lado: con el disco cambiado no hace nada", "cambió" in u and s.split()[0] in m.sh("sfdisk --dump $(ls /dev/nvme0n1 /dev/vda 2>/dev/null | head -1) | grep -v '^last' | sha256sum"))
     _, u = pone(m, modo="lado"); va("lado: instala", '"listo"' in u); m.sh("grep -E 'MAL|Mal|rror' /var/log/onda-instala.log | head; tail -5 /var/log/onda-instala.log")
-    va("lado: Windows sigue", "mi archivo" in m.sh("mount -t ntfs-3g -o ro /dev/disk/by-label/Windows /w; cat /w/Users/Tomas/nota.txt; umount /w; mount -o ro $(lsblk -lnpo NAME,FSTYPE | awk '$2=="vfat"{print $1; exit}') /w; find /w -type f; cat /w/EFI/Boot/bootx64.efi; umount /w", 60)); mira_dentro(m, "$(lsblk -lnpo NAME,LABEL | awk '$2==\"Onda\"{print $1; exit}')"); m.apaga()
+    va("lado: Windows sigue", "mi archivo" in m.sh("mount -t ntfs-3g -o ro /dev/disk/by-label/Windows /w; cat /w/Users/Tomas/nota.txt; umount /w; mount -o ro $(lsblk -lnpo NAME,FSTYPE | awk '$2==\"vfat\"{print $1; exit}') /w; find /w -type f; cat /w/EFI/Boot/bootx64.efi; umount /w", 60)); mira_dentro(m, "$(lsblk -lnpo NAME,LABEL | awk '$2==\"Onda\"{print $1; exit}')"); m.apaga()
     m = entra("lado", d); va("lado: Windows esta en el menu", "indows" in m.sh("grep -E '^menuentry|^ *menuentry' /boot/grub/grub.cfg | cut -c1-120")); m.apaga(); os.remove(d)
 if "todo" in CASOS:
     d = disco("todo"); m = vivo("todo", d); r = mira(m)["discos"][0]; va("todo: disco vacio", r["lado"] == "nada" and not r["todo"] and not r["usado"])
