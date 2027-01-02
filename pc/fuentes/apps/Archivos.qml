@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 Ventana { id: app
-    nombre: encargo ? encargo.titulo || (encargo.modo === "guardar" ? "Guardar como" : encargo.modo === "carpeta" ? "Elegir una carpeta" : encargo.varios ? "Elegir archivos" : "Elegir un archivo") : "Archivos"; alLado: "Archivos"; pestanas: true; prefijo: "A"; buscador: ""; hojaFija: "ACentro.qml"; cabeza: encargo ? titular : pestanas
+    nombre: encargo ? encargo.titulo || (encargo.modo === "guardar" ? "Guardar como" : encargo.modo === "carpeta" ? "Elegir una carpeta" : encargo.varios ? "Elegir archivos" : "Elegir un archivo") : "Archivos"; sola: !!encargo; alLado: "Archivos"; pestanas: true; prefijo: "A"; buscador: ""; hojaFija: "ACentro.qml"; cabeza: encargo ? titular : pestanas
     Component { id: pestanas; APestanas {} } Component { id: titular; Item { Letra { width: parent.width; anchors.verticalCenter: parent.verticalCenter; text: app.nombre; font.pixelSize: 21; font.weight: Font.DemiBold } } }
     // --- cuando otra app pide un archivo (onda-elegir): la misma ventana, con lo suyo abajo y una respuesta al cerrar
     // {modo: abrir|guardar|carpeta, varios, titulo, boton, carpeta, nombre, sufijo, filtros: [{dice, tipos: ["*.png"]}], filtro, padre}

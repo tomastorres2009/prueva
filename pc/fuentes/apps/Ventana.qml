@@ -48,6 +48,7 @@ Window {
     property bool quieto: Number(sis.lee("kdeglobals", "KDE", "AnimationDurationFactor", 1)) === 0
     function plano(t) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") }
 
+    property bool sola: false      // la que otra app abrio para preguntar algo: solo se cierra
     title: nombre; visible: true; color: "transparent"; flags: Qt.Window | Qt.FramelessWindowHint
     width: Math.min(1220, Screen.desktopAvailableWidth - 60); height: Math.min(672, Screen.desktopAvailableHeight - 90); minimumWidth: 580; minimumHeight: 340
     Component.onCompleted: { if (paginaInicial && secciones.length) irA(paginaInicial); entrada.start(); sis.atentos() }
@@ -122,7 +123,7 @@ Window {
                             onLoaded: { item.hoja = Qt.binding(() => pa.es ? ventana.actual.id.slice(2) : ""); if (partes.guardado[clase]) { item.pedido(partes.guardado[clase]); delete partes.guardado[clase] } } } } }
             }
         }
-        Mandos { id: botones; de: ventana; anchors { top: parent.top; right: parent.right; margins: 1 }
+        Mandos { id: botones; de: ventana; sola: ventana.sola; anchors { top: parent.top; right: parent.right; margins: 1 }
             onAgranda: if (ventana.visibility === Window.Maximized) ventana.showNormal(); else ventana.showMaximized() }
         Enlazar { id: enlazar; detras: cuerpo }
         Menu { id: menu; detras: cuerpo }

@@ -1,0 +1,13 @@
+{
+  "policies": {
+    "RequestedLocales": [
+      "es-MX",
+      "es-AR",
+      "es-ES"
+    ],
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "DontCheckDefaultBrowser": true,
+    "DisableTelemetry": true
+  }
+}

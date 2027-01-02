@@ -11,6 +11,15 @@ F = "org.freedesktop.impl.portal.FileChooser"; ELEGIR = "/usr/bin/onda-elegir"
 def ruta(b): return bytes(b).rstrip(b"\0").decode(errors="surrogateescape") if b else ""
 def uri(r): return "file://" + urllib.parse.quote(os.fsencode(r))
 NOMBRE = {"image/*": "Fotos", "video/*": "Videos", "audio/*": "Música", "text/plain": "Texto"}
+TITULOS = {"file upload": "Elegir un archivo", "open": "Abrir", "open file": "Abrir un archivo", "open files": "Abrir archivos", "save": "Guardar", "save as": "Guardar como", "save file": "Guardar archivo", "save image": "Guardar imagen", "save image as": "Guardar imagen", "select file": "Elegir un archivo",
+           "select a file": "Elegir un archivo", "select files": "Elegir archivos", "choose file": "Elegir un archivo", "choose files": "Elegir archivos", "select folder": "Elegir una carpeta", "select a folder": "Elegir una carpeta", "open folder": "Abrir una carpeta", "choose folder": "Elegir una carpeta", "export": "Exportar", "import": "Importar", "save page": "Guardar página", "page save": "Guardar página"}
+def rotulo(t):
+    """El titulo que manda el programa, sin su apellido («- Mozilla Firefox») y en español si es de los de siempre."""
+    t = str(t).strip()
+    for s in (" — ", " – ", " - "):
+        a, _, b = t.rpartition(s)
+        if a and (s == " — " or a.lower().strip() in TITULOS or b in ("Mozilla Firefox", "Google Chrome", "Chromium")): t = a.strip()
+    return TITULOS.get(t.lower().rstrip(".… "), t)
 def tipos(f):
     """Cada filtro trae nombres (*.png) o tipos (image/png): los tipos se pasan a nombres con la lista del sistema."""
     v = []
@@ -44,7 +53,7 @@ class Portal(dbus.service.Object):
             i = next((i for i, x in enumerate(F_) if x[0] == str(ya[0])), -1)
             if i < 0: F_.append((str(ya[0]), tipos(ya[1]), ya)); i = len(F_) - 1
             cual = i
-        d = {"modo": modo, "varios": bool(o.get("multiple", False)), "titulo": str(titulo) if modo != "carpeta" or titulo else "", "padre": str(padre), "carpeta": ruta(o.get("current_folder")), "filtro": cual, "recuerda": modo,
+        d = {"modo": modo, "varios": bool(o.get("multiple", False)), "titulo": rotulo(titulo) if modo != "carpeta" or titulo else "", "padre": str(padre), "carpeta": ruta(o.get("current_folder")), "filtro": cual, "recuerda": modo,
              "filtros": [{"dice": NOMBRE.get(n, n), "tipos": t} for n, t, _ in F_], "nombre": str(o.get("current_name", ""))}
         if o.get("accept_label"): d["boton"] = str(o["accept_label"]).replace("_", "")
         if o.get("current_file"): r = ruta(o["current_file"]); d["carpeta"], d["nombre"] = os.path.dirname(r), os.path.basename(r)

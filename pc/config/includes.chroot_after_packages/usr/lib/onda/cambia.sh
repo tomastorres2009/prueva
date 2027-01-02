@@ -107,7 +107,7 @@ firma-repite)
   esac; exit 0 ;;
 quita-oficina) apt purge 'libreoffice-*' >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: LibreOffice quitado" ;;
 quita-programar) apt purge docker.io docker-cli docker-compose openjdk-21-jdk-headless esptool postgresql-client code >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: Herramientas de programar quitadas" ;;
-quita-firefox) apt purge firefox-esr firefox-esr-l10n-es-ar >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: Firefox quitado" ;;
+quita-firefox) apt purge firefox-esr 'firefox-esr-l10n-*' >/dev/null 2>&1 || falla "No se pudo quitar"; echo "listo: Firefox quitado" ;;
 quita-voz) rm -rf /usr/share/onda/voz /usr/lib/onda/voz; echo "listo: Voz de Esparki quitada" ;;
 *) falla "Orden desconocida" ;;
 esac

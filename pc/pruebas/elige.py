@@ -9,7 +9,7 @@ def sale(t=25):
         time.sleep(1)
     return False
 def escribe_y_acepta(n): m.escribe(n); time.sleep(1); m.tecla("ret"); time.sleep(4)
-m.sh("loginctl unlock-sessions"); P("mkdir -p ~/Documentos; echo 'hola de Onda' > ~/Documentos/carta.txt; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false")
+m.sh("loginctl unlock-sessions"); P("mkdir -p ~/Documentos; echo 'hola de Onda' > ~/Documentos/carta.txt; cp ~/Documentos/carta.txt ~/; cp ~/Documentos/carta.txt ~/Escritorio/; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false")
 H = P("echo $HOME").strip().splitlines()[-1]
 P("echo '<input type=file id=f autofocus style=\"font-size:60px;margin:200px\" onchange=\"document.title=f.files[0].name+f.files[0].size\">' > ~/s.html")
 ventanas = lambda: m.sh("runuser -u onda -- env XDG_RUNTIME_DIR=/run/user/1000 onda-ventanas 2>/dev/null; true", 15, True)
@@ -19,7 +19,7 @@ for n, orden in (("firefox", ("firefox-esr", "--new-window")), ("chrome", ("goog
     m.tecla("ctrl", "s"); ok = sale(12); m.foto(f"{n}-guardar"); va(f"{n} guarda con la ventana de Onda", ok)
     if ok: m.tecla("ret"); time.sleep(5); print(m.sh(f"ls -la {H} {H}/Descargas {H}/Documentos | grep -i html"))
     m.sh("pkill -f firefox; pkill -f chrome"); time.sleep(4)
-m.abre("libreoffice", "--writer", "--nologo"); time.sleep(40); m.tecla("esc"); m.escribe("Prueba de Onda"); m.tecla("ctrl", "s"); ok = sale(); m.foto("libreoffice-guardar"); va("LibreOffice guarda con la ventana de Onda", ok)
+m.abre("libreoffice", "--writer", "--nologo"); time.sleep(40); m.tecla("esc"); m.escribe("Prueba de Onda"); m.tecla("ctrl", "g"); ok = sale(); m.foto("libreoffice-guardar"); va("LibreOffice guarda con la ventana de Onda", ok)
 if ok: m.tecla("ctrl", "a"); m.escribe("informe"); m.tecla("ret"); time.sleep(7); m.foto("libreoffice-guardado"); va("y el documento quedo", "informe.odt" in m.sh(f"find {H} -name 'informe*'"))
 m.tecla("ctrl", "o"); ok = sale(); m.foto("libreoffice-abrir"); va("LibreOffice abre con la ventana de Onda", ok); m.tecla("esc"); time.sleep(2); m.sh("pkill soffice; true"); time.sleep(3)
 m.abre("kate", "-b"); time.sleep(8); m.tecla("ctrl", "o"); va("Kate abre con la ventana de Onda", sale()); escribe_y_acepta("carta"); m.foto("kate-abierto"); m.sh("pkill kate")

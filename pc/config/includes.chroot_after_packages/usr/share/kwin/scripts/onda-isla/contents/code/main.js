@@ -15,6 +15,14 @@ workspace.windowAdded.connect(revisar);
 workspace.windowActivated.connect(revisar);
 revisar();
 
+// La de elegir archivos es parte del programa que la pidio, como en Windows: sin icono propio en la barra.
+function esPedida(w) {
+    if (String(w.resourceClass) !== "onda-elegir") return;
+    var pon = function () { if (w.transient) w.skipTaskbar = true; };
+    w.transientChanged.connect(pon); pon();
+}
+workspace.windowAdded.connect(esPedida);
+
 // Modo juego: una ventana a pantalla completa y activa que no sea un navegador ni un reproductor.
 var jugando = false, juegoEs = "";
 function pantallaLlena() {
