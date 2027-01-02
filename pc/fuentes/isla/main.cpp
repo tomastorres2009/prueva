@@ -26,6 +26,7 @@
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTimer>
+#include <malloc.h>
 
 using namespace Qt::StringLiterals;
 static const auto PROPS = u"org.freedesktop.DBus.Properties"_s;
@@ -887,6 +888,8 @@ int main(int argc, char **argv)
     QObject::connect(alertas, &Alertas::puntero, &punta, &CapaPuntero::va);
     QObject::connect(alertas, &Alertas::barra, &barra, &BarraJuego::alterna);
     if (v.rootObject()->property("mostrada").toBool()) v.show(); // quedar delante de la barra es tarea del guion de KWin «onda-isla»
+    // Abrirla pide 20 MB que despues no usa: se devuelven al sistema, y otra vez cada media hora
+    QTimer ahorro; QObject::connect(&ahorro, &QTimer::timeout, [] { malloc_trim(0); }); ahorro.start(1800000); QTimer::singleShot(40000, [] { malloc_trim(0); });
     return app.exec();
 }
 #include "main.moc"
