@@ -72,3 +72,6 @@ Lo viejo de esta lista que ya está hecho: ventanas ajenas (Kate, Okular, Discov
 - Cifrado: `keyscript=/bin/cat` en crypttab impedía que la llave entrara al arranque (con Calamares la metía otra pieza). Ahora `luks,initramfs` y se comprueba con `lsinitramfs` antes de decir «Listo»; `reinstala.sh` arregla los de antes.
 - LibreOffice: el puente de KDE 6.3 no devuelve el tipo elegido (`selectedNameFilter` sin hacer) y reabría la ventana sin guardar. `/usr/local/bin/libreoffice` usa el puente de Qt 6.8.2 (`/usr/lib/onda/qt`); si cambia el Qt, se queda la ventana de KDE, que sí guarda. Revisarlo al pasar a otra Plasma.
 - `onda-pin.service` no arrancaba recién instalada (faltaba `/var/lib/onda`): StateDirectory.
+
+## 0.30 (2 ene 2027)
+La 0.29 la publicó Tomás el 2 ene a las 6:00 (53287983175). «Traer de Windows» rechazaba claves buenas de BitLocker (udisksctl con `--key-file`): ahora lo abre `windows_raiz.py` con cryptsetup, solo lectura. Prueba: `pruebas/bitlocker.py`, con discos de BitLocker de verdad.
