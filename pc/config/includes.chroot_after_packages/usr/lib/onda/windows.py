@@ -1,7 +1,7 @@
 #!/usr/bin/python3 -I
 """Trae lo tuyo desde el Windows de este mismo equipo. Solo lee: en Windows no se cambia nada.
 
-windows.py discos | protege NODO | abre NODO (con BitLocker, la clave por la entrada) | mira CARPETA | trae CARPETA cosa,cosa | cierra NODO
+windows.py discos | personas RUTA | mira CARPETA | trae CARPETA cosa,cosa      (abrir el disco es de windows_raiz.py)
 """
 import glob, json, os, re, shutil, sqlite3, subprocess, sys, time
 C = os.path.expanduser("~")
@@ -18,31 +18,12 @@ def discos():
         h = x.get("children") or []; f = x.get("fstype")
         if f in ("ntfs", "BitLocker") and int(x["size"]) > 8e9 and "recovery" not in (x.get("parttypename") or "").lower():
             d = h[0] if f == "BitLocker" and h else x
-            v.append({"nodo": x["path"], "nombre": d.get("label") or "Windows", "pesa": int(x["size"]), "cerrado": f == "BitLocker" and not h, "ruta": d.get("mountpoint") or ""})
+            v.append({"nodo": x["path"], "nombre": "Windows" if d.get("fstype") == "BitLocker" else d.get("label") or "Windows", "pesa": int(x["size"]), "cerrado": f == "BitLocker" and not h, "ruta": d.get("mountpoint") or ""})
         elif f != "BitLocker": [baja(y) for y in h]
     [baja(x) for x in r.get("blockdevices", [])]; return v
-def arregla(k):
-    """La clave como la espera BitLocker. La de recuperacion son 8 grupos de 6 numeros, y cada grupo es multiplo de 11: un numero mal copiado se nota aqui mismo, sin preguntarle al disco."""
-    k = k.strip()
-    if not k: raise Mal("Hace falta la clave de BitLocker")
-    if re.search(r"[^\d\s\-\u2010-\u2015.,_]", k):
-        if re.fullmatch(r"\{?[0-9A-Fa-f]{8}(-[0-9A-Fa-f-]*)?\}?", k): raise Mal("Ese es el identificador. La clave es la otra, la de 48 números")
-        return k      # una contraseña de BitLocker
-    d = re.sub(r"\D", "", k)
-    if len(d) != 48: raise Mal(f"La clave tiene 48 números y ahí hay {len(d)}")
-    g = [d[i:i + 6] for i in range(0, 48, 6)]; m = [f"{i + 1} ({x})" for i, x in enumerate(g) if int(x) % 11 or int(x) >= 720896]
-    if m: raise Mal(("Hay un número mal en el grupo " if len(m) == 1 else "Hay números mal en los grupos ") + ", ".join(m))
-    return "-".join(g)
-def raiz(*o, entra=""):
-    r = subprocess.run(["pkexec", "/usr/lib/onda/windows_raiz.py", *o], input=entra, capture_output=True, text=True, timeout=900)
-    try: d = json.loads(r.stdout.strip().split("\n")[-1])
-    except ValueError: raise Mal("Hace falta tu clave de Onda para abrir ese disco" if r.returncode in (126, 127) else "Esa parte de Onda no contestó")
-    if d.get("error"): raise Mal(d["error"])
-    return d
-def abre(n):
-    d = next((x for x in discos() if x["nodo"] == n), None)
-    if not d: raise Mal("Ese disco ya no está")
-    y = d["ruta"] or raiz("abre", n, entra=arregla(sys.stdin.readline()) if d["cerrado"] else "")["ruta"]
+def personas(y):
+    """De quien hay carpetas en un Windows ya abierto (lo abre windows_raiz.py, que es quien tiene permiso)."""
+    y = os.path.realpath(y)
     u = [{"nombre": os.path.basename(x), "carpeta": x} for x in sorted(glob.glob(glob.escape(y) + "/Users/*")) if os.path.isdir(x) and not os.path.islink(x) and os.path.basename(x) not in ("Public", "Default", "Default User", "All Users", "defaultuser0") and any(os.path.exists(f"{x}/{k}") for k in ("NTUSER.DAT", "Desktop", "Documents"))]
     if not u: raise Mal("En ese disco no hay carpetas de personas")
     return {"ruta": y, "personas": u}
@@ -112,14 +93,12 @@ def trae(c, cosas):
     dice(fin=True, nota=". ".join(nota), ojo="Algunos archivos no se dejaron leer" if sin else "")
 def main(a):
     if a == ["discos"]: return dice(l=discos())
-    if len(a) == 2 and a[0] == "protege": return dice(**raiz("mira", a[1]))
-    if len(a) == 2 and a[0] == "abre": return dice(**abre(a[1]))
+    if len(a) == 2 and a[0] == "personas": return dice(**personas(a[1]))
     if len(a) >= 2 and a[0] in ("mira", "trae"):
         c = os.path.realpath(a[1])
         if not re.fullmatch(r"/(run/media|media|mnt)/.+/Users/[^/]+", c) or not os.path.isdir(c): raise Mal("Esa carpeta no es de Windows")
         if a[0] == "mira": return dice(**mira(c))
         if len(a) == 3: return trae(c, a[2].split(","))
-    if len(a) == 2 and a[0] == "cierra": return dice(**raiz("cierra", a[1]))
     print(__doc__); sys.exit(2)
 if __name__ == "__main__":
     try: main(sys.argv[1:])

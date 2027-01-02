@@ -21,7 +21,7 @@ if os.environ.get("ARREGLOS") == "si":
 from nuevo import raton
 m.abre("onda-ajustes", "windows"); time.sleep(9); m.foto("pagina")
 toca, dice = robot(m, P, "ustes")
-t = dice(); va("ve el Windows protegido", "protegido con BitLocker" in t or "Windows" in t); R = next((x.strip() for x in t.split("|") if "DESKTOP" in x), "Windows"); print("renglon:", R)
+t = dice(); va("ve el Windows protegido", "protegido con BitLocker" in t or "Windows" in t); R = "Windows"; print("renglon:", R)
 toca(R); time.sleep(5); m.foto("pide-clave-de-onda"); m.escribe("mareazul72"); m.tecla("ret"); time.sleep(6); t = dice(); m.foto("identificador"); va("dice cual clave es", "64311DEA" in m.sh("cat /tmp/sal") or "64311DEA" in t)
 m.escribe(RP.replace("013365", "013356")); time.sleep(1); t = dice(); m.foto("mal-copiada"); va("avisa el grupo mal copiado", "Revisa el grupo 4" in t)
 m.tecla("ctrl", "a"); m.escribe("235818-357951-253979-013365-241120-245575-342914-591921"); m.tecla("ret"); time.sleep(8); t = dice(); m.foto("otra-clave"); va("una clave que no es: lo dice", "no abre este disco" in t)

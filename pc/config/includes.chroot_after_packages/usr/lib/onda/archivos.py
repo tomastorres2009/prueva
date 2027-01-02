@@ -365,7 +365,7 @@ def lugares():
         if not f or f in ("swap", "crypto_LUKS", "LVM2_member", "squashfs") or m in ("/", "/home", "/boot", "/boot/efi", "[SWAP]") or m.startswith(("/run/live", "/usr/lib/live")) or re.search("EFI|recovery|reserved", p, re.I) or x.get("type") == "loop" and not m: continue
         if f == "BitLocker" and any(h.get("mountpoint") for h in x.get("children") or []): continue      # ya esta abierto: se ve el de adentro
         w = f in ("ntfs", "BitLocker") and not x["fuera"]
-        v.append({"nodo": x["path"], "ruta": m, "usb": x["fuera"] or x["path"].startswith("/dev/loop"), "windows": w, "cerrado": f == "BitLocker", "nombre": x.get("label") or ("Windows" if w else x["modelo"] if x["fuera"] and x["modelo"] else "Disco de " + mide(x["size"]))})
+        v.append({"nodo": x["path"], "ruta": m, "usb": x["fuera"] or x["path"].startswith("/dev/loop"), "windows": w, "cerrado": f == "BitLocker", "nombre": x.get("label") if f != "BitLocker" and x.get("label") else ("Windows" if w else x["modelo"] if x["fuera"] and x["modelo"] else "Disco de " + mide(x["size"]))})
     q = os.path.expanduser("~")
     return {"privada": q + "/Privada" if os.path.ismount(q + "/Privada") else "", "nubes": [x for x in sorted(glob.glob(q + "/Nube/*")) if os.path.ismount(x)], "discos": v, "carpetas": {k: r for k, d in (("DOCUMENTS", "Documentos"), ("DOWNLOAD", "Descargas"), ("PICTURES", "Imágenes"), ("VIDEOS", "Videos"), ("MUSIC", "Música"), ("DESKTOP", "Escritorio")) if os.path.isdir(r := xdg(k, d))}, "favoritos": lee(MIO, {}).get("favoritos", []), "proyectos": next((d for d in (f"{CASA}/Proyectos", f"{CASA}/proyectos", f"{CASA}/Projects") if os.path.isdir(d)), "")}
 def disco(que, nodo):

@@ -30,13 +30,25 @@ def candados(n):
         elif "clear" in t: pausa = True
         elif "passphrase" in t or "password" in t: clave = True
     return {"ids": ids, "clave": clave, "pausa": pausa, "raro": r.stderr.strip()[-200:] if r.returncode else ""}
+def arregla(k):
+    """La clave como la espera BitLocker. La de recuperacion son 8 grupos de 6 numeros, y cada grupo es multiplo de 11: un numero mal copiado se nota aqui mismo, sin preguntarle al disco."""
+    k = k.strip()
+    if not k: raise Mal("Hace falta la clave de BitLocker")
+    if re.search(r"[^\d\s\-\u2010-\u2015.,_]", k):
+        if re.fullmatch(r"\{?[0-9A-Fa-f]{8}(-[0-9A-Fa-f-]*)?\}?", k): raise Mal("Ese es el identificador. La clave es la otra, la de 48 números")
+        return k      # una contraseña de BitLocker
+    d = re.sub(r"\D", "", k)
+    if len(d) != 48: raise Mal(f"La clave tiene 48 números y ahí hay {len(d)}")
+    g = [d[i:i + 6] for i in range(0, 48, 6)]; m = [f"{i + 1} ({x})" for i, x in enumerate(g) if int(x) % 11 or int(x) >= 720896]
+    if m: raise Mal(("Hay un número mal en el grupo " if len(m) == 1 else "Hay números mal en los grupos ") + ", ".join(m))
+    return "-".join(g)
 def mapa(n): return "onda-windows-" + os.path.basename(n)
 def abre(n, clave):
     x, f = busca(n); dentro = n
     if f == "BitLocker":
         h = next((h for h in x.get("children") or [] if h.get("type") == "crypt"), None); dentro = h["path"] if h else "/dev/mapper/" + mapa(n)
         if not h:
-            if not clave: raise Mal("Hace falta la clave de BitLocker")
+            clave = arregla(clave)
             r = corre("cryptsetup", "open", "--type", "bitlk", "--readonly", "--key-file=-", n, mapa(n), entra=clave)
             if r.returncode == 2 or "No key available" in r.stderr:
                 c = candados(n); raise Mal("Esa clave no abre este disco" + (". Busca la que tiene el identificador " + " o ".join(c["ids"]) if c["ids"] else ""))
