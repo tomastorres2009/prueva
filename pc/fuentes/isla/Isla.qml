@@ -20,6 +20,13 @@ Item {
     property bool repisaAbierta: false
     readonly property string estado: hablando ? (esparki.fase === "piensa" || esparki.fase === "dicta" ? "piensa" : "esparki") : conRepisa ? "repisa" : abierta ? "abierta" : alerta ? "alerta" : mensaje ? "mensaje" : tomada ? "captura" : une ? "enlace" : larguea ? "larga" : clau.usa ? "claude" : aviso !== "" ? "aviso" : subs.t !== "" ? "subtitulos" : graba ? "graba" : resta > 0 ? "tiempo" : repisa.n > 0 ? "guarda" : conMusica ? "musica" : "quieta"
 
+    // Con una ventana debajo, lo que no urge se recoge en una raya contra el borde: asi no tapa pestañas ni botones. Al acercar el raton baja.
+    property bool asoma: false
+    readonly property bool recogida: gustos.recoge && detras && !jugando && !asoma && ["quieta", "musica", "tiempo", "guarda"].indexOf(estado) >= 0
+    Item { x: pil.x; y: 0; width: pil.width; height: pil.y + pil.height; HoverHandler { id: cerca } }      // hasta el borde de la pantalla: al bajar, la isla deja al raton por encima
+    Timer { interval: 160; running: raiz.recogida && encima.hovered; onTriggered: raiz.asoma = true }
+    Timer { interval: 900; running: raiz.asoma && !encima.hovered && !cerca.hovered && !raiz.abierta && !raiz.conRepisa; onTriggered: raiz.asoma = false }
+
     readonly property bool hablando: esparki.fase !== "nada"
     onHablandoChanged: if (hablando) abierta = false
     // Subtitulos en vivo: la isla se estira con lo que suena y se recoge cuando hay silencio.
@@ -201,10 +208,10 @@ Item {
             mensaje: [430, raiz.escribiendo ? Math.min(meX.implicitHeight, 72) + 104 : 64],
             alerta: [Math.min(430, Math.max(250, 78 + Math.max(alT.implicitWidth, alX.implicitWidth) + (raiz.alerta && raiz.alerta.boton ? 82 : 0))), 60], piensa: [esparki.fase === "dicta" ? 400 : Math.min(400, 74 + piT.implicitWidth + 50), 44], esparki: [500, hablaCol.implicitHeight + 36], repisa: [460, 160], subtitulos: [subs.nota ? suT.implicitWidth + 60 : subs.ancha ? 700 : 400, Math.max(42, suT.height + 22)], guarda: [118 + Math.min(3, repisa.n) * 11 + (repisa.n > 9 ? 8 : 0), 42] })[raiz.estado]
         anchors.horizontalCenter: parent.horizontalCenter
-        y: raiz.abierta ? 8 : 12
+        y: raiz.recogida ? 2 : raiz.abierta ? 8 : 12
         readonly property bool grande: ["abierta", "esparki", "alerta", "mensaje", "enlace", "repisa", "subtitulos", "captura", "larga", "claude"].indexOf(raiz.estado) >= 0
-        width: medidas[0] * (grande ? 1 : raiz.k); height: medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
-        color: raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? (cristal ? "#99901a20" : "#ff7a1a20") : cristal ? (raiz.detras || gustos.claro ? "#80341240" : "#1fffffff") : raiz.jugando && gustos.vidrio ? "#c02a1634" : "#ff2a1634"
+        width: raiz.recogida ? 84 : medidas[0] * (grande ? 1 : raiz.k); height: raiz.recogida ? 5 : medidas[1] * (grande ? 1 : raiz.k); radius: Math.min(height / 2, 34)
+        color: raiz.recogida ? (raiz.estado === "tiempo" ? "#ffd166" : raiz.estado === "musica" ? "#ff8a66" : "#d98a7c") : raiz.estado === "alerta" && raiz.alerta && raiz.alerta.tipo === "peligro" ? (cristal ? "#99901a20" : "#ff7a1a20") : cristal ? (raiz.detras || gustos.claro ? "#80341240" : "#1fffffff") : raiz.jugando && gustos.vidrio ? "#c02a1634" : "#ff2a1634"
         // Sobre el fondo, el vidrio claro de los widgets; sobre una ventana (o con fondos claros), el de las ventanas. Jugando se apaga el desenfoque y sin vidrio va solida: transparente sin desenfoque no se lee.
         readonly property bool cristal: gustos.vidrio && !raiz.jugando
         border.width: raiz.graba || clau.usa ? 1.5 : 1; border.color: grabacion.fase === "graba" ? "#ff5a48" : clau.usa ? "#ffb074" : "#59ffffff"      // con el borde rojo siempre se sabe que se esta grabando
@@ -215,7 +222,8 @@ Item {
         Behavior on color { ColorAnimation { duration: 220 } }
         onWidthChanged: avisaForma(); onHeightChanged: avisaForma(); onXChanged: avisaForma(); onYChanged: avisaForma()
         Component.onCompleted: avisaForma()
-        function avisaForma() { ventana.forma(x, y, width, height, radius) }
+        function avisaForma() { ventana.forma(x, y, width, height, radius, raiz.recogida) }
+        Connections { target: raiz; function onRecogidaChanged() { pil.avisaForma() } }
 
         HoverHandler { id: encima; onHoveredChanged: if (hovered) { cierra.entro = true; cierraR.entro = true } }
         MouseArea { anchors.fill: parent; onClicked: { if (raiz.hablando) { if (esparki.fase !== "pregunta" && esparki.fase !== "piensa") esparki.escucha(); return }
@@ -229,14 +237,14 @@ Item {
             cierra.entro = encima.hovered; raiz.abierta = !raiz.abierta } }
 
         // --- la repisa: lo que se suelta sobre la isla se queda ahi hasta llevarlo a otra ventana ---
-        Repisa { id: repisa; anchors.fill: parent; ve: raiz.estado === "repisa"; visible: opacity > 0.01; opacity: raiz.estado === "repisa" || raiz.estado === "guarda" ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 180 } } onListo: if (!n) raiz.repisaAbierta = false }
+        Repisa { id: repisa; anchors.fill: parent; ve: raiz.estado === "repisa"; visible: opacity > 0.01; opacity: !raiz.recogida && (raiz.estado === "repisa" || raiz.estado === "guarda") ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 180 } } onListo: if (!n) raiz.repisaAbierta = false }
         Timer { id: muestraR; interval: 2200; onTriggered: if (!encima.hovered) raiz.repisaAbierta = false; else cierraR.entro = true }
         Timer { id: cierraR; property bool entro: false; interval: 900; running: raiz.repisaAbierta && !encima.hovered && entro && !repisa.sale && !repisa.llega; onTriggered: raiz.repisaAbierta = false }
 
         // --- pildora cerrada ---
         component Capa: Item {
             property string de
-            anchors.fill: parent; opacity: raiz.estado === de ? 1 : 0; visible: opacity > 0.01
+            anchors.fill: parent; opacity: raiz.estado === de && !raiz.recogida ? 1 : 0; visible: opacity > 0.01
             scale: raiz.estado === de ? 1 : 0.86
             Behavior on opacity { NumberAnimation { duration: 170 } }
             Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }

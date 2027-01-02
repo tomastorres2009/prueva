@@ -211,6 +211,7 @@ class Gustos : public QObject
     Q_PROPERTY(double escala MEMBER escala NOTIFY cambio)
     Q_PROPERTY(bool vidrio MEMBER vidrio NOTIFY cambio)
     Q_PROPERTY(bool claro MEMBER claro NOTIFY cambio)
+    Q_PROPERTY(bool recoge MEMBER recoge NOTIFY cambio)     // se recoge cuando taparia una ventana
     Q_PROPERTY(bool quieto MEMBER quieto NOTIFY cambio)     // «quitar animaciones» de Ajustes
 public:
     explicit Gustos(QObject *p) : QObject(p)
@@ -231,6 +232,7 @@ private Q_SLOTS:
         h24 = a.value(u"Hora/h24"_s, false).toBool();
         tarjeta = a.value(u"Isla/tarjeta"_s, true).toBool();
         mensajes = a.value(u"Isla/mensajes"_s, true).toBool();
+        recoge = a.value(u"Isla/recoge"_s, true).toBool();
         escala = qBound(0.85, a.value(u"Isla/escala"_s, 1.0).toDouble(), 1.3);
         vidrio = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kwinrc"_s, QSettings::IniFormat).value(u"Plugins/forceblurEnabled"_s, true).toBool();
         claro = QSettings(QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + u"/kdeglobals"_s, QSettings::IniFormat).value(u"ColorScheme"_s).toString() == "OndaClaro"_L1;
@@ -241,7 +243,7 @@ private:
     bool vidrio = true, claro = false, quieto = false;
     bool visible = true, musica = true, bateria = true;
     QString reposo;
-    bool h24 = false, tarjeta = true, mensajes = true;
+    bool h24 = false, tarjeta = true, mensajes = true, recoge = true;
     double escala = 1;
 };
 
@@ -614,17 +616,18 @@ public:
         }
     }
     // La ventana mide siempre lo mismo; solo la pildora recibe el raton y lleva vidrio detras.
-    Q_INVOKABLE void forma(qreal x, qreal y, qreal w, qreal h, qreal r)
+    Q_INVOKABLE void forma(qreal x, qreal y, qreal w, qreal h, qreal r, bool justa = false)
     {
         const QRect caja = QRectF(x, y, w, h).toRect();
         if (caja.isEmpty()) return;
         QPainterPath p;
         p.addRoundedRect(caja, r, r);
         const QRegion zona(p.toFillPolygon().toPolygon());
-        if (zona == ultima) return;
-        ultima = zona;
+        if (zona == ultima && justa == ultimaJusta) return;
+        ultima = zona; ultimaJusta = justa;
         // Recibe el raton un poco mas alla de lo que se ve y hasta el borde de la pantalla: arrastrando algo se le atina sin mirar.
-        setMask(zona + QRect(caja.x() - 26, 0, caja.width() + 52, caja.bottom() + 9));
+        // Recogida es al reves: solo su raya, para no quitarle toques a la ventana de abajo.
+        setMask(justa ? QRegion(QRect(caja.x(), 0, caja.width(), caja.bottom() + 1)) : zona + QRect(caja.x() - 26, 0, caja.width() + 52, caja.bottom() + 9));
         KWindowEffects::enableBlurBehind(this, true, zona);
     }
     Q_INVOKABLE void mostrar(bool si) { setVisible(si); }
@@ -643,6 +646,7 @@ public:
     static constexpr int ANCHO = 740, ALTO = 330;
 private:
     QRegion ultima;
+    bool ultimaJusta = false;
 };
 
 // Barra de juego (Windows + G): capa sobre el juego, con el motor /usr/lib/onda/juego.py detras.

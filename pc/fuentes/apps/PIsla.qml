@@ -15,6 +15,7 @@ Hoja {
                 Letra { visible: text !== ""; text: h.musica ? "Tu canción" : h.reposo === "hora" ? Qt.formatTime(new Date(), "h:mm ap").split(/\s/)[0] : h.reposo === "nada" ? "" : new Date().toLocaleString(Qt.locale(), "ddd d MMM").replace(/\./g, ""); anchors.verticalCenter: parent.verticalCenter } } } }
     izquierda: Tarjeta { titulo: "Qué puede mostrar"
         FilaSi { dice: "Mostrar la isla"; puesto: h.visibles; onCambia: v => { h.visibles = v; sis.ponOnda("Isla", "visible", v) } }
+        FilaSi { dice: "Recogerse sobre las ventanas"; abajo: "Queda una raya arriba y baja al acercar el ratón"; puesto: String(sis.lee("ondarc", "Isla", "recoge", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Isla", "recoge", v) } }
         FilaSi { dice: "Música y video"; puesto: h.musica; onCambia: v => { h.musica = v; sis.ponOnda("Isla", "musica", v) } }
         FilaSi { dice: "Contestar mensajes"; abajo: "Llegan a la isla y respondes ahí mismo"; puesto: String(sis.lee("ondarc", "Isla", "mensajes", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Isla", "mensajes", v) } }
         FilaSi { dice: "Aparatos en 3D"; abajo: "Sube una tarjeta al conectar audífonos o controles"; puesto: String(sis.lee("ondarc", "Isla", "tarjeta", true)) === "true"; onCambia: v => { puesto = v; sis.ponOnda("Isla", "tarjeta", v) } }

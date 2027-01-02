@@ -51,7 +51,7 @@ function miraDetras() {
     for (i = 0; i < orden.length && !si; i++) {
         var w = orden[i], f = w.frameGeometry;
         if (!w.normalWindow && !w.dialog || w.minimized || esIsla(w) || w.desktops.length && w.desktops.indexOf(workspace.currentDesktop) < 0) continue;
-        si = f.x < x + 220 && f.x + f.width > x - 220 && f.y < g.y + 70 && f.y + f.height > g.y;
+        si = f.x < x + 160 && f.x + f.width > x - 160 && f.y < g.y + 54 && f.y + f.height > g.y;
     }
     if (si !== tapada) { tapada = si; callDBus("org.onda.Isla", "/org/onda/Isla", "org.onda.Isla", "Detras", si); }
 }
