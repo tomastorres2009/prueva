@@ -349,7 +349,7 @@ def especial(q):
 
 
 def bloques():
-    try: l = json.loads(subprocess.run(["lsblk", "-J", "-b", "-o", "PATH,SIZE,FSTYPE,LABEL,PARTLABEL,MOUNTPOINT,RM,HOTPLUG,TYPE,MODEL,PARTTYPENAME"], capture_output=True, text=True, timeout=8).stdout)["blockdevices"]
+    try: l = json.loads(subprocess.run(["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,FSTYPE,LABEL,PARTLABEL,MOUNTPOINT,RM,HOTPLUG,TYPE,MODEL,PARTTYPENAME"], capture_output=True, text=True, timeout=8).stdout)["blockdevices"]
     except (OSError, ValueError, KeyError, subprocess.TimeoutExpired): return []
     v = []
     def baja(x, padre):

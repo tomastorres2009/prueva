@@ -12,8 +12,8 @@ NAV = {"Chrome": "AppData/Local/Google/Chrome/User Data", "Edge": "AppData/Local
 class Mal(Exception): pass
 def dice(**d): print(json.dumps(d, ensure_ascii=False), flush=True)
 def discos():
-    """Los discos de Windows. Uno con BitLocker ya abierto tiene el de verdad adentro: se cuenta una sola vez."""
-    r = json.loads(subprocess.run(["lsblk", "-J", "-b", "-o", "PATH,SIZE,FSTYPE,LABEL,MOUNTPOINT,PARTTYPENAME"], capture_output=True, text=True, timeout=15).stdout or "{}"); v = []
+    """Los discos de Windows (sin la columna NAME, lsblk no dice que hay adentro de que). Uno con BitLocker ya abierto tiene el de verdad adentro: se cuenta una sola vez."""
+    r = json.loads(subprocess.run(["lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,FSTYPE,LABEL,MOUNTPOINT,PARTTYPENAME"], capture_output=True, text=True, timeout=15).stdout or "{}"); v = []
     def baja(x):
         h = x.get("children") or []; f = x.get("fstype")
         if f in ("ntfs", "BitLocker") and int(x["size"]) > 8e9 and "recovery" not in (x.get("parttypename") or "").lower():

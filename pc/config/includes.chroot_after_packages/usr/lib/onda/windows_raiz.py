@@ -13,7 +13,7 @@ def corre(*o, entra=None, espera=180): return subprocess.run(o, input=entra, cap
 def bloques():
     v = []
     def baja(x): v.append(x); [baja(h) for h in x.get("children") or []]
-    for x in json.loads(corre("lsblk", "-J", "-b", "-o", "PATH,SIZE,FSTYPE,LABEL,MOUNTPOINT,TYPE").stdout or "{}").get("blockdevices", []): baja(x)
+    for x in json.loads(corre("lsblk", "-J", "-b", "-o", "NAME,PATH,SIZE,FSTYPE,LABEL,MOUNTPOINT,TYPE").stdout or "{}").get("blockdevices", []): baja(x)
     return v
 def busca(n):
     x = next((x for x in bloques() if x["path"] == n), None)
