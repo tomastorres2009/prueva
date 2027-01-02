@@ -2,7 +2,7 @@
 from pasos import *
 va, fin = cuenta(); d = disco("graficas"); m = Maquina(d, f"{AQUI}/onda.iso", "graficas"); al_instalador(m); usuario_e_instala(m); deja_consola(m); m.apaga()
 def entra(n):
-    m = Maquina(d, None, "graficas"); m.n = n; m.prende(); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 300); time.sleep(14); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 180); time.sleep(40); m.sh("pkill onda-bienvenida"); return m
+    m = Maquina(d, None, "graficas"); m.n = n; m.prende(); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 300); time.sleep(14); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 180); time.sleep(40); m.sh("pkill onda-bienvenida"); al_dia(m); return m
 def es(m, num): m.sh(f"echo 'f+ /run/onda/gpu-prueba 0644 root root - {num}' > /etc/tmpfiles.d/gpu-prueba.conf; sync"); m.apaga()
 def mira(m): return m.sh("echo FAMILIA=$(/usr/lib/onda/grafica.py familia); journalctl -b -u onda-basico --no-pager -o cat | tail -4; lsmod | grep -E '^(nouveau|nvidia)' | awk '{print \"MOD\", $1}'; cat /run/onda/basico.env; systemctl --failed --no-legend; /usr/lib/onda/equipo.sh | head -c 900; pgrep -x kwin_wayland >/dev/null && pgrep -x onda-isla >/dev/null && echo ABIERTO", 60)
 m = entra(1); time.sleep(150); m.sh("free -m; for p in /proc/[0-9]*; do [ -r $p/smaps_rollup ] && awk -v n=\"$(cat $p/comm)\" '/^Pss:/{print \"PSS\", $2, n}' $p/smaps_rollup; done 2>/dev/null | sort -k2 -nr | head -25", 60); r = mira(m); va("sin NVIDIA no toca nada", "FAMILIA=\n" in r and "basico.env: No such" in r and "ABIERTO" in r); va("sin NVIDIA nada falla", "●" not in r); m.foto("sin-nvidia")
