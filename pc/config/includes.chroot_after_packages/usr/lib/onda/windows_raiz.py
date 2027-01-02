@@ -50,9 +50,11 @@ def abre(n, clave):
         if not h:
             clave = arregla(clave)
             r = corre("cryptsetup", "open", "--type", "bitlk", "--readonly", "--key-file=-", n, mapa(n), entra=clave)
-            if r.returncode == 2 or "No key available" in r.stderr:
+            q = " ".join(l for l in r.stderr.splitlines() if not l.startswith("WARNING")).strip()
+            if r.returncode and (not q or r.returncode == 2 or "No key available" in q):      # con una clave que no es, cryptsetup ni siquiera lo dice
                 c = candados(n); raise Mal("Esa clave no abre este disco" + (". Busca la que tiene el identificador " + " o ".join(c["ids"]) if c["ids"] else ""))
-            if r.returncode: raise Mal("BitLocker está a medias en Windows. Enciende Windows, espera a que termine de cifrar y vuelve a probar" if re.search("partial|not supported|unsupported|state", r.stderr, re.I) else "No pude abrir BitLocker: " + r.stderr.strip().splitlines()[-1][-120:] if r.stderr.strip() else "No pude abrir BitLocker")
+            if r.returncode and re.search("partial|not supported|unsupported|state", q, re.I): raise Mal("BitLocker está a medias en Windows. Enciende Windows, espera a que termine de cifrar y vuelve a probar")
+            if r.returncode: raise Mal("No pude abrir BitLocker: " + q[-120:])
     y = next((b.get("mountpoint") for b in bloques() if os.path.realpath(b["path"]) == os.path.realpath(dentro)), None)
     if y: return {"ruta": y}
     u = pwd.getpwuid(int(os.environ.get("PKEXEC_UID") or os.environ.get("SUDO_UID") or 0)); b = f"/run/media/{u.pw_name}"; y = f"{b}/Windows"; i = 2

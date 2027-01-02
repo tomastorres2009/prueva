@@ -29,4 +29,4 @@ m.tecla("ctrl", "a"); m.escribe(RP.replace("-", "")); m.tecla("ret"); time.sleep
 va("queda solo para leer", " ro," in m.sh("grep /run/media /proc/mounts") or "ro," in m.sh("grep /run/media /proc/mounts"))
 toca(next((x.strip() for x in t.split("|") if x.strip().startswith("Traer ") and "Windows" not in x), "Traer 1 MB")); time.sleep(12); m.foto("traido"); H = m.sh("find /home/onda -name tarea.txt -o -name foto.jpg -o -name algo.pdf; cat /home/onda/Documentos/Colegio/tarea.txt")
 va("trae los documentos", "mi tarea de Windows" in H); va("trae lo que OneDrive se llevó", "foto.jpg" in H); va("trae las descargas", "algo.pdf" in H)
-m.abre("onda-archivos"); time.sleep(7); m.foto("archivos"); print(m.sh("journalctl -b --no-pager | grep -iE 'windows_raiz|windows.py' | grep -c 591910")); m.apaga(True); fin()
+P("lsblk -o NAME,TYPE,FSTYPE,LABEL,MOUNTPOINT,PARTTYPENAME; python3 -I /usr/lib/onda/archivos.py lugares"); m.abre("onda-archivos"); time.sleep(7); m.foto("archivos"); print(m.sh("journalctl -b --no-pager | grep -iE 'windows_raiz|windows.py' | grep -c 591910")); m.apaga(True); fin()

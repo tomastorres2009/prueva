@@ -78,7 +78,8 @@ def pone_favoritos(c):
 def xdg(k): return subprocess.run(["xdg-user-dir", k], capture_output=True, text=True, timeout=5).stdout.strip() or C
 def trae(c, cosas):
     m = {x["id"]: x for x in mira(c)["l"]}; q = [k for k in cosas if k in m]; total = sum(m[k]["pesa"] for k in q); hecho = 0; nota = []; sin = 0
-    if total > shutil.disk_usage(C).free - 5e9: raise Mal("No cabe todo. Quita algo de la lista")
+    libre = shutil.disk_usage(C).free
+    if total > libre - min(5e9, libre * .1): raise Mal("No cabe todo. Quita algo de la lista")
     for k in q:
         if k == "favoritos": nota.append(pone_favoritos(c)); continue
         if k == "letras": a = C + "/.local/share/fonts/Windows"; os.makedirs(a, exist_ok=True); [shutil.copy2(f, a) for f in glob.glob(glob.escape(c) + "/AppData/Local/Microsoft/Windows/Fonts/*.[to]tf")]; subprocess.Popen(["fc-cache", "-f"]); continue
