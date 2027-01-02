@@ -17,8 +17,9 @@ sola=false; [ $hay_nv = true ] && ! printf '%s' "$gpu" | grep -qiE 'amd|ati |rad
 jue=false; dpkg -s linux-xanmod-lts-x64v3 >/dev/null 2>&1 && jue=true
 mes=false; [ -s /etc/apt/sources.list.d/onda-mesa.list ] && mes=true
 mver=$(dpkg-query -W -f '${Version}' libgl1-mesa-dri:amd64 2>/dev/null | sed 's/[-~+].*//')
+fam=$(/usr/lib/onda/grafica.py familia 2>/dev/null)
 q() { dpkg -s "$1" >/dev/null 2>&1 && echo true || echo false; }
 voz=false; [ -d /usr/lib/onda/voz ] && voz=true
 fp=$(flatpak list --app --columns=application 2>/dev/null | sed 's/.*/"&"/' | paste -sd, -)
-printf '{"usa":"%s","seguro":%s,"solaNvidia":%s,"modelo":"%s","cpu":"%s","gpu":"%s","nvidia":%s,"driver":"%s","nucleo":"%s","reciente":%s,"juegos":%s,"mesaNueva":%s,"mesa":"%s","wifi":%s,"bt":%s,"codecs":%s,"juegos32":%s,"flathub":%s,"oficina":%s,"docker":%s,"firefox":%s,"voz":%s,"memoria":%s,"apps":[%s]}\n' \
- "$(s "$usa")" $seg $sola "$(s "$mod")" "$(s "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1)")" "$(s "$gpu")" $hay_nv "$nv" "$(uname -r)" $bpo $jue $mes "$mver" $wifi $bt $cod $s32 "$(flatpak remotes --columns=name 2>/dev/null | grep -q flathub && echo true || echo false)" "$(q libreoffice-core)" "$(q docker.io)" "$(q firefox-esr)" $voz "$(free -m | awk '/^Mem/{print $3}')" "$fp"
+printf '{"usa":"%s","seguro":%s,"solaNvidia":%s,"familia":"%s","modelo":"%s","cpu":"%s","gpu":"%s","nvidia":%s,"driver":"%s","nucleo":"%s","reciente":%s,"juegos":%s,"mesaNueva":%s,"mesa":"%s","wifi":%s,"bt":%s,"codecs":%s,"juegos32":%s,"flathub":%s,"oficina":%s,"docker":%s,"firefox":%s,"voz":%s,"memoria":%s,"apps":[%s]}\n' \
+ "$(s "$usa")" $seg $sola "$fam" "$(s "$mod")" "$(s "$(sed -n 's/^model name.*: //p' /proc/cpuinfo | head -1)")" "$(s "$gpu")" $hay_nv "$nv" "$(uname -r)" $bpo $jue $mes "$mver" $wifi $bt $cod $s32 "$(flatpak remotes --columns=name 2>/dev/null | grep -q flathub && echo true || echo false)" "$(q libreoffice-core)" "$(q docker.io)" "$(q firefox-esr)" $voz "$(free -m | awk '/^Mem/{print $3}')" "$fp"

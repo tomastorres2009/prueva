@@ -1,0 +1,6 @@
+#!/bin/sh
+# WhatsApp, YouTube, Gmail y las demas paginas con icono propio se abren con Chrome. Si no esta, se abren en Firefox.
+[ -x /usr/bin/google-chrome-stable ] && exec /usr/bin/google-chrome-stable "$@"
+u=; for x in "$@"; do case "$x" in --app=*) u=${x#--app=};; http://*|https://*|file://*|/*) u=$x;; esac; done
+command -v firefox-esr >/dev/null || { notify-send -a Onda "Falta un navegador" "Instala Chrome o Firefox desde la Tienda"; exit 127; }
+exec firefox-esr ${u:+--new-window "$u"}

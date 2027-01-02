@@ -61,7 +61,7 @@ def estado():
     return {"si": si, "hasta": "" if not si else "Hasta que apagues la PC" if h < 0 else time.strftime("Hasta las %H:%M", time.localtime(h)), "app": bool(shutil.which("claude-desktop")), "puesta": puesta, "diario": diario()}
 def prende(minutos):
     if not minutos.isdigit() or int(minutos) > 1440: raise Mal("Va de 0 a 1440 minutos")
-    if not shutil.which("claude-desktop"): raise Mal("Falta la app de Claude. Instálala desde la tienda")
+    if not shutil.which("claude-desktop"): raise Mal("Falta la app de Claude. Instálala en esta misma página")
     conf()     # si esta dañado, que lo diga antes de pedir la clave
     if not hasta():
         r = corre("pkexec", RAIZ, "permite", minutos, t=300)

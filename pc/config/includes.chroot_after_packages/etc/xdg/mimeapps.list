@@ -1,10 +1,10 @@
 [Default Applications]
 application/vnd.debian.binary-package=onda-instala.desktop
 application/x-deb=onda-instala.desktop
-x-scheme-handler/http=google-chrome.desktop
+x-scheme-handler/http=google-chrome.desktop;firefox-esr.desktop;
 x-scheme-handler/systemsettings=onda-puente.desktop
-x-scheme-handler/https=google-chrome.desktop
-text/html=google-chrome.desktop
+x-scheme-handler/https=google-chrome.desktop;firefox-esr.desktop;
+text/html=google-chrome.desktop;firefox-esr.desktop;
 application/pdf=onda-pdf.desktop
 application/x-pdf=onda-pdf.desktop
 application/vnd.flatpak.ref=onda-tienda.desktop

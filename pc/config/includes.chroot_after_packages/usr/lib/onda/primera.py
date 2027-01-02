@@ -64,6 +64,7 @@ def grafica(hice):
     """NVIDIA: si falta su modulo para este nucleo, lo arma. Con Secure Boot no puede entrar: la otra grafica dibuja mientras tanto."""
     hay = any(lee(d + "/vendor") == "0x10de" and lee(d + "/class").startswith("0x03") for d in glob.glob("/sys/bus/pci/devices/*"))
     if not hay or os.path.exists("/proc/driver/nvidia/version") or re.search(r"nomodeset|onda\.seguro", lee("/proc/cmdline")): return []
+    if corre("/usr/lib/onda/grafica.py", "familia")[1].strip() != "nueva": return []      # usa el libre, que ya prendio grafica.py
     if corre("modprobe", "nvidia-drm", espera=60)[0] == 0 and os.path.exists("/proc/driver/nvidia/version"): hice.append("la gráfica NVIDIA"); return []
     if lee_bytes("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")[-1:] == b"\x01": return ["secure"]
     if not VIVO:

@@ -7,6 +7,7 @@ Como la persona:
   instala.py flatpak ID | quita-flatpak ID | al-dia-flatpak
   instala.py programas                lo que esta instalado y se puede quitar
 Con permisos (pkexec):
+  instala.py oficial chrome|code|claude   desde el servidor de su dueño: no vienen en la descarga de Onda porque no se pueden repartir
   instala.py deb RUTA SUMA | apt PAQUETE... | quita PAQUETE | al-dia | busca
 """
 import errno, fcntl, glob, hashlib, json, os, pty, re, shutil, struct, subprocess, sys, tempfile, termios
@@ -51,6 +52,39 @@ def apt(*o, baja=0.7, desde=0.0, hasta=1.0):
     with open("/var/log/onda-instala.log", "a") as f: f.write(" ".join(o) + "\n" + t[-20000:] + "\n")
     if p.returncode: raise Mal(claro(t))
     return t
+
+
+# De quien es cada uno: su llave (y las unicas huellas que se aceptan), su servidor y su paquete
+OFICIALES = {
+    "chrome": ("https://dl.google.com/linux/linux_signing_key.pub", ("EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796",), "google.asc", "google-chrome.list", "https://dl.google.com/linux/chrome/deb/ stable main", "google-chrome-stable"),
+    "code": ("https://packages.microsoft.com/keys/microsoft.asc", ("BC528686B50D79E339D3721CEB3E94ADBE1229CF",), "microsoft.asc", "vscode.list", "https://packages.microsoft.com/repos/code stable main", "code"),
+    "claude": ("https://downloads.claude.ai/claude-desktop/key.asc", ("31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE",), "claude-desktop-archive-keyring.asc", "claude-desktop.list", "https://downloads.claude.ai/claude-desktop/apt/stable stable main", "claude-desktop"),
+}
+def oficial(q):
+    u, huellas, llave, lista, de, paq = OFICIALES[q]; k = "/usr/share/keyrings/" + llave; f = "/etc/apt/sources.list.d/" + lista; nueva = not os.path.exists(f)
+    di(paso="Buscando en su sitio oficial", va=0); t = subprocess.run(["curl", "-fsSL", "--proto", "=https", "--retry", "3", "-m", "60", u], stdin=subprocess.DEVNULL, capture_output=True, env=ENV)
+    if t.returncode: raise Mal("No hay internet, o su servidor no contesta")
+    v = subprocess.run(["gpg", "--show-keys", "--with-colons"], input=t.stdout, capture_output=True, env=ENV).stdout.decode(errors="replace")
+    if not any(h in re.findall(r"(?m)^fpr:+([0-9A-F]{40}):", v) for h in huellas): raise Mal("La firma de ese programa cambió. No instalé nada")
+    with open(k, "wb") as w: w.write(t.stdout)
+    with open(f, "w") as w: w.write(f"deb [arch=amd64 signed-by={k}] {de}\n")
+    os.chmod(k, 0o644)
+    try:
+        apt("-o", "Dir::Etc::sourcelist=" + f, "-o", "Dir::Etc::sourceparts=-", "-o", "APT::Get::List-Cleanup=0", "update", baja=1, hasta=0.08); apt("--no-remove", "install", paq, desde=0.08)
+    except Mal:
+        if nueva and not abre(paq): os.unlink(f)
+        raise
+    # Chrome y Code agregan por su cuenta una segunda fuente: se deja una sola
+    for x in ("code.list", "google-chrome.sources", "vscode.sources", "google-chrome.list"):
+        x = "/etc/apt/sources.list.d/" + x
+        if x != f and os.path.exists(x) and q in ("chrome", "code") and ("chrome" in x) == (q == "chrome"): os.unlink(x)
+    a = abre(paq)
+    # Traen su propio lector de letras: sin la lista hecha, la primera vez tardan medio minuto en abrir
+    if q == "chrome" and not [x for x in os.listdir("/var/cache/fontconfig") if re.search(r"cache-1\d$", x)]:
+        di(paso="Preparando las letras", va=0.98); d = tempfile.mkdtemp(prefix="letras-")
+        try: subprocess.run(["timeout", "120", "/usr/bin/google-chrome-stable", "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--user-data-dir=" + d, "--dump-dom", "data:text/html,<p>Onda"], stdin=subprocess.DEVNULL, capture_output=True, env={**ENV, "HOME": d, "XDG_CACHE_HOME": d})
+        finally: shutil.rmtree(d, ignore_errors=True)
+    return a
 
 
 def ficha(r):
@@ -171,6 +205,7 @@ def main(a):
             if suma(c) != r[1]: raise Mal("El archivo cambió mientras lo revisabas. Ábrelo otra vez")
             n = sale("dpkg-deb", "-f", c, "Package"); apt("--no-remove", "--allow-downgrades", "install", c); return di(fin=True, abre=abre(n))
         finally: shutil.rmtree(d, ignore_errors=True)
+    if q == "oficial" and len(r) == 1 and r[0] in OFICIALES: return di(fin=True, abre=oficial(r[0]))
     if q == "apt" and r and all(re.fullmatch(PAQ, x) for x in r): apt("--no-remove", "install", *r); return di(fin=True, abre=abre(r[0]))
     if q == "quita" and len(r) == 1 and re.fullmatch(PAQ, r[0]):
         van = re.findall(r"(?m)^Remv (\S+)", sale("apt-get", "-s", "remove", r[0]))

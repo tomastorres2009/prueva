@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sb
 apt() { apt-get -y -o DPkg::Lock::Timeout=120 "$@"; }
 falla() { echo "error: $1"; exit 1; }
 # Un nucleo sin el driver de NVIDIA dejaria la pantalla en negro.
-sin_nvidia() { dpkg -s nvidia-open >/dev/null 2>&1 && ! find "/lib/modules/$1" -name 'nvidia.ko*' 2>/dev/null | grep -q .; }
+sin_nvidia() { { dpkg -s nvidia-open || dpkg -s nvidia-kernel-dkms; } >/dev/null 2>&1 && ! find "/lib/modules/$1" -name 'nvidia.ko*' 2>/dev/null | grep -q .; }
 # Le pide a la placa que acepte la llave de esta PC, con el numero que la persona va a escribir en la pantalla azul. Esa pantalla dura
 # diez segundos de fabrica y, si nadie toca nada, el pedido se pierde: aca espera lo que haga falta.
 pide_llave() {
@@ -84,6 +84,27 @@ brillo-otro)
   if [ -n "$n" ]; then mkdir -p /etc/default/grub.d; printf '# Onda: «El brillo no cambia». Se puede borrar.\nGRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT acpi_backlight=%s"\n' "$n" > "$F"; else rm -f "$F"; fi
   update-grub >/dev/null 2>&1 || { rm -f "$F"; falla "No pude cambiar el menú de encendido"; }
   if [ -n "$n" ]; then echo "listo: Reinicia para probar la forma $k de 4"; else echo "listo: Probé las cuatro. Al reiniciar queda como venía"; fi ;;
+nvidia-anterior)
+  # GTX 900, GTX 10 y MX: NVIDIA las dejo fuera de sus controladores nuevos. El ultimo que Debian prepara para ellas es el 550, y va con el nucleo estable.
+  [ -d /run/live ] && falla "Primero instala Onda"; [ "$(/usr/lib/onda/grafica.py familia)" = media ] || falla "Tu gráfica no necesita ese controlador"
+  L=/var/log/onda-nvidia.log; S=/etc/apt/sources.list.d; F=$S/onda-nvidia-anterior.list; Q=/etc/apt/preferences.d/onda-nvidia-anterior; k=$(ls /lib/modules | grep '^6\.12\.' | sort -V | tail -1)
+  [ -n "$k" ] && [ -d "/lib/modules/$k/build" ] || falla "Falta el núcleo estable"; [ "$(df --output=avail -m / | tail -1)" -gt 3000 ] || falla "Falta espacio: hacen falta 3 GB"
+  deshaz() { rm -f "$F" "$Q"; [ -e $S/nvidia.list.onda ] && mv $S/nvidia.list.onda $S/nvidia.list; apt update >/dev/null 2>&1; }
+  echo "fase: Buscando el controlador"; echo "deb https://deb.debian.org/debian trixie contrib non-free" > "$F"; [ -e $S/nvidia.list ] && mv $S/nvidia.list $S/nvidia.list.onda
+  printf 'Package: *nvidia* libxnvctrl0\nPin: release o=Debian\nPin-Priority: 1001\n' > "$Q"; apt update >"$L" 2>&1 || { deshaz; falla "No hay internet"; }
+  P="nvidia-driver nvidia-kernel-dkms nvidia-driver-libs:i386 nvidia-vulkan-icd nvidia-settings"
+  # Primero se baja todo: si se corta internet, no se ha tocado nada
+  # shellcheck disable=SC2086
+  echo "fase: Bajando el controlador 550"; apt install --allow-downgrades --download-only $P >>"$L" 2>&1 || { deshaz; falla "No se pudo bajar. No cambié nada"; }
+  echo "fase: Quitando el que trae Onda"; v=$(dpkg-query -W -f '${db:Status-Abbrev} ${binary:Package}\n' '*nvidia*' 2>/dev/null | awk '$1!="un" && $2!~/^firmware-nvidia-graphics/{print $2}')
+  # shellcheck disable=SC2086
+  [ -n "$v" ] && apt purge $v >>"$L" 2>&1
+  # shellcheck disable=SC2086
+  echo "fase: Armando el controlador, tarda unos minutos"; apt install --allow-downgrades $P >>"$L" 2>&1; r=$?
+  case "$(modinfo -k "$k" -F version nvidia 2>/dev/null)" in 550.*) ;; *) r=1;; esac
+  [ $r -eq 0 ] || falla "No se pudo armar. Sigues con el controlador libre, que ya funciona"
+  echo 'options nvidia-drm modeset=1 fbdev=1' > /etc/modprobe.d/onda-nvidia.conf; /usr/lib/onda/nucleo.sh usa estable >/dev/null 2>&1; update-initramfs -u -k "$k" >>"$L" 2>&1
+  echo "listo: Controlador 550 instalado. Reinicia para usarlo" ;;
 firma-nvidia)
   # Secure Boot solo deja entrar drivers firmados. Se crea una llave propia de esta PC (la que venia es igual en todas las copias de Onda),
   # se firman con ella y se pide a la placa que la acepte. La persona lo confirma al encender, con el numero que sale aca.

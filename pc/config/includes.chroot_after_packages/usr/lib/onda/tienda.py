@@ -73,7 +73,7 @@ def lista():
     try: vieja = time.time() - os.stat(f"{C}/tienda-populares.json").st_mtime > 86400
     except OSError: vieja = True
     d["l"].sort(key=lambda x: (x["o"], x["n"].lower()))
-    return {"l": d["l"], "iconos": f"{B}/icons/128x128", "hay": hay(), "propias": {i: r for i, e in PROPIAS.items() if (r := shutil.which(e, path="/usr/bin:/usr/games:/usr/local/bin"))}, "vieja": vieja}
+    return {"l": d["l"], "iconos": f"{B}/icons/128x128", "hay": hay(), "propias": {i: r for i, e in PROPIAS.items() if (r := shutil.which(e, path="/usr/bin:/usr/games"))}, "vieja": vieja}
 def hay(): return corre("flatpak", "list", "--app", "--columns=application").stdout.split()
 
 

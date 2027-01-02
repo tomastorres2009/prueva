@@ -99,7 +99,7 @@ def revisa():
     if "onda.seguro=2" in orden: dice("cuidado", "Entraste con gráficos básicos", "Antes no llegó al escritorio. En Defensa, Volver atrás, regresas a un punto bueno"); return False
     if "onda.seguro=1" in orden: dice("cuidado", "Entraste sin NVIDIA", "Antes no llegó al escritorio. Al reiniciar prueba de nuevo"); return False
     hay = any(v == "0x10de" for v in lee_todos("/sys/bus/pci/devices", "vendor", "class", "0x03"))
-    if hay and not os.path.exists("/proc/driver/nvidia/version") and "nomodeset" not in orden and "nvidia" not in orden:
+    if hay and not os.path.exists("/proc/driver/nvidia/version") and corre("/usr/lib/onda/grafica.py", "familia") == "nueva" and "nomodeset" not in orden and "nvidia" not in orden:
         seguro = b"\x01" == lee_bytes("/sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c")[-1:]
         dice("cuidado", "NVIDIA no arrancó", "Secure Boot no la deja. Arréglalo en Bienvenida, Drivers" if seguro else "Entra con otro núcleo, o revisa Drivers en Bienvenida")
     return False

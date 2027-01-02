@@ -34,7 +34,7 @@ def revisa():
     pci = corre("lspci", "-nn"); r = []; asus = "ASUS" in lee("/sys/class/dmi/id/sys_vendor").upper(); port = lee("/sys/class/dmi/id/chassis_type") in ("8", "9", "10", "14", "31", "32")
     def v(dice, bien, arreglo="", hay=True): hay and r.append({"dice": dice, "bien": bool(bien), "arreglo": "" if bien else arreglo})
     nv = re.search(r"(?:VGA|3D|Display).*NVIDIA", pci); sb = "enabled" in corre("mokutil", "--sb-state")
-    v("Gráfica NVIDIA", corre("nvidia-smi", "-L"), "Apaga Secure Boot en la BIOS" if sb else "Reinicia, o entra a Drivers", bool(nv))
+    v("Gráfica NVIDIA", corre("nvidia-smi", "-L"), "Apaga Secure Boot en la BIOS" if sb else "Reinicia, o entra a Drivers", bool(nv) and corre("/usr/lib/onda/grafica.py", "familia").strip() == "nueva")
     v("Gráfica AMD o Intel", [x for x in glob.glob("/dev/dri/renderD*") if "nvidia" not in lee(f"/sys/class/drm/{os.path.basename(x)}/device/uevent")], "Actualiza la gráfica en Drivers y núcleo", bool(re.search(r"(?:VGA|3D|Display).*(?:AMD|ATI|Intel)", pci)))
     v("Vulkan para juegos", glob.glob("/usr/share/vulkan/icd.d/*.json") and (nv is None or glob.glob("/usr/share/vulkan/icd.d/nvidia*")), "Falta el driver de la gráfica")
     v("Wifi", glob.glob("/sys/class/net/*/wireless") and not bloqueado("wlan"), "Está apagado, o en modo avión" if glob.glob("/sys/class/net/*/wireless") else "Puede necesitar el núcleo nuevo", bool(re.search(r"Network controller|Wireless", pci)) or port)

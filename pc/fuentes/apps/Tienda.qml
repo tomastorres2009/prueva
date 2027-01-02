@@ -15,11 +15,12 @@ Ventana { id: app
     function instalada(i) { return hay.indexOf(i) >= 0 || propias[i] !== undefined }
     function abre(i) { sis.abre(propias[i] && hay.indexOf(i) < 0 ? [propias[i]] : ["flatpak", "run", i]) }
     property var cola: []      // lo que se toco mientras se instalaba otra cosa
-    function instala(i) { if (motor.anda) { if (motor.cual !== i && cola.indexOf(i) < 0) cola = cola.concat([i]); return } nota = ""; motor.corre(i, ["flatpak", i]) }
+    function instala(i) { if (motor.anda) { if (motor.cual !== i && cola.indexOf(i) < 0) cola = cola.concat([i]); return } nota = ""; if (suyos[i]) motor.corre(i, ["oficial", suyos[i]], true); else motor.corre(i, ["flatpak", i]) }
+    readonly property var suyos: ({ "com.google.Chrome": "chrome", "com.visualstudio.code": "code" })      // estos dos, de su dueño y no de Flathub
     function quita(i) { if (motor.anda) return; nota = ""; motor.corre(i, ["quita-flatpak", i]) }
     function dice(i) { const x = (l || []).find(q => q.i === i); return x ? x.n : i }
     property alias motor: motor
-    Motor { id: motor; onListo: (c, bien) => { app.mal = !bien; app.nota = bien ? "" : app.dice(c) + ": " + motor.error; app.reconoce(); if (app.cola.length) { const s = app.cola[0]; app.cola = app.cola.slice(1); app.instala(s) } } }
+    Motor { id: motor; onListo: (c, bien) => { app.mal = !bien; app.nota = bien ? "" : app.dice(c) + ": " + motor.error; app.suyos[c] ? app.carga() : app.reconoce(); if (app.cola.length) { const s = app.cola[0]; app.cola = app.cola.slice(1); app.instala(s) } } }
     // Los que solo tienen resumen en ingles se traducen aqui mismo, de a tandas, cuando se van viendo
     property var pide: ({}); property bool traduciendo: false
     function falta(i) { if (pide[i] === undefined) { pide[i] = 0; tanda.restart() } }

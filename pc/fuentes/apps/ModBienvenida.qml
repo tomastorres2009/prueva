@@ -8,8 +8,8 @@ Modulo { id: app; letra: "B"
     function marca(id, t) { const a = Object.assign({}, andan); if (t) a[id] = t; else delete a[id]; andan = a }
     // De a una: las demas esperan su turno
     property var cola: []; readonly property alias motor: mo
-    Motor { id: mo; onListo: (q, bien) => { app.marca(q, ""); if (!bien) app.nota = error; app.mira(); app.sigue() } onPasoChanged: if (cual) app.marca(cual, paso) }
-    function sigue() { if (mo.anda || !cola.length) return; const id = cola[0]; cola = cola.slice(1); marca(id, "Preparando"); mo.corre(id, ["flatpak", id], false) }
+    Motor { id: mo; onListo: (q, bien) => { app.marca(q, ""); if (!bien) app.nota = error; else if (q.startsWith("oficial:") && abre) sis.ejecuta(["/usr/bin/python3", "/usr/lib/onda/anclar.py", "poner", "barra", abre]); app.mira(); app.sigue() } onPasoChanged: if (cual) app.marca(cual, paso) }
+    function sigue() { if (mo.anda || !cola.length) return; const id = cola[0]; cola = cola.slice(1); marca(id, "Preparando"); if (id.startsWith("oficial:")) mo.corre(id, ["oficial", id.slice(8)], true); else mo.corre(id, ["flatpak", id], false) }
     function instala(id) { if (andan[id]) return; nota = ""; marca(id, "En espera"); cola = cola.concat([id]); sigue() }
     function cambia(que) { if (andan[que]) return; nota = ""; marca(que, "Esperando tu clave…"); sis.sigue("ca:" + que, ["pkexec", "/usr/lib/onda/cambia.sh", que]) }
     property bool codigoYa: false   // «codigo»: Mi equipo con el QR ya abierto

@@ -5,6 +5,8 @@ Before=display-manager.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
+# Solo hace algo en las NVIDIA que no van con el controlador que trae Onda
+ExecStartPre=-/usr/lib/onda/grafica.py enciende
 ExecStart=/usr/lib/onda/basico.sh
 [Install]
 WantedBy=graphical.target
