@@ -139,7 +139,8 @@ public:
         QString id = quien; bool sirve = true;
         if (id.startsWith(u"wayland:")) { id = id.mid(8); sirve = KWindowSystem::isPlatformWayland(); }
         else if (id.startsWith(u"x11:")) { const auto n = id.mid(4).toULongLong(&sirve, 16); if (sirve && KWindowSystem::isPlatformX11()) if (QWindow *p = QWindow::fromWinId(WId(n))) { p->setParent(nullptr); w->setTransientParent(p); } return; }
-        if (sirve && !id.isEmpty()) { w->create(); KWindowSystem::setMainWindow(w, id); }
+        // En Wayland hay que esperar a que la ventana exista de verdad para el escritorio: antes del primer cuadro el pedido se pierde
+        if (sirve && !id.isEmpty()) QObject::connect(w, &QQuickWindow::frameSwapped, w, [w, id] { KWindowSystem::setMainWindow(w, id); }, Qt::ConnectionType(Qt::QueuedConnection | Qt::SingleShotConnection));
     }
     Q_INVOKABLE bool existe(const QString &ruta) const { return QFile::exists(ruta); }
     Q_INVOKABLE QString programa(const QString &n) const { return QStandardPaths::findExecutable(n); }
