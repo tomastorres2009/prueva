@@ -3,8 +3,8 @@ name: Publicar actualización de Onda
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "Versión nueva, por ejemplo 0.13.1", required: true, default: "0.27" }
-      nota: { description: "Qué trae, en una frase", required: true, default: "Todo en Ajustes, Esparki oye su nombre y dicta al instante, instalar con avance, app Códigos y la entrada nueva" }
+      version: { description: "Versión nueva, por ejemplo 0.13.1", required: true, default: "0.28" }
+      nota: { description: "Qué trae, en una frase", required: true, default: "Buscar y Archivos nuevos, Textos, lector de PDF, Reproductor y Tienda propios, entrada como Windows, suspender y menos memoria" }
       frecuencia: { description: "Número del armado de Frecuencia, si también cambia", required: false }
 permissions: { contents: write, actions: read }
 jobs:
