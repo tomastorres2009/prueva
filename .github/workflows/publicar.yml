@@ -3,8 +3,8 @@ name: Publicar actualización de Onda
 on:
   workflow_dispatch:
     inputs:
-      version: { description: "Versión nueva, por ejemplo 0.13.1", required: true, default: "0.30" }
-      nota: { description: "Qué trae, en una frase", required: true, default: "Traer de Windows abre los discos con BitLocker y dice cuál de tus claves es" }
+      version: { description: "Versión nueva, por ejemplo 0.13.1", required: true, default: "0.31" }
+      nota: { description: "Qué trae, en una frase", required: true, default: "Reconoce cualquier gráfica, pone Chrome, VS Code y Claude con un toque y abre los discos con BitLocker" }
       frecuencia: { description: "Número del armado de Frecuencia, si también cambia", required: false }
 permissions: { contents: write, actions: read }
 jobs:
