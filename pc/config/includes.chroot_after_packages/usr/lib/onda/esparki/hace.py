@@ -65,7 +65,7 @@ APODOS = {"navegador": "chrome", "internet": "chrome", "google": "chrome", "code
 
 
 def busca_app(dicho, minimo=0.78):
-    d = re.sub(r"^(?:el|la|los|las|mi|de) ", "", plano(dicho)); d = APODOS.get(d, d); mejor, nota = None, 0
+    d = re.sub(r"^(?:el|la|los|las|mi|de) ", "", plano(dicho)); d = APODOS.get(d, d); d = "firefox" if d == "chrome" and not os.path.exists("/usr/bin/google-chrome-stable") else d; mejor, nota = None, 0
     for a in apps():
         n = plano(a["nombre"])
         s = 1 if n == d else 0.95 if n.startswith(d + " ") or n.replace(" ", "") == d.replace(" ", "") else 0.9 if len(d) > 2 and re.search(rf"\b{re.escape(d)}\b", n) else difflib.SequenceMatcher(None, n, d).ratio()

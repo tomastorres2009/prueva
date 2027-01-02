@@ -10,7 +10,7 @@ Hoja { id: h
             Fila { dice: "Analizar mis descargas"; Boton { dice: "Analizar"; enabled: app.estado.motor; onToque: { app.analiza([sis.casa() + "/Descargas"]); app.vaA("antivirus") } } } }
     ]
     derecha: Tarjeta { titulo: "Navegador"
-        Fila { dice: "Páginas peligrosas en Chrome"; valor: "Navegación segura"; flecha: true; onToque: sis.abre(["google-chrome-stable", "chrome://settings/security"]) }
+        Fila { visible: sis.existe("/usr/bin/google-chrome-stable"); dice: "Páginas peligrosas en Chrome"; valor: "Navegación segura"; flecha: true; onToque: sis.abre(["google-chrome-stable", "chrome://settings/security"]) }
         Fila { dice: "Chrome se actualiza solo"; valor: "Sí" }
-        Fila { dice: "Contraseñas filtradas"; flecha: true; onToque: sis.abre(["google-chrome-stable", "chrome://password-manager/checkup"]) } }
+        Fila { dice: "Contraseñas filtradas"; flecha: true; onToque: sis.abre(sis.existe("/usr/bin/google-chrome-stable") ? ["google-chrome-stable", "chrome://password-manager/checkup"] : ["firefox-esr", "about:logins"]) } }
 }

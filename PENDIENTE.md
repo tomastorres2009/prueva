@@ -75,3 +75,10 @@ Lo viejo de esta lista que ya está hecho: ventanas ajenas (Kate, Okular, Discov
 
 ## 0.30 (2 ene 2027)
 La 0.29 la publicó Tomás el 2 ene a las 6:00 (53287983175). «Traer de Windows» rechazaba claves buenas de BitLocker (udisksctl con `--key-file`): ahora lo abre `windows_raiz.py` con cryptsetup, solo lectura. Prueba: `pruebas/bitlocker.py`, con discos de BitLocker de verdad.
+
+## 0.31 (2 ene 2027): en la rama `onda31`
+- Chrome, VS Code y Claude fuera de la imagen: `instala.py oficial X` (revisa la huella de la llave), fila en Bienvenida, Tienda y página de Claude. Sin Chrome, `/usr/local/bin/google-chrome-stable` abre Firefox.
+- Gráficas: `grafica.py` (familia, enciende) y `cambia.sh nvidia-anterior` (550 de Debian para GTX 900, 10 y MX). Prueba: `graficas.py`; sin tarjetas de verdad solo se prueba el camino.
+- PrepararOnda: la memoria virtual se quita solo si ella estorba, el programa vuelve a abrirse solo y la devuelve sin reiniciar; las copias de Restaurar sistema se borran desde la ventana de Windows (borrarlas por código parece un virus). Falta reemplazar `descargas/PrepararOnda.exe`.
+- Los 2,6 GB al encender eran de la sesión USB: ahí Esparki deja puesto su oído (800 MB).
+- Compartir: `compartir.yml` (lo prende él; por defecto queda en borrador). Falta licencia y enlace de donaciones (`/etc/xdg/ondarc`, `[Apoyo] enlace=`).
