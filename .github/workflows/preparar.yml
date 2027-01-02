@@ -2,6 +2,7 @@
 name: Preparar Onda para Windows
 on:
   workflow_dispatch:
+    inputs: { rama: { description: "De qué rama sale el programa", default: "onda" } }
 permissions:
   contents: read
 jobs:
@@ -10,7 +11,7 @@ jobs:
     steps:
       - run: git config --global core.protectNTFS false   # hay nombres de Linux que Windows no acepta; esa carpeta ni se saca
       - uses: actions/checkout@v4
-        with: { ref: onda, sparse-checkout: windows }
+        with: { ref: "${{ inputs.rama }}", sparse-checkout: windows }
       - name: Compilar
         shell: pwsh
         run: |
@@ -23,6 +24,12 @@ jobs:
           mkdir fotos | Out-Null
           Start-Process .\PrepararOnda.exe -ArgumentList '--fotos',"$pwd\fotos" -Wait
           dir fotos
+      - name: Darle memoria virtual a Windows sin reiniciar
+        shell: pwsh
+        run: |
+          $env:ONDA_PRUEBA = 'disco-virtual'; $antes = (Get-CimInstance Win32_PageFileUsage | measure AllocatedBaseSize -Sum).Sum
+          $p = Start-Process .\PrepararOnda.exe -ArgumentList '--prueba-memoria','C:\onda-prueba.sys' -Wait -PassThru; Get-Content prueba.txt; Get-CimInstance Win32_PageFileUsage | ft Name,AllocatedBaseSize
+          if ($p.ExitCode -or (Get-CimInstance Win32_PageFileUsage | measure AllocatedBaseSize -Sum).Sum -lt $antes + 250) { exit 1 }
       - name: Probar con un disco virtual
         shell: pwsh
         run: |
