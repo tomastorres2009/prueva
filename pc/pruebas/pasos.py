@@ -38,6 +38,38 @@ def usuario_e_instala(m, clave="mareazul72", modo="todo", **k):
     if '"listo"' not in instala(m, modo, clave, **k): raise SystemExit("no se instalo")
 
 
+ROBOT = r'''
+import sys, time, gi
+gi.require_version("Atspi", "2.0"); from gi.repository import Atspi
+def todo(n, h=0):
+    yield n
+    if h < 30:
+        for i in range(n.get_child_count()):
+            c = n.get_child_at_index(i)
+            if c: yield from todo(c, h + 1)
+def app():
+    d = Atspi.get_desktop(0)
+    for i in range(d.get_child_count()):
+        a = d.get_child_at_index(i)
+        if a and "nstala" in (a.get_name() or ""): return a
+a = app(); ve = lambda n: n.get_state_set().contains(Atspi.StateType.SHOWING)
+if sys.argv[1] == "toca":
+    for n in todo(a):
+        if (n.get_name() or "") == sys.argv[2] and ve(n) and n.get_n_actions():
+            l = [(n.get_action_name(i) or "").lower() for i in range(n.get_n_actions())]; print("toque", n.do_action(next((l.index(q) for q in ("press", "click", "toggle") if q in l), 0))); break
+    else: print("NO ESTA", sys.argv[2])
+else: print(" | ".join(x for x in dict.fromkeys((n.get_name() or "").strip() for n in todo(a) if ve(n)) if x))
+'''
+
+
+def robot(m, P):
+    """(toca, dice): aprieta un boton del instalador por su nombre, y cuenta lo que hay a la vista, como lo oiria un lector de pantalla."""
+    import base64
+    m.sh(f"echo {base64.b64encode(ROBOT.encode()).decode()} | base64 -d > /tmp/robot.py; chmod 644 /tmp/robot.py")
+    P("gsettings set org.gnome.desktop.interface toolkit-accessibility true; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true")
+    return (lambda n: P(f"python3 /tmp/robot.py toca '{n}'")), (lambda: P("python3 /tmp/robot.py dice"))
+
+
 def deja_consola(m, raiz=None):
     """Para poder mirar por dentro del sistema instalado. Es lo unico que se le toca."""
     m.sh("lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTLABEL; D=$(lsblk -lnpo NAME,FSTYPE | awk '$2==\"ext4\"{print $1; exit}'); mkdir -p /m; mount " + (raiz or "$D") + " /m; ls /m; cat /m/etc/fstab /m/etc/adjtime /m/etc/default/keyboard /m/etc/default/locale /m/etc/hostname; mkdir -p /m/etc/systemd/system/debug-shell.service.d /m/etc/systemd/system/sysinit.target.wants; printf '[Service]\\nTTYPath=/dev/ttyS1\\n' > /m/etc/systemd/system/debug-shell.service.d/p.conf; ln -sf /usr/lib/systemd/system/debug-shell.service /m/etc/systemd/system/sysinit.target.wants/; grep -E 'linux|menuentry ' /m/boot/grub/grub.cfg | cut -c1-230; ls -R /m/boot/efi | head; umount /m; efibootmgr", 60)

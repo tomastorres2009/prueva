@@ -6,7 +6,11 @@ Ventana { id: app
     // --- cuando otra app pide un archivo (onda-elegir): la misma ventana, con lo suyo abajo y una respuesta al cerrar
     // {modo: abrir|guardar|carpeta, varios, titulo, boton, carpeta, nombre, sufijo, filtros: [{dice, tipos: ["*.png"]}], filtro, padre}
     readonly property var encargo: paginaInicial[0] === "{" ? json(paginaInicial, null) : null; property int filtro: encargo && encargo.filtro || 0; property bool dicho: false; property string comoSeLlama: encargo && encargo.nombre || ""
-    onFiltroChanged: vuelta++
+    onFiltroChanged: { vuelta++
+        if (encargo && encargo.modo === "guardar") { const e = finales(filtro), b = comoSeLlama.toLowerCase(); if (e.length && !e.some(x => b.endsWith(x))) for (let i = 0; i < encargo.filtros.length; i++) { const v = finales(i).find(x => b.endsWith(x)); if (v) { comoSeLlama = comoSeLlama.slice(0, -v.length) + terminacion(filtro); break } } } }
+    // Las terminaciones de un tipo ([".odt"]); vacio si el tipo acepta cualquier nombre. Al guardar, el nombre sale con la suya aunque no se escriba, como en Windows.
+    function finales(i) { const f = encargo && encargo.filtros && encargo.filtros[i]; if (!f) return []; const l = f.tipos.map(t => /^\*(\.[\w.+-]+)$/.exec(t)); return l.every(m => m) ? l.map(m => m[1].toLowerCase()) : [] }
+    function terminacion(i) { const e = finales(i), n = String(encargo.nombre || "").toLowerCase(); return e.find(x => n.endsWith(x)) || [".jpg", ".txt", ".html"].find(x => e.indexOf(x) >= 0) || e[0] || "" }
     readonly property var moldes: { const f = encargo && encargo.filtros && encargo.filtros[filtro]; return f ? f.tipos.filter(t => t !== "*" && t !== "*.*").map(t => new RegExp("^" + t.replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", "i")) : [] }
     function sirve(f) { return !encargo || f.d || encargo.modo !== "carpeta" && (!moldes.length || moldes.some(m => m.test(f.n))) }
     function contesta(l) { if (dicho) return; dicho = true; if (l.length) sis.pon("ondarc", "Elegir", encargo.recuerda || encargo.modo, encargo.modo === "carpeta" ? l[0] : madre(l[0])); sis.responde(JSON.stringify({ rutas: l, filtro: filtro })); close() }
@@ -15,7 +19,7 @@ Ventana { id: app
         if (m === "carpeta") return ruta[0] === "/" || v.length ? contesta([v.length && v[0].d ? v[0].r : ruta]) : avisa("Entra a una carpeta para elegirla")
         if (m === "abrir") { const a = v.filter(f => !f.d); return a.length ? contesta(a.map(f => f.r)) : v.length === 1 ? ve(v[0].r) : avisa("Toca primero un archivo") }
         let n = comoSeLlama.trim().replace(/\//g, "-"); if (!n || n === "." || n === "..") return avisa("Escribe un nombre"); if (ruta[0] !== "/") return avisa("Entra a una carpeta para guardar ahí")
-        if (encargo.sufijo && n.toLowerCase().indexOf("." + encargo.sufijo.toLowerCase(), 1) < 0) n += "." + encargo.sufijo; const r = (ruta === "/" ? "" : ruta) + "/" + n
+        if (encargo.sufijo && n.toLowerCase().indexOf("." + encargo.sufijo.toLowerCase(), 1) < 0) n += "." + encargo.sufijo; else if (finales(filtro).length && !/\.(?=[a-z0-9]*[a-z])[a-z0-9]{1,8}$/i.test(n)) n += terminacion(filtro); const r = (ruta === "/" ? "" : ruta) + "/" + n
         if (sis.existe(r)) dialogo.pregunta("Ya hay un «" + n + "»", "Si sigues, queda el nuevo en lugar del que estaba", "Reemplazar", () => contesta([r])); else contesta([r]) }
     onMarcadosChanged: if (encargo && encargo.modo === "guardar" && marcados.length === 1 && !marcados[0].d) comoSeLlama = marcados[0].n
     readonly property var ventana: app; readonly property string py: "/usr/lib/onda/archivos.py"

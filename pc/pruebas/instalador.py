@@ -1,32 +1,7 @@
 """La ventana del instalador, como la usaria una persona: al lado de Windows, con el teclado y los botones. Y de paso, la isla que se recoge."""
 from pasos import *
-ROBOT = r'''
-import sys, time, gi
-gi.require_version("Atspi", "2.0"); from gi.repository import Atspi
-def todo(n, h=0):
-    yield n
-    if h < 30:
-        for i in range(n.get_child_count()):
-            c = n.get_child_at_index(i)
-            if c: yield from todo(c, h + 1)
-def app():
-    d = Atspi.get_desktop(0)
-    for i in range(d.get_child_count()):
-        a = d.get_child_at_index(i)
-        if a and "nstala" in (a.get_name() or ""): return a
-a = app(); ve = lambda n: n.get_state_set().contains(Atspi.StateType.SHOWING)
-if sys.argv[1] == "toca":
-    for n in todo(a):
-        if (n.get_name() or "") == sys.argv[2] and ve(n) and n.get_n_actions():
-            l = [(n.get_action_name(i) or "").lower() for i in range(n.get_n_actions())]; print("toque", n.do_action(next((l.index(q) for q in ("press", "click", "toggle") if q in l), 0))); break
-    else: print("NO ESTA", sys.argv[2])
-else: print(" | ".join(x for x in dict.fromkeys((n.get_name() or "").strip() for n in todo(a) if ve(n)) if x))
-'''
 va, fin = cuenta(); d = disco("instalador", como_windows); m = Maquina(d, f"{AQUI}/onda.iso", "instalador"); al_instalador(m); P = mano(m)
-import base64
-m.sh(f"echo {base64.b64encode(ROBOT.encode()).decode()} | base64 -d > /tmp/robot.py; chmod 644 /tmp/robot.py")
-P("gsettings set org.gnome.desktop.interface toolkit-accessibility true; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true")
-toca = lambda n: P(f"python3 /tmp/robot.py toca '{n}'"); dice = lambda: P("python3 /tmp/robot.py dice")
+toca, dice = robot(m, P)
 # la isla, antes de abrir nada y con una ventana que llega arriba
 from nuevo import raton
 m.foto("isla-sola"); m.abre("onda-archivos"); time.sleep(7); m.tecla("meta_l", "up"); time.sleep(3); raton(m, 960, 700); time.sleep(1.5); m.foto("isla-recogida"); raton(m, 960, 2); m.pelicula("isla-baja", 9, .25) if hasattr(m, "pelicula") else None; time.sleep(1); m.foto("isla-asoma"); time.sleep(2); m.foto("isla-sigue"); raton(m, 960, 700); time.sleep(2.5); m.foto("isla-vuelve"); m.sh("pkill onda-archivos"); time.sleep(2); m.foto("isla-sola-otra-vez")

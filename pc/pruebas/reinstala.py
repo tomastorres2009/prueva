@@ -5,7 +5,7 @@ m.foto("borrar-disco"); usuario_e_instala(m); deja_consola(m); m.sh("mount $(lsb
 m.prende(); time.sleep(50); m.hasta("pgrep -x plasmashell || pgrep -f sddm-greeter", "enciende la instalada", 300); time.sleep(20); m.foto("instalada"); S = m.sh("grep ^tomas: /etc/shadow; cat /etc/machine-id; nmcli -t con add type wifi con-name Casa ssid Casa wifi-sec.key-mgmt wpa-psk wifi-sec.psk secreta123 >/dev/null; ls /etc/NetworkManager/system-connections")
 m.sh("echo roto > /usr/lib/x86_64-linux-gnu/libQt6Core.so.6; rm -f /usr/bin/zsh /etc/fstab.bak; sync"); m.apaga(True)
 m.prende(vivo=True); m.hasta("pgrep -x plasmashell", "en vivo", 300); time.sleep(30); m.sh("pkill onda-bienvenida"); print(m.sh("/usr/lib/onda/reinstala.sh busca", 60)); al_dia(m)
-m.abre("onda-instalar"); time.sleep(15); m.foto("ofrece"); m.tecla("ret"); time.sleep(3); m.foto("confirma"); m.tecla("ret"); time.sleep(30); m.foto("poniendo")
+toca, dice = robot(m, mano(m)); m.abre("onda-instalar"); time.sleep(15); m.foto("ofrece"); dice(); toca("Poner Onda de nuevo"); time.sleep(1.5); toca("Siguiente"); time.sleep(2); dice(); m.foto("confirma"); toca("Poner de nuevo"); time.sleep(30); m.foto("poniendo")
 t = time.time()
 while time.time() - t < 1500 and m.sh("pgrep -f 'reinstala.sh va' >/dev/null && echo si", 15, True).strip().startswith("si"): time.sleep(10)
 time.sleep(4); m.foto("lista"); m.sh("tail -25 /var/log/onda-reinstala.log | cut -c1-200"); print(f"tardo {time.time() - t:.0f} s"); m.sh("D=$(blkid -t TYPE=ext4 -o device | head -1); mkdir -p /m; mount $D /m; ls -A /m; cat /m/etc/fstab; ls /m/boot; umount /m"); deja_consola(m); m.sh("umount /m"); m.apaga(True)

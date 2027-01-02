@@ -56,7 +56,7 @@ class Portal(dbus.service.Object):
         d = {"modo": modo, "varios": bool(o.get("multiple", False)), "titulo": rotulo(titulo) if modo != "carpeta" or titulo else "", "padre": str(padre), "carpeta": ruta(o.get("current_folder")), "filtro": cual, "recuerda": modo,
              "filtros": [{"dice": NOMBRE.get(n, n), "tipos": t} for n, t, _ in F_], "nombre": str(o.get("current_name", ""))}
         if o.get("accept_label"): d["boton"] = str(o["accept_label"]).replace("_", "")
-        if o.get("current_file"): r = ruta(o["current_file"]); d["carpeta"], d["nombre"] = os.path.dirname(r), os.path.basename(r)
+        if o.get("current_file"): r = ruta(o["current_file"]); d["nombre"] = os.path.basename(r); d["carpeta"] = os.path.dirname(r) if os.path.exists(r) or not d["carpeta"] else d["carpeta"]
         if o.get("files") is not None: d["modo"] = "carpeta"
         q = Pedido(s.connection, handle); q.p = subprocess.Popen([ELEGIR, json.dumps(d)], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, start_new_session=True)
         def fin(*_):

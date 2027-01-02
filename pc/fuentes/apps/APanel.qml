@@ -8,6 +8,8 @@ Rectangle { id: p
     readonly property var marcados: l.filter(f => sel[f.r]); readonly property real mayor: { let m = 1; l.forEach(f => m = Math.max(m, pesos[f.r] || f.t)); return m }
     onMarcadosChanged: if (activo) app.marcados = marcados; onActivoChanged: if (activo) app.marcados = marcados
     radius: 20; color: "#1affffff"; border.width: activo && app.tab.doble ? 2 : 1; border.color: caer.containsDrag && caer.sirve ? "#e6ffffff" : activo && app.tab.doble ? "#8cffffff" : "#38ffffff"
+    // Al abrir, las teclas van a los archivos sin tener que tocarlos antes (al guardar, al nombre)
+    Timer { interval: 60; running: true; onTriggered: if (p.activo && !(app.encargo && app.encargo.modo === "guardar") && !(app.activeFocusItem instanceof TextInput)) vista.forceActiveFocus() }
     function toma() { if (!activo) app.cambia({ foco: lado }); vista.forceActiveFocus() }
     onRutaChanged: { todo = null; sel = {}; cur = -1; pesos = {}; minis = {}; carga() } Component.onCompleted: carga()
     Connections { target: app; function onVueltaChanged() { p.carga() } function onOcultosChanged() { p.carga() } function onTodo() { if (p.activo) p.marca(p.l.map(f => f.r)) } }

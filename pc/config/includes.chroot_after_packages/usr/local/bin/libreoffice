@@ -1,0 +1,11 @@
+#!/bin/sh
+# LibreOffice pide los archivos con la ventana de Onda. El puente de KDE (plasma-integration 6.3) no le dice que tipo se eligio
+# (selectedNameFilter esta sin hacer) y LibreOffice volvia a preguntar sin guardar nunca; el de Qt si lo dice. Solo sirve con el Qt con que se armo:
+# con otro, se queda la ventana de KDE, que guarda bien.
+unset PLASMA_INTEGRATION_USE_PORTAL
+q=/usr/lib/x86_64-linux-gnu
+if [ -n "$KDE_FULL_SESSION" ] && [ -e "$q/libQt6Gui.so.6.8.2" ] && [ -e /usr/lib/onda/qt/platformthemes/libqxdgdesktopportal.so ]; then
+    export QT_PLUGIN_PATH="/usr/lib/onda/qt${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}" QT_QPA_PLATFORMTHEME=xdgdesktopportal
+fi
+[ -x /usr/lib/libreoffice/program/soffice ] || { echo "LibreOffice no está instalado" >&2; exit 127; }
+exec /usr/lib/libreoffice/program/soffice "$@"

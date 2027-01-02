@@ -13,6 +13,7 @@ m.sh("loginctl unlock-sessions"); P("mkdir -p ~/Documentos; echo 'hola de Onda' 
 H = P("echo $HOME").strip().splitlines()[-1]
 P("echo '<input type=file id=f autofocus style=\"font-size:60px;margin:200px\" onchange=\"document.title=f.files[0].name+f.files[0].size\">' > ~/s.html")
 ventanas = lambda: m.sh("runuser -u onda -- env XDG_RUNTIME_DIR=/run/user/1000 onda-ventanas 2>/dev/null; true", 15, True)
+m.abre("firefox-esr", "--headless"); time.sleep(20); m.sh("pkill -f firefox; pkill -f onda/portal.py"); time.sleep(3)
 for n, orden in (("firefox", ("firefox-esr", "--new-window")), ("chrome", ("google-chrome-stable", "--no-first-run"))):
     m.abre(*orden, f"file://{H}/s.html"); time.sleep(28); m.foto(f"{n}-pagina"); m.clic(*((644, 372) if n == "firefox" else (1006, 372))); ok = sale(); m.foto(f"{n}-abrir"); va(f"{n} abre con la ventana de Onda", ok)
     if ok: escribe_y_acepta("carta"); m.foto(f"{n}-elegido"); va(f"{n}: la ventana se cerro al elegir", not esta())
