@@ -100,7 +100,7 @@ va() {
   if [ -d /sys/firmware/efi/efivars ] && mountpoint -q "$T/boot/efi"; then chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Onda --recheck >>"$REG" 2>&1 || mal "No pude poner el arranque"
   else x=$(lsblk -no PKNAME "$d" | head -1); chroot "$T" grub-install --target=i386-pc --recheck "/dev/$x" >>"$REG" 2>&1 || mal "No pude poner el arranque"; fi
   sed -i 's/^#GRUB_DISABLE_OS_PROBER=false/GRUB_DISABLE_OS_PROBER=false/' "$T/etc/default/grub"; chroot "$T" update-grub >>"$REG" 2>&1 || mal "No pude armar el menú de encendido"
-  printf 'deb http://deb.debian.org/debian trixie main non-free-firmware\ndeb http://deb.debian.org/debian trixie-updates main non-free-firmware\ndeb http://security.debian.org/debian-security/ trixie-security main non-free-firmware\ndeb http://deb.debian.org/debian trixie-backports main non-free-firmware\n' >"$T/etc/apt/sources.list"; rm -f "$T/etc/apt/sources.list.d/base.list" "$T/etc/apt/sources.list.d/debian-live-media.list"
+  printf 'deb http://deb.debian.org/debian trixie main non-free-firmware\ndeb http://deb.debian.org/debian trixie-updates main non-free-firmware\ndeb http://security.debian.org/debian-security/ trixie-security main non-free-firmware\n' >"$T/etc/apt/sources.list"; rm -f "$T/etc/apt/sources.list.d/base.list" "$T/etc/apt/sources.list.d/debian-live-media.list"
   # Lo que pesa se muda entero y de ultimo, sin copiar: las apps de la tienda, las de Android y los contenedores. Lo de fabrica va a lo apartado
   for x in var/lib/flatpak var/lib/waydroid var/lib/docker var/lib/containerd; do [ -d "$V/$x" ] || continue; if [ -d "$T/$x" ]; then mv "$T/$x" "$V/${x##*/}.de-fabrica" || continue; fi; mkdir -p "$T/$(dirname "$x")"; mv "$V/$x" "$T/$x"; done
   di 97 "Guardando"

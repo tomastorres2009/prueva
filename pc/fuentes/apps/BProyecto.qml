@@ -9,7 +9,7 @@ Hoja { id: h
         Fila { dice: "Creador"; valor: "Tomás Torres" }
         Fila { dice: "Base"; valor: "Debian 13 y KDE Plasma" } },
       Tarjeta { titulo: "Participa"
-        Fila { visible: h.apoyo.startsWith("https://"); dice: "Apoya a Onda"; abajo: "Donar es opcional. Onda es gratis"; flecha: true; onToque: Qt.openUrlExternally(h.apoyo) }
+        Fila { visible: h.apoyo.startsWith("https://"); dice: "Apoya a Onda"; abajo: "Donar es opcional"; flecha: true; onToque: Qt.openUrlExternally(h.apoyo) }
         Fila { dice: "Ver el código"; flecha: true; onToque: Qt.openUrlExternally("https://github.com/tomastorres2009/prueva/tree/onda") }
         Fila { dice: "Reportar un error"; flecha: true; onToque: Qt.openUrlExternally("https://github.com/tomastorres2009/prueva/issues/new") }
         Fila { dice: "Preparar datos para un reporte"; abajo: "Revisa el equipo y arma un resumen"; flecha: true; onToque: { app.codigoYa = true; app.vaA("equipo") } } } ]

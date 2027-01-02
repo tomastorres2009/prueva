@@ -279,7 +279,7 @@ class Obra:
                     if os.path.exists(f"{s}/{x}"): corre("cp", f"{s}/{x}", f"{os.path.dirname(b)}/{y}")
         else: o.dentro("No pude poner el arranque", "grub-install", "--target=i386-pc", "--recheck", o.disco)
         g = re.sub(r"^#\s*GRUB_DISABLE_OS_PROBER=false", "GRUB_DISABLE_OS_PROBER=false", lee(T + "/etc/default/grub"), flags=re.M); o.escribe("/etc/default/grub", g); o.dentro("No pude armar el menú de encendido", "update-grub")
-        o.escribe("/etc/apt/sources.list", "".join(f"deb http://{h} {r} main non-free-firmware\n" for h, r in (("deb.debian.org/debian", "trixie"), ("deb.debian.org/debian", "trixie-updates"), ("security.debian.org/debian-security/", "trixie-security"), ("deb.debian.org/debian", "trixie-backports"))))
+        o.escribe("/etc/apt/sources.list", "".join(f"deb http://{h} {r} main non-free-firmware\n" for h, r in (("deb.debian.org/debian", "trixie"), ("deb.debian.org/debian", "trixie-updates"), ("security.debian.org/debian-security/", "trixie-security"))))      # backports va en las listas de Android y del firmware
         corre("rm", "-f", T + "/etc/apt/sources.list.d/base.list", T + "/etc/apt/sources.list.d/debian-live-media.list")
         # Antes de decir que quedo, que de verdad este
         n = [x for x in os.listdir(T + "/boot") if x.startswith("vmlinuz-") and os.path.getsize(f"{T}/boot/{x}") and os.path.exists(f"{T}/boot/initrd.img-{x[8:]}")]

@@ -71,3 +71,5 @@ if [ -f /usr/share/plasma/plasmoids/org.kde.kdeconnect/metadata.json ]; then
   rm -rf $D; mkdir -p $D/contents/ui; sed '/"X-Plasma-NotificationArea":/d;/"EnabledByDefault":/d' /usr/share/plasma/plasmoids/org.kde.kdeconnect/metadata.json > $D/metadata.json
   printf 'import QtQuick\nimport org.kde.plasma.plasmoid\nimport org.kde.plasma.core as PlasmaCore\nPlasmoidItem { Plasmoid.status: PlasmaCore.Types.HiddenStatus }\n' > $D/contents/ui/main.qml
 fi
+# Backports estaba anotado dos veces (en la lista principal y en las de Android y firmware): apt avisaba con 120 renglones en cada actualizacion
+L=/etc/apt/sources.list.d; [ ! -f /etc/apt/sources.list ] || [ ! -f $L/onda-android.list ] || [ ! -f $L/onda-firmware.list ] || sed -i '/^deb [^ ]* trixie-backports main non-free-firmware$/d' /etc/apt/sources.list

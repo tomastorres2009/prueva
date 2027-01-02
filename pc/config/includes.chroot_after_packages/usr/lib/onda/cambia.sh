@@ -91,8 +91,9 @@ nvidia-anterior)
   [ -n "$k" ] && [ -d "/lib/modules/$k/build" ] || falla "Falta el núcleo estable"; [ "$(df --output=avail -m / | tail -1)" -gt 3000 ] || falla "Falta espacio: hacen falta 3 GB"
   deshaz() { rm -f "$F" "$Q"; [ -e $S/nvidia.list.onda ] && mv $S/nvidia.list.onda $S/nvidia.list; apt update >/dev/null 2>&1; }
   echo "fase: Buscando el controlador"; echo "deb https://deb.debian.org/debian trixie contrib non-free" > "$F"; [ -e $S/nvidia.list ] && mv $S/nvidia.list $S/nvidia.list.onda
-  printf 'Package: *nvidia* libxnvctrl0\nPin: release o=Debian\nPin-Priority: 1001\n' > "$Q"; apt update >"$L" 2>&1 || { deshaz; falla "No hay internet"; }
-  P="nvidia-driver nvidia-kernel-dkms nvidia-driver-libs:i386 nvidia-vulkan-icd nvidia-settings"
+  # Sin «:any» la regla no alcanza a las de 32 bits, que son las de Steam
+  printf 'Package: *nvidia*:any libxnvctrl0:any libcuda*:any libnvcuvid1:any libnvoptix1:any\nPin: release o=Debian\nPin-Priority: 1001\n' > "$Q"; apt update >"$L" 2>&1 || { deshaz; falla "No hay internet"; }
+  P="nvidia-driver nvidia-kernel-dkms nvidia-driver-libs:i386 nvidia-vulkan-icd nvidia-settings libnvidia-encode1 libnvcuvid1 nvidia-opencl-icd"
   # Primero se baja todo: si se corta internet, no se ha tocado nada
   # shellcheck disable=SC2086
   echo "fase: Bajando el controlador 550"; apt install --allow-downgrades --download-only $P >>"$L" 2>&1 || { deshaz; falla "No se pudo bajar. No cambié nada"; }
