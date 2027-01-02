@@ -65,3 +65,7 @@ Pruebas: esparki, codigos, entrada, actualiza, barrita y ajustes (cuatro partes)
 ## 0.28 (1 ene 2027): en la rama `onda28`
 Textos, PDF, Tienda y Reproductor propios (Kate, Okular, Discover y Haruna quedan tapados: sus accesos abren los nuestros). Memoria al encender 3742 → 2007 MB. Entrada como la de Windows: sin teclado de números, fondo borroso, «Olvidé mi PIN», «Bienvenido, nombre». Suspender contesta siempre (`duerme.py ya`): en los modelos que no despiertan (el FA506NFR de Tomás) pregunta si reposo o probar.
 Falta: saber si su ASUS despierta de verdad (lo dice la prueba de 20 segundos).
+
+## 0.29 (2 ene 2027): en la rama `onda29`
+Instalador propio (`instalador.py` + `Instalador.qml`) en lugar de Calamares; la isla se recoge en una raya sobre las ventanas y baja al acercar el puntero; la ventana de elegir archivos (ya existía desde la 0.21, `portal.py`) probada con Firefox, Chrome, LibreOffice, Kate y GTK (`pruebas/elige.py`).
+Lo viejo de esta lista que ya está hecho: ventanas ajenas (Kate, Okular, Discover, Haruna, Calamares) y la isla tapando ventanas.
