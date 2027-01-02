@@ -15,7 +15,7 @@ m.hasta("pgrep -x plasmashell", "escritorio", 420); m.sh("cat /proc/cmdline; fin
 if "BootCurrent: 0009" not in m.sh("efibootmgr", calla=True): subprocess.run(["bash", "-c", f"tr -d '\\r' < {AQUI}/sinusb-serie.log | grep -a BdsDxe"]); raise SystemExit("la placa no uso nuestra entrada")
 if "exfat" not in m.sh("findmnt -no FSTYPE /run/live/medium", calla=True): raise SystemExit("no arranco desde el disco")
 if "BootNext" in m.sh("efibootmgr", calla=True): raise SystemExit("la entrada no fue de una sola vez")
-al_instalador(m, prende=False); m.sh("grep -iE 'erase|mounted|Removing|resizable|replaceable' /root/.cache/calamares/session.log | tail -20")
+al_instalador(m, prende=False)
 m.foto("en-el-hueco")
 if "solo-mira" in sys.argv: m.apaga(); raise SystemExit
 usuario_e_instala(m, modo="lado"); deja_consola(m, "$(lsblk -lnpo NAME,FSTYPE | awk '$2==\"ext4\"{print $1; exit}')")
