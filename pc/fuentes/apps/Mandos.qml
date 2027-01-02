@@ -9,7 +9,7 @@ Row { id: q; property bool fija: false; property var de; signal agranda()
         width: 46; height: q.height; topRightRadius: cierra ? q.esquina : 0; color: cierra ? (m.pressed ? "#ffb3271b" : m.containsMouse ? "#ffc42b1c" : "#00c42b1c") : m.pressed ? "#45ffffff" : m.containsMouse ? "#2affffff" : "#00ffffff"
         Behavior on color { ColorAnimation { duration: 110 } }
         activeFocusOnTab: true; Keys.onReturnPressed: toque(); Keys.onSpacePressed: toque()
-        Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque()
+        Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: if (enabled) toque()
         Rectangle { anchors.fill: parent; anchors.margins: 3; radius: 8; color: "transparent"; border.width: 2; border.color: "#c0ffffff"; visible: b.activeFocus }
         Item { id: d; width: 10; height: 10; anchors.centerIn: parent }
         MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: b.toque() } }

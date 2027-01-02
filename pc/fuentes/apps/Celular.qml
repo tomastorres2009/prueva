@@ -65,7 +65,7 @@ Window { id: ventana
         Rectangle { anchors.fill: parent; radius: 14; color: k.rojo && ma.containsMouse ? "#d0c42b1c" : ma.pressed ? "#4dffffff" : ma.containsMouse ? "#2effffff" : "transparent"; Behavior on color { ColorAnimation { duration: 120 } } }
         scale: ma.pressed ? 0.9 : 1; Behavior on scale { SpringAnimation { spring: 5; damping: 0.35 } }
         Shape { anchors.centerIn: parent; width: 24; height: 24; scale: 0.92; preferredRendererType: Shape.CurveRenderer; ShapePath { strokeColor: "#ffffff"; strokeWidth: 1.8; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin; PathSvg { path: k.dibujo } } }
-        Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque()
+        Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: if (enabled) toque()
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onClicked: k.toque(); onContainsMouseChanged: ventana.sobre = containsMouse ? k.dice : ventana.sobre === k.dice ? "" : ventana.sobre } }
     property string sobre: ""
     Rectangle { id: regla; x: ventana.width - 54; y: Math.max(0, Math.min(18, ventana.height - height)); width: 54; height: Math.min(ventana.height, bs.implicitHeight + 16); radius: 22; color: "#f01c1424"; border.width: 1; border.color: "#4dffffff"

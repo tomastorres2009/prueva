@@ -13,7 +13,7 @@ Item {
     SequentialAnimation { id: llena; PauseAnimation { duration: 700 } NumberAnimation { target: raiz; property: "va"; to: 1; duration: 1100; easing.type: Easing.OutCubic } }
     component Letra: Text { color: "#ffffff"; font.family: "Onest"; font.pixelSize: 15; font.weight: Font.Medium; elide: Text.ElideRight; textFormat: Text.PlainText; renderType: Text.NativeRendering }
     component Boton: Rectangle { id: b; property string dice; property bool fuerte: false; signal toque(); height: 42; radius: 21; color: fuerte ? (zb.containsMouse ? "#f0644e" : "#e2503a") : zb.containsMouse ? "#4dffffff" : "#2effffff"; border.width: 1; border.color: "#40ffffff"; scale: zb.pressed ? 0.94 : 1
-        Behavior on scale { SpringAnimation { spring: 5; damping: 0.32 } } Behavior on color { ColorAnimation { duration: 140 } } Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque()
+        Behavior on scale { SpringAnimation { spring: 5; damping: 0.32 } } Behavior on color { ColorAnimation { duration: 140 } } Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: if (enabled) toque()
         Letra { anchors.centerIn: parent; text: b.dice } MouseArea { id: zb; anchors.fill: parent; hoverEnabled: true; onClicked: b.toque() } }
     Rectangle { id: hoja; width: 372; height: 432; radius: 38; anchors.horizontalCenter: parent.horizontalCenter; color: "#99201030"; border.width: 1.2; border.color: "#66ffffff"
         y: raiz.arriba ? raiz.height - height - 26 : raiz.height + 12

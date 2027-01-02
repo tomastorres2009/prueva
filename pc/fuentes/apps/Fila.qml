@@ -7,7 +7,7 @@ Item {
     default property alias dentro: der.data
     signal toque()
     Layout.fillWidth: true; implicitHeight: abajo !== "" ? 54 : 44
-    Accessible.role: flecha ? Accessible.Button : Accessible.Row; Accessible.name: dice + (valor ? ", " + valor : ""); Accessible.onPressAction: if (flecha) toque()
+    Accessible.role: flecha ? Accessible.Button : Accessible.Row; Accessible.name: dice + (valor ? ", " + valor : ""); Accessible.onPressAction: if (flecha && enabled) toque()
     activeFocusOnTab: flecha; Keys.onReturnPressed: if (flecha) toque(); Keys.onSpacePressed: if (flecha) toque()
     Rectangle { visible: f.linea; width: parent.width; height: 1; color: "#1cffffff" }
     Rectangle { anchors { fill: parent; leftMargin: -9; rightMargin: -9; topMargin: 2; bottomMargin: 1 } radius: 11; color: "#ffffff"; opacity: f.flecha && m.containsMouse ? (m.pressed ? 0.2 : 0.11) : 0; Behavior on opacity { NumberAnimation { duration: 130 } }

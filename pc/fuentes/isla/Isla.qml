@@ -24,7 +24,7 @@ Item {
     property bool asoma: false
     readonly property bool recogida: gustos.recoge && detras && !jugando && !asoma && ["quieta", "musica", "tiempo", "guarda"].indexOf(estado) >= 0
     Item { x: pil.x; y: 0; width: pil.width; height: pil.y + pil.height; HoverHandler { id: cerca } }      // hasta el borde de la pantalla: al bajar, la isla deja al raton por encima
-    Timer { interval: 160; running: raiz.recogida && encima.hovered; onTriggered: raiz.asoma = true }
+    Timer { interval: 160; running: raiz.recogida && (encima.hovered || cerca.hovered); onTriggered: raiz.asoma = true }
     Timer { interval: 900; running: raiz.asoma && !encima.hovered && !cerca.hovered && !raiz.abierta && !raiz.conRepisa; onTriggered: raiz.asoma = false }
 
     readonly property bool hablando: esparki.fase !== "nada"
@@ -181,7 +181,7 @@ Item {
         scale: raton.pressed ? 0.92 : 1
         Behavior on color { ColorAnimation { duration: 140 } }
         Behavior on scale { SpringAnimation { spring: 5; damping: 0.32 } }
-        Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque()
+        Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: if (enabled) toque()
         Letra { id: t; anchors.centerIn: parent; text: b.letrero !== "" ? b.letrero : b.dice }
         MouseArea { id: raton; anchors.fill: parent; hoverEnabled: true; onClicked: b.toque() }
     }
@@ -300,7 +300,7 @@ Item {
                 MouseArea { anchors.fill: parent; property point p0; property bool fue: false; onPressed: m => { p0 = Qt.point(m.x, m.y); fue = false; miniQ.grabToImage(g => miniQ.Drag.imageSource = g.url) } onPositionChanged: m => { if (pressed && !fue && Math.abs(m.x - p0.x) + Math.abs(m.y - p0.y) > 9) { fue = true; miniQ.Drag.active = true } } onClicked: { captura.mira(miniQ.t.ruta); raiz.tomada = null } } Accessible.role: Accessible.Button; Accessible.name: "Ver la captura"; Accessible.onPressAction: captura.mira(t.ruta) }
             Column { x: 122; width: parent.width - 122 - boQ.width - 22; anchors.verticalCenter: parent.verticalCenter; spacing: 1; Letra { width: parent.width; text: miniQ.t.titulo || ""; font.weight: Font.DemiBold; font.pixelSize: 15 } Letra { width: parent.width; text: miniQ.t.texto || ""; font.pixelSize: 13; color: "#ecdce4" } }
             Row { id: boQ; anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } spacing: 6
-                component Chico: Rectangle { id: ch; property string glifo; property string dice; signal toque(); width: 38; height: 38; radius: 19; color: cz.containsMouse ? "#4dffffff" : "#26ffffff"; scale: cz.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } } Glifo { anchors.centerIn: parent; nombre: ch.glifo; tam: 19 } MouseArea { id: cz; anchors.fill: parent; hoverEnabled: true; onClicked: ch.toque() } Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque() }
+                component Chico: Rectangle { id: ch; property string glifo; property string dice; signal toque(); width: 38; height: 38; radius: 19; color: cz.containsMouse ? "#4dffffff" : "#26ffffff"; scale: cz.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } } Glifo { anchors.centerIn: parent; nombre: ch.glifo; tam: 19 } MouseArea { id: cz; anchors.fill: parent; hoverEnabled: true; onClicked: ch.toque() } Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: if (enabled) toque() }
                 Chico { glifo: "compartir"; dice: "Compartir"; onToque: { estante.comparte(["file://" + encodeURI(miniQ.t.ruta)]); raiz.tomada = null } }
                 Chico { glifo: "carpeta"; dice: "Ver en la carpeta"; onToque: { captura.carpeta(miniQ.t.ruta); raiz.tomada = null } }
                 Chico { glifo: "papelera"; dice: "Borrar"; onToque: { captura.tira(miniQ.t.ruta); raiz.tomada = null; raiz.avisar("A la papelera", "#ffd166") } } } }

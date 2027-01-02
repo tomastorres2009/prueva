@@ -135,7 +135,7 @@ Window {
     component Texto: Letra { font.pixelSize: 24 * v.u }
     component Caratula: Item { id: c
         property var j: ({}); property bool esta: false; property bool conNombre: true; signal toque()
-        Accessible.role: Accessible.Button; Accessible.name: j.nombre || ""; Accessible.onPressAction: toque()
+        Accessible.role: Accessible.Button; Accessible.name: j.nombre || ""; Accessible.onPressAction: if (enabled) toque()
         scale: esta ? 1.07 : 1; z: esta ? 2 : 0; Behavior on scale { enabled: !v.quieto; SpringAnimation { spring: 4.2; damping: 0.32 } }
         Rectangle { anchors.centerIn: parent; width: parent.width * 1.12; height: parent.height * 1.1; radius: 40 * v.u; color: v.rosa; opacity: c.esta ? 0.32 : 0; layer.enabled: c.esta && !v.quieto; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 48 } Behavior on opacity { NumberAnimation { duration: v.ms(180) } } }
         Rectangle { anchors.fill: parent; radius: 24 * v.u; gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(v.tono(c.j.nombre || ""), 1.5) } GradientStop { position: 1; color: Qt.darker(v.tono(c.j.nombre || ""), 1.7) } } }
@@ -150,7 +150,7 @@ Window {
     component Mando: Rectangle { id: b; property string dice; property bool esta: false; property bool fuerte: false; signal toque()
         width: t.implicitWidth + 74 * v.u; height: 70 * v.u; radius: 22 * v.u; color: fuerte ? v.rosa : "#40ffffff"; border.width: esta ? 4 * v.u : 1; border.color: esta ? "#fff" : "#70ffffff"
         scale: esta ? 1.05 : 1; Behavior on scale { enabled: !v.quieto; SpringAnimation { spring: 4.2; damping: 0.32 } }
-        Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: toque()
+        Accessible.role: Accessible.Button; Accessible.name: dice; Accessible.onPressAction: if (enabled) toque()
         Texto { id: t; anchors.centerIn: parent; text: b.dice; font.weight: Font.DemiBold } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: b.toque() } }
 
     // --- arriba: secciones, control y hora ---
