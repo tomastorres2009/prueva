@@ -8,6 +8,7 @@ PrivateNetwork=yes
 PrivateDevices=yes
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/var/lib/onda
+# La crea el sistema: recien instalada no existe y el servicio ni arrancaba
+StateDirectory=onda
 NoNewPrivileges=yes
 MemoryMax=128M

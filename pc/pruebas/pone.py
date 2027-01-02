@@ -20,7 +20,7 @@ def entra(n, d, antes=None):
     m = Maquina(d, None, n); m.n = 40; m.prende(); time.sleep(6)
     if antes: antes(m)
     m.hasta("systemctl is-active sddm | grep -x active", "entrada", 300); time.sleep(15); m.foto(f"{n}-entrada"); m.escribe(CL); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 150); time.sleep(40); m.foto(f"{n}-adentro")
-    r = m.sh("id tomas; hostname; cat /etc/fstab | grep -v '^#'; systemctl --failed --no-legend; dpkg -l | grep -cE '^ii +(calamares|live-)'; dpkg --audit | head -3; cat /home/tomas/.config/kxkbrc; readlink /etc/localtime; cat /etc/adjtime | tail -1; ls /boot; uname -r; cat /etc/apt/sources.list | head -3")
+    r = m.sh("id tomas; hostname; cat /etc/fstab | grep -v '^#'; runuser -u tomas -- python3 -I /usr/lib/onda/pin.py estado; systemctl --failed --no-legend; dpkg -l | grep -cE '^ii +(calamares|live-)'; dpkg --audit | head -3; cat /home/tomas/.config/kxkbrc; readlink /etc/localtime; cat /etc/adjtime | tail -1; ls /boot; uname -r; cat /etc/apt/sources.list | head -3")
     va(f"{n}: el usuario es administrador", "sudo" in r and "docker" in r); va(f"{n}: nombre de la PC", "onda-prueba" in r); va(f"{n}: teclado latino", "latam" in r); va(f"{n}: sin servicios caidos", "failed" not in r); return m
 if "lado" in CASOS:
     d = disco("lado", como_windows); m = vivo("lado", d); r = mira(m)["discos"][0]; va("lado: ve a Windows", r["windows"] and not r["lado"] and [p["que"] for p in r["partes"]] == ["efi", "sistema", "windows", "hueco", "sistema"]); print([(p["que"], p["dice"]) for p in r["partes"]])
@@ -36,7 +36,7 @@ if "todo" in CASOS:
 if "cifra" in CASOS:
     d = disco("cifra"); m = vivo("cifra", d); _, u = pone(m, modo="todo", cifra=True); va("cifra: instala", '"listo"' in u)
     m.sh(f"P=$(lsblk -lnpo NAME,FSTYPE | awk '$2==\"crypto_LUKS\"{{print $1; exit}}'); printf {CL} | cryptsetup open --key-file=- $P r"); mira_dentro(m, "/dev/mapper/r"); m.sh("cryptsetup close r"); m.apaga()
-    def clave(m): m.foto("cifra-pide"); m.escribe(CL); m.tecla("ret"); time.sleep(75); m.foto("cifra-sigue")
+    def clave(m): m.foto("cifra-pide"); m.escribe(CL); m.tecla("ret"); time.sleep(90); m.foto("cifra-sigue")
     entra("cifra", d, clave).apaga(); os.remove(d)
 if "falla" in CASOS:
     # se corta a la mitad al lado de Windows: el disco tiene que quedar como estaba
