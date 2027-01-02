@@ -161,10 +161,30 @@ class SinUsb
             dice("Quitando puntos de restauración viejos", 0.15); Puntos(); if (ya()) return false; if (!sigue()) throw new Aviso("Se detuvo.");
             // Junta los archivos al principio del disco. Puede tomar varios minutos
             dice("Juntando los archivos de Windows", 0.3); Corre("defrag.exe", u + " /X", 40); if (ya()) return false; if (!sigue()) throw new Aviso("Se detuvo.");
-            dice("Soltando la memoria virtual", 0.9); return Memoria(false);
+            // La memoria virtual se quita solo si es ella la que estorba: con 8 GB de RAM, Windows la echa de menos enseguida
+            string x = Estorba(); if (x != "" && !EsMemoria(x)) return false; dice("Soltando la memoria virtual", 0.9); return Memoria(false);
         }
         finally { Trabajo.SetThreadExecutionState(0x80000000); }
     }
+    public static bool EsMemoria(string x) { return x.EndsWith("pagefile.sys", StringComparison.OrdinalIgnoreCase) || x.EndsWith("swapfile.sys", StringComparison.OrdinalIgnoreCase); }
+    public static bool EsRestauracion(string x) { return x.IndexOf("System Volume Information", StringComparison.OrdinalIgnoreCase) >= 0; }
+    // Le da a Windows memoria virtual en el acto, sin reiniciar: se usa al volver del encendido que arranco sin ella.
+    [StructLayout(LayoutKind.Sequential)] struct Nombre { public ushort Largo, Tope; public IntPtr Texto; }
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] struct Privilegio { public int Cuantos; public long Id; public int Como; }
+    [DllImport("ntdll.dll")] static extern int NtCreatePagingFile(ref Nombre n, ref long minimo, ref long tope, int cero);
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr p, int que, out IntPtr t);
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool LookupPrivilegeValue(string s, string n, out long id);
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool AdjustTokenPrivileges(IntPtr t, bool no, ref Privilegio p, int l, IntPtr a, IntPtr b);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    public static int DaMemoria(string archivo, long minimo, long tope)
+    {
+        IntPtr t; if (!OpenProcessToken(Process.GetCurrentProcess().Handle, 0x28, out t)) return Marshal.GetLastWin32Error();
+        try { var p = new Privilegio { Cuantos = 1, Como = 2 }; if (!LookupPrivilegeValue(null, "SeCreatePagefilePrivilege", out p.Id) || !AdjustTokenPrivileges(t, false, ref p, 0, IntPtr.Zero, IntPtr.Zero) || Marshal.GetLastWin32Error() != 0) return -1; } finally { CloseHandle(t); }
+        string r = @"\??\" + archivo; var n = new Nombre { Largo = (ushort)(r.Length * 2), Tope = (ushort)(r.Length * 2 + 2), Texto = Marshal.StringToHGlobalUni(r) };
+        try { return NtCreatePagingFile(ref n, ref minimo, ref tope, 0); } finally { Marshal.FreeHGlobal(n.Texto); }
+    }
+    // Vuelve a abrir este programa al entrar, para que el rato sin memoria virtual sea corto
+    static void VuelveSolo() { try { using (var k = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce")) k.SetValue("PrepararOnda", "\"" + Process.GetCurrentProcess().MainModule.FileName + "\""); } catch (Exception) { } }
     // Quita la memoria virtual por un solo encendido. Al prender, una tarea de Windows la vuelve a dejar como estaba aunque nadie abra este programa.
     static string Resguardo { get { return Path.Combine(Environment.SystemDirectory, "onda-memoria.reg"); } }
     const string Virtual = @"SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management";
@@ -177,11 +197,11 @@ class SinUsb
             if (vuelve) { Corre("schtasks.exe", "/delete /f /tn OndaMemoria", 1); try { File.Delete(Resguardo); } catch (Exception) { } var a = mia.GetValue("PagingFiles") as string[]; if (a != null) k.SetValue("PagingFiles", a, RegistryValueKind.MultiString); Registry.LocalMachine.DeleteSubKeyTree(Llave + "-memoria", false); return a != null; }
             var hoy = k.GetValue("PagingFiles") as string[] ?? new string[0]; if (hoy.All(x => x.Trim() == "")) return false;
             if (Corre("reg.exe", "export \"HKLM\\" + Virtual + "\" \"" + Resguardo + "\" /y", 1) != 0 || !File.Exists(Resguardo) || Corre("schtasks.exe", "/create /f /tn OndaMemoria /sc onstart /ru SYSTEM /rl highest /tr \"reg.exe import " + Resguardo + "\"", 1) != 0) return false;   // sin forma segura de devolverla, no se quita
-            if (mia.GetValue("PagingFiles") == null) mia.SetValue("PagingFiles", hoy, RegistryValueKind.MultiString); k.SetValue("PagingFiles", new string[0], RegistryValueKind.MultiString); return true;
+            if (mia.GetValue("PagingFiles") == null) mia.SetValue("PagingFiles", hoy, RegistryValueKind.MultiString); k.SetValue("PagingFiles", new string[0], RegistryValueKind.MultiString); VuelveSolo(); return true;
         }
     }
     public static bool FaltaMemoria { get { using (var k = Registry.LocalMachine.OpenSubKey(Llave + "-memoria")) return k != null && k.GetValue("PagingFiles") != null; } }
-    public static void DevuelveMemoria() { Memoria(true); }
+    public static void DevuelveMemoria() { if (Memoria(true)) DaMemoria(Path.GetPathRoot(Environment.SystemDirectory) + "pagefile.sys", 2048 * MB, 4096 * MB); }
     // Que archivo estorba: Windows lo escribe en su registro cada vez que se le pregunta cuanto puede soltar
     public static string Estorba()
     {

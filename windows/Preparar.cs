@@ -360,17 +360,19 @@ class Ventana : Form
     bool Atravesado { get { return sin && disco != null && !disco.Hecho && im != null && barra.Tope < barra.Minimo && (disco.Podria >> 30) >= barra.Minimo; } }
     void HazLugar()
     {
-        if (MessageBox.Show(this, "Windows tiene espacio libre, pero dejó archivos suyos al final del disco y no lo suelta. Para arreglarlo voy a:\n\n1. Apagar la hibernación.\n2. Borrar los puntos de restauración viejos.\n3. Juntar los archivos de Windows. Puede tardar varios minutos.\n\nTus archivos y programas no se tocan. ¿Sigo?", "Hacer lugar", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+        if (MessageBox.Show(this, "Windows tiene espacio libre, pero dejó archivos suyos al final del disco y no lo suelta. Para arreglarlo voy a:\n\n1. Apagar la hibernación.\n2. Borrar los puntos de restauración viejos.\n3. Juntar los archivos de Windows. Puede tardar varios minutos.\n\nSi lo que estorba es la memoria virtual, te pido reiniciar una vez.\n\nTus archivos y programas no se tocan. ¿Sigo?", "Hacer lugar", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
         long largo = im.Largo, quiero = (long)Math.Max(barra.Minimo, (disco.Podria >> 30) * 9 / 10) << 30; andando = true; lugar = true; corta = false; nota = ""; parte = vista = 0; paso = "Empezando"; Al();
         new Thread(() =>
         {
             string mal = null; bool reinicia = false; try { reinicia = SinUsb.HazLugar(largo, quiero, (p, k) => { paso = p; parte = k; }, () => !corta); } catch (Aviso e) { mal = e.Message; } catch (Exception e) { mal = "Algo falló: " + e.Message; }
             BeginInvoke((Action)(() =>
             {
-                andando = lugar = false; MiraDisco(); si.Checked = false; bool cabe = barra.Tope >= barra.Minimo; string x = cabe ? "" : SinUsb.Estorba();
-                nota = mal ?? (cabe ? "Listo, ya hay lugar. Elige cuánto darle a Onda." : reinicia ? "Falta reiniciar Windows una vez. Después abre este programa otra vez." : "Windows sigue sin soltar el espacio" + (x == "" ? "." : " por este archivo: " + x)); Al();
+                andando = lugar = false; MiraDisco(); si.Checked = false; bool cabe = barra.Tope >= barra.Minimo; string x = cabe || reinicia ? "" : SinUsb.Estorba();
+                nota = mal ?? (cabe ? "Listo, ya hay lugar. Elige cuánto darle a Onda." : reinicia ? "Falta reiniciar Windows una vez. Después abre este programa otra vez." : "Windows sigue sin soltar el espacio" + (x == "" ? "." : SinUsb.EsRestauracion(x) ? " por su copia de restauración." : " por este archivo: " + x)); Al();
+                // Las copias de «Restaurar sistema» que quedan solo las borra Windows desde su ventana: se abre y se dice que tocar
+                if (mal == null && !cabe && SinUsb.EsRestauracion(x) && MessageBox.Show(this, "Lo que estorba es la copia de «Restaurar sistema». Te abro la ventana de Windows que la borra:\n\n1. Elige tu disco C: y toca «Configurar».\n2. Toca «Eliminar» y después «Continuar».\n3. Vuelve aquí y toca «Hacer lugar» otra vez.\n\nTus archivos no se tocan. ¿La abro?", "Hacer lugar", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) try { Process.Start(new ProcessStartInfo("SystemPropertiesProtection.exe") { UseShellExecute = true }); } catch (Exception) { }
                 // Aunque ya quepa lo minimo, soltar la memoria virtual puede dejar mucho mas
-                if (mal == null && reinicia && MessageBox.Show(this, (cabe ? "Ya hay lugar para Onda. Si reinicias Windows una vez, puede soltar todavía más." : "Falta un paso: reiniciar Windows para soltar su memoria virtual.") + "\n\nGuarda lo que tengas abierto. Al volver, abre Preparar Onda otra vez: la memoria virtual vuelve sola a como estaba.\n\n¿Reinicio ahora?", "Hacer lugar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) Process.Start(new ProcessStartInfo("shutdown", "/r /t 0") { UseShellExecute = false, CreateNoWindow = true });
+                if (mal == null && reinicia && MessageBox.Show(this, (cabe ? "Ya hay lugar para Onda. Si reinicias Windows una vez, puede soltar todavía más." : "Falta un paso: reiniciar Windows para soltar su memoria virtual.") + "\n\nGuarda lo que tengas abierto. Al volver, este programa se abre solo: no abras nada más hasta terminar. La memoria virtual vuelve sola a como estaba.\n\n¿Reinicio ahora?", "Hacer lugar", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes) Process.Start(new ProcessStartInfo("shutdown", "/r /t 0") { UseShellExecute = false, CreateNoWindow = true });
             }));
         }) { IsBackground = true }.Start();
     }
@@ -440,7 +442,7 @@ class Ventana : Form
         {
             Caja(g, 112, 98); Caja(g, 222, 160); Paso(g, 128, "1", im != null); Letra(g, im != null ? im.Nombre : "El archivo de Onda", 12, FontStyle.Bold, 104, 130, 390, 26, Color.White); Letra(g, im != null ? "Listo, " + (im.Largo / 1e9).ToString("0.0") + " GB" + (im.Partes != null ? " en " + im.Partes.Count + " pedazos" : "") + (im.Huella != null ? ". Se revisa antes de empezar" : "") : "Búscalo donde lo descargaste. Si son pedazos, elige cualquiera", 10, FontStyle.Regular, 104, 157, 390, 42, claro);
             Paso(g, 238, "2", si.Checked && disco.No == null); if (disco.No != null) { Letra(g, "No se puede en este disco", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, disco.No, 10, FontStyle.Regular, 104, 267, 520, 60, Color.FromArgb(255, 200, 97)); }
-            else { Letra(g, barra.Valor == 0 ? "Solo para probar, sin instalar" : barra.Valor + " GB para instalar Onda", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, Atravesado ? "Windows tiene " + (disco.Libre >> 30) + " GB libres pero no los suelta. Toca «Hacer lugar»." : barra.Tope < barra.Minimo ? "Para instalarla hay que vaciar unos " + (barra.Minimo - Math.Max(0, (disco.Podria >> 30)) + 1) + " GB más en Windows." : "A Windows le quedan " + ((disco.Libre - SinUsb.Copia(im == null ? 5800000000L : im.Largo) >> 30) - barra.Valor) + " GB libres", 10, FontStyle.Regular, 104, 299, 520, 26, claro); }
+            else { Letra(g, barra.Valor == 0 ? "Solo para probar, sin instalar" : barra.Valor + " GB para instalar Onda", 12, FontStyle.Bold, 104, 240, 520, 26, Color.White); Letra(g, Atravesado ? "Windows tiene " + (disco.Libre >> 30) + " GB libres pero no los suelta. Toca «Hacer lugar»." : barra.Tope < barra.Minimo ? "Windows tiene " + (disco.Libre >> 30) + " GB libres. Libera " + (barra.Minimo - (disco.Podria >> 30) + 1) + " GB más para instalarla." : "A Windows le quedan " + ((disco.Libre - SinUsb.Copia(im == null ? 5800000000L : im.Largo) >> 30) - barra.Valor) + " GB libres", 10, FontStyle.Regular, 104, 299, 520, 26, claro); }
         }
         Letra(g, nota != "" ? nota : disco.Cifrado ? "Tu disco tiene BitLocker. Busca tu clave de recuperación en aka.ms/myrecoverykey antes de seguir." : "Si no se completa, todo vuelve a como estaba. Aun así, guarda antes una copia de lo importante.", 10, FontStyle.Regular, 40, 392, 600, 46, nota != "" || disco.Cifrado ? Color.FromArgb(255, 200, 97) : claro);
     }
@@ -504,6 +506,7 @@ static class Programa
             catch (Exception e) { anota("NO: " + (e is Aviso ? e.Message : e.ToString())); return 3; }
         }
         // Prueba de la lista de arranque en una PC de verdad con UEFI: agrega, pide y quita
+        if (a.Length == 2 && a[0] == "--prueba-memoria") { int r = SinUsb.DaMemoria(a[1], 256L << 20, 512L << 20); File.WriteAllText("prueba.txt", r.ToString("x8")); return r == 0 ? 0 : 3; }
         if (a.Length == 1 && a[0] == "--prueba-placa")
         {
             try { File.AppendAllText("prueba.txt", "moderna " + Placa.Moderna + "\r\n"); if (!Placa.Moderna) return 0; Placa.Agrega(Placa.Entrada(5, 2048, 4096, Guid.NewGuid())); bool si = Placa.Lista(); Placa.Proxima(); Placa.Quita(); File.AppendAllText("prueba.txt", "agrega " + si + ", queda " + Placa.Lista() + "\r\n"); return si && !Placa.Lista() ? 0 : 3; }
