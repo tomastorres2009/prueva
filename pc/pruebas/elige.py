@@ -14,7 +14,7 @@ H = P("echo $HOME").strip().splitlines()[-1]
 P("echo '<input type=file id=f autofocus style=\"font-size:60px;margin:200px\" onchange=\"document.title=f.files[0].name+f.files[0].size\">' > ~/s.html")
 ventanas = lambda: m.sh("runuser -u onda -- env XDG_RUNTIME_DIR=/run/user/1000 onda-ventanas 2>/dev/null; true", 15, True)
 for n, orden in (("firefox", ("firefox-esr", "--new-window")), ("chrome", ("google-chrome-stable", "--no-first-run"))):
-    m.abre(*orden, f"file://{H}/s.html"); time.sleep(28); m.clic(420, 330) if n == "x" else (m.tecla("tab"), m.tecla("spc")); ok = sale(); m.foto(f"{n}-abrir"); va(f"{n} abre con la ventana de Onda", ok)
+    m.abre(*orden, f"file://{H}/s.html"); time.sleep(28); m.foto(f"{n}-pagina"); m.clic(*((644, 372) if n == "firefox" else (1006, 372))); ok = sale(); m.foto(f"{n}-abrir"); va(f"{n} abre con la ventana de Onda", ok)
     if ok: escribe_y_acepta("carta"); m.foto(f"{n}-elegido"); va(f"{n}: la ventana se cerro al elegir", not esta())
     m.tecla("ctrl", "s"); ok = sale(12); m.foto(f"{n}-guardar"); va(f"{n} guarda con la ventana de Onda", ok)
     if ok: m.tecla("ret"); time.sleep(5); print(m.sh(f"ls -la {H} {H}/Descargas {H}/Documentos | grep -i html"))
