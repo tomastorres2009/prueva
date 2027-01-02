@@ -6,7 +6,7 @@ export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sb
 apt() { apt-get -y -o DPkg::Lock::Timeout=120 "$@"; }
 falla() { echo "error: $1"; exit 1; }
 # Un nucleo sin el driver de NVIDIA dejaria la pantalla en negro.
-sin_nvidia() { { dpkg -s nvidia-open || dpkg -s nvidia-kernel-dkms; } >/dev/null 2>&1 && ! find "/lib/modules/$1" -name 'nvidia.ko*' 2>/dev/null | grep -q .; }
+sin_nvidia() { { dpkg -s nvidia-open || dpkg -s nvidia-kernel-dkms; } >/dev/null 2>&1 && ! find "/lib/modules/$1" \( -name 'nvidia.ko*' -o -name 'nvidia-current.ko*' \) 2>/dev/null | grep -q .; }
 # Le pide a la placa que acepte la llave de esta PC, con el numero que la persona va a escribir en la pantalla azul. Esa pantalla dura
 # diez segundos de fabrica y, si nadie toca nada, el pedido se pierde: aca espera lo que haga falta.
 pide_llave() {
@@ -92,7 +92,7 @@ nvidia-anterior)
   deshaz() { rm -f "$F" "$Q"; [ -e $S/nvidia.list.onda ] && mv $S/nvidia.list.onda $S/nvidia.list; apt update >/dev/null 2>&1; }
   echo "fase: Buscando el controlador"; echo "deb https://deb.debian.org/debian trixie contrib non-free" > "$F"; [ -e $S/nvidia.list ] && mv $S/nvidia.list $S/nvidia.list.onda
   # Sin «:any» la regla no alcanza a las de 32 bits, que son las de Steam
-  printf 'Package: *nvidia*:any libxnvctrl0:any libcuda*:any libnvcuvid1:any libnvoptix1:any\nPin: release o=Debian\nPin-Priority: 1001\n' > "$Q"; apt update >"$L" 2>&1 || { deshaz; falla "No hay internet"; }
+  printf 'Package: *nvidia*:any libxnvctrl0:any libcuda*:any libnvcuvid1:any libnvoptix1:any\nPin: release o=Debian\nPin-Priority: 1001\n\nPackage: firmware-nvidia-graphics\nPin: release n=trixie-backports\nPin-Priority: 1002\n' > "$Q"; apt update >"$L" 2>&1 || { deshaz; falla "No hay internet"; }
   P="nvidia-driver nvidia-kernel-dkms nvidia-driver-libs:i386 nvidia-vulkan-icd nvidia-settings libnvidia-encode1 libnvcuvid1 nvidia-opencl-icd"
   # Primero se baja todo: si se corta internet, no se ha tocado nada
   # shellcheck disable=SC2086
@@ -100,11 +100,14 @@ nvidia-anterior)
   echo "fase: Quitando el que trae Onda"; v=$(dpkg-query -W -f '${db:Status-Abbrev} ${binary:Package}\n' '*nvidia*' 2>/dev/null | awk '$1!="un" && $2!~/^firmware-nvidia-graphics/{print $2}')
   # shellcheck disable=SC2086
   [ -n "$v" ] && apt purge $v >>"$L" 2>&1
+  # Solo para el nucleo estable: con el nuevo no compila, y un nucleo que falla deja a medias todo el paquete
+  mkdir -p /etc/dkms; echo 'BUILD_EXCLUSIVE_KERNEL="^6\.12\."' > /etc/dkms/nvidia-current.conf
   # shellcheck disable=SC2086
   echo "fase: Armando el controlador, tarda unos minutos"; apt install --allow-downgrades $P >>"$L" 2>&1; r=$?
-  case "$(modinfo -k "$k" -F version nvidia 2>/dev/null)" in 550.*) ;; *) r=1;; esac
-  [ $r -eq 0 ] || falla "No se pudo armar. Sigues con el controlador libre, que ya funciona"
-  echo 'options nvidia-drm modeset=1 fbdev=1' > /etc/modprobe.d/onda-nvidia.conf; /usr/lib/onda/nucleo.sh usa estable >/dev/null 2>&1; update-initramfs -u -k "$k" >>"$L" 2>&1
+  case "$(modinfo -k "$k" -F version nvidia-current 2>/dev/null)" in 550.*) r=0;; *) r=1;; esac      # Debian lo llama asi
+  # A medias no se deja: en cada encendido lo volveria a armar antes de mostrar la entrada, y eso son minutos en negro
+  [ $r -eq 0 ] || { apt purge nvidia-kernel-dkms nvidia-kernel-support nvidia-driver >>"$L" 2>&1; rm -f /etc/dkms/nvidia-current.conf; deshaz; falla "No se pudo armar. Sigues con el controlador libre, que ya funciona"; }
+  printf 'options nvidia-drm modeset=1 fbdev=1\noptions nvidia-current-drm modeset=1 fbdev=1\n' > /etc/modprobe.d/onda-nvidia.conf; /usr/lib/onda/nucleo.sh usa estable >/dev/null 2>&1; update-initramfs -u -k "$k" >>"$L" 2>&1
   echo "listo: Controlador 550 instalado. Reinicia para usarlo" ;;
 firma-nvidia)
   # Secure Boot solo deja entrar drivers firmados. Se crea una llave propia de esta PC (la que venia es igual en todas las copias de Onda),
@@ -114,7 +117,7 @@ firma-nvidia)
   [ -e .onda-propia ] || { mv -f mok.key mok.key.vieja 2>/dev/null; mv -f mok.pub mok.pub.vieja 2>/dev/null; dkms generate_mok >"$L" 2>&1 && [ -s mok.key ] || { mv -f mok.key.vieja mok.key; mv -f mok.pub.vieja mok.pub; falla "No pude crear la llave"; }; rm -f mok.key.vieja mok.pub.vieja; chmod 600 mok.key; : > .onda-propia; }
   for k in $(ls /lib/modules); do [ -e "/boot/vmlinuz-$k" ] || continue; echo "fase: Firmando los drivers del núcleo ${k%%+*}, tarda unos minutos"
     dkms status 2>/dev/null | sed -n 's#^\([^/]*\)/\([^,]*\), .*#\1/\2#p' | sort -u | while read -r m; do dkms build "$m" -k "$k" --force >>"$L" 2>&1 && dkms install "$m" -k "$k" --force >>"$L" 2>&1; done
-    f=$(modinfo -k "$k" -n nvidia 2>/dev/null) && [ -n "$(modinfo -F sig_id "$f" 2>/dev/null)" ] || falla "No se pudieron firmar. No cambié la placa"
+    f=$(modinfo -k "$k" -n nvidia 2>/dev/null || modinfo -k "$k" -n nvidia-current 2>/dev/null) && [ -n "$(modinfo -F sig_id "$f" 2>/dev/null)" ] || falla "No se pudieron firmar. No cambié la placa"
     update-initramfs -u -k "$k" >>"$L" 2>&1; done
   P=$(tr -dc 1-9 < /dev/urandom | head -c 8); pide_llave "$P" || falla "La placa no aceptó la llave. Apaga Secure Boot en la BIOS"
   mkdir -p /etc/onda; printf '%s\n' "$P" > /etc/onda/numero-firma; chmod 644 /etc/onda/numero-firma; rm -f /var/lib/onda/firma-veces

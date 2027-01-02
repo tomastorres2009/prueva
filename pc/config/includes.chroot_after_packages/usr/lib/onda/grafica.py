@@ -22,9 +22,9 @@ def corre(*o): return subprocess.run(o, capture_output=True, text=True, timeout=
 def enciende():
     f = familia()
     if f in ("", "nueva") or "onda.seguro" in lee("/proc/cmdline") or "nomodeset" in lee("/proc/cmdline"): return
-    if f == "media" and corre("modinfo", "-F", "version", "nvidia").stdout.strip().startswith("550."):
+    if f == "media" and corre("modinfo", "-F", "version", "nvidia-current").stdout.strip().startswith("550."):
         if not corre("modprobe", "nvidia-drm", "modeset=1").returncode and os.path.exists("/proc/driver/nvidia/version"): print("con el 550"); return
-    corre("modprobe", "-r", "nvidia_drm", "nvidia_modeset", "nvidia_uvm", "nvidia")
+    corre("modprobe", "-r", "-i", "nvidia_drm", "nvidia_modeset", "nvidia_uvm", "nvidia")
     r = corre("modprobe", "nouveau", "modeset=1"); print("con el libre" if not r.returncode else r.stderr)
     # Sin su modulo, las librerias de NVIDIA tumban lo que dibuja en 3D: todo por Mesa
     os.makedirs("/run/onda", exist_ok=True)
