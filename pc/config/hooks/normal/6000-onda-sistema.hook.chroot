@@ -81,26 +81,18 @@ ufw --force enable >/dev/null 2>&1 || sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/u
 sed -i 's|^SHELL=.*|SHELL=/usr/bin/zsh|; s|^#*DSHELL=.*|DSHELL=/usr/bin/zsh|' /etc/default/useradd /etc/adduser.conf || true
 # El módulo de NVIDIA tiene que haberse compilado para el núcleo que lleva la ISO
 for k in /lib/modules/*; do v=$(basename $k); find $k -name 'nvidia.ko*' | grep -q . || { echo "FALTA el driver de NVIDIA para $v"; dkms status; exit 1; }; done
-# Instalador: no elige ningún disco por su cuenta, para no pisar Windows por accidente
-C=/etc/calamares
-sed -i 's/^branding:.*/branding: onda/' $C/settings.conf
-sed -i 's/^    - bluetooth$/    - bluetooth\n    - docker\n    - kvm\n    - dialout/' $C/modules/users.conf
-printf '\nuser:\n    shell: /usr/bin/zsh\n' >> $C/modules/users.conf
-sed -i 's/^Name=.*/Name=Instalar Onda/; /^Name\[/d; s/^Icon=.*/Icon=onda/; s/^Exec=.*/Exec=onda-instalar/' /usr/share/applications/calamares-install-debian.desktop 2>/dev/null || true
-# El icono del instalador lo pone onda-vivo.sh, sin carreras con la creación de carpetas
-rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop
+# El instalador es de Onda (onda-instalador): su ventana y su motor tienen que abrir
+ldd /usr/bin/onda-instalador | grep 'not found' && exit 1
+python3 -I /usr/lib/onda/instalador.py mira >/dev/null || exit 1
+for x in sfdisk wipefs partx mkfs.ext4 mkfs.vfat cryptsetup rsync useradd chpasswd grub-install; do command -v $x >/dev/null || { echo "falta $x para instalar"; exit 1; }; done
+for g in cdrom floppy sudo audio dip video plugdev netdev lpadmin scanner bluetooth docker kvm dialout; do getent group $g >/dev/null || echo "aviso: no hay grupo $g"; done
 printf "[General]\ntype=image\nbackground=/usr/share/wallpapers/Onda-Aurora/contents/images/2560x1440.jpg\n" > /usr/share/sddm/themes/breeze/theme.conf.user
 gtk-update-icon-cache -qf /usr/share/icons/hicolor || true
 update-initramfs -u -k all
 apt-get purge -y needrestart >/dev/null 2>&1 || true
 apt-get clean
 
-# El segundo núcleo pasa a su sitio dentro de lo recién instalado, antes de armar el menú de encendido
-sed -i 's/^  - bootloader-config$/  - onda-nucleo\n  - bootloader-config/' /etc/calamares/settings.conf; grep -q '^  - onda-nucleo$' /etc/calamares/settings.conf || exit 1
-
-# El reloj de la placa se deja como lo usa Windows (hora local): asi conviven en la misma PC sin correrse 5 horas.
-# El instalador lo pasaria a UTC, por eso se le quita ese paso; el resto lo hace 9990-onda-reloj.
-sed -i '/^  - hwclock$/d' /etc/calamares/settings.conf; ! grep -q '^  - hwclock' /etc/calamares/settings.conf || exit 1
+# El reloj de la placa se deja como lo usa Windows (hora local), para convivir en la misma PC sin correrse 5 horas: lo hace 9990-onda-reloj.
 systemctl enable systemd-timesyncd || exit 1
 for p in systemd-timesyncd cryptsetup-initramfs rfkill; do dpkg-query -W -f='${db:Status-Status}' $p | grep -qx installed || { echo "falta $p"; exit 1; }; done
 

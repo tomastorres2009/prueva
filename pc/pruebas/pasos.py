@@ -1,5 +1,5 @@
 """Los pasos que comparten las pruebas de instalacion."""
-import subprocess, time
+import os, subprocess, time
 from maquina import *
 
 
@@ -9,27 +9,33 @@ def disco(nombre, listo=None):
     return d
 
 
+I = "python3 -I /usr/lib/onda/instalador.py"
+
+
 def al_instalador(m, prende=True):
+    """La sesion de prueba, lista para instalar. Con ARREGLOS=si el instalador es el de la receta de hoy, aunque la ISO sea vieja."""
     if prende: m.prende(vivo=True)
-    m.hasta("pgrep -x plasmashell", "escritorio"); m.hasta("pgrep -x onda-bienvenida", "bienvenida"); time.sleep(20); m.sh("pkill onda-bienvenida; systemctl stop packagekit")
-    m.como("cat .config/kxkbrc /home/onda/.config/kxkbrc 2>/dev/null; cat /etc/default/keyboard | grep LAYOUT")
-    m.abre("onda-instalar"); m.hasta("pgrep -x calamares", "instalador", 90); time.sleep(12)
-    m.tecla("alt", "s"); time.sleep(3); m.tecla("alt", "s"); time.sleep(3); m.foto("teclado"); m.tecla("alt", "s"); time.sleep(6); m.foto("particiones")
+    m.hasta("pgrep -x plasmashell", "escritorio"); time.sleep(25); m.sh("pkill onda-bienvenida; systemctl stop packagekit"); al_dia(m)
 
 
-def usuario_e_instala(m, clave="mareazul72"):
-    m.tecla("alt", "s"); time.sleep(4); m.foto("usuario-vacio")
-    # el primer campo es el nombre; el usuario y el nombre de la PC se llenan solos
-    m.clic(1000, 325); m.escribe("tomas"); m.tecla("tab"); m.tecla("tab"); m.tecla("tab"); m.escribe(clave); m.tecla("tab"); m.escribe(clave); time.sleep(1.5); m.foto("usuario")
-    m.tecla("alt", "s"); time.sleep(4); m.foto("resumen"); m.sh("tail -5 /root/.cache/calamares/session.log")
-    m.tecla("alt", "i"); time.sleep(3); m.foto("confirma"); m.tecla("alt", "i"); time.sleep(2); m.tecla("ret"); time.sleep(20); m.foto("instalando")
-    if not m.sh("mount | grep calamares-root | head -1", 15): raise SystemExit("no empezo a instalar")
-    t = time.time(); k = 0
-    while time.time() - t < 1500 and m.sh("mount | grep -c calamares-root", 15, True) != "0":
-        time.sleep(10); k += 1
-        if k % 6 == 0: m.foto(f"va-{k // 6}")
-    print(f"tardo {time.time() - t:.0f} s")
-    time.sleep(4); m.foto("termino"); m.sh("grep -nE 'ERROR|WARNING|failed' /root/.cache/calamares/session.log | grep -v libpwquality | cut -c1-200 | tail -25", 30)
+def mira_discos(m):
+    import json
+    t = m.sh(f"{I} mira > /tmp/mira.json; echo; cat /tmp/mira.json", 90); return json.loads(next(l for l in t.splitlines() if l.startswith("{")))
+
+
+def instala(m, modo="todo", clave="mareazul72", **k):
+    """Instala con el motor de Onda, sin la ventana (esa la prueba instalador.py). Devuelve lo ultimo que dijo."""
+    import base64, json
+    d = mira_discos(m)["discos"][0]; p = dict(modo=modo, disco=d["ruta"], huella=d["huella"], nombre="tomas", usuario="tomas", clave=clave, pc="onda-prueba", teclado={"disp": "latam", "var": ""}, zona="America/Bogota"); p.update(k)
+    b = base64.b64encode(json.dumps(p).encode()).decode(); m.sh(f"echo {b} | base64 -d > /tmp/plan; (setsid {I} va < /tmp/plan > /tmp/va.log 2>&1 &) ; sleep 2; cat /tmp/va.log"); t = time.time(); u = ""
+    while time.time() - t < 1800:
+        time.sleep(15); u = m.sh("tail -1 /tmp/va.log", 30, True)
+        if '"listo"' in u or '"mal"' in u: break
+    print(f"tardo {time.time() - t:.0f} s:", u[-900:], flush=True); return u
+
+
+def usuario_e_instala(m, clave="mareazul72", modo="todo", **k):
+    if '"listo"' not in instala(m, modo, clave, **k): raise SystemExit("no se instalo")
 
 
 def deja_consola(m, raiz=None):

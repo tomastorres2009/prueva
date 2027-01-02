@@ -1,6 +1,6 @@
 """El centro de seguridad en una PC instalada: conexiones, permisos, integridad con un programa alterado, accesos y puntos, todo por la pantalla."""
 from pasos import *
-d = disco("centro"); m = Maquina(d, f"{AQUI}/onda.iso", "centro"); al_instalador(m); m.clic(641, 325); time.sleep(3); usuario_e_instala(m); deja_consola(m); m.apaga()
+d = disco("centro"); m = Maquina(d, f"{AQUI}/onda.iso", "centro"); al_instalador(m); usuario_e_instala(m); deja_consola(m); m.apaga()
 m = Maquina(d, None, "centro"); m.n = 30; m.prende(); time.sleep(8); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 120); time.sleep(12)
 m.escribe("equivocada"); m.tecla("ret"); time.sleep(5); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 120); time.sleep(35)
 m.sh("pkill onda-bienvenida; cat /etc/os-release | head -2; cat /usr/share/onda/integridad.json; journalctl -b -u onda-guardia --no-pager | tail -3")

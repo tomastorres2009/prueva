@@ -4,7 +4,7 @@ PC = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); va, fin = c
 # Una clave solo para esta prueba: la de verdad no sale de donde esta guardada
 subprocess.run(f"openssl genpkey -algorithm ed25519 -out {AQUI}/k.pem && mkdir -p {A} && python3 {PC}/herramientas/publica.py {V} 'Mira tu PC desde el celular' {AQUI}/k.pem http://127.0.0.1:8127 {A} && openssl pkey -in {AQUI}/k.pem -pubout -out {A}/firma.pub && ls -la {A}", shell=True, check=True)
 subprocess.Popen(["python3", "-m", "http.server", "8126", "-d", A], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-d = disco("actualiza"); m = Maquina(d, f"{AQUI}/onda.iso", "actualiza"); al_instalador(m); m.clic(641, 325); time.sleep(3); usuario_e_instala(m); deja_consola(m); m.apaga()
+d = disco("actualiza"); m = Maquina(d, f"{AQUI}/onda.iso", "actualiza"); al_instalador(m); usuario_e_instala(m); deja_consola(m); m.apaga()
 def entra(n):
     m = Maquina(d, None, "actualiza"); m.n = n; m.prende(); m.pelicula("encendido", 34); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 200); time.sleep(12); m.escribe("mareazul72"); m.tecla("ret"); m.pelicula("entrada", 24); m.hasta("pgrep -x plasmashell", "escritorio", 180); time.sleep(50); m.sh("pkill onda-bienvenida"); return m
 m = entra(40); P = mano(m); antes = m.sh("cat /usr/share/onda/version", 15).strip(); print("empieza en", antes)

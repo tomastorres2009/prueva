@@ -1,5 +1,7 @@
 # Arranque, instalador e idioma
-live-boot live-config live-config-systemd calamares calamares-settings-debian
+live-boot live-config live-config-systemd
+# Lo que usa el instalador de Onda (instalador.py)
+rsync fdisk parted keyutils e2fsprogs pkexec sudo
 locales console-setup keyboard-configuration task-spanish sudo plymouth plymouth-themes plymouth-label
 grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed efibootmgr os-prober mokutil dkms
 # Drivers y firmware

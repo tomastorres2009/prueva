@@ -9,6 +9,7 @@
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive
 readonly T=/tmp/calamares-root-onda          # con este nombre, los pasos del instalador (nucleo, arranque, tienda) la encuentran solos
 readonly V=$T/.onda-antes F=$T/.onda-fallida REG=/var/log/onda-reinstala.log
+GRUPOS='cdrom floppy sudo audio dip video plugdev netdev lpadmin scanner bluetooth docker kvm dialout'      # los mismos de instalador.py
 N=; CUADRO=${ONDA_CUADRO:-/run/live/medium/live/filesystem.squashfs}
 QUEDA=(home .onda-antes .onda-fallida lost+found timeshift swapfile swap crypto_keyfile.bin)      # lo unico que no se mueve
 tipo() { blkid -o value -s TYPE "$1" 2>/dev/null; }
@@ -70,7 +71,7 @@ va() {
     for x in passwd shadow; do sed -i "/^$u:/d" "$T/etc/$x"; grep "^$u:" "$V/etc/$x" >>"$T/etc/$x"; done
     e=$(awk -F: -v u="$u" '$1==u {print $7}' "$V/etc/passwd"); [ -x "$T$e" ] || sed -i "s#^\($u:.*:\)[^:]*\$#\1/bin/bash#" "$T/etc/passwd"
     awk -F: -v g="$(awk -F: -v u="$u" '$1==u {print $4}' "$V/etc/passwd")" '$3==g' "$V/etc/group" | while IFS=: read -r n _ i _; do grep -q "^$n:" "$T/etc/group" || { echo "$n:x:$i:" >>"$T/etc/group"; echo "$n:!::" >>"$T/etc/gshadow"; }; done
-    for x in $(awk -F: -v u="$u" '{n=split($4,m,","); for(i=1;i<=n;i++) if (m[i]==u) print $1}' "$V/etc/group") $(sed -n '/^defaultGroups:/,/^[a-z]/s/^ *- *//p' "$T/etc/calamares/modules/users.conf" 2>/dev/null); do
+    for x in $(awk -F: -v u="$u" '{n=split($4,m,","); for(i=1;i<=n;i++) if (m[i]==u) print $1}' "$V/etc/group") $GRUPOS; do
       grep -q "^$x:" "$T/etc/group" && chroot "$T" gpasswd -a "$u" "$x" >>"$REG" 2>&1; done
   done
   grep -q '^root:[!*]' "$V/etc/shadow" || { sed -i '/^root:/d' "$T/etc/shadow"; grep '^root:' "$V/etc/shadow" >>"$T/etc/shadow"; }
@@ -91,13 +92,13 @@ va() {
   if grep -q '[[:space:]]/boot/efi[[:space:]]' "$T/etc/fstab"; then mkdir -p "$T/boot/efi"; chroot "$T" mount /boot/efi 2>>"$REG" || mal "No pude abrir la partición de arranque"; fi
   sh "$T/usr/lib/onda/nucleo.sh" instala >>"$REG" 2>&1
   di 80 "Quitando lo que solo usa el instalador"
-  chroot "$T" apt-get -y --no-download purge $(chroot "$T" dpkg-query -W -f '${db:Status-Status} ${Package}\n' 'live-*' calamares-settings-debian 2>/dev/null | sed -n 's/^installed //p') >>"$REG" 2>&1 || mal "No pude quitar las piezas del instalador"
+  chroot "$T" apt-get -y --no-download purge $(chroot "$T" dpkg-query -W -f '${db:Status-Status} ${Package}\n' 'live-*' calamares calamares-settings-debian 2>/dev/null | sed -n 's/^installed //p') >>"$REG" 2>&1 || mal "No pude quitar las piezas del instalador"
   di 86 "Rehaciendo el encendido"
   chroot "$T" update-initramfs -u -k all >>"$REG" 2>&1 || mal "No pude armar el arranque"
   if [ -d /sys/firmware/efi/efivars ] && mountpoint -q "$T/boot/efi"; then chroot "$T" grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=Onda --recheck >>"$REG" 2>&1 || mal "No pude poner el arranque"
   else x=$(lsblk -no PKNAME "$d" | head -1); chroot "$T" grub-install --target=i386-pc --recheck "/dev/$x" >>"$REG" 2>&1 || mal "No pude poner el arranque"; fi
   sed -i 's/^#GRUB_DISABLE_OS_PROBER=false/GRUB_DISABLE_OS_PROBER=false/' "$T/etc/default/grub"; chroot "$T" update-grub >>"$REG" 2>&1 || mal "No pude armar el menú de encendido"
-  x=/usr/share/calamares/helpers/calamares-sources-final; [ -x "$x" ] && "$x" >>"$REG" 2>&1
+  printf 'deb http://deb.debian.org/debian trixie main non-free-firmware\ndeb http://deb.debian.org/debian trixie-updates main non-free-firmware\ndeb http://security.debian.org/debian-security/ trixie-security main non-free-firmware\ndeb http://deb.debian.org/debian trixie-backports main non-free-firmware\n' >"$T/etc/apt/sources.list"; rm -f "$T/etc/apt/sources.list.d/base.list" "$T/etc/apt/sources.list.d/debian-live-media.list"
   # Lo que pesa se muda entero y de ultimo, sin copiar: las apps de la tienda, las de Android y los contenedores. Lo de fabrica va a lo apartado
   for x in var/lib/flatpak var/lib/waydroid var/lib/docker var/lib/containerd; do [ -d "$V/$x" ] || continue; if [ -d "$T/$x" ]; then mv "$T/$x" "$V/${x##*/}.de-fabrica" || continue; fi; mkdir -p "$T/$(dirname "$x")"; mv "$V/$x" "$T/$x"; done
   di 97 "Guardando"

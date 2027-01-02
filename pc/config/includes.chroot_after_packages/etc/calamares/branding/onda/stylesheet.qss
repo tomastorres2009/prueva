@@ -1,3 +1,0 @@
-* { font-family: "Onest"; font-size: 13px; }
-#sidebarApp, #sidebarApp QLabel, #sidebarApp QPushButton { color: #fdf0ea; }
-#mainApp { background: #f6f1ee; }

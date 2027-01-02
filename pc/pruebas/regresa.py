@@ -1,6 +1,6 @@
 """Una actualizacion que rompe el escritorio: la persona solo prende y apaga. Al quinto tropiezo Onda tiene que volver sola al ultimo punto."""
 from pasos import *
-d = disco("regresa"); m = Maquina(d, f"{AQUI}/onda.iso", "regresa"); al_instalador(m); m.clic(641, 325); time.sleep(3); usuario_e_instala(m); deja_consola(m); m.apaga()
+d = disco("regresa"); m = Maquina(d, f"{AQUI}/onda.iso", "regresa"); al_instalador(m); usuario_e_instala(m); deja_consola(m); m.apaga()
 def prende(k):
     m = Maquina(d, None, "regresa"); m.n = 40 + 5 * k; m.prende(); time.sleep(25); return m   # lo que se escriba antes le llegaria al menu de encendido
 m = prende(0); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 200); time.sleep(12); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 180)

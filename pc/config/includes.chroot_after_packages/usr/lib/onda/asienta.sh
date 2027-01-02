@@ -3,7 +3,6 @@
 set -e
 V=$(cat /usr/share/onda/version)
 sed -i "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Onda $V (basado en Debian 13)\"/; s/^VERSION=.*/VERSION=\"$V (trixie)\"/" /usr/lib/os-release
-[ ! -f /etc/calamares/branding/onda/branding.desc ] || sed -i "s/^\( *[a-zA-Z]*ersion: *\)\"[0-9.]*\"/\1\"$V\"/; s/Onda [0-9]\.[0-9][0-9]*/Onda $V/" /etc/calamares/branding/onda/branding.desc
 # Pantalla de bloqueo propia. El original queda al lado y KDE lo usa si la nuestra fallara al cargar.
 K=/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml
 [ -e "$K.kde" ] || dpkg-divert --quiet --local --rename --divert "$K.kde" --add "$K"

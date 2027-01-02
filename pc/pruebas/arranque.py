@@ -1,7 +1,7 @@
 """La primera vez que se enciende una PC recien instalada, con cosas dañadas a proposito: Onda tiene que arreglarse sola y contarlo."""
 from pasos import *
 d = disco("arranque"); m = Maquina(d, f"{AQUI}/onda.iso", "arranque"); al_instalador(m)
-m.clic(641, 325); time.sleep(3); m.foto("disco-entero"); usuario_e_instala(m); deja_consola(m)
+m.foto("disco-entero"); usuario_e_instala(m); deja_consola(m)
 # Lo que se daña: la red y la impresora apagadas y tapadas, los modos de energia tapados, y la isla sin arranque automatico
 m.sh("D=$(lsblk -lnpo NAME,FSTYPE | awk '$2==\"ext4\"{print $1; exit}'); mount $D /m; ls /m/var/lib/onda; cd /m/etc/systemd/system; rm -f NetworkManager.service; for u in NetworkManager.service cups.socket power-profiles-daemon.service; do ln -sfn /dev/null $u; done; mv /m/etc/xdg/autostart/onda-isla.desktop /m/root/; ls -l /m/etc/systemd/system | grep null; ls -l /m/etc/systemd/system/*.wants | grep primera; cd /; umount /m"); m.apaga()
 malos = []

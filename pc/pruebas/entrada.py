@@ -4,7 +4,7 @@ import json as js, shlex
 PC = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); va, fin = cuenta(); A = f"{AQUI}/act"; V = open(f"{PC}/config/includes.chroot_after_packages/usr/share/onda/version").read().strip()
 subprocess.run(f"openssl genpkey -algorithm ed25519 -out {AQUI}/k.pem && mkdir -p {A} && python3 {PC}/herramientas/publica.py {V} 'Entrada' {AQUI}/k.pem http://127.0.0.1:8127 {A} && openssl pkey -in {AQUI}/k.pem -pubout -out {A}/firma.pub", shell=True, check=True)
 subprocess.Popen(["python3", "-m", "http.server", "8126", "-d", A], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-d = disco("entrada"); m = Maquina(d, f"{AQUI}/onda.iso", "entrada"); al_instalador(m); m.clic(641, 325); time.sleep(3); usuario_e_instala(m); deja_consola(m); m.apaga()
+d = disco("entrada"); m = Maquina(d, f"{AQUI}/onda.iso", "entrada"); al_instalador(m); usuario_e_instala(m); deja_consola(m); m.apaga()
 m = Maquina(d, None, "entrada"); m.n = 20; m.prende(); time.sleep(34); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 200); time.sleep(12); m.escribe("mareazul72"); m.tecla("ret"); m.hasta("pgrep -x plasmashell", "escritorio", 180); time.sleep(40); m.sh("pkill onda-bienvenida")
 m.sh("mkdir -p /root/act && cd /root/act && for f in $(curl -s http://10.0.2.2:8126/ | grep -o 'href=\"[^\"]*' | cut -d'\"' -f2); do curl -fsS http://10.0.2.2:8126/$f -o $f; done; cp firma.pub /usr/share/onda/firma.pub; systemd-run --quiet --unit=lineaprueba python3 -m http.server 8127 --bind 127.0.0.1 -d /root/act; mkdir -p /etc/onda; echo '{\"linea\": \"http://127.0.0.1:8127/estable\"}' > /etc/onda/nueva.conf", 300)
 r = m.sh("systemctl start onda-nueva.service; /usr/lib/onda/nueva.py instala 2>&1", 2400); va("se actualiza", '"fin": true' in r)

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Instalar Onda
+Comment=Ponerla en el disco de esta PC
+Keywords=instalar;disco;windows;particiones;
+Exec=onda-instalar
+Icon=onda
+Terminal=false
+Categories=System;
+StartupWMClass=onda-instalador
+StartupNotify=true

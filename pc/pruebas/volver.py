@@ -1,6 +1,6 @@
 """Guardar un punto, romper el sistema y volver. Se comprueba archivo por archivo lo que se rompio."""
 from pasos import *
-d = disco("volver"); m = Maquina(d, f"{AQUI}/onda.iso", "volver"); al_instalador(m); m.clic(641, 325); time.sleep(3); usuario_e_instala(m); deja_consola(m); m.apaga()
+d = disco("volver"); m = Maquina(d, f"{AQUI}/onda.iso", "volver"); al_instalador(m); usuario_e_instala(m); deja_consola(m); m.apaga()
 m = Maquina(d, None, "volver"); m.n = 40; m.prende(); time.sleep(8); m.hasta("systemctl is-active sddm | grep -x active", "entrada", 120)
 if os.environ.get("ARREGLOS") == "si": m.trae("usr/lib/onda/puntos.py", "usr/bin/onda", "usr/lib/onda/llegue.sh", "etc/grub.d/06_onda"); m.sh("update-grub 2>&1 | tail -1", 60)
 m.sh("onda punto crea antes de romper", 1500)

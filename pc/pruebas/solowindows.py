@@ -2,7 +2,7 @@
 import json
 from pasos import *
 d = disco("solo", como_windows); m = Maquina(d, f"{AQUI}/onda.iso", "solo"); al_instalador(m)
-m.clic(641, 380); time.sleep(2); m.clic(1198, 584); time.sleep(3); m.foto("en-el-hueco"); usuario_e_instala(m); deja_consola(m); m.apaga()
+m.foto("en-el-hueco"); usuario_e_instala(m, modo="lado"); deja_consola(m); m.apaga()
 m = Maquina(d, None, "solo"); m.n = 30
 def prende(dice):
     m.prende(); time.sleep(40); m.hasta("systemctl is-active sddm | grep -x active", dice, 400); time.sleep(6)

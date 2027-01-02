@@ -1,7 +1,7 @@
 """Romper lo instalado a proposito: encendidos que no llegan, volver a un punto y una actualizacion a medias."""
 from pasos import *
 NUEVOS = os.environ.get("ARREGLOS") == "si"
-d = disco("fallos"); m = Maquina(d, f"{AQUI}/onda.iso", "fallos"); al_instalador(m); m.clic(641, 325); time.sleep(3); usuario_e_instala(m); deja_consola(m); m.apaga()
+d = disco("fallos"); m = Maquina(d, f"{AQUI}/onda.iso", "fallos"); al_instalador(m); usuario_e_instala(m); deja_consola(m); m.apaga()
 
 
 def arranca(dice, espera=True):
