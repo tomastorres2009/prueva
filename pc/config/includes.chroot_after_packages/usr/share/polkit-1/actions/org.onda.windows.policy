@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Onda</vendor>
+  <action id="org.onda.windows">
+    <description>Open the Windows disk, read only</description>
+    <description xml:lang="es">Abrir el disco de Windows, solo para leer</description>
+    <message>Authentication is required to open the Windows disk</message>
+    <message xml:lang="es">Escribe tu clave de Onda (no la de BitLocker) para abrir el disco de Windows</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/onda/windows_raiz.py</annotate>
+  </action>
+</policyconfig>

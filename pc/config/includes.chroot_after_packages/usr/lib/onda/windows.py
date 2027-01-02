@@ -1,38 +1,49 @@
 #!/usr/bin/python3 -I
 """Trae lo tuyo desde el Windows de este mismo equipo. Solo lee: en Windows no se cambia nada.
 
-windows.py discos | abre NODO (con BitLocker, la clave por la entrada) | mira CARPETA | trae CARPETA cosa,cosa | cierra NODO
+windows.py discos | protege NODO | abre NODO (con BitLocker, la clave por la entrada) | mira CARPETA | trae CARPETA cosa,cosa | cierra NODO
 """
 import glob, json, os, re, shutil, sqlite3, subprocess, sys, time
 C = os.path.expanduser("~")
-COSAS = {"documentos": ("Documentos", ["Documents", "OneDrive/Documents", "OneDrive/Documentos"], "DOCUMENTS"), "imagenes": ("Imágenes", ["Pictures", "OneDrive/Pictures", "OneDrive/Imágenes"], "PICTURES"), "videos": ("Videos", ["Videos", "OneDrive/Videos"], "VIDEOS"),
-         "musica": ("Música", ["Music", "OneDrive/Music", "OneDrive/Música"], "MUSIC"), "descargas": ("Descargas", ["Downloads"], "DOWNLOAD"), "escritorio": ("Escritorio", ["Desktop", "OneDrive/Desktop", "OneDrive/Escritorio"], "DESKTOP")}
+# Con OneDrive, Windows se lleva Documentos, Imágenes y Escritorio adentro de su carpeta, con el nombre en el idioma del equipo y a veces con el del colegio o la empresa («OneDrive - Colegio»)
+COSAS = {"documentos": ("Documentos", ["Documents"], ["Documents", "Documentos"], "DOCUMENTS"), "imagenes": ("Imágenes", ["Pictures"], ["Pictures", "Imágenes"], "PICTURES"), "videos": ("Videos", ["Videos"], ["Videos", "Vídeos"], "VIDEOS"),
+         "musica": ("Música", ["Music"], ["Music", "Música"], "MUSIC"), "descargas": ("Descargas", ["Downloads"], [], "DOWNLOAD"), "escritorio": ("Escritorio", ["Desktop"], ["Desktop", "Escritorio"], "DESKTOP")}
 NAV = {"Chrome": "AppData/Local/Google/Chrome/User Data", "Edge": "AppData/Local/Microsoft/Edge/User Data", "Brave": "AppData/Local/BraveSoftware/Brave-Browser/User Data", "Opera": "AppData/Roaming/Opera Software"}
 class Mal(Exception): pass
 def dice(**d): print(json.dumps(d, ensure_ascii=False), flush=True)
-def bloques():
+def discos():
+    """Los discos de Windows. Uno con BitLocker ya abierto tiene el de verdad adentro: se cuenta una sola vez."""
     r = json.loads(subprocess.run(["lsblk", "-J", "-b", "-o", "PATH,SIZE,FSTYPE,LABEL,MOUNTPOINT,PARTTYPENAME"], capture_output=True, text=True, timeout=15).stdout or "{}"); v = []
     def baja(x):
-        v.append(x); [baja(h) for h in x.get("children") or []]
-    for x in r.get("blockdevices", []): baja(x)
-    return v
-def discos(): return [{"nodo": x["path"], "nombre": x.get("label") or "Windows", "pesa": int(x["size"]), "cerrado": x["fstype"] == "BitLocker", "ruta": x.get("mountpoint") or ""} for x in bloques() if x.get("fstype") in ("ntfs", "BitLocker") and int(x["size"]) > 8e9 and "recovery" not in (x.get("parttypename") or "").lower()]
+        h = x.get("children") or []; f = x.get("fstype")
+        if f in ("ntfs", "BitLocker") and int(x["size"]) > 8e9 and "recovery" not in (x.get("parttypename") or "").lower():
+            d = h[0] if f == "BitLocker" and h else x
+            v.append({"nodo": x["path"], "nombre": d.get("label") or "Windows", "pesa": int(x["size"]), "cerrado": f == "BitLocker" and not h, "ruta": d.get("mountpoint") or ""})
+        elif f != "BitLocker": [baja(y) for y in h]
+    [baja(x) for x in r.get("blockdevices", [])]; return v
+def arregla(k):
+    """La clave como la espera BitLocker. La de recuperacion son 8 grupos de 6 numeros, y cada grupo es multiplo de 11: un numero mal copiado se nota aqui mismo, sin preguntarle al disco."""
+    k = k.strip()
+    if not k: raise Mal("Hace falta la clave de BitLocker")
+    if re.search(r"[^\d\s\-\u2010-\u2015.,_]", k):
+        if re.fullmatch(r"\{?[0-9A-Fa-f]{8}(-[0-9A-Fa-f-]*)?\}?", k): raise Mal("Ese es el identificador. La clave es la otra, la de 48 números")
+        return k      # una contraseña de BitLocker
+    d = re.sub(r"\D", "", k)
+    if len(d) != 48: raise Mal(f"La clave tiene 48 números y ahí hay {len(d)}")
+    g = [d[i:i + 6] for i in range(0, 48, 6)]; m = [f"{i + 1} ({x})" for i, x in enumerate(g) if int(x) % 11 or int(x) >= 720896]
+    if m: raise Mal(("Hay un número mal en el grupo " if len(m) == 1 else "Hay números mal en los grupos ") + ", ".join(m))
+    return "-".join(g)
+def raiz(*o, entra=""):
+    r = subprocess.run(["pkexec", "/usr/lib/onda/windows_raiz.py", *o], input=entra, capture_output=True, text=True, timeout=900)
+    try: d = json.loads(r.stdout.strip().split("\n")[-1])
+    except ValueError: raise Mal("Hace falta tu clave de Onda para abrir ese disco" if r.returncode in (126, 127) else "Esa parte de Onda no contestó")
+    if d.get("error"): raise Mal(d["error"])
+    return d
 def abre(n):
     d = next((x for x in discos() if x["nodo"] == n), None)
     if not d: raise Mal("Ese disco ya no está")
-    if d["cerrado"]:
-        k = sys.stdin.readline().rstrip("\n")
-        if not k: raise Mal("Hace falta la clave de BitLocker")
-        r = subprocess.run(["udisksctl", "unlock", "-b", n, "--key-file", "/dev/stdin", "--read-only"], input=k, capture_output=True, text=True, timeout=180)
-        if r.returncode and "already unlocked" not in r.stderr: raise Mal("Esa clave de BitLocker no sirve")
-        m = re.search(r"(/dev/dm-\d+)", r.stdout + r.stderr); time.sleep(1); n = m[1] if m else n
-        n = next((x["path"] for x in bloques() if x.get("fstype") == "ntfs" and (x["path"] == n or os.path.realpath(x["path"]) == n)), n)
-    y = next((x for x in bloques() if x["path"] == n), {}).get("mountpoint")
-    if not y:
-        r = subprocess.run(["udisksctl", "mount", "-b", n, "-o", "ro"], capture_output=True, text=True, timeout=120)
-        if r.returncode: raise Mal("Windows quedó en pausa. Enciéndelo y apágalo del todo una vez" if re.search("hibern|unclean|dirty", r.stderr, re.I) else "No pude abrir ese disco")
-        m = re.search(r" at (.+?)\.?$", r.stdout.strip()); y = m[1] if m else ""
-    u = [{"nombre": os.path.basename(x), "carpeta": x} for x in sorted(glob.glob(glob.escape(y) + "/Users/*")) if os.path.isdir(x) and not os.path.islink(x) and os.path.basename(x) not in ("Public", "Default", "Default User", "All Users", "defaultuser0") and os.path.isdir(x + "/Desktop")]
+    y = d["ruta"] or raiz("abre", n, entra=arregla(sys.stdin.readline()) if d["cerrado"] else "")["ruta"]
+    u = [{"nombre": os.path.basename(x), "carpeta": x} for x in sorted(glob.glob(glob.escape(y) + "/Users/*")) if os.path.isdir(x) and not os.path.islink(x) and os.path.basename(x) not in ("Public", "Default", "Default User", "All Users", "defaultuser0") and any(os.path.exists(f"{x}/{k}") for k in ("NTUSER.DAT", "Desktop", "Documents"))]
     if not u: raise Mal("En ese disco no hay carpetas de personas")
     return {"ruta": y, "personas": u}
 def pesa(r):
@@ -44,7 +55,9 @@ def pesa(r):
             except OSError: continue
             if f.lower() not in ("desktop.ini", "thumbs.db"): t += s.st_size; n += 1
     return t, n
-def lados(c, k): return [f"{c}/{x}" for x in COSAS[k][1] if os.path.isdir(f"{c}/{x}") and not os.path.islink(f"{c}/{x}")]
+def lados(c, k):
+    q = [f"{c}/{x}" for x in COSAS[k][1]] + [f"{o}/{x}" for o in sorted(glob.glob(glob.escape(c) + "/OneDrive*")) for x in COSAS[k][2]]
+    return [x for x in q if os.path.isdir(x) and not os.path.islink(x)]
 def favoritos(c):
     v = []
     for n, b in NAV.items():
@@ -89,7 +102,7 @@ def trae(c, cosas):
         if k == "favoritos": nota.append(pone_favoritos(c)); continue
         if k == "letras": a = C + "/.local/share/fonts/Windows"; os.makedirs(a, exist_ok=True); [shutil.copy2(f, a) for f in glob.glob(glob.escape(c) + "/AppData/Local/Microsoft/Windows/Fonts/*.[to]tf")]; subprocess.Popen(["fc-cache", "-f"]); continue
         for x in lados(c, k):
-            a = xdg(COSAS[k][2]) + ("/De Windows" if k == "escritorio" else ""); os.makedirs(a, exist_ok=True)
+            a = xdg(COSAS[k][3]) + ("/De Windows" if k == "escritorio" else ""); os.makedirs(a, exist_ok=True)
             p = subprocess.Popen(["rsync", "-rt", "--no-links", "--ignore-existing", "--exclude=desktop.ini", "--exclude=Thumbs.db", "--exclude=*.lnk", "--exclude=My Music", "--exclude=My Pictures", "--exclude=My Videos", "--info=progress2", "--no-inc-recursive", x + "/", a + "/"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True); u = 0; b = 0
             for l in p.stdout:
                 if (g := re.match(r"\s*([\d.,]+)\s+\d+%", l)):
@@ -99,16 +112,14 @@ def trae(c, cosas):
     dice(fin=True, nota=". ".join(nota), ojo="Algunos archivos no se dejaron leer" if sin else "")
 def main(a):
     if a == ["discos"]: return dice(l=discos())
+    if len(a) == 2 and a[0] == "protege": return dice(**raiz("mira", a[1]))
     if len(a) == 2 and a[0] == "abre": return dice(**abre(a[1]))
     if len(a) >= 2 and a[0] in ("mira", "trae"):
         c = os.path.realpath(a[1])
         if not re.fullmatch(r"/(run/media|media|mnt)/.+/Users/[^/]+", c) or not os.path.isdir(c): raise Mal("Esa carpeta no es de Windows")
         if a[0] == "mira": return dice(**mira(c))
         if len(a) == 3: return trae(c, a[2].split(","))
-    if len(a) == 2 and a[0] == "cierra":
-        for x in bloques():
-            if x["path"] == a[1] and x.get("mountpoint"): subprocess.run(["udisksctl", "unmount", "-b", a[1]], capture_output=True, timeout=60)
-        return dice(si=True)
+    if len(a) == 2 and a[0] == "cierra": return dice(**raiz("cierra", a[1]))
     print(__doc__); sys.exit(2)
 if __name__ == "__main__":
     try: main(sys.argv[1:])

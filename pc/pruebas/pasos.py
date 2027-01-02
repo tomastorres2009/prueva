@@ -51,23 +51,23 @@ def app():
     d = Atspi.get_desktop(0)
     for i in range(d.get_child_count()):
         a = d.get_child_at_index(i)
-        if a and "nstala" in (a.get_name() or ""): return a
+        if a and sys.argv[1] in (a.get_name() or ""): return a
 a = app(); ve = lambda n: n.get_state_set().contains(Atspi.StateType.SHOWING)
-if sys.argv[1] == "toca":
+if sys.argv[2] == "toca":
     for n in todo(a):
-        if (n.get_name() or "") == sys.argv[2] and ve(n) and n.get_n_actions():
+        if (n.get_name() or "") == sys.argv[3] and ve(n) and n.get_n_actions():
             l = [(n.get_action_name(i) or "").lower() for i in range(n.get_n_actions())]; print("toque", n.do_action(next((l.index(q) for q in ("press", "click", "toggle") if q in l), 0))); break
-    else: print("NO ESTA", sys.argv[2])
+    else: print("NO ESTA", sys.argv[3])
 else: print(" | ".join(x for x in dict.fromkeys((n.get_name() or "").strip() for n in todo(a) if ve(n)) if x))
 '''
 
 
-def robot(m, P):
+def robot(m, P, quien="nstala"):
     """(toca, dice): aprieta un boton del instalador por su nombre, y cuenta lo que hay a la vista, como lo oiria un lector de pantalla."""
     import base64
     m.sh(f"echo {base64.b64encode(ROBOT.encode()).decode()} | base64 -d > /tmp/robot.py; chmod 644 /tmp/robot.py")
     P("gsettings set org.gnome.desktop.interface toolkit-accessibility true; busctl --user set-property org.a11y.Bus /org/a11y/bus org.a11y.Status IsEnabled b true")
-    return (lambda n: P(f"python3 /tmp/robot.py toca '{n}'")), (lambda: P("python3 /tmp/robot.py dice"))
+    return (lambda n: P(f"python3 /tmp/robot.py {quien} toca '{n}'")), (lambda: P(f"python3 /tmp/robot.py {quien} dice"))
 
 
 def deja_consola(m, raiz=None):
@@ -89,7 +89,7 @@ def mano(m):
     import base64
     def P(o, espera=60, calla=False):
         b = base64.b64encode(f"export NO_COLOR=1 LANG=es_CO.UTF-8; ( {o} ) >/tmp/sal 2>&1; touch /tmp/fin".encode()).decode(); m.sh("rm -f /tmp/sal /tmp/fin; true", calla=True); m.abre("bash", "-c", f"'echo {b} | base64 -d | bash'"); print("#", o[:150], flush=True)
-        return m.sh(f"for i in $(seq {espera}); do [ -e /tmp/fin ] && break; sleep 1; done; cat /tmp/sal | cut -c1-300 | tail -40", espera + 20, calla)
+        return m.sh(f"for i in $(seq {espera}); do [ -e /tmp/fin ] && break; sleep 1; done; cat /tmp/sal | cut -c1-3000 | tail -40", espera + 20, calla)
     return P
 def cuenta():
     malos = []
