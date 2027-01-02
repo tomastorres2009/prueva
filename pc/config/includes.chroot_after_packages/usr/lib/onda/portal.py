@@ -18,7 +18,7 @@ def rotulo(t):
     t = str(t).strip()
     for s in (" — ", " – ", " - "):
         a, _, b = t.rpartition(s)
-        if a and (s == " — " or a.lower().strip() in TITULOS or b in ("Mozilla Firefox", "Google Chrome", "Chromium")): t = a.strip()
+        if a and (s == " — " or a.lower().strip() in TITULOS or a.strip() in TITULOS.values() or b in ("Mozilla Firefox", "Google Chrome", "Chromium")): t = a.strip()
     return TITULOS.get(t.lower().rstrip(".… "), t)
 def tipos(f):
     """Cada filtro trae nombres (*.png) o tipos (image/png): los tipos se pasan a nombres con la lista del sistema."""

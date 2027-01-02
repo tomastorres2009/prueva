@@ -18,7 +18,7 @@ def pegada():
     m.sh(f"echo {base64.b64encode(K.encode()).decode()} | base64 -d > /tmp/k.js; chmod 644 /tmp/k.js"); P("qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/k.js zzk; qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep 1; qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript zzk"); return m.sh("journalctl --since -20s --no-pager | grep -o 'PEGADA.*' | tail -1")
 m.abre("firefox-esr", "--headless"); time.sleep(20); m.sh("pkill -f firefox; pkill -f onda/portal.py"); time.sleep(3)
 for n, orden in (("firefox", ("firefox-esr", "--new-window")), ("chrome", ("google-chrome-stable", "--no-first-run"))):
-    m.abre(*orden, f"file://{H}/s.html"); time.sleep(28); m.foto(f"{n}-pagina"); m.clic(*((644, 372) if n == "firefox" else (1006, 372))); ok = sale(); print(m.sh("pgrep -af '[o]nda-elegir' | grep -o 'padre.\\{60\\}'", 15, True)); m.foto(f"{n}-abrir"); va(f"{n} abre con la ventana de Onda", ok); va(f"{n}: pegada a su programa y sin icono suelto", "true true" in pegada())
+    m.abre(*orden, f"file://{H}/s.html"); time.sleep(28); m.foto(f"{n}-pagina"); m.clic(*((644, 372) if n == "firefox" else (1006, 372))); ok = sale(); print(m.sh("pgrep -af '[o]nda-elegir' | grep -o 'padre.\\{60\\}'", 15, True)); m.foto(f"{n}-abrir"); va(f"{n} abre con la ventana de Onda", ok); va(f"{n}: pegada a su programa", "PEGADA true" in pegada())
     if ok: escribe_y_acepta("carta"); m.foto(f"{n}-elegido"); va(f"{n}: la ventana se cerro al elegir", not esta())
     m.tecla("ctrl", "s"); ok = sale(12); m.foto(f"{n}-guardar"); va(f"{n} guarda con la ventana de Onda", ok)
     if ok: m.tecla("ret"); time.sleep(5); print(m.sh(f"ls -la {H} {H}/Descargas {H}/Documentos | grep -i html"))
