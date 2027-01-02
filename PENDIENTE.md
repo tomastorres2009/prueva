@@ -69,3 +69,6 @@ Falta: saber si su ASUS despierta de verdad (lo dice la prueba de 20 segundos).
 ## 0.29 (2 ene 2027): en la rama `onda29`
 Instalador propio (`instalador.py` + `Instalador.qml`) en lugar de Calamares; la isla se recoge en una raya sobre las ventanas y baja al acercar el puntero; la ventana de elegir archivos (ya existía desde la 0.21, `portal.py`) probada con Firefox, Chrome, LibreOffice, Kate y GTK (`pruebas/elige.py`).
 Lo viejo de esta lista que ya está hecho: ventanas ajenas (Kate, Okular, Discover, Haruna, Calamares) y la isla tapando ventanas.
+- Cifrado: `keyscript=/bin/cat` en crypttab impedía que la llave entrara al arranque (con Calamares la metía otra pieza). Ahora `luks,initramfs` y se comprueba con `lsinitramfs` antes de decir «Listo»; `reinstala.sh` arregla los de antes.
+- LibreOffice: el puente de KDE 6.3 no devuelve el tipo elegido (`selectedNameFilter` sin hacer) y reabría la ventana sin guardar. `/usr/local/bin/libreoffice` usa el puente de Qt 6.8.2 (`/usr/lib/onda/qt`); si cambia el Qt, se queda la ventana de KDE, que sí guarda. Revisarlo al pasar a otra Plasma.
+- `onda-pin.service` no arrancaba recién instalada (faltaba `/var/lib/onda`): StateDirectory.
