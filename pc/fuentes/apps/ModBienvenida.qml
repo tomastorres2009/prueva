@@ -12,7 +12,6 @@ Modulo { id: app; letra: "B"
     function sigue() { if (mo.anda || !cola.length) return; const id = cola[0]; cola = cola.slice(1); marca(id, "Preparando"); if (id.startsWith("oficial:")) mo.corre(id, ["oficial", id.slice(8)], true); else mo.corre(id, ["flatpak", id], false) }
     function instala(id) { if (andan[id]) return; nota = ""; marca(id, "En espera"); cola = cola.concat([id]); sigue() }
     function cambia(que) { if (andan[que]) return; nota = ""; marca(que, "Esperando tu clave…"); sis.sigue("ca:" + que, ["pkexec", "/usr/lib/onda/cambia.sh", que]) }
-    property string apoyo: String(sis.lee("ondarc", "Apoyo", "enlace", ""))      // el enlace de donaciones va en /etc/xdg/ondarc; sin el, la fila no sale
     property bool codigoYa: false   // «codigo»: Mi equipo con el QR ya abierto
     function pedido(p) { if (p === "codigo") codigoYa = true }
     Component.onCompleted: mira()
